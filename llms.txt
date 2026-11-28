@@ -9,7 +9,11 @@
 
 ## Κύριες Σελίδες (Main Routes)
 
-- [Αρχική](https://fyleas.github.io/)
+- [Αρχική](https://fyleas.github.io/) (με ζωντανό ρολόι βυζαντινής ώρας, διπλό ημερολόγιο Παλαιό/Νέο, αντίστροφη μέτρηση εορτών & καιρό Άθωνα)
+- [Εκκλησιαστικό Ημερολόγιο](https://fyleas.github.io/imerologio/) ([Νηστειολόγιο](https://fyleas.github.io/imerologio/nisteies/), [Αναγνώσματα](https://fyleas.github.io/imerologio/anagnosmata/), [Μεγάλες Εορτές](https://fyleas.github.io/imerologio/eortes/))
+- [Βυζαντινή & Αγιορείτικη Ώρα](https://fyleas.github.io/ora-athonos/) (Ανατολή, Δύση, Σύστημα Ιβήρων)
+- [Καιρός στο Άγιον Όρος](https://fyleas.github.io/kairos/) (Καρυές, Δάφνη, Κορυφή Άθωνα)
+- [Εκκλησιαστικά Νέα & Μεταδόσεις](https://fyleas.github.io/epikairotita/)
 - [Η Προσκυνηματική μας Συντροφιά](https://fyleas.github.io/syntrofia/)
 - [Το Περιβόλι της Παναγίας (Άγιον Όρος)](https://fyleas.github.io/agion-oros/)
 - [Ιερές Μονές και Σκήτες](https://fyleas.github.io/mones/) (20 Κυρίαρχες Μονές + 6 Σκήτες + 26 σελίδες καθιδρυμάτων)

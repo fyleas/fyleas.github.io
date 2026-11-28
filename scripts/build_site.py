@@ -80,10 +80,10 @@ NAV_ITEMS = [
     ('Η Συντροφιά', 'syntrofia/index.html'),
     ('Άγιον Όρος', 'agion-oros/index.html'),
     ('Ιερές Μονές', 'mones/index.html'),
+    ('Ημερολόγιο', 'imerologio/index.html'),
     ('Πνευματικός Λόγος', 'pneumatikos-logos/index.html'),
     ('Οδοιπορικό', 'odoiporiko/index.html'),
     ('Οδηγός', 'odigos/index.html'),
-    ('Ψαλμοί', 'ymnologia/index.html'),
     ('Αναζήτηση', 'anazitisi/index.html'),
 ]
 
@@ -124,6 +124,26 @@ def diamond_svg():
 
 def divider_svg():
     return '<svg class="ornament-svg" aria-hidden="true"><use href="#ornament-divider"/></svg>'
+
+
+def live_scripts(route):
+    return (
+        f'<script defer src="{esc(rel(route, "js/vendor/suncalc.js"))}"></script>'
+        f'<script defer src="{esc(rel(route, "js/athos_live.js"))}"></script>'
+    )
+
+
+def fast_legend_html():
+    tiers = [
+        ('fast-xero', 'Γκρι · Ξηροφαγία'),
+        ('fast-strict', 'Πορφυρό · Αυστηρή νηστεία'),
+        ('fast-wine', 'Χρυσό · Κατάλυση οίνου και ελαίου'),
+        ('fast-fish', 'Κυανό · Κατάλυση ιχθύος'),
+        ('fast-free', 'Πράσινο · Κατάλυση εις πάντα'),
+        ('fast-dairy', 'Μπεζ · Κατάλυση γαλακτοκομικών'),
+    ]
+    items = ''.join(f'<span class="fast-legend-item {cls}">{esc(txt)}</span>' for cls, txt in tiers)
+    return f'<div class="fast-legend" role="region" aria-label="Υπόμνημα χρωμάτων νηστείας">{items}</div>'
 
 
 def page_intro(kicker, title, lead=''):
@@ -312,8 +332,13 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
             </div>
             <div class="footer-links">
                 <a href="{esc(rel(route, 'index.html'))}">Αρχική</a>
+                <a href="{esc(rel(route, 'imerologio/index.html'))}">Ημερολόγιο</a>
+                <a href="{esc(rel(route, 'ora-athonos/index.html'))}">Ώρα Άθωνα</a>
+                <a href="{esc(rel(route, 'kairos/index.html'))}">Καιρός</a>
                 <a href="{esc(rel(route, 'mones/index.html'))}">Ιερές Μονές</a>
                 <a href="{esc(rel(route, 'odoiporiko/index.html'))}">Οδοιπορικό</a>
+                <a href="{esc(rel(route, 'epikairotita/index.html'))}">Επικαιρότητα</a>
+                <a href="{esc(rel(route, 'ymnologia/index.html'))}">Ψαλμοί</a>
                 <a href="{esc(rel(route, 'odigos/index.html'))}">Οδηγός Προσκυνητή</a>
                 <a href="{esc(rel(route, 'voithimata/index.html'))}">Βοηθήματα</a>
                 <a href="{esc(rel(route, 'anazitisi/index.html'))}">Αναζήτηση</a>
@@ -490,6 +515,9 @@ def build():
         ('ΣΤ΄', 'Οδηγός Προσκυνητή', 'Διαμονητήριο, πρόσβαση, φιλοξενία και συχνές ερωτήσεις.', 'odigos/index.html', 'access'),
         ('Ζ΄', 'Ψηφιακά βοηθήματα', 'Το Λαυριωτικό Εγκόλπιο για Android και λειτουργικοί σύνδεσμοι.', 'voithimata/index.html', 'apps'),
         ('Η΄', 'Βυζαντινή Υμνολογία', 'Ακρόαση του ψαλμού «Ἐξομολογεῖσθε τῷ Κυρίῳ».', 'ymnologia/index.html', 'ymnologia'),
+        ('Θ΄', 'Εκκλησιαστικό Ημερολόγιο', 'Διπλό Παλαιό & Νέο μηνιαίο ημερολόγιο, νηστειολόγιο, αναγνώσματα και .ics.', 'imerologio/index.html', 'imerologio'),
+        ('Ι΄', 'Βυζαντινή Ώρα & Καιρός', 'Ρολόι Άθωνα (δύση/Ιβήρων) και πρόγνωση Καρυών, Δάφνης, Κορυφής.', 'ora-athonos/index.html', 'ora'),
+        ('ΙΑ΄', 'Ενημέρωση & Μεταδόσεις', 'Εκκλησιαστικές πηγές, πνευματικά αναγνώσματα και ακρόαση.', 'epikairotita/index.html', 'epikairotita'),
     ]
 
     closing_quote = '''
@@ -504,8 +532,77 @@ def build():
         </div>
     </section>'''
 
+    live_home_section = '''
+    <section class="page-section live-portal-section" id="today-athos" aria-labelledby="todayTitle">
+        <div class="wrap">
+            <h2 class="section-title" id="todayTitle">Σήμερα στο Περιβόλι της Παναγίας</h2>
+            <p class="live-banner-sub" id="todayBanner">Αυτόματος υπολογισμός ημερομηνίας &amp; ώρας Ελλάδος…</p>
+            <p class="live-note centered">Ζωντανή ώρα (τοπικός αστρονομικός υπολογισμός Άθωνα μέσω SunCalc 1.9.0) και ημερήσιο εορτολόγιο/νηστειολόγιο — ενημερωτικά, δεν υποκαθιστούν το επίσημο τυπικό κάθε Ιεράς Μονής.</p>
+
+            <div class="clocks-grid">
+                <article class="clock-card">
+                    <p class="hero-kicker">Κοσμική ώρα</p>
+                    <h3>Ώρα Ελλάδος (Europe/Athens)</h3>
+                    <div class="clock-value" id="civilClock">--:--:--</div>
+                    <p class="clock-meta">Συγχρονισμένη σε ώρα Ελλάδος ανεξαρτήτως ζώνης επισκέπτη</p>
+                </article>
+                <article class="clock-card">
+                    <p class="hero-kicker">Αγιορείτικο σύστημα</p>
+                    <h3>Βυζαντινή ώρα (ενδεικτική)</h3>
+                    <div class="clock-value" id="byzClock">--:--:--</div>
+                    <p class="clock-meta" id="byz24h">24ωρη ένδειξη: --:--:--</p>
+                    <p class="clock-meta">12:00 κατά τη δύση του ηλίου στον Άθωνα</p>
+                </article>
+            </div>
+            <div class="solar-strip">
+                <span id="solarSunrise">Ανατολή: —</span>
+                <span id="solarSunset">Δύση: —</span>
+                <span id="ivirClock">Σύστημα Ιβήρων (από ανατολή): —</span>
+                <a href="ora-athonos/index.html">Αναλογικό ρολόι &amp; επεξήγηση →</a>
+            </div>
+
+            <p class="live-note centered" id="liveDayStatus" role="status" aria-live="polite"></p>
+            <div class="dual-cal-grid">
+                <article class="live-cal-card priority-old" id="oldDayCard">
+                    <p class="hero-kicker">Παλαιό · Ιουλιανό (Αγιορείτικο)</p>
+                    <h3 data-day-date>Φόρτωση…</h3>
+                    <div class="fast-box" data-day-fast></div>
+                    <p class="live-card-sub">Εορτές και μνήμες Αγίων</p>
+                    <ul class="saints-list" data-day-saints></ul>
+                    <div data-day-readings></div>
+                    <p class="source-line" data-day-source>Ανάκτηση δεδομένων…</p>
+                </article>
+                <article class="live-cal-card" id="newDayCard">
+                    <p class="hero-kicker">Νέο · Εκκλησιαστικό (Ελλάδος)</p>
+                    <h3 data-day-date>Φόρτωση…</h3>
+                    <div class="fast-box" data-day-fast></div>
+                    <p class="live-card-sub">Εορτές και μνήμες Αγίων</p>
+                    <ul class="saints-list" data-day-saints></ul>
+                    <div data-day-readings></div>
+                    <p class="source-line" data-day-source>Ανάκτηση δεδομένων…</p>
+                </article>
+            </div>
+
+            <div class="hero-cta-row" style="margin-top:1.25rem">
+                <a href="imerologio/index.html" class="btn-ecclesiastical">Πλήρες Μηνιαίο Ημερολόγιο</a>
+                <a href="imerologio/nisteies/index.html" class="btn-ecclesiastical secondary">Νηστειολόγιο</a>
+                <a href="imerologio/anagnosmata/index.html" class="btn-ecclesiastical secondary">Αναγνώσματα</a>
+                <a href="imerologio/eortes/index.html" class="btn-ecclesiastical secondary">Μεγάλες Εορτές &amp; Πανηγύρεις</a>
+            </div>
+
+            <h3 class="live-card-sub" style="margin-top:1.75rem;text-align:center">Προσεχείς Μεγάλες Εορτές (Παλαιό &amp; Νέο)</h3>
+            <div class="countdown-grid" id="feastsCountdown" data-limit="6"></div>
+
+            <div class="weather-strip">
+                <span id="homeWeather">Ανάκτηση πρόγνωσης καιρού Άθωνα (Open-Meteo)…</span>
+                <a href="kairos/index.html">Καρυές · Δάφνη · Κορυφή Άθωνα (7 ημέρες) →</a>
+            </div>
+        </div>
+    </section>'''
+
     home_body = (
         hero_html
+        + live_home_section
         + '<section class="page-section"><div class="wrap">'
         + '<h2 class="section-title">Γνωρίστε το Αγιορείτικο Προσκύνημα</h2>'
         + diamond_svg()
@@ -520,6 +617,7 @@ def build():
         home_body,
         extra_ld=home_ld,
         include_player=True,
+        extra_scripts=live_scripts('index.html'),
     )
 
     # 2. ΣΥΝΤΡΟΦΙΑ (syntrofia/index.html)
@@ -954,6 +1052,298 @@ def build():
         group=ep_route,
     )
 
+    # 10B. ΖΩΝΤΑΝΟ ΠΡΟΣΚΥΝΗΤΑΡΙ (imerologio/, ora-athonos/, kairos/, epikairotita/)
+    cal_route = 'imerologio/index.html'
+    cal_body = f'''
+    <section class="page-section"><div class="wrap">
+        {page_intro('Θ΄ · Διπλό Εκκλησιαστικό Ημερολόγιο', 'Μηνιαίο & Ημερήσιο Εορτολόγιο', 'Παλαιό Ιουλιανό (Αγιορείτικο) και Νέο Εκκλησιαστικό ημερολόγιο με σήμανση νηστειών.')}
+        <div class="hero-cta-row" style="margin-bottom:1.25rem">
+            <a href="{esc(rel(cal_route, 'imerologio/nisteies/index.html'))}" class="btn-ecclesiastical secondary">Νηστειολόγιο</a>
+            <a href="{esc(rel(cal_route, 'imerologio/anagnosmata/index.html'))}" class="btn-ecclesiastical secondary">Αναγνώσματα</a>
+            <a href="{esc(rel(cal_route, 'imerologio/eortes/index.html'))}" class="btn-ecclesiastical secondary">Μεγάλες Εορτές &amp; Πανηγύρεις</a>
+        </div>
+        <div class="cal-toolbar">
+            <div class="cal-controls-group" role="group" aria-label="Επιλογή ημερολογίου">
+                <button type="button" class="control-btn" data-cal-mode="old" aria-pressed="true">Παλαιό (Αγιορείτικο)</button>
+                <button type="button" class="control-btn" data-cal-mode="new" aria-pressed="false">Νέο (Ελλάδος)</button>
+            </div>
+            <div class="cal-controls-group">
+                <button type="button" class="control-btn" id="calPrevMonth" aria-label="Προηγούμενος μήνας">← Μήνας</button>
+                <label class="sr-only" for="calDateInput">Επιλογή ημερομηνίας</label>
+                <input type="date" id="calDateInput" class="cal-date-input" min="1925-01-01" max="2099-12-31">
+                <button type="button" class="control-btn" id="calNextMonth" aria-label="Επόμενος μήνας">Μήνας →</button>
+                <button type="button" class="control-btn" id="calTodayBtn">Σήμερα</button>
+            </div>
+            <div class="cal-controls-group">
+                <label class="sr-only" for="calFastFilter">Φίλτρο νηστείας</label>
+                <select id="calFastFilter" class="cal-select">
+                    <option value="all">Όλες οι ημέρες</option>
+                    <option value="sunday">Κυριακές</option>
+                    <option value="fast-strict">Αυστηρή νηστεία (Πορφυρό)</option>
+                    <option value="fast-xero">Ξηροφαγία (Γκρι)</option>
+                    <option value="fast-wine">Κατάλυση οίνου &amp; ελαίου (Χρυσό)</option>
+                    <option value="fast-fish">Κατάλυση ιχθύος (Κυανό)</option>
+                    <option value="fast-dairy">Κατάλυση γαλακτοκομικών (Μπεζ)</option>
+                    <option value="fast-free">Κατάλυση εις πάντα (Πράσινο)</option>
+                </select>
+                <button type="button" class="control-btn" id="calPrintBtn">Εκτύπωση</button>
+                <button type="button" class="control-btn" id="calIcsBtn">Εξαγωγή .ics</button>
+            </div>
+        </div>
+        {fast_legend_html()}
+        <h2 class="cal-month-heading" id="calMonthHeading">Φόρτωση μήνα…</h2>
+        <div class="cal-weekdays" aria-hidden="true">
+            <div>Δε</div><div>Τρ</div><div>Τε</div><div>Πε</div><div>Πα</div><div>Σα</div><div>Κυ</div>
+        </div>
+        <div class="cal-month-grid" id="monthGrid" role="grid" aria-label="Μηνιαίο ημερολόγιο"></div>
+        <p class="live-note centered" id="liveDayStatus" role="status" aria-live="polite" style="margin-top:1rem"></p>
+        <div class="dual-cal-grid">
+            <article class="live-cal-card priority-old" id="oldDayCard">
+                <p class="hero-kicker">Παλαιό · Ιουλιανό (Αγιορείτικο)</p>
+                <h3 data-day-date>Φόρτωση…</h3>
+                <div class="fast-box" data-day-fast></div>
+                <p class="live-card-sub">Εορτές και μνήμες Αγίων</p>
+                <ul class="saints-list" data-day-saints></ul>
+                <div data-day-readings></div>
+                <p class="source-line" data-day-source>Ανάκτηση δεδομένων…</p>
+            </article>
+            <article class="live-cal-card" id="newDayCard">
+                <p class="hero-kicker">Νέο · Εκκλησιαστικό (Ελλάδος)</p>
+                <h3 data-day-date>Φόρτωση…</h3>
+                <div class="fast-box" data-day-fast></div>
+                <p class="live-card-sub">Εορτές και μνήμες Αγίων</p>
+                <ul class="saints-list" data-day-saints></ul>
+                <div data-day-readings></div>
+                <p class="source-line" data-day-source>Ανάκτηση δεδομένων…</p>
+            </article>
+        </div>
+        <p class="live-note centered">Το μηνιαίο πλέγμα νηστειών αντλείται από το OCMA API και τα ημερήσια στοιχεία από Orthocal / OCMA. Οι ονομασίες πηγών που δίνονται στα αγγλικά προβάλλονται αυτούσιες με σήμανση και δεν αντικαθιστούν το επίσημο αγιορείτικο τυπικό.</p>
+    </div></section>'''
+    write_page(
+        cal_route,
+        'Εκκλησιαστικό Ημερολόγιο (Παλαιό & Νέο)',
+        'Διαδραστικό μηνιαίο και ημερήσιο ορθόδοξο ημερολόγιο με Παλαιό Ιουλιανό (Αγιορείτικο) και Νέο ημερολόγιο, χρωματικό νηστειολόγιο, αναγνώσματα και εξαγωγή .ics.',
+        cal_body,
+        group=cal_route,
+        extra_scripts=live_scripts(cal_route),
+    )
+
+    nist_route = 'imerologio/nisteies/index.html'
+    nist_body = f'''
+    <section class="page-section"><div class="wrap">
+        {page_intro('Εκκλησιαστικό Ημερολόγιο', 'Νηστειολόγιο & Καταλύσεις', 'Οι έξι βαθμίδες νηστείας, οι μεγάλες νηστίσιμες περίοδοι του έτους και η σημερινή ένδειξη.')}
+        {fast_legend_html()}
+        <div class="dual-cal-grid">
+            <article class="live-cal-card priority-old" id="oldDayCard">
+                <p class="hero-kicker">Σήμερα · Παλαιό Ιουλιανό</p>
+                <h3 data-day-date>Φόρτωση…</h3>
+                <div class="fast-box" data-day-fast></div>
+                <p class="live-card-sub">Εορτές ημέρας</p>
+                <ul class="saints-list" data-day-saints></ul>
+                <p class="source-line" data-day-source></p>
+            </article>
+            <article class="live-cal-card" id="newDayCard">
+                <p class="hero-kicker">Σήμερα · Νέο Εκκλησιαστικό</p>
+                <h3 data-day-date>Φόρτωση…</h3>
+                <div class="fast-box" data-day-fast></div>
+                <p class="live-card-sub">Εορτές ημέρας</p>
+                <ul class="saints-list" data-day-saints></ul>
+                <p class="source-line" data-day-source></p>
+            </article>
+        </div>
+        <div class="content-grid" style="margin-top:1.75rem">
+            <div class="content-text">
+                <p>Οι ενδείξεις νηστείας παρουσιάζονται ενημερωτικά με βάση τα γενικά δεδομένα των πηγών (Orthocal &amp; OCMA), διακρίνοντας όπου διατίθεται τον γενικό κανόνα από το μοναχικό τυπικό.</p>
+                <p>Στο Άγιον Όρος, οι επιμέρους καταλύσεις σε εορτές Αγίων, πανηγύρεις Μονών ή ασθενείς ορίζονται πάντοτε κατά το Τυπικό κάθε Ιεράς Μονής. Για κάθε προσωπικό κανόνα νηστείας απευθυνθείτε στον πνευματικό σας.</p>
+            </div>
+            <aside class="info-card">
+                <h2>Κύριες Περίοδοι Νηστείας (Τρέχον Έτος)</h2>
+                <ul class="chronicle-list" id="dynamicFastingPeriods"></ul>
+            </aside>
+        </div>
+    </div></section>'''
+    write_page(
+        nist_route,
+        'Νηστειολόγιο & Καταλύσεις',
+        'Ορθόδοξο νηστειολόγιο για Παλαιό και Νέο ημερολόγιο, βαθμίδες καταλύσεων και περίοδοι νηστείας.',
+        nist_body,
+        group=cal_route,
+        parent=(cal_route, 'Εκκλησιαστικό Ημερολόγιο'),
+        extra_scripts=live_scripts(nist_route),
+    )
+
+    anagn_route = 'imerologio/anagnosmata/index.html'
+    anagn_body = f'''
+    <section class="page-section"><div class="wrap">
+        {page_intro('Εκκλησιαστικό Ημερολόγιο', 'Ημερήσια Αναγνώσματα', 'Αποστολικές και Ευαγγελικές περικοπές ημέρας για Παλαιό και Νέο ημερολόγιο.')}
+        <div class="cal-toolbar" style="justify-content:center">
+            <button type="button" class="control-btn" id="readPrevBtn">← Προηγούμενη</button>
+            <label class="sr-only" for="readDateInput">Ημερομηνία αναγνωσμάτων</label>
+            <input type="date" id="readDateInput" class="cal-date-input" min="1925-01-01" max="2099-12-31">
+            <button type="button" class="control-btn" id="readNextBtn">Επόμενη →</button>
+            <button type="button" class="control-btn" id="readTodayBtn">Σήμερα</button>
+        </div>
+        <p class="live-banner-sub" id="readDayHeader"></p>
+        <div class="dual-cal-grid" id="readingsContainer"></div>
+        <p class="live-note centered">Επίσημες ελληνικές πηγές αναγνωσμάτων για διασταύρωση: <a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία</a> · <a href="https://www.goarch.org/chapel/planner" target="_blank" rel="noopener noreferrer">GOARCH Online Chapel</a> · <a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></p>
+    </div></section>'''
+    write_page(
+        anagn_route,
+        'Ημερήσια Αναγνώσματα',
+        'Αποστολικά και Ευαγγελικά αναγνώσματα ημέρας στο Παλαιό και Νέο εορτολόγιο.',
+        anagn_body,
+        group=cal_route,
+        parent=(cal_route, 'Εκκλησιαστικό Ημερολόγιο'),
+        extra_scripts=live_scripts(anagn_route),
+    )
+
+    eort_route = 'imerologio/eortes/index.html'
+    mon_pan_links = ''.join(
+        f'<a href="{esc(rel(eort_route, f"mones/moni-{i:02d}/index.html"))}" class="reading-item">'
+        f'<span>{esc(m["rank"])}. Ι.Μ. {esc(m["name"])}</span><span class="reading-item-cta">Στοιχεία Μονής →</span></a>'
+        for i, m in enumerate(DATA['monasteries'], 1)
+    )
+    eort_body = f'''
+    <section class="page-section"><div class="wrap">
+        {page_intro('Εκκλησιαστικό Ημερολόγιο', 'Μεγάλες Εορτές & Πανηγύρεις', 'Αυτόματος υπολογισμός Πασχαλίου, σταθερών δεσποτικών και θεομητορικών εορτών (Παλαιό & Νέο) και σύνδεση με τις 20 Ιερές Μονές.')}
+        <h2 class="section-title" style="font-size:1.5rem">Αντίστροφη Μέτρηση Μεγάλων Εορτών</h2>
+        <div class="countdown-grid" id="feastsCountdown" data-limit="12"></div>
+        <div class="subsection-heading"><h2>Πανηγύρεις &amp; Επικοινωνία Ιερών Μονών</h2></div>
+        <p class="live-note" style="margin-bottom:1rem">Κάθε Ιερά Μονή του Αγίου Όρους τελεί την ετήσια πανήγυρή της κατά το Παλαιό (Ιουλιανό) ημερολόγιο και το ιδιαίτερο τυπικό της. Επιλέξτε Μονή για να δείτε τα επίσημα στοιχεία επικοινωνίας και να επιβεβαιώσετε τις ημέρες υποδοχής προσκυνητών.</p>
+        <div class="reading-list">{mon_pan_links}</div>
+    </div></section>'''
+    write_page(
+        eort_route,
+        'Μεγάλες Εορτές & Πανηγύρεις',
+        'Αντίστροφη μέτρηση Μεγάλων Εορτών (Πάσχα, Χριστούγεννα, Θεοφάνεια, Κοίμηση) σε Παλαιό και Νέο ημερολόγιο και κατάλογος Μονών.',
+        eort_body,
+        group=cal_route,
+        parent=(cal_route, 'Εκκλησιαστικό Ημερολόγιο'),
+        extra_scripts=live_scripts(eort_route),
+    )
+
+    ora_route = 'ora-athonos/index.html'
+    ora_body = f'''
+    <section class="page-section"><div class="wrap">
+        {page_intro('Ι΄ · Χρόνος στον Άθωνα', 'Βυζαντινή & Αγιορείτικη Ώρα', 'Αστρονομικός υπολογισμός ανατολής και δύσης στον Άθωνα (40,1583° Β, 24,3267° Α) σε πραγματικό χρόνο.')}
+        <p class="live-banner-sub" id="todayBanner"></p>
+        <div class="clocks-grid">
+            <article class="clock-card">
+                <p class="hero-kicker">Κοσμική ώρα</p>
+                <h3>Ώρα Ελλάδος (Europe/Athens)</h3>
+                <div class="clock-value" id="civilClock">--:--:--</div>
+                <p class="clock-meta">Σταθερή αναφορά σε Europe/Athens</p>
+            </article>
+            <article class="clock-card">
+                <p class="hero-kicker">Αγιορείτικο σύστημα (Δύση = 12:00)</p>
+                <h3>Βυζαντινή ώρα (ενδεικτική)</h3>
+                <div class="clock-value" id="byzClock">--:--:--</div>
+                <p class="clock-meta" id="byz24h">24ωρη ένδειξη: --:--:--</p>
+            </article>
+        </div>
+        <div class="analog-clock-wrap" aria-label="Αναλογικό ρολόι βυζαντινής ώρας">
+            <svg class="analog-clock-svg" viewBox="0 0 100 100" role="img" aria-label="Ενδεικτικό αναλογικό ρολόι βυζαντινής ώρας">
+                <circle cx="50" cy="50" r="46" fill="#211913" stroke="#b99a58" stroke-width="2"/>
+                <text x="50" y="15" text-anchor="middle" fill="#e0ca92" font-size="7" font-family="serif">12</text>
+                <text x="86" y="52" text-anchor="middle" fill="#e0ca92" font-size="7" font-family="serif">3</text>
+                <text x="50" y="90" text-anchor="middle" fill="#e0ca92" font-size="7" font-family="serif">6</text>
+                <text x="14" y="52" text-anchor="middle" fill="#e0ca92" font-size="7" font-family="serif">9</text>
+                <line id="byzHandHour" x1="50" y1="50" x2="50" y2="25" stroke="#e0ca92" stroke-width="3" stroke-linecap="round"/>
+                <line id="byzHandMin" x1="50" y1="50" x2="50" y2="16" stroke="#b99a58" stroke-width="2" stroke-linecap="round"/>
+                <line id="byzHandSec" x1="50" y1="50" x2="50" y2="13" stroke="#9e3942" stroke-width="1"/>
+                <circle cx="50" cy="50" r="2.6" fill="#e0ca92"/>
+            </svg>
+        </div>
+        <div class="solar-strip">
+            <span id="solarSunrise">Ανατολή: —</span>
+            <span id="solarNoon">Μεσημέρι: —</span>
+            <span id="solarSunset">Δύση: —</span>
+            <span id="ivirClock">Σύστημα Ιβήρων (από ανατολή): —</span>
+        </div>
+        <div class="editorial-prose" style="margin-top:1.75rem">
+            <p>Στις περισσότερες αγιορείτικες Μονές ισχύει η <strong>βυζαντινή ώρα</strong>: η δύση του ηλίου ορίζεται ως <strong>12:00</strong> και η νέα νυχθημερινή μέτρηση αρχίζει από εκεί. Επειδή η ώρα της δύσης μεταβάλλεται εποχικά, η διαφορά από την κοσμική ώρα δεν είναι σταθερή.</p>
+            <p>Η <strong>Ιερά Μονή Ιβήρων</strong> ακολουθεί ιδιαίτερο ωρολογιακό σύστημα, όπου ως αφετηρία (12:00 / 00:00) λαμβάνεται η <strong>ανατολή του ηλίου</strong>.</p>
+            <p class="live-note">Ο παρών υπολογισμός εκτελείται τοπικά στον browser μέσω της αστρονομικής βιβλιοθήκης SunCalc 1.9.0 (<a href="https://github.com/mourner/suncalc" target="_blank" rel="noopener noreferrer">github.com/mourner/suncalc</a>). Οι πραγματικές ενδείξεις κάθε Μονής ενδέχεται να διαφέρουν λόγω ορεινού ορίζοντα ή ρύθμισης του πύργου του ρολογιού.</p>
+        </div>
+    </div></section>'''
+    write_page(
+        ora_route,
+        'Βυζαντινή & Αγιορείτικη Ώρα',
+        'Ζωντανή βυζαντινή ώρα Αγίου Όρους (δύση = 12:00), ώρα Ελλάδος, ανατολή/δύση ηλίου και σύστημα Ιεράς Μονής Ιβήρων.',
+        ora_body,
+        group=ora_route,
+        extra_scripts=live_scripts(ora_route),
+    )
+
+    kairos_route = 'kairos/index.html'
+    kairos_body = f'''
+    <section class="page-section"><div class="wrap">
+        {page_intro('Καιρός Αγίου Όρους', 'Πρόγνωση Καιρού: Καρυές, Δάφνη, Κορυφή Άθωνα', 'Ζωντανή πρόγνωση 7 ημερών για τρία χαρακτηριστικά υψομετρικά σημεία της Αθωνικής Χερσονήσου.')}
+        <div class="weather-grid" id="weatherGrid" data-full="true"></div>
+        <p class="live-note centered" style="margin-top:1.5rem">Πρόγνωση καιρού από το <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (CC BY 4.0, μη εμπορική χρήση). Δεν αποτελεί επίσημο δελτίο θαλασσίων πλόων Ουρανούπολης–Δάφνης ούτε μετεωρολογικό σταθμό Μονής.</p>
+    </div></section>'''
+    write_page(
+        kairos_route,
+        'Καιρός στο Άγιον Όρος',
+        'Πρόγνωση καιρού 7 ημερών για Καρυές, Δάφνη και Κορυφή του Άθωνα μέσω Open-Meteo.',
+        kairos_body,
+        group=kairos_route,
+        extra_scripts=live_scripts(kairos_route),
+    )
+
+    epik_route = 'epikairotita/index.html'
+    epik_body = f'''
+    <section class="page-section"><div class="wrap">
+        {page_intro('ΙΑ΄ · Ενημέρωση & Ακρόαση', 'Εκκλησιαστικά Νέα, Αναγνώσματα & Μεταδόσεις', 'Αξιόπιστες ορθόδοξες και αγιορείτικες πηγές ενημέρωσης, πνευματικοί λόγοι και επιλεγμένη ακρόαση κατόπιν επιλογής.')}
+        <div class="hub-grid">
+            <article class="hub-card">
+                <span class="hub-card-kicker">Πνευματικά Αναγνώσματα</span>
+                <h2><a href="https://www.pemptousia.gr/" target="_blank" rel="noopener noreferrer">Πεμπτουσία</a></h2>
+                <p>Πνευματικά κείμενα, ομιλίες, αγιολογία και αγιορείτικη παράδοση.</p>
+                <a class="hub-card-link" href="https://www.pemptousia.gr/" target="_blank" rel="noopener noreferrer">Επίσκεψη →</a>
+            </article>
+            <article class="hub-card">
+                <span class="hub-card-kicker">Εκκλησιαστική Επικαιρότητα</span>
+                <h2><a href="https://www.orthodoxianewsagency.gr/" target="_blank" rel="noopener noreferrer">Πρακτορείο Ορθοδοξία</a></h2>
+                <p>Εκκλησιαστική και αγιορείτικη ειδησεογραφία και ανακοινώσεις.</p>
+                <a class="hub-card-link" href="https://www.orthodoxianewsagency.gr/" target="_blank" rel="noopener noreferrer">Επίσκεψη →</a>
+            </article>
+            <article class="hub-card">
+                <span class="hub-card-kicker">Επίσημο Εορτολόγιο &amp; Βίοι</span>
+                <h2><a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></h2>
+                <p>Ελληνικό εορτολόγιο και βίοι Αγίων ανά ημέρα.</p>
+                <a class="hub-card-link" href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Επίσκεψη →</a>
+            </article>
+            <article class="hub-card">
+                <span class="hub-card-kicker">Αναγνώσματα &amp; Τυπικό</span>
+                <h2><a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία</a></h2>
+                <p>Εορτολόγιο Αγίων και λειτουργικές παραπομπές της Εκκλησίας της Ελλάδος.</p>
+                <a class="hub-card-link" href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Επίσκεψη →</a>
+            </article>
+            <article class="hub-card">
+                <span class="hub-card-kicker">Βυζαντινή Μουσική (Επιτόπια)</span>
+                <h2><a href="{esc(rel(epik_route, 'ymnologia/index.html'))}">Ἐξομολογεῖσθε τῷ Κυρίῳ</a></h2>
+                <p>Ηχογράφηση Ψαλμού ρλε΄ — ξεκινά μόνο κατόπιν δικής σας επιλογής.</p>
+                <a class="hub-card-link" href="{esc(rel(epik_route, 'ymnologia/index.html'))}">Ακρόαση →</a>
+            </article>
+            <article class="hub-card">
+                <span class="hub-card-kicker">Οπτικοακουστικό Αρχείο</span>
+                <h2><a href="{esc(rel(epik_route, 'odoiporiko/video/index.html'))}">Βίντεο &amp; Προτεινόμενα Κανάλια</a></h2>
+                <p>Αγιορείτικες συλλογές, ύμνοι και κανάλια Οικουμενικού Πατριαρχείου.</p>
+                <a class="hub-card-link" href="{esc(rel(epik_route, 'odoiporiko/video/index.html'))}">Προβολή →</a>
+            </article>
+        </div>
+        <p class="live-note centered" style="margin-top:1.5rem">Για σεβασμό των πνευματικών δικαιωμάτων και των κανόνων CORS, οι εξωτερικοί ιστότοποι ανοίγουν απευθείας στις επίσημες διευθύνσεις τους χωρίς αυτόματη αντιγραφή πλήρων άρθρων ή μη ελεγμένους CORS proxies.</p>
+    </div></section>'''
+    write_page(
+        epik_route,
+        'Εκκλησιαστικά Νέα & Μεταδόσεις',
+        'Εκκλησιαστικές πηγές (Πεμπτουσία, Ορθοδοξία News Agency, Αποστολική Διακονία, Συναξαριστής) και βυζαντινή ακρόαση.',
+        epik_body,
+        group=epik_route,
+        include_player=True,
+    )
+
     # 11. ΑΝΑΖΗΤΗΣΗ & ΠΕΡΙΕΧΟΜΕΝΑ (anazitisi/index.html)
     an_route = 'anazitisi/index.html'
     search_items = []
@@ -1063,7 +1453,11 @@ Sitemap: https://fyleas.github.io/sitemap.xml
 
 ## Κύριες Σελίδες (Main Routes)
 
-- [Αρχική](https://fyleas.github.io/)
+- [Αρχική](https://fyleas.github.io/) (με ζωντανό ρολόι βυζαντινής ώρας, διπλό ημερολόγιο Παλαιό/Νέο, αντίστροφη μέτρηση εορτών & καιρό Άθωνα)
+- [Εκκλησιαστικό Ημερολόγιο](https://fyleas.github.io/imerologio/) ([Νηστειολόγιο](https://fyleas.github.io/imerologio/nisteies/), [Αναγνώσματα](https://fyleas.github.io/imerologio/anagnosmata/), [Μεγάλες Εορτές](https://fyleas.github.io/imerologio/eortes/))
+- [Βυζαντινή & Αγιορείτικη Ώρα](https://fyleas.github.io/ora-athonos/) (Ανατολή, Δύση, Σύστημα Ιβήρων)
+- [Καιρός στο Άγιον Όρος](https://fyleas.github.io/kairos/) (Καρυές, Δάφνη, Κορυφή Άθωνα)
+- [Εκκλησιαστικά Νέα & Μεταδόσεις](https://fyleas.github.io/epikairotita/)
 - [Η Προσκυνηματική μας Συντροφιά](https://fyleas.github.io/syntrofia/)
 - [Το Περιβόλι της Παναγίας (Άγιον Όρος)](https://fyleas.github.io/agion-oros/)
 - [Ιερές Μονές και Σκήτες](https://fyleas.github.io/mones/) (20 Κυρίαρχες Μονές + 6 Σκήτες + 26 σελίδες καθιδρυμάτων)

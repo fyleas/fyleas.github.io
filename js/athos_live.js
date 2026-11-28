@@ -1,0 +1,1030 @@
+/* ===== Ζωντανό Αγιορείτικο Ψηφιακό Προσκυνητάρι ===== */
+(function () {
+    'use strict';
+
+    const TZ = 'Europe/Athens';
+    const ATHOS_LAT = 40.1583;
+    const ATHOS_LON = 24.3267;
+    const DAY_MS = 86400000;
+    const TTL_DAILY = 12 * 3600 * 1000;
+    const TTL_YEAR = 7 * DAY_MS;
+    const TTL_WEATHER = 30 * 60 * 1000;
+    const CACHE_PREFIX = 'athos-live-v1:';
+    const MAX_CACHE_ITEMS = 20;
+
+    const ORTHOCAL_BASE = 'https://orthocal.info/api/greek/';
+    const OCMA_BASE = 'https://ocma-api-e9870f.gitlab.io/';
+    const OPEN_METEO_URL = 'https://api.open-meteo.com/v1/forecast';
+
+    const WEATHER_POINTS = [
+        { id: 'karyes', name: 'Καρυές', sub: 'Πρωτεύουσα Αγίου Όρους (~370 μ.)', lat: 40.2572, lon: 24.2450 },
+        { id: 'dafni', name: 'Δάφνη', sub: 'Κεντρικός λιμένας άφιξης', lat: 40.2144, lon: 24.2194 },
+        { id: 'summit', name: 'Κορυφή Άθωνα', sub: 'Υψόμετρο 2.033 μ. (ορεινές συνθήκες)', lat: 40.1572, lon: 24.3264 }
+    ];
+
+    const MONTHS_GEN = [
+        'Ιανουαρίου', 'Φεβρουαρίου', 'Μαρτίου', 'Απριλίου',
+        'Μαΐου', 'Ιουνίου', 'Ιουλίου', 'Αυγούστου',
+        'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου'
+    ];
+    const MONTHS_NOM = [
+        'Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος',
+        'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος',
+        'Σεπτέμβριος', 'Οκτωβρίος', 'Νοέμβριος', 'Δεκέμβριος'
+    ];
+    const TONES = ['α΄', 'β΄', 'γ΄', 'δ΄', 'πλ. α΄', 'πλ. β΄', 'βαρύς', 'πλ. δ΄'];
+
+    const FAST_LABELS = {
+        'No Fast': 'Κατάλυση εις πάντα',
+        'Fast Free': 'Κατάλυση εις πάντα',
+        'Strict Fast': 'Αυστηρή νηστεία',
+        'Strict Fast (Wine and Oil)': 'Ξηροφαγία / οίνος και έλαιον κατά το τυπικό',
+        'Wine and Oil': 'Κατάλυση οίνου και ελαίου',
+        'Wine and Oil are Allowed': 'Κατάλυση οίνου και ελαίου',
+        'Fish Allowed': 'Κατάλυση ιχθύος',
+        'Fish, Wine and Oil are Allowed': 'Κατάλυση ιχθύος, οίνου και ελαίου',
+        'Dairy, Eggs, and Fish Allowed': 'Κατάλυση γαλακτοκομικών, αυγών και ιχθύος (Τυρινή)',
+        'Cheesefare': 'Τυρινή εβδομάδα',
+        'Nativity Fast': 'Νηστεία Χριστουγέννων',
+        'Great Lent': 'Μεγάλη Τεσσαρακοστή',
+        'Apostles Fast': 'Νηστεία Αγίων Αποστόλων',
+        'Dormition Fast': 'Νηστεία Κοιμήσεως Θεοτόκου',
+        'Theophany Eve': 'Παραμονή Θεοφανείων (αυστηρή νηστεία)',
+        'Beheading of St. John': 'Αποτομή Τιμίου Προδρόμου (αυστηρή νηστεία)',
+        'Elevation of the Cross': 'Ύψωσις Τιμίου Σταυρού (αυστηρή νηστεία)'
+    };
+
+    const FOODS_EL = {
+        meat: 'κρέας',
+        dairy: 'γαλακτοκομικά',
+        eggs: 'αυγά',
+        fish: 'ψάρι',
+        wine: 'οίνος',
+        oil: 'έλαιο'
+    };
+
+    const READING_SOURCE_EL = {
+        'Vespers': 'Εσπερινός',
+        'Matins': 'Όρθρος',
+        'Liturgy': 'Θεία Λειτουργία',
+        'Gospel': 'Ευαγγέλιο',
+        'Epistle': 'Απόστολος',
+        'Apostol': 'Απόστολος'
+    };
+
+    const OCMA_LEVEL_META = {
+        '1': { label: 'Κατάλυση εις πάντα', cls: 'fast-free', colorLabel: 'Πράσινο' },
+        '2': { label: 'Κατάλυση γαλακτοκομικών', cls: 'fast-dairy', colorLabel: 'Μπεζ' },
+        '3': { label: 'Κατάλυση ιχθύος', cls: 'fast-fish', colorLabel: 'Κυανό' },
+        '4': { label: 'Κατάλυση οίνου και ελαίου', cls: 'fast-wine', colorLabel: 'Χρυσό' },
+        '5': { label: 'Ξηροφαγία', cls: 'fast-xero', colorLabel: 'Γκρι' },
+        '6': { label: 'Αυστηρή νηστεία', cls: 'fast-strict', colorLabel: 'Πορφυρό' }
+    };
+
+    const OCMA_FALLBACK_LEVELS = {
+        '1': 'Κατάλυση εις πάντα',
+        '2': 'Κατάλυση γαλακτοκομικών',
+        '3': 'Κατάλυση ιχθύος',
+        '4': 'Κατάλυση οίνου και ελαίου',
+        '5': 'Ξηροφαγία',
+        '6': 'Αυστηρή νηστεία'
+    };
+
+    const OCMA_FALLBACK_SEASONS = {
+        '1': 'Α΄ Εβδομάδα του Τριωδίου',
+        '2': 'Εβδομάδα της Τυροφάγου',
+        '3': 'Τριήμερο',
+        '4': 'Μεγάλη Τεσσαρακοστή',
+        '5': 'Μεγάλη Εβδομάδα',
+        '6': 'Διακαινήσιμος Εβδομάδα',
+        '7': 'Εβδομάδα του Αγίου Πνεύματος',
+        '8': 'Νηστεία Αγίων Αποστόλων',
+        '9': 'Νηστεία Δεκαπενταυγούστου',
+        '10': 'Νηστεία Χριστουγέννων',
+        '11': 'Δωδεκαήμερο',
+        '12': 'Κανονική Περίοδος'
+    };
+
+    const athensKeyFmt = new Intl.DateTimeFormat('en-CA', {
+        timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit'
+    });
+    const athensClockFmt = new Intl.DateTimeFormat('el-GR', {
+        timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+    });
+    const athensShortFmt = new Intl.DateTimeFormat('el-GR', {
+        timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    });
+    const utcWeekdayFmt = new Intl.DateTimeFormat('el-GR', {
+        timeZone: 'UTC', weekday: 'long'
+    });
+
+    const qs = (sel) => document.querySelector(sel);
+    const pad2 = (n) => String(n).padStart(2, '0');
+
+    function setText(id, txt) {
+        const el = typeof id === 'string' ? document.getElementById(id) : id;
+        if (el) el.textContent = txt;
+    }
+
+    function createEl(tag, cls, text) {
+        const el = document.createElement(tag);
+        if (cls) el.className = cls;
+        if (text !== undefined) el.textContent = text;
+        return el;
+    }
+
+    function athensDateKey(d) {
+        const parts = Object.fromEntries(athensKeyFmt.formatToParts(d || new Date()).map((p) => [p.type, p.value]));
+        return `${parts.year}-${parts.month}-${parts.day}`;
+    }
+
+    function parseKey(k) {
+        const [y, m, d] = String(k).split('-').map(Number);
+        return { y, m, d };
+    }
+
+    function makeKey(y, m, d) {
+        return `${y}-${pad2(m)}-${pad2(d)}`;
+    }
+
+    function normalizeDateKey(s) {
+        const parts = String(s).split('-');
+        if (parts.length !== 3) return '';
+        return `${parts[0]}-${pad2(parts[1])}-${pad2(parts[2])}`;
+    }
+
+    function utcMidday(k) {
+        return new Date(`${k}T12:00:00Z`);
+    }
+
+    function shiftCivilKey(k, deltaDays) {
+        return new Date(utcMidday(k).getTime() + deltaDays * DAY_MS).toISOString().slice(0, 10);
+    }
+
+    function diffCivilDays(fromKey, toKey) {
+        return Math.round((utcMidday(toKey).getTime() - utcMidday(fromKey).getTime()) / DAY_MS);
+    }
+
+    // Exact Gregorian <-> Julian Day Number (JDN) and Julian Calendar conversion
+    function gregorianToJdn(y, m, d) {
+        const a = Math.floor((14 - m) / 12);
+        const y2 = y + 4800 - a;
+        const m2 = m + 12 * a - 3;
+        return d + Math.floor((153 * m2 + 2) / 5) + 365 * y2 + Math.floor(y2 / 4) - Math.floor(y2 / 100) + Math.floor(y2 / 400) - 32045;
+    }
+
+    function jdnToGregorian(jdn) {
+        const a = jdn + 32044;
+        const b = Math.floor((4 * a + 3) / 146097);
+        const c = a - Math.floor((146097 * b) / 4);
+        const d = Math.floor((4 * c + 3) / 1461);
+        const e = c - Math.floor((1461 * d) / 4);
+        const m = Math.floor((5 * e + 2) / 153);
+        const day = e - Math.floor((153 * m + 2) / 5) + 1;
+        const month = m + 3 - 12 * Math.floor(m / 10);
+        const year = 100 * b + d - 4800 + Math.floor(m / 10);
+        return makeKey(year, month, day);
+    }
+
+    function julianToJdn(y, m, d) {
+        const a = Math.floor((14 - m) / 12);
+        const y2 = y + 4800 - a;
+        const m2 = m + 12 * a - 3;
+        return d + Math.floor((153 * m2 + 2) / 5) + 365 * y2 + Math.floor(y2 / 4) - 32083;
+    }
+
+    function jdnToJulian(jdn) {
+        const c = jdn + 32082;
+        const d = Math.floor((4 * c + 3) / 1461);
+        const e = c - Math.floor((1461 * d) / 4);
+        const m = Math.floor((5 * e + 2) / 153);
+        const day = e - Math.floor((153 * m + 2) / 5) + 1;
+        const month = m + 3 - 12 * Math.floor(m / 10);
+        const year = d - 4800 + Math.floor(m / 10);
+        return makeKey(year, month, day);
+    }
+
+    function civilToJulianKey(civilKey) {
+        const { y, m, d } = parseKey(civilKey);
+        return jdnToJulian(gregorianToJdn(y, m, d));
+    }
+
+    function julianToCivilKey(julianKey) {
+        const { y, m, d } = parseKey(julianKey);
+        return jdnToGregorian(julianToJdn(y, m, d));
+    }
+
+    // Meeus Orthodox Paschalion: returns civil YYYY-MM-DD of Orthodox Pascha for year y
+    function orthodoxPaschaCivil(y) {
+        const a = y % 4;
+        const b = y % 7;
+        const c = y % 19;
+        const d = (19 * c + 15) % 30;
+        const e = (2 * a + 4 * b - d + 34) % 7;
+        const month = Math.floor((d + e + 114) / 31);
+        const day = ((d + e + 114) % 31) + 1;
+        return julianToCivilKey(makeKey(y, month, day));
+    }
+
+    function formatGreekDate(k, withWeekday) {
+        const { y, m, d } = parseKey(k);
+        const base = `${d} ${MONTHS_GEN[m - 1]} ${y}`;
+        if (!withWeekday) return base;
+        const wd = utcWeekdayFmt.format(utcMidday(k));
+        return `${wd.charAt(0).toUpperCase()}${wd.slice(1)}, ${base}`;
+    }
+
+    function formatClockSeconds(seconds, twelveHour) {
+        const n = ((Math.floor(seconds) % 86400) + 86400) % 86400;
+        let h = Math.floor(n / 3600);
+        if (twelveHour) h = (h % 12) || 12;
+        const m = Math.floor(n / 60) % 60;
+        const s = n % 60;
+        return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+    }
+
+    function translateFast(str) {
+        return FAST_LABELS[str] || str || 'Δεν παρέχεται από την πηγή';
+    }
+
+    // ===== Bounded localStorage + in-memory cache =====
+    const memCache = new Map();
+
+    function readCache(url) {
+        if (memCache.has(url)) return memCache.get(url);
+        try {
+            const raw = localStorage.getItem(CACHE_PREFIX + url);
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function writeCache(url, value) {
+        const entry = { at: Date.now(), value };
+        memCache.set(url, entry);
+        try {
+            const existing = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith(CACHE_PREFIX)) {
+                    let parsed = null;
+                    try { parsed = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) {}
+                    existing.push([k, parsed?.at || 0]);
+                }
+            }
+            existing.sort((a, b) => a[1] - b[1]);
+            while (existing.length >= MAX_CACHE_ITEMS) {
+                localStorage.removeItem(existing.shift()[0]);
+            }
+            localStorage.setItem(CACHE_PREFIX + url, JSON.stringify(entry));
+        } catch (e) {}
+    }
+
+    async function fetchJSONWithTimeout(url, signal, timeoutMs) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs || 9000);
+        const onAbort = () => ctrl.abort();
+        if (signal) {
+            if (signal.aborted) ctrl.abort();
+            else signal.addEventListener('abort', onAbort, { once: true });
+        }
+        try {
+            const res = await fetch(url, {
+                signal: ctrl.signal,
+                credentials: 'omit',
+                referrerPolicy: 'no-referrer'
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return await res.json();
+        } finally {
+            clearTimeout(timer);
+            if (signal) signal.removeEventListener('abort', onAbort);
+        }
+    }
+
+    async function getCachedJSON(url, signal, validate, ttl) {
+        const hit = readCache(url);
+        if (hit && validate(hit.value) && (Date.now() - hit.at) < ttl) {
+            return { ...hit, cached: true, stale: false };
+        }
+        try {
+            const value = await fetchJSONWithTimeout(url, signal, 9500);
+            if (!validate(value)) throw new Error('Ασυμβίβαστα δεδομένα πηγής');
+            writeCache(url, value);
+            return { value, at: Date.now(), cached: false, stale: false };
+        } catch (err) {
+            if (signal && signal.aborted) throw err;
+            if (hit && validate(hit.value)) {
+                return { ...hit, cached: true, stale: true };
+            }
+            throw err;
+        }
+    }
+
+    // ===== Provider Fetchers =====
+    function rowForOcma(yearObj, civilKey, calendarKind) {
+        const oldK = civilToJulianKey(civilKey);
+        const lookupKey = calendarKind === 'old' ? oldK : civilKey;
+        const { y, m, d } = parseKey(lookupKey);
+        const row = yearObj?.[y]?.[m]?.[d];
+        if (!row) return null;
+        if (normalizeDateKey(row.date_new) !== civilKey || normalizeDateKey(row.date_old) !== oldK) {
+            return null;
+        }
+        return row;
+    }
+
+    async function fetchOcmaYear(yearNum, calendarKind, civilSampleKey, signal) {
+        const url = `${OCMA_BASE}data/${calendarKind}/${yearNum}.json`;
+        const validator = (d) => {
+            if (!d || typeof d !== 'object') return false;
+            return !civilSampleKey || !!rowForOcma(d, civilSampleKey, calendarKind);
+        };
+        return getCachedJSON(url, signal, validator, TTL_YEAR);
+    }
+
+    async function fetchOcmaI18n(signal) {
+        const url = `${OCMA_BASE}i18n/el.json`;
+        return getCachedJSON(url, signal, (d) => !!(d && d.fastings && d.fastings.levels), TTL_YEAR);
+    }
+
+    async function fetchOrthocalDay(civilKey, calendarKind, signal) {
+        const calParam = calendarKind === 'old' ? 'julian' : 'gregorian';
+        const expected = calendarKind === 'old' ? civilToJulianKey(civilKey) : civilKey;
+        const url = `${ORTHOCAL_BASE}${calParam}/${civilKey.replace(/-/g, '/')}/`;
+        return getCachedJSON(
+            url,
+            signal,
+            (d) => Boolean(d && normalizeDateKey([d.year, d.month, d.day].join('-')) === expected && typeof d.fast_level_desc === 'string'),
+            TTL_DAILY
+        );
+    }
+
+    async function fetchDayWithFallback(civilKey, calendarKind, signal) {
+        try {
+            const entry = await fetchOrthocalDay(civilKey, calendarKind, signal);
+            return { provider: 'orthocal', entry };
+        } catch (err) {
+            if (signal && signal.aborted) throw err;
+            const lookupYear = parseKey(calendarKind === 'old' ? civilToJulianKey(civilKey) : civilKey).y;
+            const [yearEntry, i18nEntry] = await Promise.all([
+                fetchOcmaYear(lookupYear, calendarKind, civilKey, signal),
+                fetchOcmaI18n(signal).catch(() => ({ value: { fastings: { levels: OCMA_FALLBACK_LEVELS, seasons: OCMA_FALLBACK_SEASONS } }, at: Date.now() }))
+            ]);
+            const row = rowForOcma(yearEntry.value, civilKey, calendarKind);
+            if (!row) throw new Error('Μη διαθέσιμη ημερομηνία');
+            return { provider: 'ocma', entry: yearEntry, i18n: i18nEntry.value, row };
+        }
+    }
+
+    // ===== Render Day Card Safely (textContent only) =====
+    function renderDayCard(cardEl, civilKey, calendarKind, result) {
+        if (!cardEl) return;
+        const oldK = civilToJulianKey(civilKey);
+        const dayTitle = cardEl.querySelector('[data-day-date]');
+        const fastBox = cardEl.querySelector('[data-day-fast]');
+        const saintsList = cardEl.querySelector('[data-day-saints]');
+        const readingsBox = cardEl.querySelector('[data-day-readings]');
+        const sourceBox = cardEl.querySelector('[data-day-source]');
+
+        if (dayTitle) {
+            dayTitle.textContent = calendarKind === 'old'
+                ? `${formatGreekDate(oldK, false)} (Παλαιό · ${formatGreekDate(civilKey, false)})`
+                : formatGreekDate(civilKey, false);
+        }
+        if (fastBox) fastBox.replaceChildren();
+        if (saintsList) saintsList.replaceChildren();
+        if (readingsBox) readingsBox.replaceChildren();
+
+        if (!result) {
+            if (sourceBox) sourceBox.textContent = 'Προσωρινά μη διαθέσιμα δεδομένα από τις εξωτερικές πηγές.';
+            return;
+        }
+
+        if (result.provider === 'orthocal') {
+            const d = result.entry.value;
+            if (fastBox) {
+                const line1 = createEl('p', 'fast-main', translateFast(d.fast_level_desc));
+                fastBox.append(line1);
+                if (d.fast_exception_desc) {
+                    fastBox.append(createEl('p', 'fast-exc', translateFast(d.fast_exception_desc)));
+                }
+                if (Array.isArray(d.fast_abstentions) && d.fast_abstentions.length) {
+                    const items = d.fast_abstentions.map((f) => FOODS_EL[f] || f).join(', ');
+                    fastBox.append(createEl('p', 'fast-abstain', `Αποχή (κατά την πηγή): ${items}.`));
+                }
+                if (typeof d.tone === 'number' && d.tone >= 1 && d.tone <= 8) {
+                    fastBox.append(createEl('p', 'day-tone', `Ήχος: ${TONES[d.tone - 1]}`));
+                }
+            }
+
+            if (saintsList) {
+                const names = [...new Set([d.summary_title, ...(d.feasts || []), ...(d.saints || [])].filter((x) => typeof x === 'string' && x.trim()))];
+                if (names.length) {
+                    names.forEach((n) => saintsList.append(createEl('li', '', n)));
+                } else {
+                    const emptyLi = createEl('li', 'lang-el', 'Δεν παρέχονται ονομασίες Αγίων από την πηγή.');
+                    emptyLi.lang = 'el';
+                    saintsList.append(emptyLi);
+                }
+            }
+
+            if (readingsBox && Array.isArray(d.readings) && d.readings.length) {
+                const list = createEl('ul', 'readings-ref-list');
+                d.readings.slice(0, 4).forEach((r) => {
+                    const src = READING_SOURCE_EL[r.source] || READING_SOURCE_EL[r.book] || r.source || 'Ανάγνωσμα';
+                    const ref = r.short_display || r.display || '';
+                    if (ref) list.append(createEl('li', '', `${src}: ${ref}`));
+                });
+                if (list.childElementCount) readingsBox.append(list);
+            }
+
+            if (sourceBox) {
+                const statusTxt = result.entry.stale
+                    ? 'παλαιότερο αποθηκευμένο αντίγραφο'
+                    : result.entry.cached ? 'αποθηκευμένα δεδομένα' : 'ζωντανή ανάκτηση';
+                const stamp = new Date(result.entry.at).toLocaleString('el-GR', { timeZone: TZ });
+                sourceBox.textContent = `Πηγή: Orthocal (ελληνική λειτουργική παράδοση, beta — όχι επίσημο αγιορείτικο τυπικό) · ${statusTxt} · ${stamp}`;
+            }
+        } else {
+            const row = result.row;
+            const fastings = result.i18n?.fastings || { levels: OCMA_FALLBACK_LEVELS, seasons: OCMA_FALLBACK_SEASONS };
+            if (fastBox) {
+                fastBox.append(createEl('p', 'fast-main', fastings.seasons[row.fasting_season_index] || 'Κανονική περίοδος'));
+                fastBox.append(createEl('p', 'fast-exc', `Λαϊκοί: ${fastings.levels[row.fasting_laymen_index] || 'Δεν παρέχεται'}`));
+                fastBox.append(createEl('p', 'fast-abstain', `Μοναχοί (πηγή): ${fastings.levels[row.fasting_monks_index] || 'Δεν παρέχεται'}`));
+            }
+            if (saintsList) {
+                const noteLi = createEl('li', '', 'Η εφεδρική πηγή OCMA δεν παρέχει πλήρη ελληνικό κατάλογο Αγίων για αυτή την ημέρα.');
+                noteLi.lang = 'el';
+                saintsList.append(noteLi);
+            }
+            if (sourceBox) {
+                sourceBox.textContent = `Εφεδρική πηγή: OCMA (όχι επίσημο αγιορείτικο τυπικό)${result.entry.stale ? ' · παλαιότερο αποθηκευμένο αρχείο' : ''}`;
+            }
+        }
+    }
+
+    // ===== Byzantine & Iviron Clocks + SVG Analog Hands (SunCalc 1.9.0) =====
+    let lastClockKey = '';
+    let solarCache = null;
+
+    function computeSolarPair(civilKey) {
+        if (!window.SunCalc) return null;
+        return {
+            today: window.SunCalc.getTimes(utcMidday(civilKey), ATHOS_LAT, ATHOS_LON),
+            yesterday: window.SunCalc.getTimes(utcMidday(shiftCivilKey(civilKey, -1)), ATHOS_LAT, ATHOS_LON)
+        };
+    }
+
+    function updateAnalogHand(el, deg) {
+        if (el) el.setAttribute('transform', `rotate(${deg.toFixed(2)} 50 50)`);
+    }
+
+    function tickClocks(onDayChange) {
+        const now = new Date();
+        const k = athensDateKey(now);
+
+        setText('civilClock', athensClockFmt.format(now));
+
+        if (k !== lastClockKey) {
+            lastClockKey = k;
+            const oldK = civilToJulianKey(k);
+            setText('todayBanner', `${formatGreekDate(k, true)} · Παλαιό (Αγιορείτικο): ${formatGreekDate(oldK, false)}`);
+            solarCache = computeSolarPair(k);
+            if (typeof onDayChange === 'function') onDayChange(k);
+        }
+
+        if (!solarCache) return;
+        const { today, yesterday } = solarCache;
+        const sunset = now >= today.sunset ? today.sunset : yesterday.sunset;
+        const sunrise = now >= today.sunrise ? today.sunrise : yesterday.sunrise;
+
+        const byzElapsedSec = (now.getTime() - sunset.getTime()) / 1000;
+        const ivirElapsedSec = (now.getTime() - sunrise.getTime()) / 1000;
+
+        setText('byzClock', formatClockSeconds(byzElapsedSec, true));
+        setText('byz24h', `24ωρη ένδειξη: ${formatClockSeconds(byzElapsedSec, false)}`);
+        setText('solarSunrise', `Ανατολή: ${athensShortFmt.format(today.sunrise)}`);
+        setText('solarSunset', `Δύση: ${athensShortFmt.format(today.sunset)}`);
+        setText('ivirClock', `Σύστημα Ιβήρων (από ανατολή): ${formatClockSeconds(ivirElapsedSec, true)}`);
+
+        if (today.solarNoon) {
+            setText('solarNoon', `Μεσημέρι: ${athensShortFmt.format(today.solarNoon)}`);
+        }
+
+        // Update optional SVG Analog Byzantine Clock hands
+        const normSec = ((byzElapsedSec % 43200) + 43200) % 43200;
+        updateAnalogHand(qs('#byzHandHour'), (normSec / 43200) * 360);
+        updateAnalogHand(qs('#byzHandMin'), ((normSec % 3600) / 3600) * 360);
+        updateAnalogHand(qs('#byzHandSec'), ((normSec % 60) / 60) * 360);
+    }
+
+    // ===== Major Orthodox Feasts Countdown (Algorithmic Paschalion + Dual Calendar) =====
+    function buildUpcomingFeasts(todayCivilKey) {
+        const thisYear = parseKey(todayCivilKey).y;
+        const candidates = [];
+
+        function addFixed(title, julianMonth, julianDay) {
+            for (const yr of [thisYear, thisYear + 1]) {
+                const newCiv = makeKey(yr, julianMonth, julianDay);
+                const oldCiv = julianToCivilKey(makeKey(yr, julianMonth, julianDay));
+                candidates.push({ title, cal: 'Παλαιό (πολιτική ημ/νία)', civilKey: oldCiv });
+                candidates.push({ title, cal: 'Νέο ημερολόγιο', civilKey: newCiv });
+            }
+        }
+
+        addFixed('Χριστούγεννα — Γέννηση του Χριστού', 12, 25);
+        addFixed('Άγια Θεοφάνεια', 1, 6);
+        addFixed('Ευαγγελισμός της Θεοτόκου', 3, 25);
+        addFixed('Μεταμόρφωση του Σωτήρος', 8, 6);
+        addFixed('Κοίμηση της Θεοτόκου', 8, 15);
+        addFixed('Ύψωση του Τιμίου Σταυρού', 9, 14);
+
+        for (const yr of [thisYear, thisYear + 1]) {
+            const pascha = orthodoxPaschaCivil(yr);
+            candidates.push({ title: 'Καθαρά Δευτέρα (Αρχή Μ. Τεσσαρακοστής)', cal: 'Κοινό Πασχάλιο', civilKey: shiftCivilKey(pascha, -48) });
+            candidates.push({ title: 'Άγιον Πάσχα — Ανάσταση του Κυρίου', cal: 'Κοινό Πασχάλιο', civilKey: pascha });
+            candidates.push({ title: 'Ανάληψη του Κυρίου', cal: 'Κοινό Πασχάλιο', civilKey: shiftCivilKey(pascha, 39) });
+            candidates.push({ title: 'Αγία Πεντηκοστή', cal: 'Κοινό Πασχάλιο', civilKey: shiftCivilKey(pascha, 49) });
+        }
+
+        return candidates
+            .map((c) => ({ ...c, days: diffCivilDays(todayCivilKey, c.civilKey) }))
+            .filter((c) => c.days >= 0)
+            .sort((a, b) => a.days - b.days);
+    }
+
+    function renderCountdownGrid(container, todayCivilKey, limit) {
+        if (!container) return;
+        const items = buildUpcomingFeasts(todayCivilKey).slice(0, limit || 6);
+        container.replaceChildren();
+        items.forEach((f) => {
+            const card = createEl('article', 'countdown-card');
+            card.append(createEl('span', 'countdown-cal', f.cal));
+            card.append(createEl('h3', 'countdown-title', f.title));
+            card.append(createEl('p', 'countdown-date', formatGreekDate(f.civilKey, false)));
+            const badge = f.days === 0 ? 'Σήμερα' : f.days === 1 ? '1 ημέρα' : `${f.days} ημέρες`;
+            card.append(createEl('p', 'countdown-days', badge));
+            container.append(card);
+        });
+    }
+
+    // ===== Weather (Open-Meteo: Karyes, Dafni, Summit) =====
+    async function fetchPointWeather(pt, wantDaily) {
+        const params = wantDaily
+            ? 'current=temperature_2m,wind_speed_10m&daily=temperature_2m_min,temperature_2m_max,precipitation_probability_max&timezone=Europe%2FAthens&forecast_days=7'
+            : 'current=temperature_2m,wind_speed_10m&daily=temperature_2m_min,temperature_2m_max,precipitation_probability_max&timezone=Europe%2FAthens&forecast_days=1';
+        const url = `${OPEN_METEO_URL}?latitude=${pt.lat}&longitude=${pt.lon}&${params}`;
+        const todayK = athensDateKey(new Date());
+        return getCachedJSON(
+            url,
+            null,
+            (d) => Boolean(d?.daily?.time?.[0] === todayK && Number.isFinite(d.current?.temperature_2m) && Number.isFinite(d.current?.wind_speed_10m)),
+            TTL_WEATHER
+        );
+    }
+
+    async function renderWeatherTargets(fullMode) {
+        const homeStrip = qs('#homeWeather');
+        const grid = qs('#weatherGrid');
+        if (!homeStrip && !grid) return;
+
+        if (homeStrip) {
+            try {
+                const res = await fetchPointWeather(WEATHER_POINTS[0], false);
+                const d = res.value;
+                const rain = d.daily?.precipitation_probability_max?.[0];
+                homeStrip.textContent = `Καρυές: ${d.current.temperature_2m} °C · Άνεμος ${d.current.wind_speed_10m} km/h · Πιθανότητα βροχής ${rain ?? '—'}% (πρόγνωση Open-Meteo, ενημέρωση ${d.current.time.replace('T', ' ')})`;
+            } catch (e) {
+                homeStrip.textContent = 'Η πρόγνωση καιρού δεν είναι προσωρινά διαθέσιμη.';
+            }
+        }
+
+        if (grid) {
+            grid.replaceChildren();
+            const jobs = WEATHER_POINTS.map(async (pt) => {
+                const card = createEl('article', 'info-card weather-card');
+                card.append(createEl('h2', '', pt.name));
+                card.append(createEl('p', 'muted-sub', pt.sub));
+                const currentEl = createEl('p', 'weather-current', 'Ανάκτηση πρόγνωσης…');
+                card.append(currentEl);
+                grid.append(card);
+                try {
+                    const res = await fetchPointWeather(pt, fullMode);
+                    const d = res.value;
+                    if (res.stale) {
+                        currentEl.textContent = 'Παλαιότερη πρόγνωση — δεν προβάλλεται ως τρέχουσα.';
+                        return;
+                    }
+                    const rain0 = d.daily?.precipitation_probability_max?.[0] ?? '—';
+                    currentEl.textContent = `Θερμοκρασία: ${d.current.temperature_2m} °C · Άνεμος: ${d.current.wind_speed_10m} km/h · Πιθ. βροχής: ${rain0}% (ώρα μοντέλου ${d.current.time.replace('T', ' ')})`;
+
+                    if (fullMode && Array.isArray(d.daily?.time)) {
+                        const list = createEl('ul', 'chronicle-list');
+                        d.daily.time.forEach((dayK, idx) => {
+                            const tMin = d.daily.temperature_2m_min[idx];
+                            const tMax = d.daily.temperature_2m_max[idx];
+                            const pRain = d.daily.precipitation_probability_max[idx];
+                            const li = document.createElement('li');
+                            li.append(createEl('span', '', formatGreekDate(dayK, true)));
+                            li.append(createEl('span', 'chronicle-value', `${tMin}° / ${tMax}°C · ${pRain ?? '—'}% βροχή`));
+                            list.append(li);
+                        });
+                        card.append(list);
+                    }
+                } catch (e) {
+                    currentEl.textContent = 'Προσωρινά μη διαθέσιμη πρόγνωση.';
+                }
+            });
+            await Promise.all(jobs);
+        }
+    }
+
+    // ===== ICS Calendar Export =====
+    function downloadDayIcs(civilKey, calendarKind, titleText, fastText) {
+        const dateCompact = civilKey.replace(/-/g, '');
+        const nextCompact = shiftCivilKey(civilKey, 1).replace(/-/g, '');
+        const label = calendarKind === 'old' ? 'Παλαιό Αγιορείτικο Ημερολόγιο' : 'Νέο Εκκλησιαστικό Ημερολόγιο';
+        const oldK = civilToJulianKey(civilKey);
+        const desc = `${label} | Πολιτική ημ/νία: ${civilKey} | Παλαιό: ${oldK}${fastText ? ' | ' + fastText : ''}`;
+        const ics = [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//Agioritiko Proskynima//Orthodox Calendar//EL',
+            'CALSCALE:GREGORIAN',
+            'BEGIN:VEVENT',
+            `UID:athos-${calendarKind}-${dateCompact}@fyleas.github.io`,
+            `DTSTART;VALUE=DATE:${dateCompact}`,
+            `DTEND;VALUE=DATE:${nextCompact}`,
+            `SUMMARY:${(titleText || label).replace(/\r?\n/g, ' ')}`,
+            `DESCRIPTION:${desc.replace(/\r?\n/g, ' ')}`,
+            'END:VEVENT',
+            'END:VCALENDAR'
+        ].join('\r\n');
+        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `athos-${calendarKind}-${civilKey}.ics`;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }
+
+    // ===== Home Page Live Hub & Shared Day Loader =====
+    let activeAbort = null;
+    let activeSeq = 0;
+
+    async function loadDualDayCards(civilKey) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(civilKey) || civilKey < '1925-01-01' || civilKey > '2099-12-31') return;
+        const oldCard = qs('#oldDayCard');
+        const newCard = qs('#newDayCard');
+        if (!oldCard && !newCard) return;
+
+        if (activeAbort) activeAbort.abort();
+        activeAbort = new AbortController();
+        const signal = activeAbort.signal;
+        const seq = ++activeSeq;
+
+        setText('liveDayStatus', `Ανάκτηση στοιχείων για ${formatGreekDate(civilKey, true)}…`);
+        if (oldCard) oldCard.querySelector('[data-day-source]').textContent = 'Ανάκτηση δεδομένων…';
+        if (newCard) newCard.querySelector('[data-day-source]').textContent = 'Ανάκτηση δεδομένων…';
+
+        const jobs = [
+            ['old', oldCard],
+            ['new', newCard]
+        ].map(async ([kind, card]) => {
+            if (!card) return true;
+            try {
+                const res = await fetchDayWithFallback(civilKey, kind, signal);
+                if (seq !== activeSeq) return false;
+                renderDayCard(card, civilKey, kind, res);
+                return true;
+            } catch (err) {
+                if (signal.aborted || seq !== activeSeq) return false;
+                renderDayCard(card, civilKey, kind, null);
+                return false;
+            }
+        });
+
+        const ok = await Promise.all(jobs);
+        if (seq === activeSeq) {
+            setText('liveDayStatus', ok.every(Boolean)
+                ? `Προβολή για ${formatGreekDate(civilKey, true)}`
+                : 'Ορισμένα δεδομένα δεν είναι προσωρινά διαθέσιμα.');
+        }
+    }
+
+    // ===== Full Monthly Interactive Calendar (/imerologio/) =====
+    function initMonthlyCalendar() {
+        const grid = qs('#monthGrid');
+        if (!grid) return;
+
+        const dateInput = qs('#calDateInput');
+        const prevBtn = qs('#calPrevMonth');
+        const nextBtn = qs('#calNextMonth');
+        const todayBtn = qs('#calTodayBtn');
+        const printBtn = qs('#calPrintBtn');
+        const icsBtn = qs('#calIcsBtn');
+        const monthHeading = qs('#calMonthHeading');
+        const fastFilter = qs('#calFastFilter');
+        const calButtons = Array.from(document.querySelectorAll('[data-cal-mode]'));
+
+        let calMode = 'old';
+        let selectedCivil = athensDateKey(new Date());
+        let viewYear = parseKey(selectedCivil).y;
+        let viewMonth = parseKey(selectedCivil).m;
+        let monthOcmaCache = null;
+
+        try {
+            const pref = localStorage.getItem('athos-pref-calendar');
+            if (pref === 'new' || pref === 'old') calMode = pref;
+        } catch (e) {}
+
+        function syncModeButtons() {
+            calButtons.forEach((btn) => {
+                const active = btn.dataset.calMode === calMode;
+                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+        }
+
+        async function renderMonthGrid() {
+            const titleSuffix = calMode === 'old' ? ' (πολιτικό πλέγμα · ένδειξη Παλαιού)' : ' (Νέο Εκκλησιαστικό)';
+            setText(monthHeading, `${MONTHS_NOM[viewMonth - 1]} ${viewYear}${titleSuffix}`);
+
+            const daysInMonth = new Date(Date.UTC(viewYear, viewMonth, 0)).getUTCDate();
+            const firstDow = (new Date(Date.UTC(viewYear, viewMonth - 1, 1)).getUTCDay() + 6) % 7; // Mon=0..Sun=6
+            const todayCivil = athensDateKey(new Date());
+            const filterVal = fastFilter ? fastFilter.value : 'all';
+
+            let yearMap = null;
+            if (viewYear >= 1925 && viewYear <= 2099) {
+                try {
+                    const ySample = makeKey(viewYear, viewMonth, 15);
+                    const lookupYr = parseKey(calMode === 'old' ? civilToJulianKey(ySample) : ySample).y;
+                    const ocmaRes = await fetchOcmaYear(lookupYr, calMode, ySample, null);
+                    yearMap = ocmaRes.value;
+                    monthOcmaCache = yearMap;
+                } catch (e) {
+                    yearMap = null;
+                }
+            }
+
+            grid.replaceChildren();
+            for (let i = 0; i < firstDow; i++) {
+                grid.append(createEl('div', 'cal-cell cal-empty', ''));
+            }
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const cKey = makeKey(viewYear, viewMonth, d);
+                const oKey = civilToJulianKey(cKey);
+                const oParts = parseKey(oKey);
+                const row = yearMap ? rowForOcma(yearMap, cKey, calMode) : null;
+                const levelCode = row ? String(row.fasting_laymen_index || '') : '';
+                const levelMeta = OCMA_LEVEL_META[levelCode];
+                const isSun = new Date(Date.UTC(viewYear, viewMonth - 1, d)).getUTCDay() === 0;
+
+                const matches = filterVal === 'all'
+                    || (filterVal === 'sunday' && isSun)
+                    || (levelMeta && levelMeta.cls === filterVal);
+
+                const btn = createEl('button', 'cal-cell' + (levelMeta ? ` ${levelMeta.cls}` : '') + (cKey === todayCivil ? ' is-today' : '') + (cKey === selectedCivil ? ' is-selected' : '') + (matches ? '' : ' is-dimmed'));
+                btn.type = 'button';
+                btn.dataset.civil = cKey;
+                btn.setAttribute('aria-pressed', cKey === selectedCivil ? 'true' : 'false');
+                btn.setAttribute('aria-label', `${formatGreekDate(cKey, true)}, Παλαιό ${formatGreekDate(oKey, false)}${levelMeta ? ', ' + levelMeta.label : ''}`);
+
+                const topRow = createEl('span', 'cal-day-top');
+                topRow.append(createEl('strong', 'cal-day-num', String(d)));
+                topRow.append(createEl('span', 'cal-day-old', `${oParts.d}/${oParts.m}`));
+                btn.append(topRow);
+
+                if (levelMeta) {
+                    btn.append(createEl('span', 'cal-day-fast', levelMeta.label));
+                }
+
+                btn.addEventListener('click', () => {
+                    selectedCivil = cKey;
+                    if (dateInput) dateInput.value = cKey;
+                    renderMonthGrid();
+                    loadDualDayCards(cKey);
+                });
+                grid.append(btn);
+            }
+        }
+
+        if (dateInput) {
+            dateInput.value = selectedCivil;
+            dateInput.addEventListener('change', (e) => {
+                if (!e.target.value) return;
+                selectedCivil = e.target.value;
+                const p = parseKey(selectedCivil);
+                viewYear = p.y;
+                viewMonth = p.m;
+                renderMonthGrid();
+                loadDualDayCards(selectedCivil);
+            });
+        }
+
+        if (prevBtn) {
+            prevBtn.addEventListener('click', () => {
+                viewMonth--;
+                if (viewMonth < 1) { viewMonth = 12; viewYear--; }
+                if (viewYear < 1925) { viewYear = 1925; viewMonth = 1; }
+                renderMonthGrid();
+            });
+        }
+
+        if (nextBtn) {
+            nextBtn.addEventListener('click', () => {
+                viewMonth++;
+                if (viewMonth > 12) { viewMonth = 1; viewYear++; }
+                if (viewYear > 2099) { viewYear = 2099; viewMonth = 12; }
+                renderMonthGrid();
+            });
+        }
+
+        if (todayBtn) {
+            todayBtn.addEventListener('click', () => {
+                selectedCivil = athensDateKey(new Date());
+                const p = parseKey(selectedCivil);
+                viewYear = p.y;
+                viewMonth = p.m;
+                if (dateInput) dateInput.value = selectedCivil;
+                renderMonthGrid();
+                loadDualDayCards(selectedCivil);
+            });
+        }
+
+        if (fastFilter) {
+            fastFilter.addEventListener('change', renderMonthGrid);
+        }
+
+        calButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                calMode = btn.dataset.calMode;
+                try { localStorage.setItem('athos-pref-calendar', calMode); } catch (e) {}
+                syncModeButtons();
+                renderMonthGrid();
+            });
+        });
+
+        if (printBtn) {
+            printBtn.addEventListener('click', () => window.print());
+        }
+
+        if (icsBtn) {
+            icsBtn.addEventListener('click', () => {
+                const targetCard = calMode === 'old' ? qs('#oldDayCard') : qs('#newDayCard');
+                const firstSaint = targetCard?.querySelector('[data-day-saints] li')?.textContent || '';
+                const fastLine = targetCard?.querySelector('.fast-main')?.textContent || '';
+                downloadDayIcs(selectedCivil, calMode, firstSaint, fastLine);
+            });
+        }
+
+        syncModeButtons();
+        renderMonthGrid();
+        loadDualDayCards(selectedCivil);
+    }
+
+    // ===== Readings Page (/imerologio/anagnosmata/) =====
+    function initReadingsPage() {
+        const container = qs('#readingsContainer');
+        if (!container) return;
+
+        const dateInput = qs('#readDateInput');
+        const prevBtn = qs('#readPrevBtn');
+        const nextBtn = qs('#readNextBtn');
+        const todayBtn = qs('#readTodayBtn');
+        let currentKey = athensDateKey(new Date());
+        let readAbort = null;
+        let readSeq = 0;
+
+        async function loadReadings(civilKey) {
+            currentKey = civilKey;
+            if (dateInput) dateInput.value = civilKey;
+            setText('readDayHeader', `${formatGreekDate(civilKey, true)} · Παλαιό: ${formatGreekDate(civilToJulianKey(civilKey), false)}`);
+            container.replaceChildren(createEl('p', 'status-msg', 'Ανάκτηση αναγνωσμάτων…'));
+
+            if (readAbort) readAbort.abort();
+            readAbort = new AbortController();
+            const seq = ++readSeq;
+
+            const jobs = [
+                { cal: 'old', title: 'Παλαιό · Ιουλιανό (Αγιορείτικο)' },
+                { cal: 'new', title: 'Νέο · Εκκλησιαστικό (Ελλάδος)' }
+            ].map(async ({ cal, title }) => {
+                const card = createEl('article', 'info-card readings-cal-card');
+                card.append(createEl('p', 'hero-kicker', title));
+                card.append(createEl('h2', '', cal === 'old' ? formatGreekDate(civilToJulianKey(civilKey), false) : formatGreekDate(civilKey, false)));
+                try {
+                    const entry = await fetchOrthocalDay(civilKey, cal, readAbort.signal);
+                    if (seq !== readSeq) return card;
+                    const d = entry.value;
+                    if (d.summary_title) card.append(createEl('p', 'fast-main', d.summary_title));
+                    if (Array.isArray(d.readings) && d.readings.length) {
+                        d.readings.forEach((r) => {
+                            const det = createEl('details', 'reading-detail');
+                            const sum = document.createElement('summary');
+                            const src = READING_SOURCE_EL[r.source] || r.source || 'Ανάγνωσμα';
+                            sum.textContent = `${src} — ${r.display || r.short_display || ''}`;
+                            det.append(sum);
+                            if (Array.isArray(r.passage) && r.passage.length) {
+                                const text = r.passage.map((v) => `${v.verse}. ${v.content}`).join(' ');
+                                const p = createEl('p', 'reading-passage', text);
+                                p.lang = 'en';
+                                det.append(p);
+                            }
+                            card.append(det);
+                        });
+                    } else {
+                        card.append(createEl('p', 'muted-sub', 'Δεν διατίθενται περικοπές από την πηγή για αυτή την ημερομηνία.'));
+                    }
+                    card.append(createEl('p', 'source-line', 'Πηγή: Orthocal (κείμενα περικοπών στα αγγλικά · χρήση με έλεγχο)'));
+                } catch (err) {
+                    if (!readAbort.signal.aborted) {
+                        card.append(createEl('p', 'muted-sub', 'Τα αναγνώσματα δεν είναι διαθέσιμα αυτή τη στιγμή.'));
+                    }
+                }
+                return card;
+            });
+
+            const cards = await Promise.all(jobs);
+            if (seq === readSeq) {
+                container.replaceChildren(...cards);
+            }
+        }
+
+        if (dateInput) dateInput.addEventListener('change', (e) => e.target.value && loadReadings(e.target.value));
+        if (prevBtn) prevBtn.addEventListener('click', () => loadReadings(shiftCivilKey(currentKey, -1)));
+        if (nextBtn) nextBtn.addEventListener('click', () => loadReadings(shiftCivilKey(currentKey, 1)));
+        if (todayBtn) todayBtn.addEventListener('click', () => loadReadings(athensDateKey(new Date())));
+
+        loadReadings(currentKey);
+    }
+
+    // ===== Fasting Periods Dynamic Dates (/imerologio/nisteies/) =====
+    function initNisteiesPeriods() {
+        const list = qs('#dynamicFastingPeriods');
+        if (!list) return;
+        const yr = parseKey(athensDateKey(new Date())).y;
+        const pascha = orthodoxPaschaCivil(yr);
+        const periods = [
+            { name: 'Μεγάλη Τεσσαρακοστή', range: `${formatGreekDate(shiftCivilKey(pascha, -48), false)} – ${formatGreekDate(shiftCivilKey(pascha, -9), false)}` },
+            { name: 'Μεγάλη Εβδομάδα', range: `${formatGreekDate(shiftCivilKey(pascha, -6), false)} – ${formatGreekDate(shiftCivilKey(pascha, -1), false)}` },
+            { name: 'Νηστεία Αγίων Αποστόλων', range: `${formatGreekDate(shiftCivilKey(pascha, 57), false)} – 28 Ιουνίου ${yr} (Νέο) / 11 Ιουλίου ${yr} (Παλαιό)` },
+            { name: 'Νηστεία Δεκαπενταυγούστου', range: `1–14 Αυγούστου ${yr} (Νέο) · 14–27 Αυγούστου ${yr} (Παλαιό, πολ. ημ/νία)` },
+            { name: 'Νηστεία Χριστουγέννων', range: `15 Νοεμβρίου–24 Δεκεμβρίου (Νέο) · 28 Νοεμβρίου–6 Ιανουαρίου (Παλαιό, πολ. ημ/νία)` }
+        ];
+        list.replaceChildren();
+        periods.forEach((p) => {
+            const li = document.createElement('li');
+            li.append(createEl('span', '', p.name));
+            li.append(createEl('span', 'chronicle-value', p.range));
+            list.append(li);
+        });
+    }
+
+    // ===== Initialize Modules Conditionally =====
+    const todayKey = athensDateKey(new Date());
+
+    if (qs('#civilClock') || qs('#byzClock')) {
+        tickClocks((newDayKey) => {
+            if (qs('#oldDayCard') && !qs('#monthGrid')) {
+                loadDualDayCards(newDayKey);
+            }
+            if (qs('#feastsCountdown')) {
+                const limit = Number(qs('#feastsCountdown').dataset.limit || 6);
+                renderCountdownGrid(qs('#feastsCountdown'), newDayKey, limit);
+            }
+        });
+        setInterval(() => tickClocks(null), 1000);
+    }
+
+    if (qs('#monthGrid')) {
+        initMonthlyCalendar();
+    } else if (qs('#oldDayCard') && qs('#newDayCard')) {
+        loadDualDayCards(todayKey);
+    }
+
+    if (qs('#feastsCountdown') && !qs('#civilClock')) {
+        const limit = Number(qs('#feastsCountdown').dataset.limit || 12);
+        renderCountdownGrid(qs('#feastsCountdown'), todayKey, limit);
+    }
+
+    if (qs('#homeWeather') || qs('#weatherGrid')) {
+        const isFullWeather = qs('#weatherGrid')?.dataset.full === 'true';
+        renderWeatherTargets(Boolean(isFullWeather));
+        setInterval(() => renderWeatherTargets(Boolean(isFullWeather)), TTL_WEATHER);
+    }
+
+    if (qs('#readingsContainer')) {
+        initReadingsPage();
+    }
+
+    if (qs('#dynamicFastingPeriods')) {
+        initNisteiesPeriods();
+    }
+})();
