@@ -48,6 +48,35 @@ html {
     scroll-behavior: smooth;
     scroll-padding-top: 5.5rem;
     font-size: 18px;
+    scrollbar-width: thin;
+    scrollbar-color: #b99a58 #14100c;
+    cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='M3 2L11 22L14 14L22 11Z' fill='%23e0ca92' stroke='%2317130f' stroke-width='1.5' stroke-linejoin='round'/><path d='M14 14L20 20M16 20L20 16' stroke='%23b99a58' stroke-width='1.6' stroke-linecap='round'/></svg>") 3 2, default;
+}
+
+::-webkit-scrollbar {
+    width: 11px;
+    height: 11px;
+}
+
+::-webkit-scrollbar-track {
+    background: #14100c;
+    border-left: 1px solid rgba(185, 154, 88, 0.22);
+}
+
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #522326 0%, #b99a58 50%, #522326 100%);
+    border: 2px solid #14100c;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px rgba(224, 202, 146, 0.4);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #672d31 0%, #e0ca92 50%, #672d31 100%);
+}
+
+::selection {
+    background: rgba(185, 154, 88, 0.32);
+    color: #f8f2e7;
 }
 
 body {
@@ -74,8 +103,22 @@ img {
 }
 
 button,
-a {
+a,
+summary,
+select,
+input[type="date"],
+input[type="range"],
+[role="button"],
+.cal-cell:not(.cal-empty),
+.control-btn {
     touch-action: manipulation;
+    cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><path d='M4 2L11 21L14.5 14.5L21 11Z' fill='%23f8f2e7' stroke='%23522326' stroke-width='1.5' stroke-linejoin='round'/><circle cx='17' cy='17' r='5' fill='%23522326' stroke='%23e0ca92' stroke-width='1.2'/><path d='M17 13.8V20.2M14.5 16.5H19.5' stroke='%23e0ca92' stroke-width='1.3' stroke-linecap='round'/></svg>") 4 2, pointer;
+}
+
+input[type="search"],
+input[type="text"],
+textarea {
+    cursor: text;
 }
 
 button {
@@ -134,6 +177,14 @@ a {
     z-index: 1000;
     background: var(--color-nav-bg);
     border-bottom: 1px solid var(--color-border);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+}
+
+.main-nav::after {
+    content: "";
+    display: block;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(185, 154, 88, 0.55), transparent);
 }
 
 .nav-inner {
@@ -495,6 +546,20 @@ a {
 .editorial-prose {
     max-width: 78ch;
     margin: 0 auto;
+}
+
+.editorial-prose > p:first-of-type::first-letter,
+.content-text > p:first-of-type::first-letter {
+    font-family: var(--font-display);
+    font-size: 2.55em;
+    line-height: 0.9;
+    float: left;
+    margin: 0.08em 0.16em 0 0;
+    padding: 0.12em 0.22em;
+    color: var(--color-gold-light);
+    background: linear-gradient(145deg, rgba(82, 35, 38, 0.55), rgba(33, 25, 19, 0.85));
+    border: 1px solid var(--color-border-strong);
+    border-radius: 2px;
 }
 
 .editorial-prose p+p {
@@ -1741,6 +1806,25 @@ a {
     font-family: var(--font-sans);
     font-size: 0.86rem;
     font-weight: 600;
+}
+
+.hub-card,
+.clock-card,
+.live-cal-card,
+.countdown-card,
+.monastery-card,
+.reading-card,
+.info-card {
+    box-shadow: inset 0 0 0 1px rgba(185, 154, 88, 0.1), 0 6px 20px rgba(0, 0, 0, 0.24);
+}
+
+.hub-card:hover,
+.clock-card:hover,
+.live-cal-card:hover,
+.countdown-card:hover,
+.monastery-card:hover {
+    border-color: var(--color-gold);
+    box-shadow: inset 0 0 0 1px rgba(224, 202, 146, 0.22), 0 8px 24px rgba(0, 0, 0, 0.32);
 }
 
 .reading-passage {
