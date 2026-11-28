@@ -599,8 +599,11 @@ def build():
             <h3 class="live-card-sub" style="margin-top:1.75rem;text-align:center">Προσεχείς Μεγάλες Εορτές (Παλαιό &amp; Νέο)</h3>
             <div class="countdown-grid" id="feastsCountdown" data-limit="6"></div>
 
-            <h3 class="live-card-sub" style="margin-top:1.75rem;text-align:center">Από το Αρχείο της Συντροφιάς (Επιλογή Εβδομάδας)</h3>
-            <div class="dual-cal-grid" id="archiveSpotlight" style="margin-top:0.65rem"></div>
+            <div style="text-align:center;margin-top:1.75rem">
+                <h3 class="live-card-sub" style="display:inline-block;margin:0 0.75rem 0 0">Από το Αρχείο της Συντροφιάς</h3>
+                <button type="button" class="control-btn" id="archiveShuffleBtn">Ανακαλύψτε κάτι διαφορετικό ↻</button>
+            </div>
+            <div class="dual-cal-grid" id="archiveSpotlight" style="margin-top:0.75rem"></div>
 
             <div class="weather-strip">
                 <span id="homeWeather">Ανάκτηση πρόγνωσης καιρού Άθωνα (Open-Meteo)…</span>
@@ -687,6 +690,17 @@ def build():
                 </ul>
             </aside>
         </div>
+        <div class="sim-box">
+            <h2 class="section-title" style="font-size:1.35rem">Διαδραστική Κάτοψη Μοναστηριακών Χώρων (Ενδεικτική)</h2>
+            <p class="live-note centered">Γενικό εκπαιδευτικό σχήμα αγιορείτικης Μονής (όχι κάτοψη συγκεκριμένου καθιδρύματος). Επιλέξτε χώρο για επεξήγηση.</p>
+            <div class="cal-toolbar" style="justify-content:center">
+                <button type="button" class="control-btn" data-arch-room="katholikon" aria-pressed="true">Καθολικό</button>
+                <button type="button" class="control-btn" data-arch-room="trapeza" aria-pressed="false">Τράπεζα</button>
+                <button type="button" class="control-btn" data-arch-room="archontariki" aria-pressed="false">Αρχονταρίκι</button>
+                <button type="button" class="control-btn" data-arch-room="kellia" aria-pressed="false">Κελιά &amp; Πύργος</button>
+            </div>
+            <p class="fast-main" id="archRoomInfo" style="text-align:center;max-width:740px;margin:0.5rem auto 0">Καθολικό: Ο κεντρικός ναός στο κέντρο της αυλής της Μονής, όπου τελούνται οι κύριες καθημερινές ακολουθίες, οι αγρυπνίες και οι πανηγύρεις.</p>
+        </div>
     </div></section>'''
     write_page(
         'agion-oros/index.html',
@@ -694,6 +708,7 @@ def build():
         'Ιστορία, γεωγραφία και βασικά στοιχεία του Αγίου Όρους — Μονή Μεγίστης Λαύρας (963 μ.Χ.), 20 κυρίαρχες μονές και ~2.000 μοναχοί.',
         agion_oros_body,
         group='agion-oros/index.html',
+        extra_scripts=live_scripts('agion-oros/index.html'),
     )
 
     # 4. ΠΝΕΥΜΑΤΙΚΟΣ ΛΟΓΟΣ (main + 3 category pages)
@@ -885,9 +900,18 @@ def build():
     for k, title, slug, desc in colls:
         items = [dict(it, src=rel(slug, it['src'])) for it in CATEGORIES[k]]
         json_text = json.dumps(items, ensure_ascii=False).replace('<', '\\u003c')
+        extra_guide = (
+            '<details class="reading-detail" style="margin-bottom:1.25rem"><summary>Οδηγός Βυζαντινής Εικονογραφίας (Εκπαιδευτική Επεξήγηση)</summary>'
+            '<p class="reading-passage" lang="el">• <strong>Χρυσό φόντο</strong>: συμβολίζει το άκτιστο φως της Βασιλείας του Θεού.<br>'
+            '• <strong>Νίμβος (φωτοστέφανος)</strong>: δηλώνει την αγιότητα και τη μετοχή στη θεία χάρη (στον Χριστό φέρει σταυρό και τις επιγραφές Ο ΩΝ).<br>'
+            '• <strong>Επιγραφές</strong>: «ΙΣ ΧΣ» (Ιησούς Χριστός), «ΜΡ ΘΥ» (Μήτηρ Θεού) κατά την παραδοσιακή ορθόδοξη συντομογραφία.<br>'
+            '• <strong>Προβολή 100%</strong>: οι ιερές εικόνες προβάλλονται ολόκληρες χωρίς περικοπή ή επεξεργασία (διαθέσιμη μεγέθυνση 2× στη λειτουργία προβολής).</p></details>'
+            if k == 'agiografies' else ''
+        )
         body = f'''
         <section class="page-section gallery-section" data-category="{k}"><div class="wrap">
             {page_intro('Αγιορείτικο Οδοιπορικό', title, desc)}
+            {extra_guide}
             <div class="gallery-toolbar">
                 <div>
                     <label class="sr-only" for="gallerySearch">Αναζήτηση στη συλλογή</label>
@@ -1113,6 +1137,8 @@ def build():
                 <label class="sr-only" for="calFastFilter">Φίλτρο νηστείας</label>
                 <select id="calFastFilter" class="cal-select">
                     <option value="all">Όλες οι ημέρες</option>
+                    <option value="fast-diff">Διαφορές νηστείας Παλαιού–Νέου</option>
+                    <option value="feast-diff">Διαφορές εορτών Παλαιού–Νέου</option>
                     <option value="sunday">Κυριακές</option>
                     <option value="fast-strict">Αυστηρή νηστεία (Πορφυρό)</option>
                     <option value="fast-xero">Ξηροφαγία (Γκρι)</option>
@@ -1121,11 +1147,13 @@ def build():
                     <option value="fast-dairy">Κατάλυση γαλακτοκομικών (Μπεζ)</option>
                     <option value="fast-free">Κατάλυση εις πάντα (Πράσινο)</option>
                 </select>
+                <button type="button" class="control-btn" id="calShareBtn">Κοινοποίηση</button>
                 <button type="button" class="control-btn" id="calPrintBtn">Εκτύπωση</button>
                 <button type="button" class="control-btn" id="calIcsBtn">Εξαγωγή .ics</button>
             </div>
         </div>
         {fast_legend_html()}
+        <p class="live-note centered" id="calDiffStats" role="status"></p>
         <h2 class="cal-month-heading" id="calMonthHeading">Φόρτωση μήνα…</h2>
         <div class="cal-weekdays" aria-hidden="true">
             <div>Δε</div><div>Τρ</div><div>Τε</div><div>Πε</div><div>Πα</div><div>Σα</div><div>Κυ</div>
@@ -1333,6 +1361,11 @@ def build():
     <section class="page-section"><div class="wrap">
         {page_intro('Καιρός Αγίου Όρους', 'Πρόγνωση Καιρού: Καρυές, Δάφνη, Κορυφή Άθωνα', 'Ζωντανή πρόγνωση 7 ημερών για τρία χαρακτηριστικά υψομετρικά σημεία της Αθωνικής Χερσονήσου.')}
         <div class="weather-grid" id="weatherGrid" data-full="true"></div>
+        <div class="planner-card" style="margin-top:1.75rem">
+            <h2 class="section-title" style="font-size:1.35rem">Θαλάσσια Πρόγνωση Άθωνα (Open-Meteo Marine)</h2>
+            <div id="marineWeatherBox" style="margin-top:0.65rem">Ανάκτηση θαλάσσιας πρόγνωσης…</div>
+            <p class="live-note" style="margin-top:0.65rem">Η απόφαση εκτέλεσης δρομολογίων ανήκει αποκλειστικά στις λιμενικές αρχές και τις <a href="https://www.agioreitikes-grammes.com/" target="_blank" rel="noopener noreferrer">Αγιορείτικες Γραμμές</a>.</p>
+        </div>
         <p class="live-note centered" style="margin-top:1.5rem">Πρόγνωση καιρού από το <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (CC BY 4.0, μη εμπορική χρήση). Δεν αποτελεί επίσημο δελτίο θαλασσίων πλόων Ουρανούπολης–Δάφνης ούτε μετεωρολογικό σταθμό Μονής.</p>
     </div></section>'''
     write_page(
@@ -1423,6 +1456,9 @@ def build():
         <div id="synContainer"></div>
         <p class="live-note centered">Πηγή: <a href="https://www.synaxarion.gr/" target="_blank" rel="noopener noreferrer">Μέγας Συναξαριστής</a> (<a href="https://www.synaxarion.gr/gr/sxsaintsapp.aspx" target="_blank" rel="noopener noreferrer">επίσημο εργαλείο ενσωμάτωσης</a>). Προβάλλεται σε απομονωμένο <code>sandbox</code> iframe χωρίς πρόσβαση στο παρόν έγγραφο. Για το Παλαιό (Ιουλιανό) εορτολόγιο μεταβείτε στο <a href="{esc(rel(syn_route, 'imerologio/index.html'))}">Διπλό Ημερολόγιο</a>.</p>
 
+        <div class="subsection-heading"><h2>Πνευματικός Άτλαντας Αγίου Όρους (Τεκμηριωμένες Συσχετίσεις)</h2></div>
+        <p class="live-note" style="margin-bottom:0.85rem">Αγιορείτες Άγιοι, Ιερές Μονές όπου ασκήτευσαν και απευθείας σύνδεση με το ημερολόγιο μνήμης τους.</p>
+        <div class="hub-grid" id="atlasEntities"></div>
         <div class="subsection-heading"><h2>Αγιορείτικες &amp; Επίσημες Πηγές Βίων Αγίων</h2></div>
         <div class="hub-grid">
             <article class="hub-card">
@@ -1571,6 +1607,12 @@ def build():
                 <button type="button" class="control-btn" id="planIcsBtn">Εξαγωγή .ics</button>
                 <button type="button" class="control-btn" id="planClearBtn">Καθαρισμός τοπικών στοιχείων</button>
             </div>
+        </div>
+
+        <div class="planner-card">
+            <h2 class="section-title" style="font-size:1.3rem">Η Ημέρα που θα Επισκεφθώ τον Άθωνα</h2>
+            <p class="live-note centered">Αυτόματη αντιστοίχιση πολιτικής–παλαιάς ημερομηνίας, ωρών ανατολής/δύσης, νηστείας και εορτών (Orthocal Παλαιό, έως 14 ημέρες).</p>
+            <div class="hub-grid" id="planDailyPreview" style="margin-top:0.85rem"></div>
         </div>
 
         <div class="planner-card">

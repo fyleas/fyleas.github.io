@@ -85,6 +85,8 @@
                 <label class="sr-only" for="calFastFilter">Φίλτρο νηστείας</label>
                 <select id="calFastFilter" class="cal-select">
                     <option value="all">Όλες οι ημέρες</option>
+                    <option value="fast-diff">Διαφορές νηστείας Παλαιού–Νέου</option>
+                    <option value="feast-diff">Διαφορές εορτών Παλαιού–Νέου</option>
                     <option value="sunday">Κυριακές</option>
                     <option value="fast-strict">Αυστηρή νηστεία (Πορφυρό)</option>
                     <option value="fast-xero">Ξηροφαγία (Γκρι)</option>
@@ -93,11 +95,13 @@
                     <option value="fast-dairy">Κατάλυση γαλακτοκομικών (Μπεζ)</option>
                     <option value="fast-free">Κατάλυση εις πάντα (Πράσινο)</option>
                 </select>
+                <button type="button" class="control-btn" id="calShareBtn">Κοινοποίηση</button>
                 <button type="button" class="control-btn" id="calPrintBtn">Εκτύπωση</button>
                 <button type="button" class="control-btn" id="calIcsBtn">Εξαγωγή .ics</button>
             </div>
         </div>
         <div class="fast-legend" role="region" aria-label="Υπόμνημα χρωμάτων νηστείας"><span class="fast-legend-item fast-xero">Γκρι · Ξηροφαγία</span><span class="fast-legend-item fast-strict">Πορφυρό · Αυστηρή νηστεία</span><span class="fast-legend-item fast-wine">Χρυσό · Κατάλυση οίνου και ελαίου</span><span class="fast-legend-item fast-fish">Κυανό · Κατάλυση ιχθύος</span><span class="fast-legend-item fast-free">Πράσινο · Κατάλυση εις πάντα</span><span class="fast-legend-item fast-dairy">Μπεζ · Κατάλυση γαλακτοκομικών</span></div>
+        <p class="live-note centered" id="calDiffStats" role="status"></p>
         <h2 class="cal-month-heading" id="calMonthHeading">Φόρτωση μήνα…</h2>
         <div class="cal-weekdays" aria-hidden="true">
             <div>Δε</div><div>Τρ</div><div>Τε</div><div>Πε</div><div>Πα</div><div>Σα</div><div>Κυ</div>
