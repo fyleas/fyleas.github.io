@@ -1,42 +1,52 @@
 # Search Engines & AI Crawlers Welcome
 User-agent: *
 Allow: /
+Disallow: /temp/
+Disallow: /scripts/
 
 User-agent: Googlebot
 Allow: /
+Disallow: /temp/
 
 User-agent: Bingbot
 Allow: /
+Disallow: /temp/
 
 User-agent: Google-Extended
 Allow: /
+Disallow: /temp/
 
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /temp/
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /temp/
 
 User-agent: GPTBot
 Allow: /
+Disallow: /temp/
 
 User-agent: ClaudeBot
 Allow: /
+Disallow: /temp/
 
 User-agent: Claude-User
 Allow: /
+Disallow: /temp/
 
 User-agent: anthropic-ai
 Allow: /
+Disallow: /temp/
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /temp/
 
 User-agent: Applebot-Extended
 Allow: /
-
-User-agent: Amazonbot
-Allow: /
+Disallow: /temp/
 
 Sitemap: https://fyleas.github.io/sitemap.xml
 # LLM Discovery: https://fyleas.github.io/llms.txt

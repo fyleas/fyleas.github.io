@@ -1,0 +1,316 @@
+{
+  "monasteries": [
+    {
+      "name": "Μεγίστη Λαύρα",
+      "desc": "Ίδρ. 963 · Η αρχαιότερη και μεγαλύτερη μονή",
+      "tel": "23770 23754",
+      "telHref": "tel:+302377023754",
+      "email": "filoxenia@megistilavra.gr",
+      "rank": "1η"
+    },
+    {
+      "name": "Βατοπέδι",
+      "desc": "Ίδρ. ~972 · Ιστορική βασιλική και πατριαρχική μονή",
+      "tel": "23778 88088",
+      "telHref": "tel:+302377888088",
+      "email": "filoxenia@vatopedi.gr",
+      "rank": "2η"
+    },
+    {
+      "name": "Ιβήρων",
+      "desc": "Ίδρ. ~980 · Γεωργιανής καταγωγής",
+      "tel": "23770 23643",
+      "telHref": "tel:+302377023643",
+      "email": "ivironfiloxenia@gmail.com",
+      "rank": "3η"
+    },
+    {
+      "name": "Χιλανδαρίου",
+      "desc": "Ίδρ. 1198 · Σερβικό μοναστήρι",
+      "tel": "23770 23797",
+      "telHref": "tel:+302377023797",
+      "email": "pilgrims@hilandar.org",
+      "rank": "4η"
+    },
+    {
+      "name": "Διονυσίου",
+      "desc": "Ίδρ. 1375 · Κτισμένη σε απόκρημνο βράχο",
+      "tel": "23770 23687",
+      "telHref": "tel:+302377023687",
+      "email": "monidionisiou@gmail.com",
+      "rank": "5η"
+    },
+    {
+      "name": "Κουτλουμουσίου",
+      "desc": "Ίδρ. ~1363 · Κοντά στις Καρυές",
+      "tel": "23770 23226",
+      "telHref": "tel:+302377023226",
+      "email": "imk.athos@gmail.com",
+      "rank": "6η"
+    },
+    {
+      "name": "Παντοκράτορος",
+      "desc": "Ίδρ. 1363 · Στην ΒΑ ακτή",
+      "tel": "23770 23880",
+      "telHref": "tel:+302377023880",
+      "email": "filoxenia@pantokrator.gr",
+      "rank": "7η"
+    },
+    {
+      "name": "Ξηροποτάμου",
+      "desc": "Ίδρ. ~920 · Κοντά στο λιμάνι της Δάφνης",
+      "tel": "23770 23251",
+      "telHref": "tel:+302377023251",
+      "email": "xeropotamou@yahoo.gr",
+      "rank": "8η"
+    },
+    {
+      "name": "Ζωγράφου",
+      "desc": "Ίδρ. ~971 · Βουλγαρικό μοναστήρι",
+      "tel": "23770 23247",
+      "telHref": "tel:+302377023247",
+      "email": "zograf.logos@gmail.com",
+      "rank": "9η"
+    },
+    {
+      "name": "Δοχειαρίου",
+      "desc": "Ίδρ. ~10ος αι. · Στη ΝΔ ακτή",
+      "tel": "23770 23245",
+      "telHref": "tel:+302377023245",
+      "email": "dohiarmon@gmail.com",
+      "rank": "10η"
+    },
+    {
+      "name": "Καρακάλλου",
+      "desc": "Ίδρ. ~11ος αι. · Μικρή αλλά ιστορική",
+      "tel": "23770 23225",
+      "telHref": "tel:+302377023225",
+      "email": "karakallou@yahoo.gr",
+      "rank": "11η"
+    },
+    {
+      "name": "Φιλοθέου",
+      "desc": "Ίδρ. ~990 · Στην ΝΑ πλευρά",
+      "tel": "23770 23256",
+      "telHref": "tel:+302377023256",
+      "email": "philotheou.filoxenia@gmail.com",
+      "rank": "12η"
+    },
+    {
+      "name": "Σίμωνος Πέτρας",
+      "desc": "Ίδρ. 1257 · Εντυπωσιακή αρχιτεκτονική",
+      "tel": "23770 23254",
+      "telHref": "tel:+302377023254",
+      "email": "hospitality@simonopetra.gr",
+      "rank": "13η"
+    },
+    {
+      "name": "Αγίου Παύλου",
+      "desc": "Ίδρ. ~10ος αι. · Στη ΝΔ ακτή",
+      "tel": "23770 23741",
+      "telHref": "tel:+302377023741",
+      "email": "visit@agiou-pavlou.gr",
+      "rank": "14η"
+    },
+    {
+      "name": "Σταυρονικήτα",
+      "desc": "Ίδρ. ~10ος αι. · Η μικρότερη μονή",
+      "tel": "23770 23255",
+      "telHref": "tel:+302377023255",
+      "email": null,
+      "rank": "15η"
+    },
+    {
+      "name": "Ξενοφώντος",
+      "desc": "Ίδρ. ~10ος αι. · Δύο καθολικά",
+      "tel": "23770 23249",
+      "telHref": "tel:+302377023249",
+      "email": "arhontariki@imxenophontos.gr",
+      "rank": "16η"
+    },
+    {
+      "name": "Γρηγορίου",
+      "desc": "Ίδρ. 1345 · Πάνω στη θάλασσα",
+      "tel": "23770 23218",
+      "telHref": "tel:+302377023218",
+      "email": "imog@cosmotemail.gr",
+      "rank": "17η"
+    },
+    {
+      "name": "Εσφιγμένου",
+      "desc": "Ίδρ. ~10ος αι. · Στην ΒΑ ακτή",
+      "tel": "23770 23796",
+      "telHref": "tel:+302377023796",
+      "email": "info@esphigmenou.gr",
+      "rank": "18η"
+    },
+    {
+      "name": "Αγίου Παντελεήμονος",
+      "desc": "Ίδρ. ~11ος αι. · Ρωσικό μοναστήρι",
+      "tel": "23770 23252",
+      "telHref": "tel:+302377023252",
+      "email": "rpm.palomnik@gmail.com",
+      "rank": "19η"
+    },
+    {
+      "name": "Κωνσταμονίτου",
+      "desc": "Ίδρ. ~11ος αι. · Στο εσωτερικό",
+      "tel": "23770 23228",
+      "telHref": "tel:+302377023228",
+      "email": "imkonstamonitou@gmail.com",
+      "rank": "20η"
+    }
+  ],
+  "sketes": [
+    {
+      "name": "Σκήτη Αγίας Άννας",
+      "desc": "Η μεγαλύτερη και αρχαιότερη σκήτη",
+      "tel": "23770 23320",
+      "telHref": "tel:+302377023320",
+      "email": "agia.anna.ao@gmail.com"
+    },
+    {
+      "name": "Νέα Σκήτη",
+      "desc": "Τόπος ασκήσεως μεγάλων σύγχρονων Αγίων",
+      "tel": "23770 23351",
+      "telHref": "tel:+302377023351",
+      "email": "iera.nea.skiti@gmail.com"
+    },
+    {
+      "name": "Σκήτη Αγίας Τριάδος",
+      "desc": "Καυσοκαλύβια · Τόπος αγιασμού",
+      "tel": "23770 23319",
+      "telHref": "tel:+302377023319",
+      "email": null
+    },
+    {
+      "name": "Σκήτη Προφήτη Ηλία",
+      "desc": "Επιβλητικό συγκρότημα κοντά στον Παντοκράτορα",
+      "tel": "23770 23304",
+      "telHref": "tel:+302377023304",
+      "email": "info@ieraskiti.gr"
+    },
+    {
+      "name": "Σκήτη Τιμίου Προδρόμου",
+      "desc": "Ρουμανική Σκήτη · Πνευματικός σύνδεσμος",
+      "tel": "23770 23294",
+      "telHref": "tel:+302377023294",
+      "email": "contact@prodromu-athos.ro"
+    },
+    {
+      "name": "Σκήτη Αγίου Ανδρέου",
+      "desc": "Το μεγαλοπρεπές «Σεράι» των Καρυών",
+      "tel": "23770 23810",
+      "telHref": "tel:+302377023810",
+      "email": "seraiskiti@gmail.com"
+    }
+  ],
+  "posts": [
+    {
+      "title": "Αθωνικά αποφθέγματα #5",
+      "url": "https://www.youtube.com/post/UgkxDFhLeA9pvyqdq5HU3WCXtzRE1o7RLT9o",
+      "category": "apofthegmata"
+    },
+    {
+      "title": "Πνευματική Νουθεσία",
+      "url": "https://www.youtube.com/post/UgkxV7YoQVsPzy5nPJ5oFAU7Ptr47sTtQEhw",
+      "category": "anartiseis"
+    },
+    {
+      "title": "«Ελπίς Ηπελπισμένων»",
+      "url": "https://www.youtube.com/post/Ugkx2eS3C0due9eMPZIZe-8057HpmIEeR5XY",
+      "category": "prosefxes"
+    },
+    {
+      "title": "«Κύριε, βοηθέ μου και λυτρωτά μου»",
+      "url": "https://www.youtube.com/post/UgkxffkICwMA02FDefxmCH7uQ4qrp_xvbjMJ",
+      "category": "prosefxes"
+    },
+    {
+      "title": "«Αν σας μισεί ο κόσμος...»",
+      "url": "https://www.youtube.com/post/Ugkx05QgNjQiuQnHU5wu4JcgFkrnMVPyGjLj",
+      "category": "anartiseis"
+    },
+    {
+      "title": "«Πέθανε για εμάς...»",
+      "url": "https://www.youtube.com/post/UgkxZ7AkvBzS8PKa25Seheux6yTzP0bi3ROU",
+      "category": "anartiseis"
+    },
+    {
+      "title": "Αθωνικά αποφθέγματα #4",
+      "url": "https://www.youtube.com/post/UgkxbNlGRNkkVu0b-3eHq_HWe9it72noXFht",
+      "category": "apofthegmata"
+    },
+    {
+      "title": "«Χριστιανισμός Εξελληνισμένος»",
+      "url": "https://www.youtube.com/post/UgkxrNlPgdKJkCpsLnIEfkL3I-fG7lIB-FUu",
+      "category": "anartiseis"
+    },
+    {
+      "title": "Αθωνικά αποφθέγματα #3",
+      "url": "https://www.youtube.com/post/UgkxJ8kRWx7u4_hHGgI1nn8u1nB-UjFw1P1g",
+      "category": "apofthegmata"
+    },
+    {
+      "title": "Αθωνικά αποφθέγματα #2",
+      "url": "https://www.youtube.com/post/UgkxLud13HpXwJjgzfQYque9DsX1OyAykUnD",
+      "category": "apofthegmata"
+    },
+    {
+      "title": "«Αμήν αμήν λέγω υμίν»",
+      "url": "https://www.youtube.com/post/UgkxT8IYHSdMU0birv-AY8X3l7r7UC30rZSX",
+      "category": "anartiseis"
+    },
+    {
+      "title": "Πνευματικός Λόγος",
+      "url": "https://www.youtube.com/post/Ugkxk0S0jE8xPS_I950nrulotFKuvp9O5cOM",
+      "category": "anartiseis"
+    },
+    {
+      "title": "Αθωνικά αποφθέγματα #1",
+      "url": "https://www.youtube.com/post/UgkxQzp2w5FSDduMnVIjjOTnEdvOXOyElOB_",
+      "category": "apofthegmata"
+    },
+    {
+      "title": "«Κύριε Ιησού Χριστέ, ελέησόν με»",
+      "url": "https://www.youtube.com/post/UgkxBcjYQzf9stv4KDzV0y20kAvRCABOT5VM",
+      "category": "prosefxes"
+    }
+  ],
+  "channels": [
+    {
+      "kind": "Εκκλησία",
+      "name": "Οικουμενικό Πατριαρχείο",
+      "url": "https://youtube.com/@ecumenicalpatriarchate?si=P4aU1gxPVBYGBRaG"
+    },
+    {
+      "kind": "Μοναστηριακή Τράπεζα",
+      "name": "Αγιορείτικες Συνταγές",
+      "url": "https://youtube.com/@agioritikessintages?si=q1pi9f1GaM9CZ24C"
+    }
+  ],
+  "faq": [
+    {
+      "q": "Ποιοι επιτρέπεται να επισκεφθούν το Άγιον Όρος;",
+      "a": "Η πρόσβαση στο Άγιον Όρος επιτρέπεται μόνο σε άνδρες, σύμφωνα με το ιστορικό Άβατον, και απαιτείται ειδική άδεια εισόδου γνωστή ως Διαμονητήριο."
+    },
+    {
+      "q": "Πώς φτάνουν οι προσκυνητές στο Άγιον Όρος;",
+      "a": "Οι επισκέπτες φτάνουν αποκλειστικά δια θαλάσσης από το λιμάνι της Ουρανούπολης ή της Ιερισσού, με συνήθη διάρκεια παραμονής 3–4 ημέρες και δωρεάν φιλοξενία στα μοναστήρια."
+    },
+    {
+      "q": "Πόσες κυρίαρχες Ιερές Μονές υπάρχουν στο Άγιον Όρος;",
+      "a": "Στο Άγιον Όρος υπάρχουν 20 κυρίαρχες Ιερές Μονές με αρχαιότερη τη Μονή Μεγίστης Λαύρας (963 μ.Χ.) και φιλοξενούνται σήμερα περίπου 2.000 μοναχοί."
+    },
+    {
+      "q": "Τι περιλαμβάνει η ιστοσελίδα Αγιορείτικο Προσκύνημα;",
+      "a": "Περιλαμβάνει παρουσίαση της προσκυνηματικής συντροφιάς, ιστορικά στοιχεία για το Άγιον Όρος, τηλέφωνα και email των 20 Ιερών Μονών και 6 Ιερών Σκητών, πνευματικούς λόγους, 577+ φωτογραφίες, αγιογραφίες, χάρτες, βίντεο, βυζαντινή ψαλμωδία και οδηγό προσκυνητή."
+    }
+  ],
+  "app": {
+    "name": "Λαυριωτικό Εγκόλπιο",
+    "desc": "Ψηφιακός λειτουργικός συνοδός με τις ακολουθίες και τις προσευχές της Ιεράς Μονής Μεγίστης Λαύρας του Αγίου Όρους (εφαρμογή Android).",
+    "url": "https://play.google.com/store/apps/details?id=gr.megistilavra.athonitetime",
+    "cta": "Google Play Store (Android)"
+  }
+}
