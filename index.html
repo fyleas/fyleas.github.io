@@ -52,7 +52,6 @@
                 <li><a href="#spiritual">Οπτικό υλικό</a></li>
                 <li><a href="#posts">Αναρτήσεις</a></li>
                 <li><a href="#apps">Εφαρμογές</a></li>
-                <li><a href="#gallery">Φωτογραφίες</a></li>
                 <li><a href="#access">Επίσκεψη</a></li>
             </ul>
         </div>
@@ -454,6 +453,11 @@
                 <!-- Subcategory 4: Video -->
                 <div class="media-panel" id="panel-video" role="tabpanel">
                     <h3 class="media-subcategory-title">Video</h3>
+                    <div class="video-local-notice" id="videoLocalNotice" style="display: none;">
+                        Η ενσωματωμένη αναπαραγωγή YouTube απαιτεί προβολή μέσω διαδικτύου
+                        (<a href="https://fyleas.github.io/#spiritual" target="_blank">fyleas.github.io</a>) ή τοπικού web server
+                        (όχι απευθείας <code>file://</code>). Πατήστε σε κάθε βίντεο για άνοιγμα στο YouTube.
+                    </div>
                     <div class="video-grid" id="videoGrid">
                         <!-- Main Hymn -->
                         <div class="video-item">
@@ -713,33 +717,11 @@
             </div>
         </section>
 
-        <!-- Gallery Section -->
-        <section class="content-section alt-bg" id="gallery">
+        <!-- Access Section -->
+        <section class="content-section alt-bg" id="access">
             <div class="section-container">
                 <div class="section-header">
                     <span class="section-number">07</span>
-                    <h2>Φωτογραφίες</h2>
-                    <div class="section-line"></div>
-                </div>
-
-
-                <!-- Gallery Grid -->
-                <div class="gallery-grid" id="galleryGrid">
-                    <!-- Photos will be added here dynamically via JS (static list) -->
-                </div>
-
-                <!-- Empty state (hidden if photos exist) -->
-                <div class="gallery-empty" id="galleryEmpty" style="display: none;">
-                    <p>Οι φωτογραφίες φορτώνονται...</p>
-                </div>
-            </div>
-        </section>
-
-        <!-- Access Section -->
-        <section class="content-section" id="access">
-            <div class="section-container">
-                <div class="section-header">
-                    <span class="section-number">08</span>
                     <h2>Επίσκεψη στο Άγιον Όρος</h2>
                     <div class="section-line"></div>
                 </div>
@@ -956,6 +938,34 @@
             if (initializedTabs[key]) return;
             initializedTabs[key] = true;
             if (key === 'video') {
+                if (window.location.protocol === 'file:') {
+                    const notice = document.getElementById('videoLocalNotice');
+                    if (notice) notice.style.display = 'block';
+                    document.querySelectorAll('#videoGrid iframe').forEach((iframe) => {
+                        const src = iframe.getAttribute('src') || '';
+                        let watchUrl = 'https://www.youtube.com/';
+                        let thumbUrl = '';
+                        const listMatch = src.match(/[?&]list=([^&]+)/);
+                        const vidMatch = src.match(/\/embed\/([^?&/]+)/);
+                        if (listMatch) {
+                            watchUrl = `https://www.youtube.com/playlist?list=${listMatch[1]}`;
+                        } else if (vidMatch && vidMatch[1] !== 'videoseries') {
+                            watchUrl = `https://www.youtube.com/watch?v=${vidMatch[1]}`;
+                            thumbUrl = `https://i.ytimg.com/vi/${vidMatch[1]}/hqdefault.jpg`;
+                        }
+                        const a = document.createElement('a');
+                        a.href = watchUrl;
+                        a.target = '_blank';
+                        a.rel = 'noopener noreferrer';
+                        a.className = 'yt-fallback-link';
+                        if (thumbUrl) a.style.backgroundImage = `url('${thumbUrl}')`;
+                        a.innerHTML = `
+                            <span class="yt-fallback-play">▶</span>
+                            <span class="yt-fallback-label">Άνοιγμα στο YouTube</span>
+                        `;
+                        iframe.replaceWith(a);
+                    });
+                }
                 const videoGrid = document.getElementById('videoGrid');
                 const newVids = window.NEW_LOCAL_VIDEOS || [];
                 newVids.forEach((vid) => {
@@ -1004,31 +1014,6 @@
 
         // Init default tab ('nature')
         initTabContent('nature');
-
-        // ===== Photo Gallery (Στατική Συλλογή) =====
-        const galleryGrid = document.getElementById('galleryGrid');
-        const galleryEmpty = document.getElementById('galleryEmpty');
-
-        // Λίστα φωτογραφιών από το φάκελο photos/
-        const photos = [
-            { src: 'photos/eagle_emblem.jpg', name: 'Δικέφαλος Αετός' },
-            { src: 'photos/icxc_cross.jpg', name: 'ΙΣ ΧΣ ΝΙΚΑ' },
-            { src: 'photos/greek_flag.jpg', name: 'Ελληνική Σημαία' },
-            { src: 'photos/cross_nails.jpg', name: 'Σταυρός από Καρφιά' },
-            { src: 'photos/monastery_flags.jpg', name: 'Σημαίες στο Άγιον Όρος' },
-            { src: 'photos/hero_icon.jpg', name: 'Εικονίδιο' }
-        ];
-
-        function loadPhotos() {
-            galleryGrid.innerHTML = '';
-            photos.forEach((_, index) => galleryGrid.appendChild(createPhotoCard(photos, index)));
-            if (galleryEmpty) {
-                galleryEmpty.style.display = photos.length === 0 ? 'block' : 'none';
-            }
-        }
-
-        // Init
-        loadPhotos();
     </script>
 
     <!-- Background Music -->
