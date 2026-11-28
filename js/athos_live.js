@@ -1119,6 +1119,361 @@
         }
     }
 
+    // ===== 7. Liturgical Year Explorer & Julian/Civil Converter (/imerologio/kyklos/) =====
+    function initLiturgicalCycle() {
+        const grid = qs('#cycleGrid');
+        if (!grid) return;
+
+        const yearInput = qs('#cycleYearInput');
+        const calSelect = qs('#cycleCalSelect');
+        const calBaseHref = grid.dataset.calHref || '../index.html';
+        const todayCivil = athensDateKey(new Date());
+
+        if (yearInput) yearInput.value = String(parseKey(todayCivil).y);
+
+        function fixedStartEnd(yr, julianStartM, julianStartD, julianEndM, julianEndD, mode) {
+            if (mode === 'old') {
+                return {
+                    start: julianToCivilKey(makeKey(yr, julianStartM, julianStartD)),
+                    end: julianToCivilKey(makeKey(julianEndM < julianStartM ? yr + 1 : yr, julianEndM, julianEndD))
+                };
+            }
+            return {
+                start: makeKey(yr, julianStartM, julianStartD),
+                end: makeKey(julianEndM < julianStartM ? yr + 1 : yr, julianEndM, julianEndD)
+            };
+        }
+
+        function renderCycle() {
+            const yr = Math.min(2099, Math.max(1925, Number(yearInput?.value) || parseKey(todayCivil).y));
+            const mode = calSelect?.value === 'new' ? 'new' : 'old';
+            const pascha = orthodoxPaschaCivil(yr);
+
+            const nativity = fixedStartEnd(yr, 11, 15, 12, 24, mode);
+            const dodeka = fixedStartEnd(yr, 12, 25, 1, 4, mode);
+            const dormition = fixedStartEnd(yr, 8, 1, 8, 14, mode);
+            const apEnd = mode === 'old' ? julianToCivilKey(makeKey(yr, 6, 28)) : makeKey(yr, 6, 28);
+            const apStart = shiftCivilKey(pascha, 57);
+            const apostlesRange = apStart <= apEnd
+                ? { start: apStart, end: apEnd }
+                : { start: apStart, end: apStart };
+
+            const periods = [
+                {
+                    title: 'Αγία & Μεγάλη Τεσσαρακοστή',
+                    cls: 'fast-strict',
+                    start: shiftCivilKey(pascha, -48),
+                    end: shiftCivilKey(pascha, -9),
+                    desc: 'Από την Καθαρά Δευτέρα έως την Παρασκευή προ του Λαζάρου (κοινό Ορθόδοξο Πασχάλιο).'
+                },
+                {
+                    title: 'Μεγάλη Εβδομάδα',
+                    cls: 'fast-xero',
+                    start: shiftCivilKey(pascha, -6),
+                    end: shiftCivilKey(pascha, -1),
+                    desc: 'Τα Άγια Πάθη του Κυρίου από τη Μεγάλη Δευτέρα έως το Μεγάλο Σάββατο.'
+                },
+                {
+                    title: 'Διακαινήσιμος Εβδομάδα',
+                    cls: 'fast-free',
+                    start: pascha,
+                    end: shiftCivilKey(pascha, 6),
+                    desc: 'Χαρμόσυνη εβδομάδα μετά το Άγιον Πάσχα με κατάλυση εις πάντα κατά το τυπικό.'
+                },
+                {
+                    title: 'Πεντηκοστάριο (Πάσχα έως Αγ. Πάντων)',
+                    cls: 'fast-wine',
+                    start: pascha,
+                    end: shiftCivilKey(pascha, 56),
+                    desc: 'Η περίοδος από το Άγιον Πάσχα έως την Κυριακή των Αγίων Πάντων.'
+                },
+                {
+                    title: 'Νηστεία Αγίων Αποστόλων',
+                    cls: 'fast-fish',
+                    start: apostlesRange.start,
+                    end: apostlesRange.end,
+                    desc: apStart <= apEnd
+                        ? 'Από τη Δευτέρα μετά των Αγίων Πάντων έως την παραμονή Πέτρου & Παύλου.'
+                        : 'Κατά το τρέχον έτος η περίοδος συμπίπτει με ή υπερβαίνει την 28η Ιουνίου.'
+                },
+                {
+                    title: 'Νηστεία Δεκαπενταυγούστου (Κοιμήσεως)',
+                    cls: 'fast-strict',
+                    start: dormition.start,
+                    end: dormition.end,
+                    desc: 'Δεκαπενθήμερη περίοδος Παρακλήσεων έως την Κοίμηση της Θεοτόκου.'
+                },
+                {
+                    title: 'Νηστεία Χριστουγέννων (Σαρανταήμερο)',
+                    cls: 'fast-wine',
+                    start: nativity.start,
+                    end: nativity.end,
+                    desc: 'Σαράντα ημέρες προετοιμασίας (15 Νοεμβρίου–24 Δεκεμβρίου κατά το επιλεγμένο ημερολόγιο).'
+                },
+                {
+                    title: 'Δωδεκαήμερο Χριστουγέννων–Θεοφανείων',
+                    cls: 'fast-free',
+                    start: dodeka.start,
+                    end: dodeka.end,
+                    desc: 'Χριστούγεννα έως παραμονή Θεοφανείων (5 Ιανουαρίου παραμονή: αυστηρή νηστεία).'
+                }
+            ];
+
+            grid.replaceChildren();
+            periods.forEach((p) => {
+                const isNow = todayCivil >= p.start && todayCivil <= p.end;
+                const card = createEl('article', `hub-card ${p.cls}` + (isNow ? ' is-selected' : ''));
+                card.append(createEl('span', 'hub-card-kicker', isNow ? 'ΤΡΕΧΟΥΣΑ ΠΕΡΙΟΔΟΣ ΣΗΜΕΡΑ' : (mode === 'old' ? 'Παλαιό · Πολιτική ημ/νία' : 'Νέο Ημερολόγιο')));
+                card.append(createEl('h3', '', p.title));
+                const rangeStr = p.start === p.end
+                    ? formatGreekDate(p.start, false)
+                    : `${formatGreekDate(p.start, false)} – ${formatGreekDate(p.end, false)}`;
+                card.append(createEl('p', 'countdown-date', rangeStr));
+                card.append(createEl('p', '', p.desc));
+                const link = createEl('a', 'hub-card-link', 'Άνοιγμα στο Ημερολόγιο →');
+                link.href = `${calBaseHref}?date=${p.start}&calendar=${mode}`;
+                card.append(link);
+                grid.append(card);
+            });
+        }
+
+        const convCivil = qs('#convCivilInput');
+        const convOldOut = qs('#convOldOut');
+        const convOld = qs('#convOldInput');
+        const convCivilOut = qs('#convCivilOut');
+
+        if (convCivil && convOldOut) {
+            convCivil.value = todayCivil;
+            const upd1 = () => {
+                if (/^\d{4}-\d{2}-\d{2}$/.test(convCivil.value)) {
+                    setText(convOldOut, `Παλαιό (Ιουλιανό): ${formatGreekDate(civilToJulianKey(convCivil.value), false)}`);
+                }
+            };
+            convCivil.addEventListener('change', upd1);
+            upd1();
+        }
+        if (convOld && convCivilOut) {
+            convOld.value = civilToJulianKey(todayCivil);
+            const upd2 = () => {
+                if (/^\d{4}-\d{2}-\d{2}$/.test(convOld.value)) {
+                    const civ = julianToCivilKey(convOld.value);
+                    setText(convCivilOut, `Πολιτική ημερομηνία: ${formatGreekDate(civ, true)}`);
+                }
+            };
+            convOld.addEventListener('change', upd2);
+            upd2();
+        }
+
+        if (yearInput) yearInput.addEventListener('change', renderCycle);
+        if (calSelect) calSelect.addEventListener('change', renderCycle);
+        renderCycle();
+    }
+
+    // ===== 8. Educational Byzantine Clock Simulator (/ora-athonos/) =====
+    function initByzantineSimulator() {
+        const simDate = qs('#simDate');
+        const simTime = qs('#simTime');
+        const simOut = qs('#simOutput');
+        if (!simDate || !simTime || !simOut || !window.SunCalc) return;
+
+        const nowAthens = athensDateKey(new Date());
+        simDate.value = nowAthens;
+        simTime.value = '20:00';
+
+        function computeSim() {
+            const k = simDate.value;
+            const tVal = simTime.value;
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !/^\d{2}:\d{2}$/.test(tVal)) return;
+            const [hh, mm] = tVal.split(':').map(Number);
+
+            const midday = utcMidday(k);
+            // Athens UTC offset on that date via Intl timeZoneName
+            const offsetParts = new Intl.DateTimeFormat('en-US', { timeZone: TZ, timeZoneName: 'shortOffset' }).formatToParts(midday);
+            const tzPart = offsetParts.find((x) => x.type === 'timeZoneName')?.value || 'GMT+2';
+            const match = tzPart.match(/GMT([+-]\d+)/);
+            const offsetHours = match ? parseInt(match[1], 10) : 2;
+            const sign = offsetHours >= 0 ? `+${pad2(offsetHours)}` : `-${pad2(Math.abs(offsetHours))}`;
+            const instant = new Date(`${k}T${pad2(hh)}:${pad2(mm)}:00${sign}:00`);
+
+            const todayT = window.SunCalc.getTimes(midday, ATHOS_LAT, ATHOS_LON);
+            const prevT = window.SunCalc.getTimes(utcMidday(shiftCivilKey(k, -1)), ATHOS_LAT, ATHOS_LON);
+            const sunset = instant >= todayT.sunset ? todayT.sunset : prevT.sunset;
+            const sunrise = instant >= todayT.sunrise ? todayT.sunrise : prevT.sunrise;
+
+            const byzStr = formatClockSeconds((instant.getTime() - sunset.getTime()) / 1000, true);
+            const ivirStr = formatClockSeconds((instant.getTime() - sunrise.getTime()) / 1000, true);
+
+            simOut.replaceChildren();
+            simOut.append(createEl('p', 'fast-main', `Επιλεγμένη στιγμή: ${formatGreekDate(k, true)}, ώρα Ελλάδος ${tVal}`));
+            simOut.append(createEl('p', '', `Δύση στον Άθωνα: ${athensShortFmt.format(todayT.sunset)} · Ανατολή: ${athensShortFmt.format(todayT.sunrise)}`));
+            simOut.append(createEl('p', 'clock-value', byzStr));
+            simOut.append(createEl('p', 'clock-meta', `Βυζαντινή ώρα (Δύση = 12:00) · Σύστημα Ιβήρων (Ανατολή = 12:00): ${ivirStr}`));
+        }
+
+        document.querySelectorAll('[data-sim-preset]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const p = btn.dataset.simPreset;
+                const yr = parseKey(nowAthens).y;
+                simDate.value = p === 'today' ? nowAthens : `${yr}-${p}`;
+                computeSim();
+            });
+        });
+        simDate.addEventListener('change', computeSim);
+        simTime.addEventListener('change', computeSim);
+        computeSim();
+    }
+
+    // ===== 9. Local Pilgrimage Planner (/proskynima/) =====
+    function initPilgrimagePlanner() {
+        const container = qs('#pilgrimPlanner');
+        if (!container) return;
+
+        const STORAGE_KEY = 'athos-pilgrimage-plan-v1';
+        const arrival = qs('#planArrival');
+        const departure = qs('#planDeparture');
+        const summaryEl = qs('#planSummary');
+        const checks = Array.from(document.querySelectorAll('[data-plan-check]'));
+        const monChecks = Array.from(document.querySelectorAll('[data-plan-moni]'));
+
+        function saveState() {
+            const state = {
+                arrival: arrival?.value || '',
+                departure: departure?.value || '',
+                checks: checks.filter((c) => c.checked).map((c) => c.dataset.planCheck),
+                monis: monChecks.filter((c) => c.checked).map((c) => c.dataset.planMoni)
+            };
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            updateSummary(state);
+        }
+
+        function updateSummary(state) {
+            if (!summaryEl) return;
+            let durTxt = 'Επιλέξτε ημερομηνίες άφιξης και αναχώρησης.';
+            if (state.arrival && state.departure && state.departure >= state.arrival) {
+                const days = diffCivilDays(state.arrival, state.departure) + 1;
+                durTxt = `Διάρκεια: ${days} ημέρες (${days - 1} διανυκτερεύσεις)`;
+            }
+            summaryEl.textContent = `${durTxt} · Επιλεγμένες Μονές/Σκήτες: ${state.monis.length} · Ολοκληρωμένα βήματα: ${state.checks.length}/${checks.length}. (Αποθηκεύεται μόνο τοπικά στον browser σας.)`;
+        }
+
+        try {
+            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+            if (saved && typeof saved === 'object') {
+                if (arrival && saved.arrival) arrival.value = saved.arrival;
+                if (departure && saved.departure) departure.value = saved.departure;
+                if (Array.isArray(saved.checks)) checks.forEach((c) => { c.checked = saved.checks.includes(c.dataset.planCheck); });
+                if (Array.isArray(saved.monis)) monChecks.forEach((c) => { c.checked = saved.monis.includes(c.dataset.planMoni); });
+            } else if (arrival && departure) {
+                arrival.value = athensDateKey(new Date());
+                departure.value = shiftCivilKey(arrival.value, 3);
+            }
+        } catch (e) {}
+
+        [arrival, departure].forEach((el) => el && el.addEventListener('change', saveState));
+        [...checks, ...monChecks].forEach((el) => el.addEventListener('change', saveState));
+
+        qs('#planPrintBtn')?.addEventListener('click', () => window.print());
+        qs('#planIcsBtn')?.addEventListener('click', () => {
+            if (arrival?.value) {
+                const selectedNames = monChecks.filter((c) => c.checked).map((c) => c.dataset.planMoni).join(', ');
+                downloadDayIcs(arrival.value, 'old', 'Προσκύνημα στο Άγιον Όρος', selectedNames || 'Προσωπικό σχέδιο');
+            }
+        });
+        qs('#planClearBtn')?.addEventListener('click', () => {
+            checks.forEach((c) => { c.checked = false; });
+            monChecks.forEach((c) => { c.checked = false; });
+            try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+            saveState();
+        });
+        saveState();
+    }
+
+    // ===== 10. Browser-Local Personal Reading Room (/anagnostirio/) =====
+    function initPersonalReader() {
+        const listEl = qs('#bmList');
+        const addBtn = qs('#bmAddBtn');
+        const titleIn = qs('#bmTitle');
+        const catIn = qs('#bmCategory');
+        const noteIn = qs('#bmNote');
+        if (!listEl) return;
+
+        const BM_KEY = 'athos-reader-bookmarks-v1';
+
+        function readItems() {
+            try {
+                const arr = JSON.parse(localStorage.getItem(BM_KEY) || '[]');
+                return Array.isArray(arr) ? arr.filter((x) => x && typeof x.title === 'string') : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function writeItems(arr) {
+            try { localStorage.setItem(BM_KEY, JSON.stringify(arr.slice(0, 60))); } catch (e) {}
+        }
+
+        function renderList() {
+            const items = readItems();
+            listEl.replaceChildren();
+            if (!items.length) {
+                listEl.append(createEl('p', 'live-note', 'Δεν έχετε προσθέσει ακόμη προσωπικούς σελιδοδείκτες. Όλα αποθηκεύονται αποκλειστικά στον browser σας.'));
+                return;
+            }
+            items.forEach((it, idx) => {
+                const card = createEl('article', 'hub-card');
+                card.append(createEl('span', 'hub-card-kicker', `${it.category || 'Σημείωση'} · ${it.date || ''}`));
+                card.append(createEl('h3', '', it.title));
+                if (it.note) card.append(createEl('p', '', it.note));
+                const del = createEl('button', 'control-btn', 'Διαγραφή');
+                del.type = 'button';
+                del.addEventListener('click', () => {
+                    const next = readItems();
+                    next.splice(idx, 1);
+                    writeItems(next);
+                    renderList();
+                });
+                card.append(del);
+                listEl.append(card);
+            });
+        }
+
+        if (addBtn && titleIn) {
+            addBtn.addEventListener('click', () => {
+                const t = titleIn.value.trim();
+                if (!t) return;
+                const items = readItems();
+                items.unshift({
+                    title: t.slice(0, 120),
+                    category: catIn?.value || 'Σημείωση',
+                    note: (noteIn?.value || '').trim().slice(0, 280),
+                    date: formatGreekDate(athensDateKey(new Date()), false)
+                });
+                writeItems(items);
+                titleIn.value = '';
+                if (noteIn) noteIn.value = '';
+                renderList();
+            });
+        }
+
+        qs('#bmExportBtn')?.addEventListener('click', () => {
+            const blob = new Blob([JSON.stringify(readItems(), null, 2)], { type: 'application/json;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'agioritiko-anagnostirio.json';
+            document.body.append(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        });
+
+        qs('#bmClearBtn')?.addEventListener('click', () => {
+            try { localStorage.removeItem(BM_KEY); } catch (e) {}
+            renderList();
+        });
+
+        renderList();
+    }
+
     // ===== Initialize Modules Conditionally =====
     const todayKey = athensDateKey(new Date());
 
@@ -1166,5 +1521,21 @@
 
     if (qs('#archiveSpotlight')) {
         initArchiveHighlight();
+    }
+
+    if (qs('#cycleGrid')) {
+        initLiturgicalCycle();
+    }
+
+    if (qs('#simDate')) {
+        initByzantineSimulator();
+    }
+
+    if (qs('#pilgrimPlanner')) {
+        initPilgrimagePlanner();
+    }
+
+    if (qs('#bmList')) {
+        initPersonalReader();
     }
 })();
