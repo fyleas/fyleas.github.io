@@ -4,106 +4,303 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Αγιορείτικο Προσκύνημα — Προσκυνηματική συντροφιά στο Άγιον Όρος.">
-    <title>Αγιορείτικο Προσκύνημα — Προσκυνηματική Συντροφιά</title>
+    <meta name="description" content="Αγιορείτικο Προσκύνημα — Προσκυνηματική συντροφιά στο Άγιον Όρος, το Περιβόλι της Παναγίας.">
+    <meta name="theme-color" content="#15110E">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Αγιορείτικο Προσκύνημα | Προσκυνηματική Συντροφιά">
+    <meta property="og:description" content="Προσκυνηματική συντροφιά θρησκευόμενων Ορθοδόξων Χριστιανών στο Άγιον Όρος.">
+    <meta property="og:image" content="https://fyleas.github.io/photos/hero_icon_cross.jpg">
+    <title>Αγιορείτικο Προσκύνημα | Προσκυνηματική Συντροφιά</title>
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
-    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('athos-theme') === 'parchment') {
+                    document.documentElement.setAttribute('data-theme', 'parchment');
+                }
+            } catch (e) {}
+        })();
+    </script>
 </head>
 
 <body>
 
-    <!-- Hero Section -->
-    <header class="hero">
-        <div class="hero-overlay"></div>
-        <div class="hero-content">
-            <div class="hero-icon-top" style="margin-bottom: 1.5rem;">
-                <img src="photos/hero_icon_cross.jpg" alt="Αγιορείτικο Προσκύνημα" class="hero-icon-img">
-            </div>
-            <h1 class="hero-title">Αγιορείτικο Προσκύνημα</h1>
-            <p class="hero-tagline font-medieval" style="font-size: 2.2rem; letter-spacing: 0.05em; margin-top: 1rem;">
-                ΠΡΟΣΚΥΝΗΜΑΤΙΚΗ ΣΥΝΤΡΟΦΙΑ</p>
-            <div class="hero-divider" style="margin-bottom: 2rem;"></div>
-            <div class="hero-quote font-medieval"
-                style="max-width: 800px; margin: 0 auto; color: var(--color-white); opacity: 0.9;">
-                <p
-                    style="font-size: 1.1rem; color: var(--color-gold); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.1em;">
-                    Ψαλμός ρλε' (135ος)</p>
-                <p style="font-size: 1.8rem; line-height: 1.4;">«Εξομολογείσθε τω Κυρίω»</p>
-            </div>
-        </div>
-        <div class="scroll-indicator">
-            <span>↓</span>
-        </div>
-    </header>
-
     <!-- Navigation -->
-    <nav class="main-nav" id="mainNav">
+    <nav class="main-nav" id="mainNav" aria-label="Κύρια πλοήγηση">
         <div class="nav-inner">
-            <a href="#" class="nav-logo">Αγιορείτικο Προσκύνημα</a>
-            <ul class="nav-links">
-                <li><a href="#about">Ποιοι Είμαστε</a></li>
+            <a href="#top" class="nav-logo">
+                <img src="photos/hero_icon_cross.jpg" alt="" class="nav-logo-img">
+                <span>Αγιορείτικο Προσκύνημα</span>
+            </a>
+
+            <ul class="nav-links" id="navLinks">
+                <li><a href="#about">Η Συντροφιά</a></li>
+                <li><a href="#posts">Πνευματικός Λόγος</a></li>
                 <li><a href="#athos">Άγιον Όρος</a></li>
-                <li><a href="#monasteries">Μοναστήρια</a></li>
-                <li><a href="#spiritual">Οπτικό υλικό</a></li>
-                <li><a href="#posts">Αναρτήσεις</a></li>
-                <li><a href="#apps">Εφαρμογές</a></li>
-                <li><a href="#access">Επίσκεψη</a></li>
+                <li><a href="#monasteries">Ιερές Μονές</a></li>
+                <li><a href="#spiritual">Οδοιπορικό</a></li>
+                <li class="nav-mobile-only"><a href="#apps">Βοηθήματα</a></li>
+                <li><a href="#access">Οδηγός</a></li>
             </ul>
+
+            <div class="nav-controls">
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Εναλλαγή θέματος εμφάνισης">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"/>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+                    </svg>
+                    <span class="theme-label" id="themeLabel">Περγαμηνή</span>
+                </button>
+                <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Άνοιγμα μενού">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <line x1="3" y1="6" x2="21" y2="6"/>
+                        <line x1="3" y1="12" x2="21" y2="12"/>
+                        <line x1="3" y1="18" x2="21" y2="18"/>
+                    </svg>
+                </button>
+            </div>
         </div>
     </nav>
+
+    <!-- Hero Section -->
+    <header class="hero" id="top">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <div class="hero-icon-top">
+                <img src="photos/hero_icon_cross.jpg" alt="Σταυρός κορυφής Άθωνα — Αγιορείτικο Προσκύνημα" class="hero-icon-img">
+            </div>
+            <p class="hero-subtitle">Προσκυνηματική Συντροφιά</p>
+            <h1 class="hero-title">Αγιορείτικο Προσκύνημα</h1>
+            <div class="hero-ornament" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M12 2v20M6 8h12M9 4h6M9 20h6M5 6v4M19 6v4"/>
+                </svg>
+            </div>
+            <div class="hero-quote">
+                <p class="hero-psalm-ref">Ψαλμὸς ρλε΄ (135ος)</p>
+                <p class="hero-psalm-verse">«Ἐξομολογεῖσθε τῷ Κυρίῳ»</p>
+            </div>
+            <div class="hero-cta-row">
+                <a href="#about" class="btn-ecclesiastical">Η Συντροφιά μας</a>
+                <a href="#spiritual" class="btn-ecclesiastical secondary">Αγιορείτικο Οδοιπορικό</a>
+            </div>
+        </div>
+    </header>
 
     <!-- Main Content -->
     <main>
 
-        <!-- About Us Section -->
+        <!-- Section 1: Fellowship -->
         <section class="content-section" id="about">
             <div class="section-container">
                 <div class="section-header">
-                    <span class="section-number">01</span>
-                    <h2>Ποιοι Είμαστε</h2>
-                    <div class="section-line"></div>
-                </div>
-                <div class="content-grid">
-                    <div class="content-text">
-                        <ul style="list-style: none; padding: 0;">
-                            <li style="margin-bottom: 2rem; position: relative; padding-left: 1.5rem;">
-                                <span style="position: absolute; left: 0; color: var(--color-gold);">—</span>
-                                Το <span class="font-medieval"
-                                    style="font-size: 1.4rem; letter-spacing: 0.05em;">«ΑΓΙΟΡΕΙΤΙΚΟ ΠΡΟΣΚΥΝΗΜΑ»</span>
-                                αποτελεί μία προσκυνηματική συντροφιά θρησκευόμενων Ορθοδόξων Χριστιανών, που
-                                μοιραζόμαστε τη κοινή μας αγάπη για το <span class="font-medieval">'Περιβόλι της
-                                    Παναγιάς'</span>.
-                            </li>
-                            <li style="margin-bottom: 2rem; position: relative; padding-left: 1.5rem;">
-                                <span style="position: absolute; left: 0; color: var(--color-gold);">—</span>
-                                Πραγματοποιούμε συχνές επισκέψεις στο <span class="font-medieval"
-                                    style="font-size: 1.25rem;">Άγιον Όρος</span> προκειμένου να ασκήσουμε τα
-                                θρησκευτικά μας καθήκοντα σε περιβάλλον απόλυτης κατάνυξης επιδιώκοντας περισυλλογή και
-                                πνευματική ανάταση.
-                            </li>
-                            <li style="position: relative; padding-left: 1.5rem;">
-                                <span style="position: absolute; left: 0; color: var(--color-gold);">—</span>
-                                Απώτερος σκοπός η ... <span class="font-medieval"
-                                    style="display: block; margin-top: 1rem; font-size: 1.6rem; text-align: center; border-top: 1px solid rgba(201,168,76,0.1); padding-top: 1rem;">«καλήν
-                                    απολογίαν την επί του φοβερού βήματος<br>του Χριστού αιτησώμεθα»</span>
-                            </li>
-                        </ul>
+                    <span class="section-kicker">Α΄ · Η Συντροφιά</span>
+                    <h2>Η Προσκυνηματική μας Συντροφιά</h2>
+                    <div class="byzantine-divider" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                            <path d="M12 3v18M6 9h12M9 19h6"/>
+                        </svg>
                     </div>
                 </div>
+                <ul class="fellowship-list">
+                    <li class="fellowship-item">
+                        <span class="fellowship-marker" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M12 3v18M6 9h12"/>
+                            </svg>
+                        </span>
+                        <div class="fellowship-body">
+                            Το <span class="font-medieval">«ΑΓΙΟΡΕΙΤΙΚΟ ΠΡΟΣΚΥΝΗΜΑ»</span> αποτελεί μία προσκυνηματική συντροφιά θρησκευόμενων Ορθοδόξων Χριστιανών, που μοιραζόμαστε τη κοινή μας αγάπη για το <span class="font-medieval">‘Περιβόλι της Παναγιάς’</span>.
+                        </div>
+                    </li>
+                    <li class="fellowship-item">
+                        <span class="fellowship-marker" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M12 3v18M6 9h12"/>
+                            </svg>
+                        </span>
+                        <div class="fellowship-body">
+                            Πραγματοποιούμε συχνές επισκέψεις στο <span class="font-medieval">Άγιον Όρος</span> προκειμένου να ασκήσουμε τα θρησκευτικά μας καθήκοντα σε περιβάλλον απόλυτης κατάνυξης επιδιώκοντας περισυλλογή και πνευματική ανάταση.
+                        </div>
+                    </li>
+                    <li class="fellowship-item">
+                        <span class="fellowship-marker" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M12 3v18M6 9h12"/>
+                            </svg>
+                        </span>
+                        <div class="fellowship-body">
+                            Απώτερος σκοπός η...
+                            <span class="fellowship-closing">«καλήν απολογίαν την επί του φοβερού βήματος του Χριστού αιτησώμεθα»</span>
+                        </div>
+                    </li>
+                </ul>
+            </div>
         </section>
 
-        <!-- Mount Athos Section -->
-        <section class="content-section alt-bg" id="athos">
+        <!-- Section 2: Spiritual Word (Posts) -->
+        <section class="content-section alt-bg" id="posts">
             <div class="section-container">
                 <div class="section-header">
-                    <span class="section-number">02</span>
-                    <h2>Το Άγιον Όρος</h2>
-                    <div class="section-line"></div>
+                    <span class="section-kicker">Β΄ · Πατερικός &amp; Αθωνικός Λόγος</span>
+                    <h2>Πνευματικός Λόγος</h2>
+                    <div class="byzantine-divider" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                            <path d="M12 3v18M6 9h12M9 19h6"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="post-grid">
+                    <a href="https://www.youtube.com/post/UgkxDFhLeA9pvyqdq5HU3WCXtzRE1o7RLT9o" target="_blank" rel="noopener noreferrer" class="post-card">
+                        <div class="post-card-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>
+                            </svg>
+                        </div>
+                        <h3 class="post-card-title">Αθωνικά αποφθέγματα #5</h3>
+                        <span class="post-card-link">Ανάγνωση στο YouTube →</span>
+                    </a>
+                    <a href="https://www.youtube.com/post/UgkxV7YoQVsPzy5nPJ5oFAU7Ptr47sTtQEhw" target="_blank" rel="noopener noreferrer" class="post-card">
+                        <div class="post-card-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>
+                            </svg>
+                        </div>
+                        <h3 class="post-card-title">Πνευματική Νουθεσία</h3>
+                        <span class="post-card-link">Ανάγνωση στο YouTube →</span>
+                    </a>
+                    <a href="https://www.youtube.com/post/Ugkx2eS3C0due9eMPZIZe-8057HpmIEeR5XY" target="_blank" rel="noopener noreferrer" class="post-card">
+                        <div class="post-card-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>
+                            </svg>
+                        </div>
+                        <h3 class="post-card-title">«Ελπίς Ηπελπισμένων»</h3>
+                        <span class="post-card-link">Ανάγνωση στο YouTube →</span>
+                    </a>
+                    <a href="https://www.youtube.com/post/UgkxffkICwMA02FDefxmCH7uQ4qrp_xvbjMJ" target="_blank" rel="noopener noreferrer" class="post-card">
+                        <div class="post-card-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>
+                            </svg>
+                        </div>
+                        <h3 class="post-card-title">«Κύριε, βοηθέ μου και λυτρωτά μου»</h3>
+                        <span class="post-card-link">Ανάγνωση στο YouTube →</span>
+                    </a>
+                    <a href="https://www.youtube.com/post/Ugkx05QgNjQiuQnHU5wu4JcgFkrnMVPyGjLj" target="_blank" rel="noopener noreferrer" class="post-card">
+                        <div class="post-card-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>
+                            </svg>
+                        </div>
+                        <h3 class="post-card-title">«Αν σας μισεί ο κόσμος...»</h3>
+                        <span class="post-card-link">Ανάγνωση στο YouTube →</span>
+                    </a>
+                    <a href="https://www.youtube.com/post/UgkxZ7AkvBzS8PKa25Seheux6yTzP0bi3ROU" target="_blank" rel="noopener noreferrer" class="post-card">
+                        <div class="post-card-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>
+                            </svg>
+                        </div>
+                        <h3 class="post-card-title">«Πέθανε για εμάς...»</h3>
+                        <span class="post-card-link">Ανάγνωση στο YouTube →</span>
+                    </a>
+                    <a href="https://www.youtube.com/post/UgkxbNlGRNkkVu0b-3eHq_HWe9it72noXFht" target="_blank" rel="noopener noreferrer" class="post-card">
+                        <div class="post-card-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>
+                            </svg>
+                        </div>
+                        <h3 class="post-card-title">Αθωνικά αποφθέγματα #4</h3>
+                        <span class="post-card-link">Ανάγνωση στο YouTube →</span>
+                    </a>
+                    <a href="https://www.youtube.com/post/UgkxrNlPgdKJkCpsLnIEfkL3I-fG7lIB-FUu" target="_blank" rel="noopener noreferrer" class="post-card">
+                        <div class="post-card-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>
+                            </svg>
+                        </div>
+                        <h3 class="post-card-title">«Χριστιανισμός Εξελληνισμένος»</h3>
+                        <span class="post-card-link">Ανάγνωση στο YouTube →</span>
+                    </a>
+                    <a href="https://www.youtube.com/post/UgkxJ8kRWx7u4_hHGgI1nn8u1nB-UjFw1P1g" target="_blank" rel="noopener noreferrer" class="post-card">
+                        <div class="post-card-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>
+                            </svg>
+                        </div>
+                        <h3 class="post-card-title">Αθωνικά αποφθέγματα #3</h3>
+                        <span class="post-card-link">Ανάγνωση στο YouTube →</span>
+                    </a>
+                    <a href="https://www.youtube.com/post/UgkxLud13HpXwJjgzfQYque9DsX1OyAykUnD" target="_blank" rel="noopener noreferrer" class="post-card">
+                        <div class="post-card-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>
+                            </svg>
+                        </div>
+                        <h3 class="post-card-title">Αθωνικά αποφθέγματα #2</h3>
+                        <span class="post-card-link">Ανάγνωση στο YouTube →</span>
+                    </a>
+                    <a href="https://www.youtube.com/post/UgkxT8IYHSdMU0birv-AY8X3l7r7UC30rZSX" target="_blank" rel="noopener noreferrer" class="post-card">
+                        <div class="post-card-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>
+                            </svg>
+                        </div>
+                        <h3 class="post-card-title">«Αμήν αμήν λέγω υμίν»</h3>
+                        <span class="post-card-link">Ανάγνωση στο YouTube →</span>
+                    </a>
+                    <a href="https://www.youtube.com/post/Ugkxk0S0jE8xPS_I950nrulotFKuvp9O5cOM" target="_blank" rel="noopener noreferrer" class="post-card">
+                        <div class="post-card-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>
+                            </svg>
+                        </div>
+                        <h3 class="post-card-title">Πνευματικός Λόγος</h3>
+                        <span class="post-card-link">Ανάγνωση στο YouTube →</span>
+                    </a>
+                    <a href="https://www.youtube.com/post/UgkxQzp2w5FSDduMnVIjjOTnEdvOXOyElOB_" target="_blank" rel="noopener noreferrer" class="post-card">
+                        <div class="post-card-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>
+                            </svg>
+                        </div>
+                        <h3 class="post-card-title">Αθωνικά αποφθέγματα #1</h3>
+                        <span class="post-card-link">Ανάγνωση στο YouTube →</span>
+                    </a>
+                    <a href="https://www.youtube.com/post/UgkxBcjYQzf9stv4KDzV0y20kAvRCABOT5VM" target="_blank" rel="noopener noreferrer" class="post-card">
+                        <div class="post-card-icon" aria-hidden="true">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/>
+                            </svg>
+                        </div>
+                        <h3 class="post-card-title">«Κύριε Ιησού Χριστέ, ελέησόν με»</h3>
+                        <span class="post-card-link">Ανάγνωση στο YouTube →</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Mount Athos -->
+        <section class="content-section" id="athos">
+            <div class="section-container">
+                <div class="section-header">
+                    <span class="section-kicker">Γ΄ · Ιστορία &amp; Παράδοση</span>
+                    <h2>Το Περιβόλι της Παναγίας</h2>
+                    <div class="byzantine-divider" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                            <path d="M12 3v18M6 9h12M9 19h6"/>
+                        </svg>
+                    </div>
                 </div>
                 <div class="content-grid">
                     <div class="content-text">
@@ -118,40 +315,41 @@
                             από το 1988 και φιλοξενεί σήμερα περίπου <strong>2.000 μοναχούς</strong>.
                         </p>
                     </div>
-                    <div class="content-sidebar">
-                        <div class="stats-grid">
-                            <div class="stat-item">
-                                <div class="stat-number">2.033<span class="stat-unit">μ.</span></div>
-                                <div class="stat-label">Υψόμετρο Κορυφής</div>
+                    <aside class="content-sidebar">
+                        <div class="info-card accent">
+                            <div class="info-card-header">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                                </svg>
+                                <h3>Χρονικό &amp; Στοιχεία</h3>
                             </div>
-                            <div class="stat-item">
-                                <div class="stat-number">335,6<span class="stat-unit">km²</span></div>
-                                <div class="stat-label">Συνολική Έκταση</div>
-                            </div>
-                            <div class="stat-item">
-                                <div class="stat-number">20<span class="stat-unit"></span></div>
-                                <div class="stat-label">Μοναστήρια</div>
-                            </div>
-                            <div class="stat-item">
-                                <div class="stat-number">~2.000<span class="stat-unit"></span></div>
-                                <div class="stat-label">Μοναχοί Σήμερα</div>
-                            </div>
+                            <ul class="chronicle-list">
+                                <li><span>Ίδρυση Μεγίστης Λαύρας</span><span class="chronicle-value">963 μ.Χ.</span></li>
+                                <li><span>Υψόμετρο Κορυφής Άθωνα</span><span class="chronicle-value">2.033 μ.</span></li>
+                                <li><span>Συνολική Έκταση</span><span class="chronicle-value">335,6 km²</span></li>
+                                <li><span>Κυρίαρχες Ιερές Μονές</span><span class="chronicle-value">20</span></li>
+                                <li><span>Μοναχοί Σήμερα</span><span class="chronicle-value">~2.000</span></li>
+                            </ul>
                         </div>
-                    </div>
+                    </aside>
                 </div>
             </div>
         </section>
 
-        <!-- Monasteries Section -->
-        <section class="content-section" id="monasteries">
+        <!-- Section 4: Monasteries & Sketes -->
+        <section class="content-section alt-bg" id="monasteries">
             <div class="section-container">
                 <div class="section-header">
-                    <span class="section-number">03</span>
-                    <h2>Τα 20 Μοναστήρια</h2>
-                    <div class="section-line"></div>
+                    <span class="section-kicker">Δ΄ · Ιερά Τάξις &amp; Επικοινωνία</span>
+                    <h2>Ιερές Μονές και Σκήτες</h2>
+                    <div class="byzantine-divider" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                            <path d="M12 3v18M6 9h12M9 19h6"/>
+                        </svg>
+                    </div>
                 </div>
-                <p class="section-intro">Στο Άγιον Όρος υπάρχουν <strong>20 κυρίαρχα μοναστήρια</strong>, τα οποία
-                    λειτουργούν ως αυτοδιοίκητη πολιτεία υπό την ελληνική κυριαρχία. Κάθε μοναστήρι έχει τη δική του
+                <p class="section-intro">Στο Άγιον Όρος υπάρχουν <strong>20 κυρίαρχες Ιερές Μονές</strong>, οι οποίες
+                    λειτουργούν ως αυτοδιοίκητη πολιτεία υπό την ελληνική κυριαρχία. Κάθε μονή διαφυλάσσει τη δική της
                     ιστορία, αρχιτεκτονική και πνευματική παράδοση.</p>
 
                 <div class="monastery-grid">
@@ -160,17 +358,29 @@
                         <h3>Μεγίστη Λαύρα</h3>
                         <p>Ίδρ. 963 · Η αρχαιότερη και μεγαλύτερη μονή</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023754" class="contact-link">23770 23754</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:filoxenia@megistilavra.gr" class="contact-link">filoxenia@megistilavra.gr</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023754" class="contact-link">23770 23754</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:filoxenia@megistilavra.gr" class="contact-link">filoxenia@megistilavra.gr</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
                         <div class="monastery-rank">2η</div>
                         <h3>Βατοπέδι</h3>
-                        <p>Ίδρ. ~972 · Μία από τις πλουσιότερες μονές</p>
+                        <p>Ίδρ. ~972 · Ιστορική βασιλική και πατριαρχική μονή</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377888088" class="contact-link">23778 88088</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:filoxenia@vatopedi.gr" class="contact-link">filoxenia@vatopedi.gr</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377888088" class="contact-link">23778 88088</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:filoxenia@vatopedi.gr" class="contact-link">filoxenia@vatopedi.gr</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -178,8 +388,14 @@
                         <h3>Ιβήρων</h3>
                         <p>Ίδρ. ~980 · Γεωργιανής καταγωγής</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023643" class="contact-link">23770 23643</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:ivironfiloxenia@gmail.com" class="contact-link">ivironfiloxenia@gmail.com</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023643" class="contact-link">23770 23643</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:ivironfiloxenia@gmail.com" class="contact-link">ivironfiloxenia@gmail.com</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -187,8 +403,14 @@
                         <h3>Χιλανδαρίου</h3>
                         <p>Ίδρ. 1198 · Σερβικό μοναστήρι</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023797" class="contact-link">23770 23797</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:pilgrims@hilandar.org" class="contact-link">pilgrims@hilandar.org</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023797" class="contact-link">23770 23797</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:pilgrims@hilandar.org" class="contact-link">pilgrims@hilandar.org</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -196,8 +418,14 @@
                         <h3>Διονυσίου</h3>
                         <p>Ίδρ. 1375 · Κτισμένη σε απόκρημνο βράχο</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023687" class="contact-link">23770 23687</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:monidionisiou@gmail.com" class="contact-link">monidionisiou@gmail.com</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023687" class="contact-link">23770 23687</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:monidionisiou@gmail.com" class="contact-link">monidionisiou@gmail.com</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -205,8 +433,14 @@
                         <h3>Κουτλουμουσίου</h3>
                         <p>Ίδρ. ~1363 · Κοντά στις Καρυές</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023226" class="contact-link">23770 23226</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:imk.athos@gmail.com" class="contact-link">imk.athos@gmail.com</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023226" class="contact-link">23770 23226</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:imk.athos@gmail.com" class="contact-link">imk.athos@gmail.com</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -214,8 +448,14 @@
                         <h3>Παντοκράτορος</h3>
                         <p>Ίδρ. 1363 · Στην ΒΑ ακτή</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023880" class="contact-link">23770 23880</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:filoxenia@pantokrator.gr" class="contact-link">filoxenia@pantokrator.gr</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023880" class="contact-link">23770 23880</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:filoxenia@pantokrator.gr" class="contact-link">filoxenia@pantokrator.gr</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -223,8 +463,14 @@
                         <h3>Ξηροποτάμου</h3>
                         <p>Ίδρ. ~920 · Κοντά στο λιμάνι της Δάφνης</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023251" class="contact-link">23770 23251</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:xeropotamou@yahoo.gr" class="contact-link">xeropotamou@yahoo.gr</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023251" class="contact-link">23770 23251</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:xeropotamou@yahoo.gr" class="contact-link">xeropotamou@yahoo.gr</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -232,8 +478,14 @@
                         <h3>Ζωγράφου</h3>
                         <p>Ίδρ. ~971 · Βουλγαρικό μοναστήρι</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023247" class="contact-link">23770 23247</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:zograf.logos@gmail.com" class="contact-link">zograf.logos@gmail.com</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023247" class="contact-link">23770 23247</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:zograf.logos@gmail.com" class="contact-link">zograf.logos@gmail.com</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -241,8 +493,14 @@
                         <h3>Δοχειαρίου</h3>
                         <p>Ίδρ. ~10ος αι. · Στη ΝΔ ακτή</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023245" class="contact-link">23770 23245</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:dohiarmon@gmail.com" class="contact-link">dohiarmon@gmail.com</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023245" class="contact-link">23770 23245</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:dohiarmon@gmail.com" class="contact-link">dohiarmon@gmail.com</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -250,8 +508,14 @@
                         <h3>Καρακάλλου</h3>
                         <p>Ίδρ. ~11ος αι. · Μικρή αλλά ιστορική</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023225" class="contact-link">23770 23225</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:karakallou@yahoo.gr" class="contact-link">karakallou@yahoo.gr</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023225" class="contact-link">23770 23225</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:karakallou@yahoo.gr" class="contact-link">karakallou@yahoo.gr</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -259,8 +523,14 @@
                         <h3>Φιλοθέου</h3>
                         <p>Ίδρ. ~990 · Στην ΝΑ πλευρά</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023256" class="contact-link">23770 23256</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:philotheou.filoxenia@gmail.com" class="contact-link">philotheou.filoxenia@gmail.com</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023256" class="contact-link">23770 23256</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:philotheou.filoxenia@gmail.com" class="contact-link">philotheou.filoxenia@gmail.com</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -268,8 +538,14 @@
                         <h3>Σίμωνος Πέτρας</h3>
                         <p>Ίδρ. 1257 · Εντυπωσιακή αρχιτεκτονική</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023254" class="contact-link">23770 23254</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:hospitality@simonopetra.gr" class="contact-link">hospitality@simonopetra.gr</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023254" class="contact-link">23770 23254</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:hospitality@simonopetra.gr" class="contact-link">hospitality@simonopetra.gr</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -277,8 +553,14 @@
                         <h3>Αγίου Παύλου</h3>
                         <p>Ίδρ. ~10ος αι. · Στη ΝΔ ακτή</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023741" class="contact-link">23770 23741</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:visit@agiou-pavlou.gr" class="contact-link">visit@agiou-pavlou.gr</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023741" class="contact-link">23770 23741</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:visit@agiou-pavlou.gr" class="contact-link">visit@agiou-pavlou.gr</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -286,7 +568,10 @@
                         <h3>Σταυρονικήτα</h3>
                         <p>Ίδρ. ~10ος αι. · Η μικρότερη μονή</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023255" class="contact-link">23770 23255</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023255" class="contact-link">23770 23255</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -294,8 +579,14 @@
                         <h3>Ξενοφώντος</h3>
                         <p>Ίδρ. ~10ος αι. · Δύο καθολικά</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023249" class="contact-link">23770 23249</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:arhontariki@imxenophontos.gr" class="contact-link">arhontariki@imxenophontos.gr</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023249" class="contact-link">23770 23249</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:arhontariki@imxenophontos.gr" class="contact-link">arhontariki@imxenophontos.gr</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -303,8 +594,14 @@
                         <h3>Γρηγορίου</h3>
                         <p>Ίδρ. 1345 · Πάνω στη θάλασσα</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023218" class="contact-link">23770 23218</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:imog@cosmotemail.gr" class="contact-link">imog@cosmotemail.gr</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023218" class="contact-link">23770 23218</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:imog@cosmotemail.gr" class="contact-link">imog@cosmotemail.gr</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -312,8 +609,14 @@
                         <h3>Εσφιγμένου</h3>
                         <p>Ίδρ. ~10ος αι. · Στην ΒΑ ακτή</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023796" class="contact-link">23770 23796</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:info@esphigmenou.gr" class="contact-link">info@esphigmenou.gr</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023796" class="contact-link">23770 23796</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:info@esphigmenou.gr" class="contact-link">info@esphigmenou.gr</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -321,8 +624,14 @@
                         <h3>Αγίου Παντελεήμονος</h3>
                         <p>Ίδρ. ~11ος αι. · Ρωσικό μοναστήρι</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023252" class="contact-link">23770 23252</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:rpm.palomnik@gmail.com" class="contact-link">rpm.palomnik@gmail.com</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023252" class="contact-link">23770 23252</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:rpm.palomnik@gmail.com" class="contact-link">rpm.palomnik@gmail.com</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
@@ -330,18 +639,23 @@
                         <h3>Κωνσταμονίτου</h3>
                         <p>Ίδρ. ~11ος αι. · Στο εσωτερικό</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023228" class="contact-link">23770 23228</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:imkonstamonitou@gmail.com" class="contact-link">imkonstamonitou@gmail.com</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023228" class="contact-link">23770 23228</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:imkonstamonitou@gmail.com" class="contact-link">imkonstamonitou@gmail.com</a>
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Sketes Subsection -->
-                <div class="video-section-header" style="margin-top: 5rem; margin-bottom: 2rem;">
-                    <h3 style="font-family: 'MedievalManuscript', var(--font-serif); font-size: 2rem;">Ιερές Σκήτες</h3>
-                    <div class="section-line"></div>
+                <div class="subsection-heading">
+                    <h3>Ιερές Σκήτες</h3>
                 </div>
-                <p class="section-intro">Πέρα από τις κυρίαρχες μονές, οι Σκήτες αποτελούν σημαντικά κέντρα
+                <p class="section-intro">Πέρα από τις κυρίαρχες μονές, οι Ιερές Σκήτες αποτελούν σημαντικά κέντρα
                     πνευματικότητας και μοναχικού βίου.</p>
 
                 <div class="skete-grid">
@@ -349,81 +663,118 @@
                         <h3>Σκήτη Αγίας Άννας</h3>
                         <p>Η μεγαλύτερη και αρχαιότερη σκήτη</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023320" class="contact-link">23770 23320</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:agia.anna.ao@gmail.com" class="contact-link">agia.anna.ao@gmail.com</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023320" class="contact-link">23770 23320</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:agia.anna.ao@gmail.com" class="contact-link">agia.anna.ao@gmail.com</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
                         <h3>Νέα Σκήτη</h3>
-                        <p>Τόπος καταγωγής μεγάλων σύγχρονων Αγίων</p>
+                        <p>Τόπος ασκήσεως μεγάλων σύγχρονων Αγίων</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023351" class="contact-link">23770 23351</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:iera.nea.skiti@gmail.com" class="contact-link">iera.nea.skiti@gmail.com</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023351" class="contact-link">23770 23351</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:iera.nea.skiti@gmail.com" class="contact-link">iera.nea.skiti@gmail.com</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
                         <h3>Σκήτη Αγίας Τριάδος</h3>
                         <p>Καυσοκαλύβια · Τόπος αγιασμού</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023319" class="contact-link">23770 23319</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023319" class="contact-link">23770 23319</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
                         <h3>Σκήτη Προφήτη Ηλία</h3>
                         <p>Επιβλητικό συγκρότημα κοντά στον Παντοκράτορα</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023304" class="contact-link">23770 23304</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:info@ieraskiti.gr" class="contact-link">info@ieraskiti.gr</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023304" class="contact-link">23770 23304</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:info@ieraskiti.gr" class="contact-link">info@ieraskiti.gr</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
                         <h3>Σκήτη Τιμίου Προδρόμου</h3>
                         <p>Ρουμανική Σκήτη · Πνευματικός σύνδεσμος</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023294" class="contact-link">23770 23294</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:contact@prodromu-athos.ro" class="contact-link">contact@prodromu-athos.ro</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023294" class="contact-link">23770 23294</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:contact@prodromu-athos.ro" class="contact-link">contact@prodromu-athos.ro</a>
+                            </div>
                         </div>
                     </div>
                     <div class="monastery-card">
                         <h3>Σκήτη Αγίου Ανδρέου</h3>
-                        <p>Το μεγαλοπρεπές "Σεράι" των Καρυών</p>
+                        <p>Το μεγαλοπρεπές «Σεράι» των Καρυών</p>
                         <div class="monastery-contact">
-                            <div class="monastery-contact-row"><span>📞</span> <a href="tel:+302377023810" class="contact-link">23770 23810</a></div>
-                            <div class="monastery-contact-row"><span>✉️</span> <a href="mailto:seraiskiti@gmail.com" class="contact-link">seraiskiti@gmail.com</a></div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:+302377023810" class="contact-link">23770 23810</a>
+                            </div>
+                            <div class="monastery-contact-row">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <a href="mailto:seraiskiti@gmail.com" class="contact-link">seraiskiti@gmail.com</a>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Spiritual Section -->
+        <!-- Section 5: Visual Archive (Οπτικό Υλικό / Αγιορείτικο Οδοιπορικό) -->
         <section class="content-section" id="spiritual">
             <div class="section-container">
                 <div class="section-header">
-                    <span class="section-number">04</span>
-                    <h2>Οπτικό υλικό</h2>
-                    <div class="section-line"></div>
+                    <span class="section-kicker">Ε΄ · Οπτικό Αρχείο</span>
+                    <h2>Αγιορείτικο Οδοιπορικό</h2>
+                    <div class="byzantine-divider" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                            <path d="M12 3v18M6 9h12M9 19h6"/>
+                        </svg>
+                    </div>
                 </div>
 
                 <!-- Subcategory Tabs -->
                 <div class="media-tabs" role="tablist" aria-label="Υποκατηγορίες Οπτικού Υλικού">
-                    <button class="media-tab-btn active" type="button" data-tab="nature" role="tab" aria-selected="true">
+                    <button class="media-tab-btn active" type="button" data-tab="nature" role="tab" aria-selected="true" aria-controls="panel-nature">
                         <span>Καθιδρύματα / Φύση</span>
                         <span class="media-tab-count" id="count-nature">0</span>
                     </button>
-                    <button class="media-tab-btn" type="button" data-tab="agiografies" role="tab" aria-selected="false">
+                    <button class="media-tab-btn" type="button" data-tab="agiografies" role="tab" aria-selected="false" aria-controls="panel-agiografies">
                         <span>Αγιογραφίες</span>
                         <span class="media-tab-count" id="count-agiografies">0</span>
                     </button>
-                    <button class="media-tab-btn" type="button" data-tab="team" role="tab" aria-selected="false">
+                    <button class="media-tab-btn" type="button" data-tab="team" role="tab" aria-selected="false" aria-controls="panel-team">
                         <span>Η ομάδα μας</span>
                         <span class="media-tab-count" id="count-team">0</span>
                     </button>
-                    <button class="media-tab-btn" type="button" data-tab="video" role="tab" aria-selected="false">
-                        <span>Video</span>
+                    <button class="media-tab-btn" type="button" data-tab="video" role="tab" aria-selected="false" aria-controls="panel-video">
+                        <span>Οπτικοακουστικό Αρχείο</span>
                         <span class="media-tab-count" id="count-video">14</span>
                     </button>
-                    <button class="media-tab-btn" type="button" data-tab="maps" role="tab" aria-selected="false">
+                    <button class="media-tab-btn" type="button" data-tab="maps" role="tab" aria-selected="false" aria-controls="panel-maps">
                         <span>Χάρτες</span>
                         <span class="media-tab-count" id="count-maps">0</span>
                     </button>
@@ -445,109 +796,20 @@
 
                 <!-- Subcategory 3: Η ομάδα μας -->
                 <div class="media-panel" id="panel-team" role="tabpanel">
-                    <h3 class="media-subcategory-title">Η ομάδα μας</h3>
+                    <h3 class="media-subcategory-title">Η ομάδα μας · Στιγμές από τα Προσκυνήματά μας</h3>
                     <div class="gallery-grid" id="grid-team"></div>
                     <div class="load-more-wrap" id="more-team"></div>
                 </div>
 
-                <!-- Subcategory 4: Video -->
+                <!-- Subcategory 4: Οπτικοακουστικό Αρχείο (Lazy-rendered on tab open) -->
                 <div class="media-panel" id="panel-video" role="tabpanel">
-                    <h3 class="media-subcategory-title">Video</h3>
+                    <h3 class="media-subcategory-title">Οπτικοακουστικό Αρχείο · Video</h3>
                     <div class="video-local-notice" id="videoLocalNotice" style="display: none;">
                         Η ενσωματωμένη αναπαραγωγή YouTube απαιτεί προβολή μέσω διαδικτύου
-                        (<a href="https://fyleas.github.io/#spiritual" target="_blank">fyleas.github.io</a>) ή τοπικού web server
+                        (<a href="https://fyleas.github.io/#spiritual" target="_blank" rel="noopener noreferrer">fyleas.github.io</a>) ή τοπικού web server
                         (όχι απευθείας <code>file://</code>). Πατήστε σε κάθε βίντεο για άνοιγμα στο YouTube.
                     </div>
-                    <div class="video-grid" id="videoGrid">
-                        <!-- Main Hymn -->
-                        <div class="video-item">
-                            <div class="video-wrapper">
-                                <iframe src="https://www.youtube.com/embed/gNTsjJX26zE" title="YouTube video player"
-                                    frameborder="0" loading="lazy"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                    referrerpolicy="strict-origin-when-cross-origin"
-                                    allowfullscreen></iframe>
-                            </div>
-                            <p class="video-caption">Απολυτίκιον Αγίου Αθανασίου του εν Άθω</p>
-                        </div>
-
-                        <!-- Playlist: Panagia i Mitera tou Fotos -->
-                        <div class="video-item">
-                            <div class="video-wrapper">
-                                <iframe
-                                    src="https://www.youtube.com/embed/videoseries?list=PL8Q_VyyqmnTk4WHmzWcRY1SllPQ3aVFIn"
-                                    title="YouTube video player" frameborder="0" loading="lazy"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                    referrerpolicy="strict-origin-when-cross-origin"
-                                    allowfullscreen></iframe>
-                            </div>
-                            <p class="video-caption">Παναγία η Μητέρα του Φωτός (Πλήρης Σειρά)</p>
-                        </div>
-
-                        <!-- Shorts & Talks -->
-                        <div class="video-item">
-                            <div class="video-wrapper">
-                                <iframe src="https://www.youtube.com/embed/8Quzcqf6ZXA" title="YouTube video player"
-                                    frameborder="0" loading="lazy"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                    referrerpolicy="strict-origin-when-cross-origin"
-                                    allowfullscreen></iframe>
-                            </div>
-                            <p class="video-caption">Πνευματική Στιγμή</p>
-                        </div>
-                        <div class="video-item">
-                            <div class="video-wrapper">
-                                <iframe src="https://www.youtube.com/embed/-23bOKvQoyQ"
-                                    title="YouTube video player" frameborder="0" loading="lazy"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                    referrerpolicy="strict-origin-when-cross-origin"
-                                    allowfullscreen></iframe>
-                            </div>
-                            <p class="video-caption">Λόγος Παρηγοριάς</p>
-                        </div>
-                        <div class="video-item">
-                            <div class="video-wrapper">
-                                <iframe src="https://www.youtube.com/embed/yblIjaWSrGs"
-                                    title="YouTube video player" frameborder="0" loading="lazy"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                    referrerpolicy="strict-origin-when-cross-origin"
-                                    allowfullscreen></iframe>
-                            </div>
-                            <p class="video-caption">Πνευματική Ομιλία</p>
-                        </div>
-
-                        <!-- Existing Local Videos -->
-                        <div class="video-item">
-                            <video controls preload="metadata"
-                                style="width: 100%; border-radius: 12px 12px 0 0; display: block; background: #000;">
-                                <source
-                                    src="videos/0-02-05-375992f4dc66f9742d6bbb23220ef4da669464dd27d0cb33534bd1d5ae1b5d3c_f1b6997920e3438f.mp4"
-                                    type="video/mp4">
-                                Το πρόγραμμα περιήγησής σας δεν υποστηρίζει το βίντεο.
-                            </video>
-                            <p class="video-caption">Στιγμές από το Άγιον Όρος #1</p>
-                        </div>
-                        <div class="video-item">
-                            <video controls preload="metadata"
-                                style="width: 100%; border-radius: 12px 12px 0 0; display: block; background: #000;">
-                                <source
-                                    src="videos/0-02-05-4f1cbac594ec223c654869f67035ded7978c68db9cfbac22e0205930f01e0c0d_6a81c1334329b2b1.mp4"
-                                    type="video/mp4">
-                                Το πρόγραμμα περιήγησής σας δεν υποστηρίζει το βίντεο.
-                            </video>
-                            <p class="video-caption">Στιγμές από το Άγιον Όρος #2</p>
-                        </div>
-                        <div class="video-item">
-                            <video controls preload="metadata"
-                                style="width: 100%; border-radius: 12px 12px 0 0; display: block; background: #000;">
-                                <source
-                                    src="videos/0-02-05-8383896b0f5c49b578d2d82e2cc638679754e0334def8952303c5752f9c4b486_fff670569b1479bb.mp4"
-                                    type="video/mp4">
-                                Το πρόγραμμα περιήγησής σας δεν υποστηρίζει το βίντεο.
-                            </video>
-                            <p class="video-caption">Στιγμές από το Άγιον Όρος #3</p>
-                        </div>
-                    </div>
+                    <div class="video-grid" id="videoGrid"></div>
                 </div>
 
                 <!-- Subcategory 5: Χάρτες -->
@@ -558,35 +820,29 @@
                 </div>
 
                 <!-- Suggested Channels -->
-                <div style="margin-top: 4rem; text-align: center;">
-                    <div class="section-header" style="margin-bottom: 2rem;">
-                        <h3
-                            style="font-family: 'MedievalManuscript', var(--font-serif); font-size: 1.8rem; color: var(--color-gold);">
-                            Προτεινόμενα Κανάλια</h3>
-                    </div>
-                    <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5rem;">
-                        <!-- Channel 1: Ecumenical Patriarchate -->
-                        <a href="https://youtube.com/@ecumenicalpatriarchate?si=P4aU1gxPVBYGBRaG" target="_blank"
-                            style="display: flex; align-items: center; gap: 1rem; padding: 1.2rem 2rem; background: var(--color-surface); border: 1px solid rgba(201,168,76,0.3); border-radius: 50px; text-decoration: none; transition: all 0.3s ease; min-width: 300px;">
-                            <span style="font-size: 1.5rem;">🏛️</span>
-                            <div style="text-align: left;">
-                                <span
-                                    style="display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-gold-dark);">Εκκλησία</span>
-                                <span
-                                    style="display: block; font-family: 'MedievalManuscript', var(--font-serif); font-size: 1.2rem; color: var(--color-text);">Οικουμενικό
-                                    Πατριαρχείο</span>
+                <div class="channels-wrap">
+                    <h3 class="channels-title">Προτεινόμενα Κανάλια</h3>
+                    <div class="channels-grid">
+                        <a href="https://youtube.com/@ecumenicalpatriarchate?si=P4aU1gxPVBYGBRaG" target="_blank" rel="noopener noreferrer" class="channel-card">
+                            <span class="channel-icon" aria-hidden="true">
+                                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                                    <path d="M12 2v5M10 4h4M5 10l7-3 7 3M4 10h16v10H4zM9 20v-6a3 3 0 0 1 6 0v6"/>
+                                </svg>
+                            </span>
+                            <div class="channel-meta">
+                                <span class="channel-kind">Εκκλησία</span>
+                                <span class="channel-name">Οικουμενικό Πατριαρχείο</span>
                             </div>
                         </a>
-                        <!-- Channel 2: Agioritikessintages -->
-                        <a href="https://youtube.com/@agioritikessintages?si=q1pi9f1GaM9CZ24C" target="_blank"
-                            style="display: flex; align-items: center; gap: 1rem; padding: 1.2rem 2rem; background: var(--color-surface); border: 1px solid rgba(201,168,76,0.3); border-radius: 50px; text-decoration: none; transition: all 0.3s ease; min-width: 300px;">
-                            <span style="font-size: 1.5rem;">🍳</span>
-                            <div style="text-align: left;">
-                                <span
-                                    style="display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-gold-dark);">Συνταγές</span>
-                                <span
-                                    style="display: block; font-family: 'MedievalManuscript', var(--font-serif); font-size: 1.2rem; color: var(--color-text);">Αγιορείτικες
-                                    Συνταγές</span>
+                        <a href="https://youtube.com/@agioritikessintages?si=q1pi9f1GaM9CZ24C" target="_blank" rel="noopener noreferrer" class="channel-card">
+                            <span class="channel-icon" aria-hidden="true">
+                                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                                    <path d="M4 11h16M5 11a7 7 0 0 0 14 0M9 18h6M12 18v3M8 7c0-1.5 1-2.5 1-4M12 7c0-1.5 1-2.5 1-4M16 7c0-1.5 1-2.5 1-4"/>
+                                </svg>
+                            </span>
+                            <div class="channel-meta">
+                                <span class="channel-kind">Μοναστηριακή Τράπεζα</span>
+                                <span class="channel-name">Αγιορείτικες Συνταγές</span>
                             </div>
                         </a>
                     </div>
@@ -594,122 +850,30 @@
             </div>
         </section>
 
-        <!-- YouTube Posts Section -->
-        <section class="content-section alt-bg" id="posts">
+        <!-- Section 6: Digital Aids (Mobile / Tablet) -->
+        <section class="content-section alt-bg" id="apps">
             <div class="section-container">
                 <div class="section-header">
-                    <span class="section-number">05</span>
-                    <h2>Πνευματικές Αναρτήσεις</h2>
-                    <div class="section-line"></div>
-                </div>
-                <div class="post-grid">
-                    <a href="https://www.youtube.com/post/UgkxDFhLeA9pvyqdq5HU3WCXtzRE1o7RLT9o" target="_blank"
-                        class="post-card">
-                        <div class="post-card-icon">📜</div>
-                        <h3 class="post-card-title">Αθωνικά αποφθέγματα #5</h3>
-                        <span class="post-card-link">Διαβάστε στο YouTube →</span>
-                    </a>
-                    <a href="https://www.youtube.com/post/UgkxV7YoQVsPzy5nPJ5oFAU7Ptr47sTtQEhw" target="_blank"
-                        class="post-card">
-                        <div class="post-card-icon">📜</div>
-                        <h3 class="post-card-title">Πνευματική Νουθεσία</h3>
-                        <span class="post-card-link">Διαβάστε στο YouTube →</span>
-                    </a>
-                    <a href="https://www.youtube.com/post/Ugkx2eS3C0due9eMPZIZe-8057HpmIEeR5XY" target="_blank"
-                        class="post-card">
-                        <div class="post-card-icon">📜</div>
-                        <h3 class="post-card-title">"Ελπίς Ηπελπισμένων"</h3>
-                        <span class="post-card-link">Διαβάστε στο YouTube →</span>
-                    </a>
-                    <a href="https://www.youtube.com/post/UgkxffkICwMA02FDefxmCH7uQ4qrp_xvbjMJ" target="_blank"
-                        class="post-card">
-                        <div class="post-card-icon">📜</div>
-                        <h3 class="post-card-title">"Κύριε, βοηθέ μου και λυτρωτά μου"</h3>
-                        <span class="post-card-link">Διαβάστε στο YouTube →</span>
-                    </a>
-                    <a href="https://www.youtube.com/post/Ugkx05QgNjQiuQnHU5wu4JcgFkrnMVPyGjLj" target="_blank"
-                        class="post-card">
-                        <div class="post-card-icon">📜</div>
-                        <h3 class="post-card-title">"Αν σας μισεί ο κόσμος..."</h3>
-                        <span class="post-card-link">Διαβάστε στο YouTube →</span>
-                    </a>
-                    <a href="https://www.youtube.com/post/UgkxZ7AkvBzS8PKa25Seheux6yTzP0bi3ROU" target="_blank"
-                        class="post-card">
-                        <div class="post-card-icon">📜</div>
-                        <h3 class="post-card-title">"Πέθανε για εμάς..."</h3>
-                        <span class="post-card-link">Διαβάστε στο YouTube →</span>
-                    </a>
-                    <a href="https://www.youtube.com/post/UgkxbNlGRNkkVu0b-3eHq_HWe9it72noXFht" target="_blank"
-                        class="post-card">
-                        <div class="post-card-icon">📜</div>
-                        <h3 class="post-card-title">Αθωνικά αποφθέγματα #4</h3>
-                        <span class="post-card-link">Διαβάστε στο YouTube →</span>
-                    </a>
-                    <a href="https://www.youtube.com/post/UgkxrNlPgdKJkCpsLnIEfkL3I-fG7lIB-FUu" target="_blank"
-                        class="post-card">
-                        <div class="post-card-icon">📜</div>
-                        <h3 class="post-card-title">"Χριστιανισμός Εξελληνισμένος"</h3>
-                        <span class="post-card-link">Διαβάστε στο YouTube →</span>
-                    </a>
-                    <a href="https://www.youtube.com/post/UgkxJ8kRWx7u4_hHGgI1nn8u1nB-UjFw1P1g" target="_blank"
-                        class="post-card">
-                        <div class="post-card-icon">📜</div>
-                        <h3 class="post-card-title">Αθωνικά αποφθέγματα #3</h3>
-                        <span class="post-card-link">Διαβάστε στο YouTube →</span>
-                    </a>
-                    <a href="https://www.youtube.com/post/UgkxLud13HpXwJjgzfQYque9DsX1OyAykUnD" target="_blank"
-                        class="post-card">
-                        <div class="post-card-icon">📜</div>
-                        <h3 class="post-card-title">Αθωνικά αποφθέγματα #2</h3>
-                        <span class="post-card-link">Διαβάστε στο YouTube →</span>
-                    </a>
-                    <a href="https://www.youtube.com/post/UgkxT8IYHSdMU0birv-AY8X3l7r7UC30rZSX" target="_blank"
-                        class="post-card">
-                        <div class="post-card-icon">📜</div>
-                        <h3 class="post-card-title">"Αμήν αμήν λέγω υμίν"</h3>
-                        <span class="post-card-link">Διαβάστε στο YouTube →</span>
-                    </a>
-                    <a href="https://www.youtube.com/post/Ugkxk0S0jE8xPS_I950nrulotFKuvp9O5cOM" target="_blank"
-                        class="post-card">
-                        <div class="post-card-icon">📜</div>
-                        <h3 class="post-card-title">Πνευματικός Λόγος</h3>
-                        <span class="post-card-link">Διαβάστε στο YouTube →</span>
-                    </a>
-                    <a href="https://www.youtube.com/post/UgkxQzp2w5FSDduMnVIjjOTnEdvOXOyElOB_" target="_blank"
-                        class="post-card">
-                        <div class="post-card-icon">📜</div>
-                        <h3 class="post-card-title">Αθωνικά αποφθέγματα #1</h3>
-                        <span class="post-card-link">Διαβάστε στο YouTube →</span>
-                    </a>
-                    <a href="https://www.youtube.com/post/UgkxBcjYQzf9stv4KDzV0y20kAvRCABOT5VM" target="_blank"
-                        class="post-card">
-                        <div class="post-card-icon">📜</div>
-                        <h3 class="post-card-title">"Κύριε Ιησού Χριστέ, ελέησόν με"</h3>
-                        <span class="post-card-link">Διαβάστε στο YouTube →</span>
-                    </a>
-                </div>
-            </div>
-        </section>
-
-        <!-- Apps Section -->
-        <section class="content-section" id="apps">
-            <div class="section-container">
-                <div class="section-header">
-                    <span class="section-number">06</span>
-                    <h2>Ψηφιακές Εφαρμογές</h2>
-                    <div class="section-line"></div>
+                    <span class="section-kicker">ΣΤ΄ · Λειτουργικά Βοηθήματα</span>
+                    <h2>Ψηφιακά Πνευματικά Βοηθήματα</h2>
+                    <div class="byzantine-divider" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                            <path d="M12 3v18M6 9h12M9 19h6"/>
+                        </svg>
+                    </div>
                 </div>
                 <div class="app-grid">
-                    <!-- App 1: Lavriotiko Egkolpio -->
                     <div class="app-card">
-                        <div class="app-card-icon">📖</div>
+                        <div class="app-card-icon" aria-hidden="true">
+                            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M12 7v6M9.5 9.5h5"/>
+                            </svg>
+                        </div>
                         <h3>Λαυριωτικό Εγκόλπιο</h3>
-                        <p>Ψηφιακός λειτουργικός "συνοδός" με τις ακολουθίες και τις προσευχές της Μεγίστης Λαύρας του
-                            Αγίου Όρους.</p>
+                        <p>Ψηφιακός λειτουργικός συνοδός με τις ακολουθίες και τις προσευχές της Ιεράς Μονής Μεγίστης Λαύρας του Αγίου Όρους.</p>
                         <div class="app-links">
-                            <a href="https://play.google.com/store/apps/details?id=gr.megistilavra.athonitetime"
-                                target="_blank" class="app-link-btn google-play">
-                                <span>Play Store</span>
+                            <a href="https://play.google.com/store/apps/details?id=gr.megistilavra.athonitetime" target="_blank" rel="noopener noreferrer" class="app-link-btn">
+                                <span>Google Play Store</span>
                             </a>
                         </div>
                     </div>
@@ -717,18 +881,21 @@
             </div>
         </section>
 
-        <!-- Access Section -->
+        <!-- Section 7: Pilgrim Guide -->
         <section class="content-section alt-bg" id="access">
             <div class="section-container">
                 <div class="section-header">
-                    <span class="section-number">07</span>
-                    <h2>Επίσκεψη στο Άγιον Όρος</h2>
-                    <div class="section-line"></div>
+                    <span class="section-kicker">Ζ΄ · Προετοιμασία &amp; Τυπικό</span>
+                    <h2>Οδηγός Προσκυνητή</h2>
+                    <div class="byzantine-divider" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                            <path d="M12 3v18M6 9h12M9 19h6"/>
+                        </svg>
+                    </div>
                 </div>
                 <div class="content-grid">
                     <div class="content-text">
-                        <p>Η πρόσβαση στο Άγιον Όρος επιτρέπεται <strong>μόνο σε άνδρες</strong>, σύμφωνα με
-                            το ιστορικό
+                        <p>Η πρόσβαση στο Άγιον Όρος επιτρέπεται <strong>μόνο σε άνδρες</strong>, σύμφωνα με το ιστορικό
                             «Άβατον». Για την είσοδο απαιτείται ειδική άδεια, γνωστή ως
                             <strong>«Διαμονητήριο»</strong>.
                         </p>
@@ -736,25 +903,29 @@
                             <strong>Ουρανούπολης</strong> ή της <strong>Ιερισσού</strong>.
                         </p>
                     </div>
-                    <div class="content-sidebar">
+                    <aside class="content-sidebar">
                         <div class="info-card accent">
-                            <div class="info-card-icon">📋</div>
-                            <h3>Πρακτικές Πληροφορίες</h3>
+                            <div class="info-card-header">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                    <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                                </svg>
+                                <h3>Πρακτικές Πληροφορίες</h3>
+                            </div>
                             <ul class="info-list">
-                                <li>✦ Απαιτείται Διαμονητήριο</li>
-                                <li>✦ Μόνο άνδρες επισκέπτες</li>
-                                <li>✦ Πρόσβαση μόνο δια θαλάσσης</li>
-                                <li>✦ Δωρεάν φιλοξενία στα μοναστήρια</li>
-                                <li>✦ Διάρκεια παραμονής: 3-4 ημέρες</li>
-                                <li>✦ Κατάλληλη ενδυμασία απαιτείται</li>
+                                <li><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v18M6 9h12"/></svg><span>Απαιτείται Διαμονητήριο</span></li>
+                                <li><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v18M6 9h12"/></svg><span>Μόνο άνδρες επισκέπτες</span></li>
+                                <li><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v18M6 9h12"/></svg><span>Πρόσβαση μόνο δια θαλάσσης</span></li>
+                                <li><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v18M6 9h12"/></svg><span>Δωρεάν φιλοξενία στα μοναστήρια</span></li>
+                                <li><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v18M6 9h12"/></svg><span>Διάρκεια παραμονής: 3–4 ημέρες</span></li>
+                                <li><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v18M6 9h12"/></svg><span>Κατάλληλη ενδυμασία απαιτείται</span></li>
                             </ul>
                         </div>
-                    </div>
+                    </aside>
                 </div>
             </div>
         </section>
 
-        <!-- Quote Section -->
+        <!-- Closing Quote -->
         <section class="quote-section">
             <div class="section-container">
                 <blockquote class="main-quote">
@@ -768,62 +939,107 @@
 
     </main>
 
+    <!-- Footer -->
     <footer class="main-footer">
         <div class="section-container">
             <div class="footer-content">
+                <img src="photos/hero_icon_cross.jpg" alt="" class="footer-emblem">
                 <p class="footer-text">Αγιορείτικο Προσκύνημα — Προσκυνηματική Συντροφιά</p>
-
-                <div class="footer-contact" style="margin-top: 1.5rem; opacity: 0.8; font-size: 0.9rem;">
-                    <p>Για πληροφορίες και επικοινωνία: <a href="mailto:fyleas@yahoo.com"
-                            style="color: var(--color-gold); text-decoration: none;">fyleas@yahoo.com</a></p>
+                <div class="footer-contact">
+                    <p>Για πληροφορίες και επικοινωνία: <a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a></p>
                 </div>
             </div>
         </div>
     </footer>
 
-    <!-- Photo Lightbox -->
-    <div class="lightbox" id="lightbox">
-        <button class="lightbox-close" id="lightboxClose">✕</button>
-        <button class="lightbox-nav lightbox-prev" id="lightboxPrev">‹</button>
-        <button class="lightbox-nav lightbox-next" id="lightboxNext">›</button>
+    <!-- Accessible Lightbox -->
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightboxCaption" aria-hidden="true">
+        <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Κλείσιμο προβολής">✕</button>
+        <button type="button" class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="Προηγούμενη εικόνα">‹</button>
+        <button type="button" class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Επόμενη εικόνα">›</button>
         <img class="lightbox-img" id="lightboxImg" src="" alt="">
         <div class="lightbox-caption" id="lightboxCaption"></div>
     </div>
 
+    <!-- Ecclesiastical Chant Player -->
+    <audio id="bgMusic" loop src="audio/eksomologhste.mp3" preload="metadata"></audio>
+    <div class="chant-player" role="region" aria-label="Αναπαραγωγή βυζαντινού ψαλμού">
+        <button type="button" id="musicToggle" class="chant-play-btn" aria-label="Αναπαραγωγή ψαλμού" aria-pressed="false">
+            <svg id="iconPlay" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4"/>
+            </svg>
+            <svg id="iconPause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="display: none;">
+                <rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>
+            </svg>
+        </button>
+        <div class="chant-info">
+            <span class="chant-title">Ἐξομολογεῖσθε τῷ Κυρίῳ</span>
+            <span class="chant-subtitle">Ψαλμὸς ρλε΄ · Βυζαντινὴ Ὑμνολογία</span>
+        </div>
+        <label class="sr-only" for="chantVolume">Ένταση ήχου</label>
+        <input type="range" id="chantVolume" class="chant-volume" min="0" max="1" step="0.05" value="0.7" aria-label="Ένταση ήχου">
+    </div>
+
     <script src="js/media_data.js"></script>
     <script>
-        // ===== Sticky nav =====
-        const nav = document.getElementById('mainNav');
-        const hero = document.querySelector('.hero');
-        window.addEventListener('scroll', () => {
-            if (window.scrollY > hero.offsetHeight - 80) {
-                nav.classList.add('sticky');
-            } else {
-                nav.classList.remove('sticky');
-            }
-        });
+        // ===== Mobile Navigation & Safe Smooth Scroll =====
+        const navToggle = document.getElementById('navToggle');
+        const navLinks = document.getElementById('navLinks');
 
-        // ===== Smooth scroll =====
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function (e) {
-                e.preventDefault();
-                const el = document.querySelector(this.getAttribute('href'));
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (navToggle && navLinks) {
+            navToggle.addEventListener('click', () => {
+                const isOpen = navLinks.classList.toggle('open');
+                navToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
             });
-        });
+        }
 
-        // ===== Fade-in on scroll =====
-        const observerOptions = { threshold: 0.1, rootMargin: '0px 0px -50px 0px' };
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('visible');
+        document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+            anchor.addEventListener('click', function (e) {
+                const href = this.getAttribute('href');
+                if (!href || href === '#' || href === '#top') {
+                    e.preventDefault();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    const target = document.querySelector(href);
+                    if (target) {
+                        e.preventDefault();
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                }
+                if (navLinks && navLinks.classList.contains('open')) {
+                    navLinks.classList.remove('open');
+                    if (navToggle) navToggle.setAttribute('aria-expanded', 'false');
                 }
             });
-        }, observerOptions);
-        document.querySelectorAll('.content-section, .quote-section').forEach(s => observer.observe(s));
+        });
 
-        // ===== Lightbox (shared across all galleries) =====
+        // ===== Theme Toggle (Κατανυκτικό / Περγαμηνή) =====
+        const themeToggle = document.getElementById('themeToggle');
+        const themeLabel = document.getElementById('themeLabel');
+
+        function syncThemeUI() {
+            const isParchment = document.documentElement.getAttribute('data-theme') === 'parchment';
+            if (themeLabel) {
+                themeLabel.textContent = isParchment ? 'Κατανυκτικό' : 'Περγαμηνή';
+            }
+        }
+
+        if (themeToggle) {
+            themeToggle.addEventListener('click', () => {
+                const isParchment = document.documentElement.getAttribute('data-theme') === 'parchment';
+                if (isParchment) {
+                    document.documentElement.removeAttribute('data-theme');
+                    try { localStorage.setItem('athos-theme', 'dark'); } catch (e) {}
+                } else {
+                    document.documentElement.setAttribute('data-theme', 'parchment');
+                    try { localStorage.setItem('athos-theme', 'parchment'); } catch (e) {}
+                }
+                syncThemeUI();
+            });
+            syncThemeUI();
+        }
+
+        // ===== Accessible Lightbox =====
         const lightbox = document.getElementById('lightbox');
         const lightboxImg = document.getElementById('lightboxImg');
         const lightboxCaption = document.getElementById('lightboxCaption');
@@ -833,19 +1049,33 @@
 
         let activeLightboxList = [];
         let currentPhotoIndex = -1;
+        let lastFocusedElement = null;
+
+        function showLightboxPhoto(index) {
+            currentPhotoIndex = index;
+            const photo = activeLightboxList[index];
+            lightboxImg.src = photo.src;
+            lightboxImg.alt = photo.name;
+            lightboxCaption.textContent = photo.name;
+        }
 
         function openLightbox(list, index) {
+            lastFocusedElement = document.activeElement;
             activeLightboxList = list;
-            currentPhotoIndex = index;
-            lightboxImg.src = activeLightboxList[index].src;
-            lightboxCaption.textContent = activeLightboxList[index].name;
+            showLightboxPhoto(index);
             lightbox.classList.add('active');
+            lightbox.setAttribute('aria-hidden', 'false');
             document.body.style.overflow = 'hidden';
+            lightboxClose.focus();
         }
 
         function closeLightbox() {
             lightbox.classList.remove('active');
+            lightbox.setAttribute('aria-hidden', 'true');
             document.body.style.overflow = '';
+            if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+                lastFocusedElement.focus();
+            }
         }
 
         lightboxClose.addEventListener('click', closeLightbox);
@@ -856,17 +1086,15 @@
         lightboxPrev.addEventListener('click', (e) => {
             e.stopPropagation();
             if (activeLightboxList.length === 0) return;
-            currentPhotoIndex = (currentPhotoIndex - 1 + activeLightboxList.length) % activeLightboxList.length;
-            lightboxImg.src = activeLightboxList[currentPhotoIndex].src;
-            lightboxCaption.textContent = activeLightboxList[currentPhotoIndex].name;
+            const nextIdx = (currentPhotoIndex - 1 + activeLightboxList.length) % activeLightboxList.length;
+            showLightboxPhoto(nextIdx);
         });
 
         lightboxNext.addEventListener('click', (e) => {
             e.stopPropagation();
             if (activeLightboxList.length === 0) return;
-            currentPhotoIndex = (currentPhotoIndex + 1) % activeLightboxList.length;
-            lightboxImg.src = activeLightboxList[currentPhotoIndex].src;
-            lightboxCaption.textContent = activeLightboxList[currentPhotoIndex].name;
+            const nextIdx = (currentPhotoIndex + 1) % activeLightboxList.length;
+            showLightboxPhoto(nextIdx);
         });
 
         document.addEventListener('keydown', (e) => {
@@ -876,25 +1104,75 @@
             if (e.key === 'ArrowRight') lightboxNext.click();
         });
 
+        // ===== Photo Cards (Permanent captions, accessible button) =====
         function createPhotoCard(list, index) {
             const photo = list[index];
-            const item = document.createElement('div');
-            item.className = 'gallery-item';
-            item.innerHTML = `
-                <img src="${photo.src}" alt="${photo.name}" loading="lazy" decoding="async">
-                <div class="gallery-item-overlay">
-                    <span class="gallery-item-name">${photo.name}</span>
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'gallery-item';
+            btn.innerHTML = `
+                <div class="gallery-thumb">
+                    <img src="${photo.src}" alt="${photo.name}" loading="lazy" decoding="async">
                 </div>
+                <span class="gallery-caption">${photo.name}</span>
             `;
-            item.addEventListener('click', () => openLightbox(list, index));
-            return item;
+            btn.addEventListener('click', () => openLightbox(list, index));
+            return btn;
         }
 
-        // ===== Οπτικό Υλικό Subcategories =====
+        // ===== Visual Archive Subcategories =====
         const mediaCategories = window.MEDIA_CATEGORIES || {};
         const PAGE_SIZE = 30;
         const renderedCounts = {};
         const initializedTabs = {};
+
+        const YOUTUBE_VIDEOS = [
+            {
+                src: 'https://www.youtube.com/embed/gNTsjJX26zE',
+                watchUrl: 'https://www.youtube.com/watch?v=gNTsjJX26zE',
+                thumb: 'https://i.ytimg.com/vi/gNTsjJX26zE/hqdefault.jpg',
+                caption: 'Απολυτίκιον Αγίου Αθανασίου του εν Άθω'
+            },
+            {
+                src: 'https://www.youtube.com/embed/videoseries?list=PL8Q_VyyqmnTk4WHmzWcRY1SllPQ3aVFIn',
+                watchUrl: 'https://www.youtube.com/playlist?list=PL8Q_VyyqmnTk4WHmzWcRY1SllPQ3aVFIn',
+                thumb: '',
+                caption: 'Παναγία η Μητέρα του Φωτός (Πλήρης Σειρά)'
+            },
+            {
+                src: 'https://www.youtube.com/embed/8Quzcqf6ZXA',
+                watchUrl: 'https://www.youtube.com/watch?v=8Quzcqf6ZXA',
+                thumb: 'https://i.ytimg.com/vi/8Quzcqf6ZXA/hqdefault.jpg',
+                caption: 'Πνευματική Στιγμή'
+            },
+            {
+                src: 'https://www.youtube.com/embed/-23bOKvQoyQ',
+                watchUrl: 'https://www.youtube.com/watch?v=-23bOKvQoyQ',
+                thumb: 'https://i.ytimg.com/vi/-23bOKvQoyQ/hqdefault.jpg',
+                caption: 'Λόγος Παρηγοριάς'
+            },
+            {
+                src: 'https://www.youtube.com/embed/yblIjaWSrGs',
+                watchUrl: 'https://www.youtube.com/watch?v=yblIjaWSrGs',
+                thumb: 'https://i.ytimg.com/vi/yblIjaWSrGs/hqdefault.jpg',
+                caption: 'Πνευματική Ομιλία'
+            }
+        ];
+
+        const EXISTING_LOCAL_VIDEOS = [
+            {
+                src: 'videos/0-02-05-375992f4dc66f9742d6bbb23220ef4da669464dd27d0cb33534bd1d5ae1b5d3c_f1b6997920e3438f.mp4',
+                name: 'Στιγμές από το Άγιον Όρος #1'
+            },
+            {
+                src: 'videos/0-02-05-4f1cbac594ec223c654869f67035ded7978c68db9cfbac22e0205930f01e0c0d_6a81c1334329b2b1.mp4',
+                name: 'Στιγμές από το Άγιον Όρος #2'
+            },
+            {
+                src: 'videos/0-02-05-8383896b0f5c49b578d2d82e2cc638679754e0334def8952303c5752f9c4b486_fff670569b1479bb.mp4',
+                name: 'Στιγμές από το Άγιον Όρος #3'
+            }
+        ];
 
         function renderCategoryBatch(key, showAll = false) {
             const list = mediaCategories[key] || [];
@@ -934,53 +1212,74 @@
             }
         }
 
+        function renderVideoTab() {
+            const videoGrid = document.getElementById('videoGrid');
+            if (!videoGrid) return;
+            const isFileProtocol = window.location.protocol === 'file:';
+
+            if (isFileProtocol) {
+                const notice = document.getElementById('videoLocalNotice');
+                if (notice) notice.style.display = 'block';
+            }
+
+            YOUTUBE_VIDEOS.forEach((yt) => {
+                const card = document.createElement('div');
+                card.className = 'video-item';
+                const wrapper = document.createElement('div');
+                wrapper.className = 'video-wrapper';
+
+                if (isFileProtocol) {
+                    const a = document.createElement('a');
+                    a.href = yt.watchUrl;
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    a.className = 'yt-fallback-link';
+                    if (yt.thumb) a.style.backgroundImage = `url('${yt.thumb}')`;
+                    a.innerHTML = `
+                        <span class="yt-fallback-play">▶</span>
+                        <span class="yt-fallback-label">Άνοιγμα στο YouTube</span>
+                    `;
+                    wrapper.appendChild(a);
+                } else {
+                    const iframe = document.createElement('iframe');
+                    iframe.src = yt.src;
+                    iframe.title = yt.caption;
+                    iframe.loading = 'lazy';
+                    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+                    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+                    iframe.allowFullscreen = true;
+                    wrapper.appendChild(iframe);
+                }
+
+                const caption = document.createElement('p');
+                caption.className = 'video-caption';
+                caption.textContent = yt.caption;
+
+                card.appendChild(wrapper);
+                card.appendChild(caption);
+                videoGrid.appendChild(card);
+            });
+
+            const allLocalVideos = EXISTING_LOCAL_VIDEOS.concat(window.NEW_LOCAL_VIDEOS || []);
+            allLocalVideos.forEach((vid) => {
+                const div = document.createElement('div');
+                div.className = 'video-item';
+                div.innerHTML = `
+                    <video controls preload="metadata">
+                        <source src="${vid.src}" type="video/mp4">
+                        Το πρόγραμμα περιήγησής σας δεν υποστηρίζει το βίντεο.
+                    </video>
+                    <p class="video-caption">${vid.name}</p>
+                `;
+                videoGrid.appendChild(div);
+            });
+        }
+
         function initTabContent(key) {
             if (initializedTabs[key]) return;
             initializedTabs[key] = true;
             if (key === 'video') {
-                if (window.location.protocol === 'file:') {
-                    const notice = document.getElementById('videoLocalNotice');
-                    if (notice) notice.style.display = 'block';
-                    document.querySelectorAll('#videoGrid iframe').forEach((iframe) => {
-                        const src = iframe.getAttribute('src') || '';
-                        let watchUrl = 'https://www.youtube.com/';
-                        let thumbUrl = '';
-                        const listMatch = src.match(/[?&]list=([^&]+)/);
-                        const vidMatch = src.match(/\/embed\/([^?&/]+)/);
-                        if (listMatch) {
-                            watchUrl = `https://www.youtube.com/playlist?list=${listMatch[1]}`;
-                        } else if (vidMatch && vidMatch[1] !== 'videoseries') {
-                            watchUrl = `https://www.youtube.com/watch?v=${vidMatch[1]}`;
-                            thumbUrl = `https://i.ytimg.com/vi/${vidMatch[1]}/hqdefault.jpg`;
-                        }
-                        const a = document.createElement('a');
-                        a.href = watchUrl;
-                        a.target = '_blank';
-                        a.rel = 'noopener noreferrer';
-                        a.className = 'yt-fallback-link';
-                        if (thumbUrl) a.style.backgroundImage = `url('${thumbUrl}')`;
-                        a.innerHTML = `
-                            <span class="yt-fallback-play">▶</span>
-                            <span class="yt-fallback-label">Άνοιγμα στο YouTube</span>
-                        `;
-                        iframe.replaceWith(a);
-                    });
-                }
-                const videoGrid = document.getElementById('videoGrid');
-                const newVids = window.NEW_LOCAL_VIDEOS || [];
-                newVids.forEach((vid) => {
-                    const div = document.createElement('div');
-                    div.className = 'video-item';
-                    div.innerHTML = `
-                        <video controls preload="metadata"
-                            style="width: 100%; border-radius: 12px 12px 0 0; display: block; background: #000;">
-                            <source src="${vid.src}" type="video/mp4">
-                            Το πρόγραμμα περιήγησής σας δεν υποστηρίζει το βίντεο.
-                        </video>
-                        <p class="video-caption">${vid.name}</p>
-                    `;
-                    videoGrid.appendChild(div);
-                });
+                renderVideoTab();
             } else {
                 renderCategoryBatch(key, false);
             }
@@ -994,7 +1293,7 @@
         });
         const videoCountEl = document.getElementById('count-video');
         if (videoCountEl) {
-            videoCountEl.textContent = 8 + (window.NEW_LOCAL_VIDEOS || []).length;
+            videoCountEl.textContent = YOUTUBE_VIDEOS.length + EXISTING_LOCAL_VIDEOS.length + (window.NEW_LOCAL_VIDEOS || []).length;
         }
 
         document.querySelectorAll('.media-tab-btn').forEach((btn) => {
@@ -1012,40 +1311,40 @@
             });
         });
 
-        // Init default tab ('nature')
         initTabContent('nature');
-    </script>
 
-    <!-- Background Music -->
-    <audio id="bgMusic" loop src="audio/eksomologhste.mp3" preload="auto"></audio>
-    <button id="musicToggle" class="music-toggle" title="Αναπαραγωγή/Παύση μουσικής">🎵</button>
-
-    <script>
+        // ===== Ecclesiastical Chant Player =====
         const bgMusic = document.getElementById('bgMusic');
         const musicToggle = document.getElementById('musicToggle');
+        const iconPlay = document.getElementById('iconPlay');
+        const iconPause = document.getElementById('iconPause');
+        const chantVolume = document.getElementById('chantVolume');
 
-        function updateMusicUI() {
-            if (bgMusic.paused) {
-                musicToggle.classList.remove('playing');
-                musicToggle.innerHTML = '🎵';
-            } else {
-                musicToggle.classList.add('playing');
-                musicToggle.innerHTML = '🔊';
-            }
+        if (bgMusic && chantVolume) {
+            bgMusic.volume = parseFloat(chantVolume.value);
+            chantVolume.addEventListener('input', () => {
+                bgMusic.volume = parseFloat(chantVolume.value);
+            });
         }
 
-        musicToggle.addEventListener('click', (e) => {
-            e.stopPropagation(); // Prevent document click from firing
-            if (bgMusic.paused) {
-                bgMusic.playContents = true;
-                bgMusic.play().then(updateMusicUI);
-            } else {
-                bgMusic.pause();
-                updateMusicUI();
-            }
-        });
+        function updateMusicUI() {
+            const playing = !bgMusic.paused;
+            musicToggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
+            musicToggle.setAttribute('aria-label', playing ? 'Παύση ψαλμού' : 'Αναπαραγωγή ψαλμού');
+            if (iconPlay) iconPlay.style.display = playing ? 'none' : 'block';
+            if (iconPause) iconPause.style.display = playing ? 'block' : 'none';
+        }
 
-
+        if (musicToggle && bgMusic) {
+            musicToggle.addEventListener('click', () => {
+                if (bgMusic.paused) {
+                    bgMusic.play().then(updateMusicUI).catch(() => {});
+                } else {
+                    bgMusic.pause();
+                    updateMusicUI();
+                }
+            });
+        }
     </script>
 
 </body>
