@@ -461,6 +461,11 @@ header[id] {
     color: var(--color-gold-light);
 }
 
+.editorial-quote-verse {
+    display: inline-block;
+    margin-top: 0.35rem;
+}
+
 .editorial-figure {
     border: 1px solid var(--color-border);
     background: var(--color-surface);
