@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="divider" viewBox="0 0 340 30">
+    <g fill="none" stroke="currentColor" stroke-width="1.2">
+      <path d="M5 15H70Q95 -5 120 15Q145 35 160 15M5 15H70Q95 35 120 15Q145 -5 160 15M335 15H270Q245 -5 220 15Q195 35 180 15M335 15H270Q245 35 220 15Q195 -5 180 15"/>
+      <path d="M170 2V28M160 10H180"/>
+    </g>
+  </symbol>
+  <symbol id="diamond" viewBox="0 0 300 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.2">
+      <path d="M0 12H130L150 2L170 12H300M130 12L150 22L170 12"/>
+      <circle cx="150" cy="12" r="3"/>
+    </g>
+  </symbol>
+  <symbol id="cross" viewBox="0 0 24 24">
+    <path d="M12 2V22M5 9H19" fill="none" stroke="currentColor" stroke-width="1.7"/>
+  </symbol>
+</svg>
