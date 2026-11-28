@@ -64,61 +64,7 @@
         });
     }
 
-    // ===== 2. Shared Theme & Text Scale across all subpages =====
-    const themeToggle = qs('#themeToggle');
-    const themeLabel = qs('#themeLabel');
-    const themeMeta = qs('meta[name="theme-color"]');
-    const textScaleBtn = qs('#textScaleBtn');
-    const SCALES = [
-        { value: '1', label: 'Α', title: 'Κανονικό μέγεθος κειμένου (100%)' },
-        { value: '1.15', label: 'Α+', title: 'Μεγαλύτερο κείμενο (115%)' },
-        { value: '1.3', label: 'Α++', title: 'Μέγιστο κείμενο (130%)' }
-    ];
-    let scaleIndex = 0;
-
-    function syncTheme() {
-        const isParchment = root.getAttribute('data-theme') === 'parchment';
-        if (themeLabel) themeLabel.textContent = isParchment ? 'Κατανυκτικό' : 'Περγαμηνή';
-        if (themeToggle) themeToggle.setAttribute('aria-pressed', isParchment ? 'true' : 'false');
-        if (themeMeta) themeMeta.setAttribute('content', isParchment ? '#f5edd9' : '#17130f');
-    }
-
-    if (themeToggle) {
-        syncTheme();
-        themeToggle.addEventListener('click', () => {
-            const nextParchment = root.getAttribute('data-theme') !== 'parchment';
-            if (nextParchment) root.setAttribute('data-theme', 'parchment');
-            else root.removeAttribute('data-theme');
-            try { localStorage.setItem('athos-theme', nextParchment ? 'parchment' : 'dark'); } catch (e) {}
-            syncTheme();
-        });
-    }
-
-    function applyScale(idx) {
-        scaleIndex = idx % SCALES.length;
-        const item = SCALES[scaleIndex];
-        root.style.setProperty('--text-scale', item.value);
-        if (textScaleBtn) {
-            textScaleBtn.textContent = item.label;
-            textScaleBtn.setAttribute('aria-label', item.title);
-            textScaleBtn.setAttribute('title', item.title);
-        }
-    }
-
-    if (textScaleBtn) {
-        try {
-            const saved = localStorage.getItem('athos-text-scale');
-            const idx = SCALES.findIndex((s) => s.value === saved);
-            if (idx >= 0) scaleIndex = idx;
-        } catch (e) {}
-        applyScale(scaleIndex);
-        textScaleBtn.addEventListener('click', () => {
-            applyScale(scaleIndex + 1);
-            try { localStorage.setItem('athos-text-scale', SCALES[scaleIndex].value); } catch (e) {}
-        });
-    }
-
-    // ===== 3. Greek Accent-Insensitive Normalization & Filtering =====
+    // ===== 2. Greek Accent-Insensitive Normalization & Filtering =====
     function normalizeGreek(str) {
         return (str || '')
             .normalize('NFD')

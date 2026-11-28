@@ -282,15 +282,6 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{esc(rel(route, 'css/style.css'))}">
-    <script>
-        (function () {{
-            try {{
-                if (localStorage.getItem('athos-theme') === 'parchment') {{
-                    document.documentElement.setAttribute('data-theme', 'parchment');
-                }}
-            }} catch (e) {{}}
-        }})();
-    </script>
 </head>
 <body>
     <a class="skip-link" href="#main">Μετάβαση στο περιεχόμενο</a>
@@ -305,10 +296,6 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
                 {''.join(nav_links)}
             </ul>
             <div class="nav-controls">
-                <button type="button" class="control-btn" id="textScaleBtn" aria-label="Μέγεθος κειμένου">Α</button>
-                <button type="button" class="control-btn" id="themeToggle" aria-pressed="false" aria-label="Εναλλαγή θέματος εμφάνισης">
-                    <span class="theme-label" id="themeLabel">Περγαμηνή</span>
-                </button>
                 <button type="button" class="control-btn nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Άνοιγμα μενού">Μενού</button>
             </div>
         </div>

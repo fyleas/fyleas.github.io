@@ -38,26 +38,6 @@
     --radius-card: 3px;
     --max-width: 1240px;
     --section-padding: clamp(36px, 5vw, 72px) 0;
-    --text-scale: 1;
-}
-
-[data-theme="parchment"] {
-    color-scheme: light;
-    --color-bg: #f5edd9;
-    --color-bg-alt: #ede3ca;
-    --color-surface: #faf6ec;
-    --color-surface-hover: #f2e9d3;
-    --color-gold: #8c6d32;
-    --color-gold-light: #652a2a;
-    --color-gold-dark: #745824;
-    --color-text: #38271d;
-    --color-text-muted: #5c4938;
-    --color-white: #2a1c14;
-    --color-accent: #652a2a;
-    --color-accent-hover: #7a3434;
-    --color-border: rgba(140, 109, 50, 0.35);
-    --color-border-strong: rgba(140, 109, 50, 0.65);
-    --color-nav-bg: rgba(245, 237, 217, 0.97);
 }
 
 [hidden] {
@@ -67,7 +47,7 @@
 html {
     scroll-behavior: smooth;
     scroll-padding-top: 5.5rem;
-    font-size: calc(18px * var(--text-scale));
+    font-size: 18px;
 }
 
 body {
@@ -159,7 +139,7 @@ a {
 .nav-inner {
     max-width: var(--max-width);
     margin: 0 auto;
-    padding: 0.6rem clamp(16px, 3vw, 32px);
+    padding: 0.6rem clamp(22px, 4vw, 44px);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -220,7 +200,7 @@ a {
 }
 
 .nav-controls {
-    display: flex;
+    display: none;
     align-items: center;
     gap: 0.45rem;
     flex-shrink: 0;
@@ -274,28 +254,16 @@ a {
     background-position: center;
 }
 
-[data-theme="parchment"] .hero {
-    background-image:
-        linear-gradient(180deg, rgba(245, 237, 217, 0.82) 0%, rgba(245, 237, 217, 0.74) 50%, rgba(245, 237, 217, 0.92) 100%),
-        url('../photos/hero_klimax_bg.jpg');
-    background-size: cover;
-    background-position: center;
-}
-
 .hero-inner {
     max-width: 820px;
     margin: 0 auto;
-    padding: clamp(18px, 3vw, 28px) clamp(16px, 3vw, 32px);
+    padding: clamp(18px, 3vw, 28px) clamp(22px, 4vw, 44px);
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
     gap: 0.9rem;
     text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
-}
-
-[data-theme="parchment"] .hero-inner {
-    text-shadow: 0 1px 6px rgba(245, 237, 217, 0.85);
 }
 
 .hero-engraving {
@@ -403,11 +371,11 @@ a {
 .wrap {
     max-width: var(--max-width);
     margin: 0 auto;
-    padding: 0 clamp(16px, 3vw, 32px);
+    padding: 0 clamp(22px, 4vw, 44px);
 }
 
 .breadcrumb {
-    padding: 1rem clamp(16px, 3vw, 32px) 0;
+    padding: 1rem clamp(22px, 4vw, 44px) 0;
     max-width: var(--max-width);
     margin: 0 auto;
     font-family: var(--font-sans);
@@ -1403,6 +1371,10 @@ a {
 @media (max-width: 1120px) {
     .nav-inner {
         flex-wrap: wrap;
+    }
+
+    .nav-controls {
+        display: flex;
     }
 
     .nav-toggle {
