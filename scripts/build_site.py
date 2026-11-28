@@ -78,9 +78,9 @@ KEYWORDS = (
 
 NAV_ITEMS = [
     ('Η Συντροφιά', 'syntrofia/index.html'),
-    ('Πνευματικός Λόγος', 'pneumatikos-logos/index.html'),
     ('Άγιον Όρος', 'agion-oros/index.html'),
     ('Ιερές Μονές', 'mones/index.html'),
+    ('Πνευματικός Λόγος', 'pneumatikos-logos/index.html'),
     ('Οδοιπορικό', 'odoiporiko/index.html'),
     ('Οδηγός', 'odigos/index.html'),
     ('Ψαλμοί', 'ymnologia/index.html'),
@@ -497,9 +497,9 @@ def build():
 
     home_hub = [
         ('Α΄', 'Η Συντροφιά', 'Η ταυτότητα και ο σκοπός της προσκυνηματικής μας συντροφιάς.', 'syntrofia/index.html', 'about'),
-        ('Β΄', 'Πνευματικός Λόγος', '14 πνευματικές αναρτήσεις, αθωνικά αποφθέγματα και προσευχές.', 'pneumatikos-logos/index.html', 'posts'),
-        ('Γ΄', 'Το Περιβόλι της Παναγίας', 'Ιστορία, γεωγραφία και στατιστικά στοιχεία του Αγίου Όρους.', 'agion-oros/index.html', 'athos'),
-        ('Δ΄', 'Ιερές Μονές και Σκήτες', 'Πλήρης κατάλογος των 20 κυρίαρχων Μονών και των 6 Σκητών με τηλέφωνα και email.', 'mones/index.html', 'monasteries'),
+        ('Β΄', 'Το Περιβόλι της Παναγίας', 'Ιστορία, γεωγραφία και στατιστικά στοιχεία του Αγίου Όρους.', 'agion-oros/index.html', 'athos'),
+        ('Γ΄', 'Ιερές Μονές και Σκήτες', 'Πλήρης κατάλογος των 20 κυρίαρχων Μονών και των 6 Σκητών με τηλέφωνα και email.', 'mones/index.html', 'monasteries'),
+        ('Δ΄', 'Πνευματικός Λόγος', '14 πνευματικές αναρτήσεις, αθωνικά αποφθέγματα και προσευχές.', 'pneumatikos-logos/index.html', 'posts'),
         ('Ε΄', 'Αγιορείτικο Οδοιπορικό', '577 φωτογραφίες, αγιογραφίες, χάρτες, 14 βίντεο και προτεινόμενα κανάλια.', 'odoiporiko/index.html', 'spiritual'),
         ('ΣΤ΄', 'Οδηγός Προσκυνητή', 'Διαμονητήριο, πρόσβαση, φιλοξενία και συχνές ερωτήσεις.', 'odigos/index.html', 'access'),
         ('Ζ΄', 'Ψηφιακά βοηθήματα', 'Το Λαυριωτικό Εγκόλπιο για Android και λειτουργικοί σύνδεσμοι.', 'voithimata/index.html', 'apps'),
@@ -560,7 +560,7 @@ def build():
     # 3. ΑΓΙΟΝ ΟΡΟΣ (agion-oros/index.html)
     agion_oros_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Γ΄ · Ιστορία & Παράδοση', 'Το Περιβόλι της Παναγίας')}
+        {page_intro('Β΄ · Ιστορία & Παράδοση', 'Το Περιβόλι της Παναγίας')}
         <div class="content-grid">
             <div class="content-text">
                 <p>Το Άγιον Όρος, γνωστό και ως <strong>«Περιβόλι της Παναγίας»</strong>, αποτελεί ένα μοναδικό κέντρο ορθόδοξου μοναχισμού από τον 9ο αιώνα μ.Χ. Βρίσκεται στο τρίτο (ανατολικό) σκέλος της χερσονήσου της <strong>Χαλκιδικής</strong>.</p>
@@ -607,7 +607,7 @@ def build():
     )
     pl_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Β΄ · Πατερικός & Αθωνικός Λόγος', 'Πνευματικός Λόγος')}
+        {page_intro('Δ΄ · Πατερικός & Αθωνικός Λόγος', 'Πνευματικός Λόγος')}
         {pl_cards}
         <div class="reading-layout">
             <div class="reading-focal">
@@ -658,7 +658,7 @@ def build():
     )
     mones_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Δ΄ · Ιερά Τάξις & Επικοινωνία', 'Ιερές Μονές και Σκήτες', 'Οι 20 κυρίαρχες Ιερές Μονές κατά Ιερά Τάξη και οι 6 Ιερές Σκήτες του Αγίου Όρους.')}
+        {page_intro('Γ΄ · Ιερά Τάξις & Επικοινωνία', 'Ιερές Μονές και Σκήτες', 'Οι 20 κυρίαρχες Ιερές Μονές κατά Ιερά Τάξη και οι 6 Ιερές Σκήτες του Αγίου Όρους.')}
         <div class="hero-cta-row">
             <a href="{esc(rel(mones_route, 'mones/kyriarches/index.html'))}" class="btn-ecclesiastical secondary">20 Κυρίαρχες Μονές</a>
             <a href="{esc(rel(mones_route, 'mones/skites/index.html'))}" class="btn-ecclesiastical secondary">6 Ιερές Σκήτες</a>
@@ -1079,9 +1079,9 @@ Sitemap: https://fyleas.github.io/sitemap.xml
 
 - [Αρχική](https://fyleas.github.io/)
 - [Η Προσκυνηματική μας Συντροφιά](https://fyleas.github.io/syntrofia/)
-- [Πνευματικός Λόγος](https://fyleas.github.io/pneumatikos-logos/) (Αποφθέγματα, Προσευχές, Αναρτήσεις)
 - [Το Περιβόλι της Παναγίας (Άγιον Όρος)](https://fyleas.github.io/agion-oros/)
 - [Ιερές Μονές και Σκήτες](https://fyleas.github.io/mones/) (20 Κυρίαρχες Μονές + 6 Σκήτες + 26 σελίδες καθιδρυμάτων)
+- [Πνευματικός Λόγος](https://fyleas.github.io/pneumatikos-logos/) (Αποφθέγματα, Προσευχές, Αναρτήσεις)
 - [Αγιορείτικο Οδοιπορικό](https://fyleas.github.io/odoiporiko/)
   - [Καθιδρύματα / Φύση (459)](https://fyleas.github.io/odoiporiko/fysi/)
   - [Ιερές Εικόνες και Αγιογραφίες (19)](https://fyleas.github.io/odoiporiko/agiografies/)

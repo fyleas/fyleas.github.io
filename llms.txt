@@ -11,9 +11,9 @@
 
 - [Αρχική](https://fyleas.github.io/)
 - [Η Προσκυνηματική μας Συντροφιά](https://fyleas.github.io/syntrofia/)
-- [Πνευματικός Λόγος](https://fyleas.github.io/pneumatikos-logos/) (Αποφθέγματα, Προσευχές, Αναρτήσεις)
 - [Το Περιβόλι της Παναγίας (Άγιον Όρος)](https://fyleas.github.io/agion-oros/)
 - [Ιερές Μονές και Σκήτες](https://fyleas.github.io/mones/) (20 Κυρίαρχες Μονές + 6 Σκήτες + 26 σελίδες καθιδρυμάτων)
+- [Πνευματικός Λόγος](https://fyleas.github.io/pneumatikos-logos/) (Αποφθέγματα, Προσευχές, Αναρτήσεις)
 - [Αγιορείτικο Οδοιπορικό](https://fyleas.github.io/odoiporiko/)
   - [Καθιδρύματα / Φύση (459)](https://fyleas.github.io/odoiporiko/fysi/)
   - [Ιερές Εικόνες και Αγιογραφίες (19)](https://fyleas.github.io/odoiporiko/agiografies/)
