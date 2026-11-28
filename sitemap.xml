@@ -14,5 +14,21 @@
       <image:loc>https://fyleas.github.io/photos/nature/nature_004.jpg</image:loc>
       <image:title>Άγιον Όρος — Το Περιβόλι της Παναγίας</image:title>
     </image:image>
+    <image:image>
+      <image:loc>https://fyleas.github.io/photos/maps/map_01.jpg</image:loc>
+      <image:title>Χάρτης Αγίου Όρους (1888)</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://fyleas.github.io/llms.txt</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fyleas.github.io/llms-full.txt</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
   </url>
 </urlset>
