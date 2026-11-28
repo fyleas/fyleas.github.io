@@ -1009,7 +1009,81 @@
         loadDualDayCards(selectedCivil);
     }
 
-    // ===== Readings Page (/imerologio/anagnosmata/) =====
+    // ===== Readings Page (/imerologio/anagnosmata/) + Patristic Text Archive (CC BY 4.0) =====
+    const USFM_TO_PTA = {
+        MAT: 'Mt', MRK: 'Mk', LUK: 'Lk', JHN: 'Jn', ACT: 'Ac',
+        ROM: 'Rm', '1CO': '1Co', '2CO': '2Co', GAL: 'Ga', EPH: 'Eph',
+        PHP: 'Php', COL: 'Col', '1TH': '1Th', '2TH': '2Th', '1TI': '1Tm',
+        '2TI': '2Tm', TIT: 'Tt', PHM: 'Phm', HEB: 'Heb', JAS: 'Jm',
+        '1PE': '1Pe', '2PE': '2Pe', '1JN': '1Jn', '2JN': '2Jn',
+        '3JN': '3Jn', JUD: 'Jud', REV: 'Rv'
+    };
+
+    const ptaBookCache = new Map();
+
+    async function loadPtaBook(bookCode, ptaBase) {
+        if (ptaBookCache.has(bookCode)) return ptaBookCache.get(bookCode);
+        const baseClean = ptaBase.endsWith('/') ? ptaBase : `${ptaBase}/`;
+        const promise = fetch(`${baseClean}${bookCode}.json`, { credentials: 'omit' })
+            .then((r) => (r.ok ? r.json() : []))
+            .catch(() => []);
+        ptaBookCache.set(bookCode, promise);
+        return promise;
+    }
+
+    async function appendPtaReferences(card, readings, ptaBase, seq, getSeq) {
+        if (!ptaBase || !Array.isArray(readings) || !readings.length) return;
+        const verseSet = new Map(); // bookCode -> Set('c:v')
+        readings.forEach((r) => {
+            if (!Array.isArray(r.passage)) return;
+            r.passage.forEach((v) => {
+                const ptaBook = USFM_TO_PTA[v.book];
+                if (!ptaBook) return;
+                if (!verseSet.has(ptaBook)) verseSet.set(ptaBook, new Set());
+                verseSet.get(ptaBook).add(`${v.chapter}:${v.verse}`);
+            });
+        });
+        if (!verseSet.size) return;
+
+        const matches = [];
+        const seen = new Set();
+        await Promise.all(Array.from(verseSet.entries()).map(async ([bk, cvs]) => {
+            const entries = await loadPtaBook(bk, ptaBase);
+            entries.forEach((row) => {
+                if (!cvs.has(`${row.c}:${row.v}`)) return;
+                const dedup = `${row.a}|${row.w}|${row.u}`;
+                if (seen.has(dedup)) return;
+                seen.add(dedup);
+                matches.push({ book: bk, ...row });
+            });
+        }));
+
+        if (seq !== getSeq() || !matches.length) return;
+        const det = createEl('details', 'reading-detail pta-citations');
+        const sum = document.createElement('summary');
+        sum.textContent = `Πατερικές / αρχαίες βιβλικές αναφορές στην περικοπή (${matches.length} από PTA)`;
+        det.append(sum);
+
+        const note = createEl('p', 'muted-sub', 'Βιβλικές παραθέσεις/αναφορές από το Patristic Text Archive (CC BY 4.0) — δεν συνιστούν αυτόματα πλήρη ορθόδοξη ερμηνεία της περικοπής.');
+        note.style.marginTop = '0.45rem';
+        det.append(note);
+
+        const ul = createEl('ul', 'saints-list');
+        ul.style.marginTop = '0.5rem';
+        matches.slice(0, 10).forEach((m) => {
+            const li = document.createElement('li');
+            const a = document.createElement('a');
+            a.href = m.u;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.textContent = `${m.a}: ${m.w} (${m.book} ${m.c}:${m.v}${m.ed ? ', ' + m.ed : ''})`;
+            li.append(a);
+            ul.append(li);
+        });
+        det.append(ul);
+        card.append(det);
+    }
+
     function initReadingsPage() {
         const container = qs('#readingsContainer');
         if (!container) return;
@@ -1018,6 +1092,7 @@
         const prevBtn = qs('#readPrevBtn');
         const nextBtn = qs('#readNextBtn');
         const todayBtn = qs('#readTodayBtn');
+        const ptaBase = container.dataset.ptaBase || '';
         let currentKey = athensDateKey(new Date());
         let readAbort = null;
         let readSeq = 0;
@@ -1059,6 +1134,7 @@
                             }
                             card.append(det);
                         });
+                        appendPtaReferences(card, d.readings, ptaBase, seq, () => readSeq);
                     } else {
                         card.append(createEl('p', 'muted-sub', 'Δεν διατίθενται περικοπές από την πηγή για αυτή την ημερομηνία.'));
                     }
@@ -1772,6 +1848,98 @@
                 atlasList.append(card);
             });
         }
+    }
+
+    // ===== 13. Live Crossref Bibliography Search (/vivliothiki/) =====
+    function initBibSearch() {
+        const formBox = qs('#bibSearchBox');
+        const qIn = qs('#bibQuery');
+        const btn = qs('#bibSearchBtn');
+        const statusEl = qs('#bibStatus');
+        const out = qs('#bibResults');
+        if (!formBox || !qIn || !out) return;
+
+        let bibAbort = null;
+
+        async function runBibSearch(query) {
+            const cleanQ = String(query || '').trim();
+            if (cleanQ.length < 2) {
+                setText(statusEl, 'Εισαγάγετε τουλάχιστον 2 χαρακτήρες.');
+                return;
+            }
+            if (bibAbort) bibAbort.abort();
+            bibAbort = new AbortController();
+            setText(statusEl, `Αναζήτηση επιστημονικής & ιστορικής βιβλιογραφίας («${cleanQ}»)…`);
+            out.replaceChildren();
+
+            const url = `https://api.crossref.org/works?query=${encodeURIComponent(cleanQ)}&rows=8&select=DOI,title,author,published,URL,publisher,type`;
+            try {
+                const res = await getCachedJSON(url, bibAbort.signal, (d) => Array.isArray(d?.message?.items), TTL_DAILY);
+                const seenDoi = new Set();
+                const items = res.value.message.items.filter((it) => {
+                    const doi = (it.DOI || '').toLowerCase();
+                    if (!doi || seenDoi.has(doi)) return false;
+                    seenDoi.add(doi);
+                    return true;
+                });
+                if (!items.length) {
+                    setText(statusEl, 'Δεν βρέθηκαν καταχωρίσεις για αυτόν τον όρο.');
+                    return;
+                }
+                setText(statusEl, `Βρέθηκαν ${items.length} δημοσιεύσεις (μεταδεδομένα Crossref).`);
+                items.forEach((it) => {
+                    const title = Array.isArray(it.title) ? it.title[0] : (it.title || it.DOI);
+                    const authors = Array.isArray(it.author)
+                        ? it.author.slice(0, 3).map((a) => [a.given, a.family].filter(Boolean).join(' ')).join(', ')
+                        : '';
+                    const yr = it.published?.['date-parts']?.[0]?.[0] || '';
+                    const card = createEl('article', 'hub-card');
+                    card.append(createEl('span', 'hub-card-kicker', `Crossref${yr ? ' · ' + yr : ''}${it.publisher ? ' · ' + it.publisher : ''}`));
+                    const h3 = document.createElement('h3');
+                    const a = document.createElement('a');
+                    a.href = it.URL || `https://doi.org/${it.DOI}`;
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    a.textContent = title;
+                    h3.append(a);
+                    card.append(h3);
+                    if (authors) card.append(createEl('p', 'muted-sub', authors));
+                    const copyBtn = createEl('button', 'control-btn', 'Αντιγραφή DOI');
+                    copyBtn.type = 'button';
+                    copyBtn.style.marginTop = '0.5rem';
+                    copyBtn.addEventListener('click', async () => {
+                        try {
+                            await navigator.clipboard.writeText(`${title}${authors ? ' — ' + authors : ''} (${yr}) DOI: ${it.DOI}`);
+                            copyBtn.textContent = 'Αντιγράφηκε ✓';
+                        } catch (e) {}
+                    });
+                    card.append(copyBtn);
+                    out.append(card);
+                });
+            } catch (err) {
+                if (!bibAbort.signal.aborted) {
+                    setText(statusEl, 'Η αναζήτηση Crossref δεν είναι προσωρινά διαθέσιμη.');
+                }
+            }
+        }
+
+        btn?.addEventListener('click', () => runBibSearch(qIn.value));
+        qIn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                runBibSearch(qIn.value);
+            }
+        });
+        document.querySelectorAll('[data-bib-preset]').forEach((chip) => {
+            chip.addEventListener('click', () => {
+                qIn.value = chip.dataset.bibPreset;
+                runBibSearch(qIn.value);
+            });
+        });
+    }
+
+    if (qs('#bibSearchBox')) {
+        initBibSearch();
     }
 
     if (qs('#marineWeatherBox')) {

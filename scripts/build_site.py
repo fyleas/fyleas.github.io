@@ -834,6 +834,11 @@ def build():
 
     # 20 individual monastery pages & 6 skete pages
     ark_virtual_tours = {2, 5, 7, 11, 14, 16}
+    loc_manuscripts = {
+        1: ('Χειρόγραφο Λαύρας Ω.141 (LoC)', 'https://www.loc.gov/item/00271051499-ma/'),
+        2: ('Χειρόγραφο Βατοπαιδίου 600 (LoC)', 'https://www.loc.gov/item/00271052017-ma/'),
+        3: ('Χειρόγραφο Ιβήρων 354 (LoC)', 'https://www.loc.gov/item/00271050495-ma/'),
+    }
     for i, m in enumerate(DATA['monasteries'], 1):
         r = f'mones/moni-{i:02d}/index.html'
         full_name = f'Ιερά Μονή {m["name"]}' if not m['name'].startswith('Αγίου') else f'Ιερά Μονή {m["name"]}'
@@ -841,6 +846,14 @@ def build():
             '<a href="https://www.mountathos.org/el-GR/Proskinitaria/Psifiaka-Proskynitaria.aspx" '
             'target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical secondary">Ψηφιακό Προσκυνητάριο (Κιβωτός) ↗</a>'
             if i in ark_virtual_tours else ''
+        )
+        loc_cta = (
+            f'<a href="{esc(loc_manuscripts[i][1])}" target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical secondary">{esc(loc_manuscripts[i][0])} ↗</a>'
+            if i in loc_manuscripts else ''
+        )
+        vat_cta = (
+            '<a href="https://www.vatopedi.gr/" target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical secondary">Ιστοσελίδα Ι.Μ. Βατοπαιδίου ↗</a>'
+            if i == 2 else ''
         )
         body = f'''
         <section class="page-section"><div class="wrap">
@@ -851,7 +864,7 @@ def build():
                 <div class="hero-cta-row" style="margin-top:1.5rem">
                     <a href="{esc(rel(r, mones_route))}" class="btn-ecclesiastical secondary">Πλήρης κατάλογος Μονών</a>
                     <a href="{esc(rel(r, 'odigos/index.html'))}" class="btn-ecclesiastical secondary">Οδηγός Προσκυνητή</a>
-                    {ark_cta}
+                    {ark_cta}{loc_cta}{vat_cta}
                 </div>
             </div>
         </div></section>'''
@@ -1247,8 +1260,8 @@ def build():
             <button type="button" class="control-btn" id="readTodayBtn">Σήμερα</button>
         </div>
         <p class="live-banner-sub" id="readDayHeader"></p>
-        <div class="dual-cal-grid" id="readingsContainer"></div>
-        <p class="live-note centered">Επίσημες ελληνικές πηγές αναγνωσμάτων και πρωτότυπου κειμένου: <a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία</a> · <a href="https://www.goarch.org/chapel/planner" target="_blank" rel="noopener noreferrer">GOARCH Online Chapel</a> · <a href="https://www.ebible.org/find/details.php?id=grcbyz" target="_blank" rel="noopener noreferrer">Πατριαρχική Καινή Διαθήκη 1904 (eBible)</a> · <a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></p>
+        <div class="dual-cal-grid" id="readingsContainer" data-pta-base="{esc(rel(anagn_route, 'data/pta/'))}"></div>
+        <p class="live-note centered">Αυτόματη διασύνδεση βιβλικών παραπομπών με το <a href="https://pta.bbaw.de/en/project/data" target="_blank" rel="noopener noreferrer">Patristic Text Archive (CC BY 4.0)</a>. Επίσημες ελληνικές πηγές αναγνωσμάτων και πρωτότυπου κειμένου: <a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία</a> · <a href="https://www.goarch.org/chapel/planner" target="_blank" rel="noopener noreferrer">GOARCH Online Chapel</a> · <a href="https://www.ebible.org/find/details.php?id=grcbyz" target="_blank" rel="noopener noreferrer">Πατριαρχική Καινή Διαθήκη 1904 (eBible)</a> · <a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></p>
     </div></section>'''
     write_page(
         anagn_route,
@@ -1423,6 +1436,11 @@ def build():
                 <h2><a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Εορτολόγιο &amp; Ονόματα</a></h2>
                 <p>Διασταύρωση ονομαστικών εορτών (<a href="https://www.greeknamedays.gr/" target="_blank" rel="noopener noreferrer">GreekNamedays</a> &amp; Αποστολική Διακονία).</p>
                 <a class="hub-card-link" href="{esc(rel(epik_route, 'synaxari/index.html'))}">Συναξάρι Ημέρας →</a>
+            </article>
+            <article class="hub-card">
+                <span class="hub-card-kicker">Αγιορείτικες &amp; Εκκλησιαστικές Πύλες</span>
+                <h2><a href="https://www.vatopedi.gr/" target="_blank" rel="noopener noreferrer">Ι.Μ. Βατοπαιδίου</a> · <a href="https://www.diakonima.gr/" target="_blank" rel="noopener noreferrer">Διακόνημα</a></h2>
+                <p>Πρωτογενής αγιορείτικη ενημέρωση, <a href="https://www.romfea.gr/" target="_blank" rel="noopener noreferrer">Romfea</a> και <a href="https://ecclesiaradio.gr/" target="_blank" rel="noopener noreferrer">Ecclesia Radio</a> (επίσημοι σύνδεσμοι).</p>
             </article>
             <article class="hub-card">
                 <span class="hub-card-kicker">Οπτικοακουστικό Αρχείο</span>
@@ -1749,7 +1767,25 @@ def build():
     viv_route = 'vivliothiki/index.html'
     viv_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Ψηφιακή Βιβλιοθήκη', 'Ελληνικά & Διεθνή Αθωνικά Αρχεία & Εκδηλώσεις', 'Αξιόπιστοι ψηφιακοί κατάλογοι πολιτιστικής τεκμηρίωσης για το Άγιον Όρος και ενημέρωση εκδηλώσεων.')}
+        {page_intro('Ψηφιακή Βιβλιοθήκη', 'Ελληνικά & Διεθνή Αθωνικά Αρχεία, Χειρόγραφα & Βιβλιογραφία', 'Αξιόπιστοι ψηφιακοί κατάλογοι πολιτιστικής τεκμηρίωσης για το Άγιον Όρος και ζωντανή επιστημονική αναζήτηση Crossref.')}
+
+        <div class="bm-form" id="bibSearchBox" style="margin-bottom:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Ζωντανή Αναζήτηση Βιβλιογραφίας (Crossref API)</h2>
+            <p class="live-note centered">Ανάκτηση ανοικτών βιβλιογραφικών μεταδεδομένων (τίτλος, συγγραφείς, έτος, DOI) — δεν συνιστά θεολογική έγκριση περιεχομένου.</p>
+            <div class="bm-form-row">
+                <input type="search" id="bibQuery" value="Mount Athos" placeholder="Όρος αναζήτησης (π.χ. Mount Athos, Great Lavra, Vatopedi)...">
+                <button type="button" class="btn-ecclesiastical" id="bibSearchBtn">Αναζήτηση Crossref</button>
+            </div>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.65rem">
+                <button type="button" class="control-btn" data-bib-preset="Mount Athos">Mount Athos</button>
+                <button type="button" class="control-btn" data-bib-preset="Great Lavra Athos">Μεγίστη Λαύρα</button>
+                <button type="button" class="control-btn" data-bib-preset="Vatopedi Athos">Βατοπέδι</button>
+                <button type="button" class="control-btn" data-bib-preset="Byzantine manuscripts Athos">Αθωνικά Χειρόγραφα</button>
+            </div>
+            <p class="live-note" id="bibStatus" role="status"></p>
+            <div class="hub-grid" id="bibResults" style="margin-top:0.75rem"></div>
+        </div>
+
         <div class="hub-grid">
             <article class="hub-card">
                 <span class="hub-card-kicker">ΕΚΤ · SearchCulture.gr</span>
@@ -1776,6 +1812,11 @@ def build():
                 <a class="hub-card-link" href="https://digitalcollections.nlg.gr/nlg-repo/dl/el/open-data.html" target="_blank" rel="noopener noreferrer">Μετάβαση →</a>
             </article>
             <article class="hub-card">
+                <span class="hub-card-kicker">Library of Congress · Χειρόγραφα Άθωνα</span>
+                <h2><a href="https://www.loc.gov/collections/manuscripts-from-the-monasteries-of-mount-athos/" target="_blank" rel="noopener noreferrer">Επιλεγμένα Τεκμήρια (LoC)</a></h2>
+                <p><a href="https://www.loc.gov/item/00271051499-ma/" target="_blank" rel="noopener noreferrer">Λαύρας Ω.141 (1328)</a> · <a href="https://www.loc.gov/item/00271050495-ma/" target="_blank" rel="noopener noreferrer">Ιβήρων 354</a> · <a href="https://www.loc.gov/item/00271052017-ma/" target="_blank" rel="noopener noreferrer">Βατοπαιδίου 600</a> · <a href="https://www.loc.gov/item/00271051360-ma/" target="_blank" rel="noopener noreferrer">Λαύρας Γ.72</a>.</p>
+            </article>
+            <article class="hub-card">
                 <span class="hub-card-kicker">Εκδηλώσεις · Αγιορειτική Εστία</span>
                 <h2><a href="https://www.agioritikiestia.gr/el/9ergastirio" target="_blank" rel="noopener noreferrer">9ο Διεθνές Επιστημονικό Εργαστήριο</a></h2>
                 <p>4–6 Δεκεμβρίου 2026, Μουσείο Βυζαντινού Πολιτισμού Θεσσαλονίκης. (<a href="https://www.agioritikiestia.gr/el/nea" target="_blank" rel="noopener noreferrer">Όλα τα νέα →</a>)</p>
@@ -1791,31 +1832,36 @@ def build():
     write_page(
         viv_route,
         'Ψηφιακή Βιβλιοθήκη & Πολιτιστικά Αρχεία',
-        'Σύνδεση με SearchCulture Η Αθέατη Πολιτεία, OpenArchives, Princeton Legacy, Εθνική Βιβλιοθήκη και εκδηλώσεις Αγιορειτικής Εστίας.',
+        'Σύνδεση με SearchCulture Η Αθέατη Πολιτεία, Crossref βιβλιογραφία, Library of Congress χειρόγραφα, OpenArchives, Princeton Legacy και Εθνική Βιβλιοθήκη.',
         viv_body,
         group=viv_route,
+        extra_scripts=live_scripts(viv_route),
     )
 
     pig_route = 'piges/index.html'
     pig_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Διαφάνεια & Ακρίβεια', 'Κέντρο Αξιοπιστίας Πηγών & Τυπικού', 'Κάθε εξωτερικό δεδομένο συνοδεύεται από την πηγή του, το ημερολόγιο που ακολουθεί και τους πραγματικούς περιορισμούς του.')}
+        {page_intro('Διαφάνεια & Ακρίβεια', 'Κέντρο Αξιοπιστίας Πηγών & Ανοικτά Δεδομένα JSON', 'Κάθε εξωτερικό δεδομένο συνοδεύεται από την πηγή του, το ημερολόγιο που ακολουθεί και τους πραγματικούς περιορισμούς του.')}
         <div class="reading-card" style="max-width:900px;text-align:left">
             <ul class="chronicle-list">
                 <li><span>Εορτολόγιο, Αναγνώσματα &amp; Νηστεία</span><span class="chronicle-value">Orthocal (beta) &amp; OCMA API (CORS, Παλαιό/Νέο)</span></li>
+                <li><span>Πατερικές Παραπομπές (Καινή Διαθήκη)</span><span class="chronicle-value">Patristic Text Archive (BBAW, CC BY 4.0 · 3.036 παραπομπές)</span></li>
                 <li><span>Ελληνικός Συναξαριστής Ημέρας</span><span class="chronicle-value">Μέγας Συναξαριστής (synaxarion.gr · απομονωμένο sandbox)</span></li>
-                <li><span>Βυζαντινή &amp; Αγιορείτικη Ώρα</span><span class="chronicle-value">Τοπικός αστρονομικός υπολογισμός SunCalc 1.9.0 (40.1583°Β, 24.3267°Α)</span></li>
-                <li><span>Καιρός Αγίου Όρους (7 ημέρες)</span><span class="chronicle-value">Open-Meteo (CC BY 4.0 · Καρυές, Δάφνη, Κορυφή)</span></li>
+                <li><span>Βυζαντινή &amp; Αγιορείτικη Ώρα</span><span class="chronicle-value">SunCalc 1.9.0 (40.1583°Β, 24.3267°Α)</span></li>
+                <li><span>Καιρός &amp; Θάλασσα Άθωνα</span><span class="chronicle-value">Open-Meteo Forecast &amp; Marine API (CC BY 4.0)</span></li>
+                <li><span>Ακαδημαϊκή Βιβλιογραφία</span><span class="chronicle-value">Crossref REST API (ανοικτά μεταδεδομένα DOI)</span></li>
                 <li><span>Αγιορείτικα Τεκμήρια &amp; Προσκυνητάρια</span><span class="chronicle-value">Αθωνική Ψηφιακή Κιβωτός &amp; Αθωνικός Λειμών</span></li>
                 <li><span>Λειτουργικά &amp; Πατριαρχικό Κείμενο</span><span class="chronicle-value">GOARCH Digital Chant Stand &amp; eBible 1904 (Public Domain)</span></li>
             </ul>
-            <p class="live-note" style="margin-top:1rem">Τα δυναμικά δεδομένα δεν αντικαθιστούν το ιδιαίτερο Τυπικό κάθε Ιεράς Μονής ούτε την πνευματική καθοδήγηση. Εάν εντοπίσετε απόκλιση ή πρόβλημα φόρτωσης, ειδοποιήστε μας στο <a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a>.</p>
+            <p class="fast-main" style="margin-top:1.1rem">Ανοικτά endpoints διαλειτουργικότητας (Read-Only JSON):</p>
+            <p class="live-note"><a href="{esc(rel(pig_route, 'data/monasteries.json'))}">data/monasteries.json</a> · <a href="{esc(rel(pig_route, 'data/sources.json'))}">data/sources.json</a> · <a href="{esc(rel(pig_route, 'data/relationships.json'))}">data/relationships.json</a></p>
+            <p class="live-note" style="margin-top:0.75rem">Τα δυναμικά δεδομένα δεν αντικαθιστούν το ιδιαίτερο Τυπικό κάθε Ιεράς Μονής ούτε την πνευματική καθοδήγηση. Εάν εντοπίσετε απόκλιση ή πρόβλημα φόρτωσης, ειδοποιήστε μας στο <a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a>.</p>
         </div>
     </div></section>'''
     write_page(
         pig_route,
         'Κέντρο Αξιοπιστίας Πηγών',
-        'Κατάλογος πηγών, ημερολογιακών παραδόσεων, αδειών και περιορισμών όλων των ζωντανών λειτουργιών της ιστοσελίδας.',
+        'Κατάλογος πηγών, ημερολογιακών παραδόσεων, αδειών, ανοικτών endpoints JSON και περιορισμών όλων των ζωντανών λειτουργιών.',
         pig_body,
         group=pig_route,
     )
@@ -1958,7 +2004,62 @@ Sitemap: https://fyleas.github.io/sitemap.xml
 '''
     (ROOT / 'llms.txt').write_text(llms_txt, encoding='utf-8')
 
-    print(f'Generated {len(CREATED)} pages successfully!')
+    # 15. OPEN READ-ONLY JSON INTEROPERABILITY ENDPOINTS
+    mon_export = {
+        'schemaVersion': '1.0',
+        'generatedAt': '2026-11-29',
+        'monasteries': [
+            {
+                'id': f'moni-{i:02d}',
+                'rank': m['rank'],
+                'name': m['name'],
+                'desc': m['desc'],
+                'url': canonical_url(f'mones/moni-{i:02d}/index.html'),
+                'telephone': m.get('telHref', '').replace('tel:', '') or None,
+                'email': m.get('email') or None,
+            }
+            for i, m in enumerate(DATA['monasteries'], 1)
+        ],
+        'sketes': [
+            {
+                'id': f'skiti-{i:02d}',
+                'name': s['name'],
+                'desc': s['desc'],
+                'url': canonical_url(f'mones/skiti-{i:02d}/index.html'),
+                'telephone': s.get('telHref', '').replace('tel:', '') or None,
+                'email': s.get('email') or None,
+            }
+            for i, s in enumerate(DATA['sketes'], 1)
+        ],
+    }
+    (ROOT / 'data' / 'monasteries.json').write_text(json.dumps(mon_export, ensure_ascii=False, indent=2), encoding='utf-8')
+
+    rel_export = {
+        'schemaVersion': '1.0',
+        'description': 'Verified saint-to-monastery relationships for Mount Athos Spiritual Atlas',
+        'edges': [
+            {'saintId': 'saint-athanasios', 'saintName': 'Άγιος Αθανάσιος ο Αθωνίτης', 'relation': 'founded', 'targetId': 'moni-01', 'targetName': 'Μεγίστη Λαύρα', 'feastJulian': '07-05'},
+            {'saintId': 'saint-paisios', 'saintName': 'Όσιος Παΐσιος ο Αγιορείτης', 'relation': 'livedAt', 'targetId': 'moni-06', 'targetName': 'Κουτλουμουσίου (Κελλί Παναγούδας)', 'feastJulian': '06-29'},
+            {'saintId': 'saint-silouanos', 'saintName': 'Όσιος Σιλουανός ο Αθωνίτης', 'relation': 'livedAt', 'targetId': 'moni-19', 'targetName': 'Αγίου Παντελεήμονος', 'feastJulian': '09-11'},
+            {'saintId': 'saint-gregory-palamas', 'saintName': 'Άγιος Γρηγόριος ο Παλαμάς', 'relation': 'abbotAt', 'targetId': 'moni-18', 'targetName': 'Εσφιγμένου', 'feastJulian': '11-14'},
+        ],
+    }
+    (ROOT / 'data' / 'relationships.json').write_text(json.dumps(rel_export, ensure_ascii=False, indent=2), encoding='utf-8')
+
+    src_export = {
+        'schemaVersion': '1.0',
+        'providers': [
+            {'id': 'orthocal', 'name': 'Orthocal', 'accessType': 'REST JSON (CORS *)', 'license': 'Open API', 'tradition': 'Greek liturgical (beta, GOA/Antiochian)'},
+            {'id': 'ocma', 'name': 'OCMA API', 'accessType': 'Static Annual JSON (CORS *)', 'license': 'Open Data', 'tradition': 'Old & New fasting tables (1924-2099)'},
+            {'id': 'pta', 'name': 'Patristic Text Archive (BBAW)', 'accessType': 'Sharded Static JSON (from PTA LOD CSV)', 'license': 'CC BY 4.0', 'tradition': 'Patristic & early Christian biblical references'},
+            {'id': 'synaxarion', 'name': 'Μέγας Συναξαριστής', 'accessType': 'Sandboxed official widget (isolated iframe)', 'license': 'Official embed', 'tradition': 'Greek New Calendar hagiography'},
+            {'id': 'open-meteo', 'name': 'Open-Meteo Forecast & Marine', 'accessType': 'REST JSON (CORS *)', 'license': 'CC BY 4.0', 'tradition': 'Weather & offshore wave model'},
+            {'id': 'crossref', 'name': 'Crossref REST API', 'accessType': 'REST JSON (CORS *)', 'license': 'Public metadata', 'tradition': 'Academic bibliographic records'},
+        ],
+    }
+    (ROOT / 'data' / 'sources.json').write_text(json.dumps(src_export, ensure_ascii=False, indent=2), encoding='utf-8')
+
+    print(f'Generated {len(CREATED)} pages + JSON interoperability feeds successfully!')
 
 
 if __name__ == '__main__':

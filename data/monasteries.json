@@ -1,0 +1,236 @@
+{
+  "schemaVersion": "1.0",
+  "generatedAt": "2026-11-29",
+  "monasteries": [
+    {
+      "id": "moni-01",
+      "rank": "1η",
+      "name": "Μεγίστη Λαύρα",
+      "desc": "Ίδρ. 963 · Η αρχαιότερη και μεγαλύτερη μονή",
+      "url": "https://fyleas.github.io/mones/moni-01/",
+      "telephone": "+302377023754",
+      "email": "filoxenia@megistilavra.gr"
+    },
+    {
+      "id": "moni-02",
+      "rank": "2η",
+      "name": "Βατοπέδι",
+      "desc": "Ίδρ. ~972 · Ιστορική βασιλική και πατριαρχική μονή",
+      "url": "https://fyleas.github.io/mones/moni-02/",
+      "telephone": "+302377888088",
+      "email": "filoxenia@vatopedi.gr"
+    },
+    {
+      "id": "moni-03",
+      "rank": "3η",
+      "name": "Ιβήρων",
+      "desc": "Ίδρ. ~980 · Γεωργιανής καταγωγής",
+      "url": "https://fyleas.github.io/mones/moni-03/",
+      "telephone": "+302377023643",
+      "email": "ivironfiloxenia@gmail.com"
+    },
+    {
+      "id": "moni-04",
+      "rank": "4η",
+      "name": "Χιλανδαρίου",
+      "desc": "Ίδρ. 1198 · Σερβικό μοναστήρι",
+      "url": "https://fyleas.github.io/mones/moni-04/",
+      "telephone": "+302377023797",
+      "email": "pilgrims@hilandar.org"
+    },
+    {
+      "id": "moni-05",
+      "rank": "5η",
+      "name": "Διονυσίου",
+      "desc": "Ίδρ. 1375 · Κτισμένη σε απόκρημνο βράχο",
+      "url": "https://fyleas.github.io/mones/moni-05/",
+      "telephone": "+302377023687",
+      "email": "monidionisiou@gmail.com"
+    },
+    {
+      "id": "moni-06",
+      "rank": "6η",
+      "name": "Κουτλουμουσίου",
+      "desc": "Ίδρ. ~1363 · Κοντά στις Καρυές",
+      "url": "https://fyleas.github.io/mones/moni-06/",
+      "telephone": "+302377023226",
+      "email": "imk.athos@gmail.com"
+    },
+    {
+      "id": "moni-07",
+      "rank": "7η",
+      "name": "Παντοκράτορος",
+      "desc": "Ίδρ. 1363 · Στην ΒΑ ακτή",
+      "url": "https://fyleas.github.io/mones/moni-07/",
+      "telephone": "+302377023880",
+      "email": "filoxenia@pantokrator.gr"
+    },
+    {
+      "id": "moni-08",
+      "rank": "8η",
+      "name": "Ξηροποτάμου",
+      "desc": "Ίδρ. ~920 · Κοντά στο λιμάνι της Δάφνης",
+      "url": "https://fyleas.github.io/mones/moni-08/",
+      "telephone": "+302377023251",
+      "email": "xeropotamou@yahoo.gr"
+    },
+    {
+      "id": "moni-09",
+      "rank": "9η",
+      "name": "Ζωγράφου",
+      "desc": "Ίδρ. ~971 · Βουλγαρικό μοναστήρι",
+      "url": "https://fyleas.github.io/mones/moni-09/",
+      "telephone": "+302377023247",
+      "email": "zograf.logos@gmail.com"
+    },
+    {
+      "id": "moni-10",
+      "rank": "10η",
+      "name": "Δοχειαρίου",
+      "desc": "Ίδρ. ~10ος αι. · Στη ΝΔ ακτή",
+      "url": "https://fyleas.github.io/mones/moni-10/",
+      "telephone": "+302377023245",
+      "email": "dohiarmon@gmail.com"
+    },
+    {
+      "id": "moni-11",
+      "rank": "11η",
+      "name": "Καρακάλλου",
+      "desc": "Ίδρ. ~11ος αι. · Μικρή αλλά ιστορική",
+      "url": "https://fyleas.github.io/mones/moni-11/",
+      "telephone": "+302377023225",
+      "email": "karakallou@yahoo.gr"
+    },
+    {
+      "id": "moni-12",
+      "rank": "12η",
+      "name": "Φιλοθέου",
+      "desc": "Ίδρ. ~990 · Στην ΝΑ πλευρά",
+      "url": "https://fyleas.github.io/mones/moni-12/",
+      "telephone": "+302377023256",
+      "email": "philotheou.filoxenia@gmail.com"
+    },
+    {
+      "id": "moni-13",
+      "rank": "13η",
+      "name": "Σίμωνος Πέτρας",
+      "desc": "Ίδρ. 1257 · Εντυπωσιακή αρχιτεκτονική",
+      "url": "https://fyleas.github.io/mones/moni-13/",
+      "telephone": "+302377023254",
+      "email": "hospitality@simonopetra.gr"
+    },
+    {
+      "id": "moni-14",
+      "rank": "14η",
+      "name": "Αγίου Παύλου",
+      "desc": "Ίδρ. ~10ος αι. · Στη ΝΔ ακτή",
+      "url": "https://fyleas.github.io/mones/moni-14/",
+      "telephone": "+302377023741",
+      "email": "visit@agiou-pavlou.gr"
+    },
+    {
+      "id": "moni-15",
+      "rank": "15η",
+      "name": "Σταυρονικήτα",
+      "desc": "Ίδρ. ~10ος αι. · Η μικρότερη μονή",
+      "url": "https://fyleas.github.io/mones/moni-15/",
+      "telephone": "+302377023255",
+      "email": null
+    },
+    {
+      "id": "moni-16",
+      "rank": "16η",
+      "name": "Ξενοφώντος",
+      "desc": "Ίδρ. ~10ος αι. · Δύο καθολικά",
+      "url": "https://fyleas.github.io/mones/moni-16/",
+      "telephone": "+302377023249",
+      "email": "arhontariki@imxenophontos.gr"
+    },
+    {
+      "id": "moni-17",
+      "rank": "17η",
+      "name": "Γρηγορίου",
+      "desc": "Ίδρ. 1345 · Πάνω στη θάλασσα",
+      "url": "https://fyleas.github.io/mones/moni-17/",
+      "telephone": "+302377023218",
+      "email": "imog@cosmotemail.gr"
+    },
+    {
+      "id": "moni-18",
+      "rank": "18η",
+      "name": "Εσφιγμένου",
+      "desc": "Ίδρ. ~10ος αι. · Στην ΒΑ ακτή",
+      "url": "https://fyleas.github.io/mones/moni-18/",
+      "telephone": "+302377023796",
+      "email": "info@esphigmenou.gr"
+    },
+    {
+      "id": "moni-19",
+      "rank": "19η",
+      "name": "Αγίου Παντελεήμονος",
+      "desc": "Ίδρ. ~11ος αι. · Ρωσικό μοναστήρι",
+      "url": "https://fyleas.github.io/mones/moni-19/",
+      "telephone": "+302377023252",
+      "email": "rpm.palomnik@gmail.com"
+    },
+    {
+      "id": "moni-20",
+      "rank": "20η",
+      "name": "Κωνσταμονίτου",
+      "desc": "Ίδρ. ~11ος αι. · Στο εσωτερικό",
+      "url": "https://fyleas.github.io/mones/moni-20/",
+      "telephone": "+302377023228",
+      "email": "imkonstamonitou@gmail.com"
+    }
+  ],
+  "sketes": [
+    {
+      "id": "skiti-01",
+      "name": "Σκήτη Αγίας Άννας",
+      "desc": "Η μεγαλύτερη και αρχαιότερη σκήτη",
+      "url": "https://fyleas.github.io/mones/skiti-01/",
+      "telephone": "+302377023320",
+      "email": "agia.anna.ao@gmail.com"
+    },
+    {
+      "id": "skiti-02",
+      "name": "Νέα Σκήτη",
+      "desc": "Τόπος ασκήσεως μεγάλων σύγχρονων Αγίων",
+      "url": "https://fyleas.github.io/mones/skiti-02/",
+      "telephone": "+302377023351",
+      "email": "iera.nea.skiti@gmail.com"
+    },
+    {
+      "id": "skiti-03",
+      "name": "Σκήτη Αγίας Τριάδος",
+      "desc": "Καυσοκαλύβια · Τόπος αγιασμού",
+      "url": "https://fyleas.github.io/mones/skiti-03/",
+      "telephone": "+302377023319",
+      "email": null
+    },
+    {
+      "id": "skiti-04",
+      "name": "Σκήτη Προφήτη Ηλία",
+      "desc": "Επιβλητικό συγκρότημα κοντά στον Παντοκράτορα",
+      "url": "https://fyleas.github.io/mones/skiti-04/",
+      "telephone": "+302377023304",
+      "email": "info@ieraskiti.gr"
+    },
+    {
+      "id": "skiti-05",
+      "name": "Σκήτη Τιμίου Προδρόμου",
+      "desc": "Ρουμανική Σκήτη · Πνευματικός σύνδεσμος",
+      "url": "https://fyleas.github.io/mones/skiti-05/",
+      "telephone": "+302377023294",
+      "email": "contact@prodromu-athos.ro"
+    },
+    {
+      "id": "skiti-06",
+      "name": "Σκήτη Αγίου Ανδρέου",
+      "desc": "Το μεγαλοπρεπές «Σεράι» των Καρυών",
+      "url": "https://fyleas.github.io/mones/skiti-06/",
+      "telephone": "+302377023810",
+      "email": "seraiskiti@gmail.com"
+    }
+  ]
+}

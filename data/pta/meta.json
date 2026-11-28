@@ -1,0 +1,19 @@
+{
+  "source": "Patristic Text Archive (Berlin-Brandenburg Academy of Sciences and Humanities)",
+  "sourceUrl": "https://pta.bbaw.de/en/project/data",
+  "license": "CC BY 4.0",
+  "books": {
+    "1Jn": 23,
+    "1Th": 31,
+    "2Th": 12,
+    "Col": 326,
+    "Eph": 106,
+    "Heb": 176,
+    "Jn": 910,
+    "Lk": 396,
+    "Mk": 78,
+    "Mt": 962,
+    "Phm": 1,
+    "Tt": 15
+  }
+}

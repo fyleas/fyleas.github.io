@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.0",
+  "providers": [
+    {
+      "id": "orthocal",
+      "name": "Orthocal",
+      "accessType": "REST JSON (CORS *)",
+      "license": "Open API",
+      "tradition": "Greek liturgical (beta, GOA/Antiochian)"
+    },
+    {
+      "id": "ocma",
+      "name": "OCMA API",
+      "accessType": "Static Annual JSON (CORS *)",
+      "license": "Open Data",
+      "tradition": "Old & New fasting tables (1924-2099)"
+    },
+    {
+      "id": "pta",
+      "name": "Patristic Text Archive (BBAW)",
+      "accessType": "Sharded Static JSON (from PTA LOD CSV)",
+      "license": "CC BY 4.0",
+      "tradition": "Patristic & early Christian biblical references"
+    },
+    {
+      "id": "synaxarion",
+      "name": "Μέγας Συναξαριστής",
+      "accessType": "Sandboxed official widget (isolated iframe)",
+      "license": "Official embed",
+      "tradition": "Greek New Calendar hagiography"
+    },
+    {
+      "id": "open-meteo",
+      "name": "Open-Meteo Forecast & Marine",
+      "accessType": "REST JSON (CORS *)",
+      "license": "CC BY 4.0",
+      "tradition": "Weather & offshore wave model"
+    },
+    {
+      "id": "crossref",
+      "name": "Crossref REST API",
+      "accessType": "REST JSON (CORS *)",
+      "license": "Public metadata",
+      "tradition": "Academic bibliographic records"
+    }
+  ]
+}
