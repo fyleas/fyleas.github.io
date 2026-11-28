@@ -962,7 +962,7 @@
     </div>
 
     <!-- Ecclesiastical Chant Player -->
-    <audio id="bgMusic" loop src="audio/eksomologhste.mp3" preload="metadata"></audio>
+    <audio id="bgMusic" loop src="audio/eksomologhste.mp3" preload="auto"></audio>
     <div class="chant-player" role="region" aria-label="Αναπαραγωγή βυζαντινού ψαλμού">
         <button type="button" id="musicToggle" class="chant-play-btn" aria-label="Αναπαραγωγή ψαλμού" aria-pressed="false">
             <svg id="iconPlay" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -1315,6 +1315,7 @@
 
         // ===== Ecclesiastical Chant Player =====
         const bgMusic = document.getElementById('bgMusic');
+        const chantPlayer = document.querySelector('.chant-player');
         const musicToggle = document.getElementById('musicToggle');
         const iconPlay = document.getElementById('iconPlay');
         const iconPause = document.getElementById('iconPause');
@@ -1322,27 +1323,52 @@
 
         if (bgMusic && chantVolume) {
             bgMusic.volume = parseFloat(chantVolume.value);
+            bgMusic.load();
             chantVolume.addEventListener('input', () => {
                 bgMusic.volume = parseFloat(chantVolume.value);
             });
+            chantVolume.addEventListener('click', (e) => e.stopPropagation());
         }
 
-        function updateMusicUI() {
-            const playing = !bgMusic.paused;
+        function updateMusicUI(forcePlaying) {
+            const playing = typeof forcePlaying === 'boolean' ? forcePlaying : !bgMusic.paused;
             musicToggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
             musicToggle.setAttribute('aria-label', playing ? 'Παύση ψαλμού' : 'Αναπαραγωγή ψαλμού');
             if (iconPlay) iconPlay.style.display = playing ? 'none' : 'block';
             if (iconPause) iconPause.style.display = playing ? 'block' : 'none';
         }
 
-        if (musicToggle && bgMusic) {
-            musicToggle.addEventListener('click', () => {
-                if (bgMusic.paused) {
-                    bgMusic.play().then(updateMusicUI).catch(() => {});
-                } else {
-                    bgMusic.pause();
-                    updateMusicUI();
+        function toggleChantPlayback() {
+            if (!bgMusic) return;
+            if (bgMusic.paused) {
+                updateMusicUI(true);
+                const playPromise = bgMusic.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(() => updateMusicUI(false));
                 }
+            } else {
+                bgMusic.pause();
+                updateMusicUI(false);
+            }
+        }
+
+        if (bgMusic) {
+            bgMusic.addEventListener('play', () => updateMusicUI(true));
+            bgMusic.addEventListener('pause', () => updateMusicUI(false));
+        }
+
+        if (musicToggle) {
+            musicToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleChantPlayback();
+            });
+        }
+
+        if (chantPlayer) {
+            chantPlayer.style.cursor = 'pointer';
+            chantPlayer.addEventListener('click', (e) => {
+                if (e.target === chantVolume) return;
+                toggleChantPlayback();
             });
         }
     </script>
