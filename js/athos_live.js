@@ -739,9 +739,32 @@
         let monthOcmaCache = null;
 
         try {
-            const pref = localStorage.getItem('athos-pref-calendar');
-            if (pref === 'new' || pref === 'old') calMode = pref;
+            const urlParams = new URLSearchParams(window.location.search);
+            const qpDate = urlParams.get('date');
+            const qpCal = urlParams.get('calendar');
+            if (qpDate && /^\d{4}-\d{2}-\d{2}$/.test(qpDate) && qpDate >= '1925-01-01' && qpDate <= '2099-12-31') {
+                selectedCivil = qpDate;
+                const qpParts = parseKey(qpDate);
+                viewYear = qpParts.y;
+                viewMonth = qpParts.m;
+            }
+            if (qpCal === 'new' || qpCal === 'old') {
+                calMode = qpCal;
+            } else {
+                const pref = localStorage.getItem('athos-pref-calendar');
+                if (pref === 'new' || pref === 'old') calMode = pref;
+            }
         } catch (e) {}
+
+        function syncShareUrl() {
+            try {
+                if (window.location.protocol === 'file:') return;
+                const u = new URL(window.location.href);
+                u.searchParams.set('date', selectedCivil);
+                u.searchParams.set('calendar', calMode);
+                window.history.replaceState(null, '', u.toString());
+            } catch (e) {}
+        }
 
         function syncModeButtons() {
             calButtons.forEach((btn) => {
@@ -808,6 +831,7 @@
                 btn.addEventListener('click', () => {
                     selectedCivil = cKey;
                     if (dateInput) dateInput.value = cKey;
+                    syncShareUrl();
                     renderMonthGrid();
                     loadDualDayCards(cKey);
                 });
@@ -867,6 +891,7 @@
                 calMode = btn.dataset.calMode;
                 try { localStorage.setItem('athos-pref-calendar', calMode); } catch (e) {}
                 syncModeButtons();
+                syncShareUrl();
                 renderMonthGrid();
             });
         });
@@ -987,6 +1012,113 @@
         });
     }
 
+    // ===== Isolated Synaxarion.gr Widget (Click-to-load in Sandboxed Iframe) =====
+    function initSynaxariWidget() {
+        const container = qs('#synContainer');
+        const dateInput = qs('#synDateInput');
+        const showBtn = qs('#synShowBtn');
+        const todayBtn = qs('#synTodayBtn');
+        const statusEl = qs('#synStatus');
+        if (!container || !dateInput) return;
+
+        dateInput.value = athensDateKey(new Date());
+
+        function loadIsolatedSynaxari() {
+            const val = dateInput.value;
+            if (!dateInput.checkValidity() || !/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+                setText(statusEl, 'Επιλέξτε έγκυρη ημερομηνία (1925–2099).');
+                return;
+            }
+            const { y, m, d } = parseKey(val);
+            if (y < 1925 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31) return;
+
+            const url = new URL('https://www.synaxarion.gr/sxtodaysaints.aspx');
+            url.searchParams.set('ctlw', '330');
+            url.searchParams.set('saintd', String(d));
+            url.searchParams.set('saintm', String(m));
+            url.searchParams.set('sainty', String(y));
+            url.searchParams.set('nextday', '0');
+
+            const frame = document.createElement('iframe');
+            frame.title = 'Αγιολόγιο Μεγάλου Συναξαριστή';
+            frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+            frame.referrerPolicy = 'no-referrer';
+            frame.className = 'synaxari-frame';
+
+            const safeSrc = url.href.replace(/&/g, '&amp;');
+            frame.srcdoc = '<!doctype html><html lang="el"><head><meta charset="utf-8">'
+                + '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                + '<meta name="referrer" content="no-referrer">'
+                + '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src https://www.synaxarion.gr; style-src \'unsafe-inline\'; img-src https:; base-uri \'none\'; form-action \'none\'">'
+                + '</head><body style="margin:10px;font-family:Georgia,serif;overflow-wrap:anywhere">'
+                + '<script src="' + safeSrc + '"><' + '/script></body></html>';
+
+            container.replaceChildren(frame);
+            setText(statusEl, `Προβολή Μεγάλου Συναξαριστή (Νέο Ημερολόγιο) για ${formatGreekDate(val, false)}. Οι βίοι ανοίγουν στην επίσημη πηγή.`);
+        }
+
+        if (showBtn) showBtn.addEventListener('click', loadIsolatedSynaxari);
+        if (todayBtn) {
+            todayBtn.addEventListener('click', () => {
+                dateInput.value = athensDateKey(new Date());
+                loadIsolatedSynaxari();
+            });
+        }
+    }
+
+    // ===== Weekly Archive Spotlight (Deterministic Zero-Maintenance Rotation) =====
+    function initArchiveHighlight() {
+        const dataEl = qs('#archiveSpotlightData');
+        const box = qs('#archiveSpotlight');
+        if (!dataEl || !box) return;
+
+        let manifest = null;
+        try {
+            manifest = JSON.parse(dataEl.textContent || 'null');
+        } catch (e) {
+            return;
+        }
+        if (!manifest || !Array.isArray(manifest.monasteries) || !manifest.monasteries.length) return;
+
+        const weekIndex = Math.floor(utcMidday(athensDateKey(new Date())).getTime() / (7 * DAY_MS));
+        const moni = manifest.monasteries[weekIndex % manifest.monasteries.length];
+        const photo = Array.isArray(manifest.photos) && manifest.photos.length
+            ? manifest.photos[weekIndex % manifest.photos.length]
+            : null;
+
+        box.replaceChildren();
+        const cardMoni = createEl('article', 'hub-card');
+        cardMoni.append(createEl('span', 'hub-card-kicker', 'Καθίδρυμα Εβδομάδας · Από το Αρχείο'));
+        const hMoni = document.createElement('h3');
+        const aMoni = createEl('a', '', moni.name);
+        aMoni.href = moni.href;
+        hMoni.append(aMoni);
+        cardMoni.append(hMoni);
+        cardMoni.append(createEl('p', '', moni.desc));
+        const ctaMoni = createEl('a', 'hub-card-link', 'Πληροφορίες & Επικοινωνία →');
+        ctaMoni.href = moni.href;
+        cardMoni.append(ctaMoni);
+        box.append(cardMoni);
+
+        if (photo) {
+            const cardPhoto = createEl('article', 'hub-card archive-photo-card');
+            cardPhoto.append(createEl('span', 'hub-card-kicker', 'Φωτογραφία Αρχείου · Επιλογή Εβδομάδας'));
+            const fig = document.createElement('figure');
+            fig.className = 'archive-thumb-wrap';
+            const img = document.createElement('img');
+            img.src = photo.src;
+            img.alt = photo.caption;
+            img.loading = 'lazy';
+            fig.append(img);
+            cardPhoto.append(fig);
+            cardPhoto.append(createEl('p', 'archive-caption', photo.caption));
+            const ctaPhoto = createEl('a', 'hub-card-link', 'Όλο το Οδοιπορικό (577 φωτογραφίες) →');
+            ctaPhoto.href = photo.href;
+            cardPhoto.append(ctaPhoto);
+            box.append(cardPhoto);
+        }
+    }
+
     // ===== Initialize Modules Conditionally =====
     const todayKey = athensDateKey(new Date());
 
@@ -1026,5 +1158,13 @@
 
     if (qs('#dynamicFastingPeriods')) {
         initNisteiesPeriods();
+    }
+
+    if (qs('#synContainer')) {
+        initSynaxariWidget();
+    }
+
+    if (qs('#archiveSpotlight')) {
+        initArchiveHighlight();
     }
 })();

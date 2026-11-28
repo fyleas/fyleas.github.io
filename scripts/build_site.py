@@ -333,10 +333,12 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
             <div class="footer-links">
                 <a href="{esc(rel(route, 'index.html'))}">Αρχική</a>
                 <a href="{esc(rel(route, 'imerologio/index.html'))}">Ημερολόγιο</a>
+                <a href="{esc(rel(route, 'synaxari/index.html'))}">Συναξάρι</a>
                 <a href="{esc(rel(route, 'ora-athonos/index.html'))}">Ώρα Άθωνα</a>
                 <a href="{esc(rel(route, 'kairos/index.html'))}">Καιρός</a>
                 <a href="{esc(rel(route, 'mones/index.html'))}">Ιερές Μονές</a>
                 <a href="{esc(rel(route, 'odoiporiko/index.html'))}">Οδοιπορικό</a>
+                <a href="{esc(rel(route, 'perihgiseis/index.html'))}">Κιβωτός</a>
                 <a href="{esc(rel(route, 'epikairotita/index.html'))}">Επικαιρότητα</a>
                 <a href="{esc(rel(route, 'ymnologia/index.html'))}">Ψαλμοί</a>
                 <a href="{esc(rel(route, 'odigos/index.html'))}">Οδηγός Προσκυνητή</a>
@@ -585,13 +587,17 @@ def build():
 
             <div class="hero-cta-row" style="margin-top:1.25rem">
                 <a href="imerologio/index.html" class="btn-ecclesiastical">Πλήρες Μηνιαίο Ημερολόγιο</a>
+                <a href="synaxari/index.html" class="btn-ecclesiastical secondary">Ελληνικό Συναξάρι Ημέρας</a>
                 <a href="imerologio/nisteies/index.html" class="btn-ecclesiastical secondary">Νηστειολόγιο</a>
                 <a href="imerologio/anagnosmata/index.html" class="btn-ecclesiastical secondary">Αναγνώσματα</a>
-                <a href="imerologio/eortes/index.html" class="btn-ecclesiastical secondary">Μεγάλες Εορτές &amp; Πανηγύρεις</a>
+                <a href="perihgiseis/index.html" class="btn-ecclesiastical secondary">Ψηφιακή Κιβωτός</a>
             </div>
 
             <h3 class="live-card-sub" style="margin-top:1.75rem;text-align:center">Προσεχείς Μεγάλες Εορτές (Παλαιό &amp; Νέο)</h3>
             <div class="countdown-grid" id="feastsCountdown" data-limit="6"></div>
+
+            <h3 class="live-card-sub" style="margin-top:1.75rem;text-align:center">Από το Αρχείο της Συντροφιάς (Επιλογή Εβδομάδας)</h3>
+            <div class="dual-cal-grid" id="archiveSpotlight" style="margin-top:0.65rem"></div>
 
             <div class="weather-strip">
                 <span id="homeWeather">Ανάκτηση πρόγνωσης καιρού Άθωνα (Open-Meteo)…</span>
@@ -599,6 +605,22 @@ def build():
             </div>
         </div>
     </section>'''
+
+    archive_manifest = {
+        'monasteries': [
+            {'name': f'Ιερά Μονή {m["name"]}', 'desc': m['desc'], 'href': f'mones/moni-{i:02d}/index.html'}
+            for i, m in enumerate(DATA['monasteries'], 1)
+        ],
+        'photos': [
+            {
+                'src': it['src'],
+                'caption': it.get('caption') or f'Καθίδρυμα / Φύση #{idx}',
+                'href': 'odoiporiko/fysi/index.html',
+            }
+            for idx, it in enumerate(CATEGORIES['nature'][:52], 1)
+        ],
+    }
+    archive_json = json.dumps(archive_manifest, ensure_ascii=False).replace('<', '\\u003c')
 
     home_body = (
         hero_html
@@ -617,7 +639,7 @@ def build():
         home_body,
         extra_ld=home_ld,
         include_player=True,
-        extra_scripts=live_scripts('index.html'),
+        extra_scripts=f'<script id="archiveSpotlightData" type="application/json">{archive_json}</script>' + live_scripts('index.html'),
     )
 
     # 2. ΣΥΝΤΡΟΦΙΑ (syntrofia/index.html)
@@ -793,9 +815,15 @@ def build():
     )
 
     # 20 individual monastery pages & 6 skete pages
+    ark_virtual_tours = {2, 5, 7, 11, 14, 16}
     for i, m in enumerate(DATA['monasteries'], 1):
         r = f'mones/moni-{i:02d}/index.html'
         full_name = f'Ιερά Μονή {m["name"]}' if not m['name'].startswith('Αγίου') else f'Ιερά Μονή {m["name"]}'
+        ark_cta = (
+            '<a href="https://www.mountathos.org/el-GR/Proskinitaria/Psifiaka-Proskynitaria.aspx" '
+            'target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical secondary">Ψηφιακό Προσκυνητάριο (Κιβωτός) ↗</a>'
+            if i in ark_virtual_tours else ''
+        )
         body = f'''
         <section class="page-section"><div class="wrap">
             {page_intro(f'Ιερά Μονή · {m["rank"]} στην Ιερά Τάξη', full_name)}
@@ -805,6 +833,7 @@ def build():
                 <div class="hero-cta-row" style="margin-top:1.5rem">
                     <a href="{esc(rel(r, mones_route))}" class="btn-ecclesiastical secondary">Πλήρης κατάλογος Μονών</a>
                     <a href="{esc(rel(r, 'odigos/index.html'))}" class="btn-ecclesiastical secondary">Οδηγός Προσκυνητή</a>
+                    {ark_cta}
                 </div>
             </div>
         </div></section>'''
@@ -1185,7 +1214,7 @@ def build():
         </div>
         <p class="live-banner-sub" id="readDayHeader"></p>
         <div class="dual-cal-grid" id="readingsContainer"></div>
-        <p class="live-note centered">Επίσημες ελληνικές πηγές αναγνωσμάτων για διασταύρωση: <a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία</a> · <a href="https://www.goarch.org/chapel/planner" target="_blank" rel="noopener noreferrer">GOARCH Online Chapel</a> · <a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></p>
+        <p class="live-note centered">Επίσημες ελληνικές πηγές αναγνωσμάτων και πρωτότυπου κειμένου: <a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία</a> · <a href="https://www.goarch.org/chapel/planner" target="_blank" rel="noopener noreferrer">GOARCH Online Chapel</a> · <a href="https://www.ebible.org/find/details.php?id=grcbyz" target="_blank" rel="noopener noreferrer">Πατριαρχική Καινή Διαθήκη 1904 (eBible)</a> · <a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></p>
     </div></section>'''
     write_page(
         anagn_route,
@@ -1327,10 +1356,22 @@ def build():
                 <a class="hub-card-link" href="{esc(rel(epik_route, 'ymnologia/index.html'))}">Ακρόαση →</a>
             </article>
             <article class="hub-card">
+                <span class="hub-card-kicker">Εκκλησιαστικό Ραδιόφωνο</span>
+                <h2><a href="https://www.pemptousia.gr/pemptousia-fm/" target="_blank" rel="noopener noreferrer">Πεμπτουσία FM</a></h2>
+                <p>Διαδικτυακό ραδιόφωνο με πνευματικές ομιλίες και μεταδόσεις (άνοιγμα στην επίσημη σελίδα).</p>
+                <a class="hub-card-link" href="https://www.pemptousia.gr/pemptousia-fm/" target="_blank" rel="noopener noreferrer">Ακρόαση →</a>
+            </article>
+            <article class="hub-card">
+                <span class="hub-card-kicker">Ονομαστικές Εορτές</span>
+                <h2><a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Εορτολόγιο &amp; Ονόματα</a></h2>
+                <p>Διασταύρωση ονομαστικών εορτών (<a href="https://www.greeknamedays.gr/" target="_blank" rel="noopener noreferrer">GreekNamedays</a> &amp; Αποστολική Διακονία).</p>
+                <a class="hub-card-link" href="{esc(rel(epik_route, 'synaxari/index.html'))}">Συναξάρι Ημέρας →</a>
+            </article>
+            <article class="hub-card">
                 <span class="hub-card-kicker">Οπτικοακουστικό Αρχείο</span>
-                <h2><a href="{esc(rel(epik_route, 'odoiporiko/video/index.html'))}">Βίντεο &amp; Προτεινόμενα Κανάλια</a></h2>
-                <p>Αγιορείτικες συλλογές, ύμνοι και κανάλια Οικουμενικού Πατριαρχείου.</p>
-                <a class="hub-card-link" href="{esc(rel(epik_route, 'odoiporiko/video/index.html'))}">Προβολή →</a>
+                <h2><a href="{esc(rel(epik_route, 'odoiporiko/video/index.html'))}">Βίντεο &amp; Αγιορείτικες Συνταγές</a></h2>
+                <p>Αγιορείτικες συλλογές, ύμνοι, Οικουμενικό Πατριαρχείο και κανάλι Αγιορείτικων Συνταγών.</p>
+                <a class="hub-card-link" href="{esc(rel(epik_route, 'odoiporiko/kanalia/index.html'))}">Προτεινόμενα Κανάλια →</a>
             </article>
         </div>
         <p class="live-note centered" style="margin-top:1.5rem">Για σεβασμό των πνευματικών δικαιωμάτων και των κανόνων CORS, οι εξωτερικοί ιστότοποι ανοίγουν απευθείας στις επίσημες διευθύνσεις τους χωρίς αυτόματη αντιγραφή πλήρων άρθρων ή μη ελεγμένους CORS proxies.</p>
@@ -1342,6 +1383,104 @@ def build():
         epik_body,
         group=epik_route,
         include_player=True,
+    )
+
+    syn_route = 'synaxari/index.html'
+    syn_body = f'''
+    <section class="page-section"><div class="wrap">
+        {page_intro('Πνευματικό Αναγνωστήριο', 'Συναξάρι & Ελληνικό Αγιολόγιο Ημέρας', 'Ενσωμάτωση του επίσημου widget του Μεγάλου Συναξαριστή (Νέο Ημερολόγιο) σε απομονωμένο πλαίσιο ασφαλείας κατόπιν επιλογής, μαζί με τις επίσημες αγιορείτικες πηγές.')}
+        <div class="cal-toolbar" style="justify-content:center">
+            <label class="sr-only" for="synDateInput">Ημερομηνία Ελλάδος</label>
+            <input type="date" id="synDateInput" class="cal-date-input" min="1925-01-01" max="2099-12-31">
+            <button type="button" class="control-btn" id="synTodayBtn">Σήμερα</button>
+            <button type="button" class="btn-ecclesiastical" id="synShowBtn">Προβολή Αγιολογίου</button>
+        </div>
+        <p class="live-note centered" id="synStatus" role="status">Δεν έχει πραγματοποιηθεί εξωτερική φόρτωση. Πατήστε «Προβολή Αγιολογίου» για φόρτωση του Μεγάλου Συναξαριστή.</p>
+        <div id="synContainer"></div>
+        <p class="live-note centered">Πηγή: <a href="https://www.synaxarion.gr/" target="_blank" rel="noopener noreferrer">Μέγας Συναξαριστής</a> (<a href="https://www.synaxarion.gr/gr/sxsaintsapp.aspx" target="_blank" rel="noopener noreferrer">επίσημο εργαλείο ενσωμάτωσης</a>). Προβάλλεται σε απομονωμένο <code>sandbox</code> iframe χωρίς πρόσβαση στο παρόν έγγραφο. Για το Παλαιό (Ιουλιανό) εορτολόγιο μεταβείτε στο <a href="{esc(rel(syn_route, 'imerologio/index.html'))}">Διπλό Ημερολόγιο</a>.</p>
+
+        <div class="subsection-heading"><h2>Αγιορείτικες &amp; Επίσημες Πηγές Βίων Αγίων</h2></div>
+        <div class="hub-grid">
+            <article class="hub-card">
+                <span class="hub-card-kicker">Ιερά Κοινότης Αγίου Όρους</span>
+                <h3><a href="https://www.mountathos.org/el-GR/Athonikos-Leimon.aspx" target="_blank" rel="noopener noreferrer">Αθωνικός Λειμών</a></h3>
+                <p>Αγιορείτικα συναξάρια, βίοι Αγίων, υμνογραφία, ευχές και ακολουθίες από την Αθωνική Ψηφιακή Κιβωτό.</p>
+                <a class="hub-card-link" href="https://www.mountathos.org/el-GR/Athonikos-Leimon.aspx" target="_blank" rel="noopener noreferrer">Μετάβαση →</a>
+            </article>
+            <article class="hub-card">
+                <span class="hub-card-kicker">Επίσημο Πορτάλ</span>
+                <h3><a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></h3>
+                <p>Αλφαβητικό και ημερολογιακό ελληνικό εορτολόγιο Αγίων και βίων.</p>
+                <a class="hub-card-link" href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Μετάβαση →</a>
+            </article>
+            <article class="hub-card">
+                <span class="hub-card-kicker">Αρχιεπισκοπή Αμερικής</span>
+                <h3><a href="https://www.goarch.org/chapel" target="_blank" rel="noopener noreferrer">GOARCH Online Chapel</a></h3>
+                <p>Ημερήσια αγιολογικά και λειτουργικά αναγνώσματα.</p>
+                <a class="hub-card-link" href="https://www.goarch.org/chapel" target="_blank" rel="noopener noreferrer">Μετάβαση →</a>
+            </article>
+        </div>
+    </div></section>'''
+    write_page(
+        syn_route,
+        'Συναξάρι & Ελληνικό Αγιολόγιο',
+        'Συναξάρι ημέρας και βίοι Αγίων (Μέγας Συναξαριστής σε ασφαλές sandbox, Αθωνικός Λειμών, Ορθόδοξος Συναξαριστής).',
+        syn_body,
+        group=cal_route,
+        parent=(cal_route, 'Εκκλησιαστικό Ημερολόγιο'),
+        extra_scripts=live_scripts(syn_route),
+    )
+
+    per_route = 'perihgiseis/index.html'
+    per_body = f'''
+    <section class="page-section"><div class="wrap">
+        {page_intro('Ψηφιακό Άγιον Όρος', 'Αθωνική Ψηφιακή Κιβωτός & Εικονικές Περιηγήσεις', 'Σύνδεση με το επίσημο ψηφιακό αρχείο της Ιεράς Κοινότητας (~2,2 εκατ. τεκμήρια), τις διαδραστικές περιηγήσεις Μονών, τα Αθωνικά Μονοπάτια και τους χάρτες μας.')}
+        <div class="hub-grid">
+            <article class="hub-card">
+                <span class="hub-card-kicker">Ιερά Κοινότης</span>
+                <h2><a href="https://www.mountathos.org/el-GR/Proskinitaria/Psifiaka-Proskynitaria.aspx" target="_blank" rel="noopener noreferrer">Ψηφιακά Προσκυνητάρια</a></h2>
+                <p>Εικονικές περιηγήσεις σε Πρωτάτο, Βατοπέδι, Διονυσίου, Παντοκράτορος, Καρακάλλου, Αγίου Παύλου, Ξενοφώντος, χειρόγραφα κ.ά.</p>
+                <a class="hub-card-link" href="https://www.mountathos.org/el-GR/Proskinitaria/Psifiaka-Proskynitaria.aspx" target="_blank" rel="noopener noreferrer">Επίσκεψη →</a>
+            </article>
+            <article class="hub-card">
+                <span class="hub-card-kicker">Γεωχωρική Εφαρμογή</span>
+                <h2><a href="https://proskynitaria1.mountathos.org/AO3D_devel/el/" target="_blank" rel="noopener noreferrer">Διαδραστικά Αθωνικά Μονοπάτια</a></h2>
+                <p>Επίσημη τρισδιάστατη απεικόνιση μονοπατιών και διαδρομών (Ιερά Κοινότης).</p>
+                <a class="hub-card-link" href="https://proskynitaria1.mountathos.org/AO3D_devel/el/" target="_blank" rel="noopener noreferrer">Άνοιγμα →</a>
+            </article>
+            <article class="hub-card">
+                <span class="hub-card-kicker">Ψηφιακές Συλλογές</span>
+                <h2><a href="https://www.mountathos.org/el-GR/sylloges.aspx" target="_blank" rel="noopener noreferrer">Αθωνική Ψηφιακή Κιβωτός</a></h2>
+                <p>Χειρόγραφα, ιστορικά έγγραφα, παλαιά βιβλία, αγιογραφίες και κειμήλια.</p>
+                <a class="hub-card-link" href="https://www.mountathos.org/el-GR/sylloges.aspx" target="_blank" rel="noopener noreferrer">Άνοιγμα →</a>
+            </article>
+            <article class="hub-card">
+                <span class="hub-card-kicker">Τοπικό Αρχείο μας</span>
+                <h2><a href="{esc(rel(per_route, 'odoiporiko/xartes/index.html'))}">7 Χάρτες Αγίου Όρους</a></h2>
+                <p>Πλήρης προβολή των ιστορικών και γεωγραφικών χαρτών της χερσονήσου και της Ερήμου.</p>
+                <a class="hub-card-link" href="{esc(rel(per_route, 'odoiporiko/xartes/index.html'))}">Προβολή →</a>
+            </article>
+            <article class="hub-card">
+                <span class="hub-card-kicker">Τοπικό Αρχείο μας</span>
+                <h2><a href="{esc(rel(per_route, 'odoiporiko/fysi/index.html'))}">459 Φωτογραφίες Μονών &amp; Φύσης</a></h2>
+                <p>Φωτογραφικό αρχείο προσκυνηματικών διαδρομών της συντροφιάς μας.</p>
+                <a class="hub-card-link" href="{esc(rel(per_route, 'odoiporiko/fysi/index.html'))}">Προβολή →</a>
+            </article>
+            <article class="hub-card">
+                <span class="hub-card-kicker">Επικοινωνία</span>
+                <h2><a href="{esc(rel(per_route, 'mones/index.html'))}">20 Μονές &amp; 6 Σκήτες</a></h2>
+                <p>Τηλέφωνα, email και σύνδεση κάθε καθιδρύματος με τον Οδηγό Προσκυνητή.</p>
+                <a class="hub-card-link" href="{esc(rel(per_route, 'mones/index.html'))}">Κατάλογος →</a>
+            </article>
+        </div>
+    </div></section>'''
+    write_page(
+        per_route,
+        'Ψηφιακή Κιβωτός & Εικονικές Περιηγήσεις',
+        'Σύνδεση με την Αθωνική Ψηφιακή Κιβωτό, τον Αθωνικό Λειμώνα, τα Ψηφιακά Προσκυνητάρια, τα Αθωνικά Μονοπάτια και τους χάρτες μας.',
+        per_body,
+        group='odoiporiko/index.html',
+        parent=('odoiporiko/index.html', 'Αγιορείτικο Οδοιπορικό'),
     )
 
     # 11. ΑΝΑΖΗΤΗΣΗ & ΠΕΡΙΕΧΟΜΕΝΑ (anazitisi/index.html)
@@ -1455,6 +1594,8 @@ Sitemap: https://fyleas.github.io/sitemap.xml
 
 - [Αρχική](https://fyleas.github.io/) (με ζωντανό ρολόι βυζαντινής ώρας, διπλό ημερολόγιο Παλαιό/Νέο, αντίστροφη μέτρηση εορτών & καιρό Άθωνα)
 - [Εκκλησιαστικό Ημερολόγιο](https://fyleas.github.io/imerologio/) ([Νηστειολόγιο](https://fyleas.github.io/imerologio/nisteies/), [Αναγνώσματα](https://fyleas.github.io/imerologio/anagnosmata/), [Μεγάλες Εορτές](https://fyleas.github.io/imerologio/eortes/))
+- [Συναξάρι & Ελληνικό Αγιολόγιο](https://fyleas.github.io/synaxari/)
+- [Ψηφιακή Κιβωτός & Εικονικές Περιηγήσεις](https://fyleas.github.io/perihgiseis/)
 - [Βυζαντινή & Αγιορείτικη Ώρα](https://fyleas.github.io/ora-athonos/) (Ανατολή, Δύση, Σύστημα Ιβήρων)
 - [Καιρός στο Άγιον Όρος](https://fyleas.github.io/kairos/) (Καρυές, Δάφνη, Κορυφή Άθωνα)
 - [Εκκλησιαστικά Νέα & Μεταδόσεις](https://fyleas.github.io/epikairotita/)
