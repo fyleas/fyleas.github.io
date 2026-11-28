@@ -184,7 +184,6 @@ def chant_player_html(route):
             <label class="sr-only" for="chantVolume">Ένταση ήχου</label>
             <input type="range" id="chantVolume" class="chant-volume" min="0" max="1" step="0.05" value="0.7" aria-label="Ένταση ήχου">
         </div>
-        <button type="button" id="chantCollapseBtn" class="chant-collapse-btn" aria-expanded="true" aria-label="Σύμπτυξη player">−</button>
     </div>'''
 
 

@@ -352,15 +352,13 @@
         });
     });
 
-    // ===== 6. Collapsible Chant Player (Zero initial preload) =====
-    const chantPlayer = qs('#chantPlayer');
+    // ===== 6. Chant Player (Zero initial preload) =====
     const musicToggle = qs('#musicToggle');
     const iconPlay = qs('#iconPlay');
     const iconPause = qs('#iconPause');
     const chantVolume = qs('#chantVolume');
     const chantSeek = qs('#chantSeek');
     const chantTime = qs('#chantTime');
-    const chantCollapseBtn = qs('#chantCollapseBtn');
     const chantError = qs('#chantError');
 
     function formatTime(sec) {
@@ -435,15 +433,6 @@
             } else {
                 bgMusic.pause();
             }
-        });
-    }
-
-    if (chantCollapseBtn && chantPlayer) {
-        chantCollapseBtn.addEventListener('click', () => {
-            const collapsed = chantPlayer.classList.toggle('collapsed');
-            chantCollapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-            chantCollapseBtn.setAttribute('aria-label', collapsed ? 'Ανάπτυξη player' : 'Σύμπτυξη player');
-            chantCollapseBtn.textContent = collapsed ? '+' : '−';
         });
     }
 })();

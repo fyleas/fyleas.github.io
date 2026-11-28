@@ -1293,13 +1293,7 @@ a {
     max-width: calc(100vw - 1.7rem);
 }
 
-.chant-player.collapsed .chant-details,
-.chant-player.collapsed .chant-volume-wrap {
-    display: none;
-}
-
-.chant-play-btn,
-.chant-collapse-btn {
+.chant-play-btn {
     min-width: 44px;
     min-height: 44px;
     flex-shrink: 0;
@@ -1311,13 +1305,6 @@ a {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-}
-
-.chant-collapse-btn {
-    background: transparent;
-    border-color: var(--color-border);
-    color: var(--color-gold-light);
-    font-family: var(--font-sans);
 }
 
 .chant-details {
