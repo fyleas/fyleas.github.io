@@ -438,15 +438,8 @@ header[id] {
 }
 
 /* ===== FELLOWSHIP EDITORIAL ===== */
-.editorial-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
-    gap: clamp(24px, 4.5vw, 56px);
-    align-items: center;
-}
-
 .editorial-prose {
-    max-width: 70ch;
+    max-width: 78ch;
 }
 
 .editorial-prose p + p {
@@ -468,27 +461,6 @@ header[id] {
 .editorial-quote-verse {
     display: inline-block;
     margin-top: 0.35rem;
-}
-
-.editorial-figure {
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    border-radius: var(--radius-card);
-    overflow: hidden;
-}
-
-.editorial-figure img {
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-}
-
-.editorial-figure figcaption {
-    padding: 0.65rem 0.9rem;
-    font-family: var(--font-sans);
-    font-size: 0.8rem;
-    color: var(--color-text-muted);
-    border-top: 1px solid var(--color-border);
 }
 
 .font-medieval {
