@@ -2229,3 +2229,12 @@ a {
 .cal-select {
     text-overflow: ellipsis;
 }
+
+html.pref-large-font body {
+    font-size: 1.125rem;
+}
+
+.nav-workspace-btn {
+    white-space: nowrap;
+    font-size: 0.85rem;
+}

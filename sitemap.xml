@@ -427,6 +427,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://fyleas.github.io/proskynitari/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://fyleas.github.io/llms.txt</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>

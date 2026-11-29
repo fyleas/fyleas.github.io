@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny across the entire database
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedInOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function hasValidMeta(data) {
+      return data.schemaVersion == 2
+        && data.revision is int
+        && data.revision >= 0
+        && data.updatedAt == request.time;
+    }
+
+    // Strict owner-only access on the 6 fixed per-user state documents
+    match /users/{uid}/state/preferences {
+      allow read, delete: if isSignedInOwner(uid);
+      allow create, update: if isSignedInOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'schemaVersion', 'revision', 'updatedAt',
+          'calendar', 'fontScale', 'trackCheckpoints', 'homeOrder', 'syncCategories'
+        ])
+        && hasValidMeta(request.resource.data)
+        && request.resource.data.calendar in ['old', 'new', 'both']
+        && request.resource.data.fontScale in ['normal', 'large']
+        && request.resource.data.trackCheckpoints is bool
+        && request.resource.data.homeOrder is list
+        && request.resource.data.homeOrder.size() <= 8
+        && request.resource.data.syncCategories is map;
+    }
+
+    match /users/{uid}/state/bookmarks {
+      allow read, delete: if isSignedInOwner(uid);
+      allow create, update: if isSignedInOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'schemaVersion', 'revision', 'updatedAt', 'items'
+        ])
+        && hasValidMeta(request.resource.data)
+        && request.resource.data.items is list
+        && request.resource.data.items.size() <= 100;
+    }
+
+    match /users/{uid}/state/follows {
+      allow read, delete: if isSignedInOwner(uid);
+      allow create, update: if isSignedInOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'schemaVersion', 'revision', 'updatedAt', 'monasteries', 'feasts'
+        ])
+        && hasValidMeta(request.resource.data)
+        && request.resource.data.monasteries is list
+        && request.resource.data.monasteries.size() <= 26
+        && request.resource.data.feasts is list
+        && request.resource.data.feasts.size() <= 40;
+    }
+
+    match /users/{uid}/state/collections {
+      allow read, delete: if isSignedInOwner(uid);
+      allow create, update: if isSignedInOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'schemaVersion', 'revision', 'updatedAt', 'folders'
+        ])
+        && hasValidMeta(request.resource.data)
+        && request.resource.data.folders is list
+        && request.resource.data.folders.size() <= 12;
+    }
+
+    match /users/{uid}/state/reading {
+      allow read, delete: if isSignedInOwner(uid);
+      allow create, update: if isSignedInOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'schemaVersion', 'revision', 'updatedAt', 'lastReading', 'lastAudio'
+        ])
+        && hasValidMeta(request.resource.data);
+    }
+
+    match /users/{uid}/state/trips {
+      allow read, delete: if isSignedInOwner(uid);
+      allow create, update: if isSignedInOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'schemaVersion', 'revision', 'updatedAt', 'currentTrip', 'history'
+        ])
+        && hasValidMeta(request.resource.data)
+        && request.resource.data.history is list
+        && request.resource.data.history.size() <= 10;
+    }
+  }
+}

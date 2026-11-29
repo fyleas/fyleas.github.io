@@ -143,6 +143,7 @@ def live_scripts(route, with_news=False, with_search=False):
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_live.js"))}"></script>')
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_hub.js"))}"></script>')
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_growth.js"))}"></script>')
+    parts.append(f'<script defer src="{esc(rel(route, "js/athos_workspace.js"))}"></script>')
     return ''.join(parts)
 
 
@@ -402,6 +403,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
                 <a href="{esc(rel(route, 'ora-athonos/index.html'))}">Ώρα Άθωνα</a>
                 <a href="{esc(rel(route, 'kairos/index.html'))}">Καιρός</a>
                 <a href="{esc(rel(route, 'proskynima/index.html'))}">Σχεδιαστής Προσκυνήματος</a>
+                <a href="{esc(rel(route, 'proskynitari/index.html'))}">Το Προσκυνητάρι μου</a>
                 <a href="{esc(rel(route, 'mones/index.html'))}">Ιερές Μονές</a>
                 <a href="{esc(rel(route, 'odoiporiko/index.html'))}">Οδοιπορικό</a>
                 <a href="{esc(rel(route, 'vivliothiki/index.html'))}">Βιβλιοθήκη</a>
@@ -2316,6 +2318,127 @@ def build():
         </div>
     </div></section>'''
     write_page(en_time_route, 'Live Byzantine Time Calculator — Mount Athos', 'Live Byzantine (sunset-based) clock and Iviron sunrise clock computed astronomically for Mount Athos.', en_time_body, group=en_home_route, parent=(en_home_route, 'English Overview'), extra_scripts=live_scripts(en_time_route), lang='en')
+
+    # 11F. ΤΟ ΠΡΟΣΚΥΝΗΤΑΡΙ ΜΟΥ — ΠΡΟΣΩΠΙΚΟΣ ΧΩΡΟΣ & ΠΡΟΑΙΡΕΤΙΚΟΣ ΣΥΓΧΡΟΝΙΣΜΟΣ FIREBASE (proskynitari/index.html)
+    wsp_route = 'proskynitari/index.html'
+    wsp_body = f'''
+    <section class="page-section"><div class="wrap" id="workspaceApp">
+        {page_intro('Προσωπικός Χώρος', 'Το Προσκυνητάρι μου', 'Προσωπικό ψηφιακό προσκυνητάρι (λειτουργεί πλήρως τοπικά χωρίς εγγραφή, με προαιρετικό συγχρονισμό συσκευών μέσω Google / Firebase Spark).')}
+
+        <div class="planner-card" id="wsAuthCard">
+            <h2 class="section-title" style="font-size:1.3rem">Λογαριασμός &amp; Κατάσταση Συγχρονισμού</h2>
+            <p class="fast-main" id="wsAuthStatus" role="status">Λειτουργία επισκέπτη (Τοπική αποθήκευση στον browser σας).</p>
+            <p class="live-note" id="wsSyncStatus" role="status" style="margin-top:0.35rem">Τοπικά μόνο.</p>
+            <p class="live-note" id="wsMergePreview" hidden style="margin-top:0.45rem;color:var(--color-gold)"></p>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.75rem">
+                <button type="button" class="btn-ecclesiastical" id="wsLoginBtn">Σύνδεση με Google (Προαιρετικά)</button>
+                <button type="button" class="control-btn" id="wsLogoutBtn" hidden>Αποσύνδεση</button>
+                <button type="button" class="control-btn" id="wsSyncNowBtn">Συγχρονισμός Τώρα</button>
+                <label class="news-source-chk"><input type="checkbox" id="wsSyncConsent"><span>Συγκατατίθεμαι στον συγχρονισμό επιλεγμένων προτιμήσεων στο Cloud Firestore (μόνο κατόπιν δικής μου επιλογής)</span></label>
+                <label class="news-source-chk"><input type="checkbox" id="wsSharedDevice"><span>Κοινόχρηστη συσκευή (αποσύνδεση με το κλείσιμο)</span></label>
+            </div>
+        </div>
+
+        <div class="hub-grid" id="wsOverviewGrid" style="margin-top:1.35rem"></div>
+
+        <div class="planner-card" style="margin-top:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Οι Προσωπικές μου Εορτές &amp; Υπενθυμίσεις .ics</h2>
+            <p class="live-note" id="wsFeastsSummary" role="status"></p>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.55rem">
+                <button type="button" class="control-btn" data-feast-preset="Άγιος Νικόλαος" data-feast-mmdd="12-06" data-feast-cal="new">+ Άγ. Νικόλαος (6 Δεκ.)</button>
+                <button type="button" class="control-btn" data-feast-preset="Άγιος Σπυρίδων" data-feast-mmdd="12-12" data-feast-cal="new">+ Άγ. Σπυρίδων (12 Δεκ.)</button>
+                <button type="button" class="control-btn" data-feast-preset="Όσιος Αθανάσιος Αθωνίτης" data-feast-mmdd="07-05" data-feast-cal="old">+ Άγ. Αθανάσιος Αθωνίτης (5 Ιουλ. Ιουλ.)</button>
+                <button type="button" class="control-btn" data-feast-preset="Όσιος Παΐσιος Αγιορείτης" data-feast-mmdd="07-12" data-feast-cal="new">+ Όσ. Παΐσιος (12 Ιουλ.)</button>
+                <button type="button" class="control-btn" data-feast-preset="Κοίμηση της Θεοτόκου" data-feast-mmdd="08-15" data-feast-cal="new">+ Κοίμηση Θεοτόκου (15 Αυγ.)</button>
+            </div>
+            <div class="bm-form-row" style="margin-top:0.65rem">
+                <input type="text" id="wsFeastTitle" placeholder="Εορτή ή Άγιος">
+                <input type="text" id="wsFeastMmdd" placeholder="ΜΜ-ΗΗ (π.χ. 12-06)" maxlength="5">
+                <select id="wsFeastCal" class="cal-select">
+                    <option value="new">Νέο Ημερολόγιο</option>
+                    <option value="old">Παλαιό Ιουλιανό</option>
+                </select>
+                <button type="button" class="btn-ecclesiastical" id="wsAddFeastBtn">Προσθήκη Εορτής</button>
+            </div>
+            <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.65rem">
+                <button type="button" class="control-btn" id="wsFeastsIcsBtn">Εξαγωγή στο Ημερολόγιο Κινητού (.ics)</button>
+                <button type="button" class="control-btn" id="wsFeastsCopyBtn">Αντιγραφή προσωπικής λίστας</button>
+            </div>
+            <div class="hub-grid" id="wsFeastsList" style="margin-top:0.85rem"></div>
+        </div>
+
+        <div class="planner-card" style="margin-top:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Προσωπικές Πνευματικές Συλλογές (Φάκελοι)</h2>
+            <p class="live-note">Οργανώστε τα αποθηκευμένα αναγνώσματα και μοιραστείτε αν θέλετε μόνο δημόσιους συνδέσμους (χωρίς προσωπικές σημειώσεις).</p>
+            <div class="bm-form-row" style="margin-top:0.65rem">
+                <input type="text" id="wsNewColName" placeholder="Νέα συλλογή (π.χ. Προσευχές, Μεγίστη Λαύρα)...">
+                <button type="button" class="btn-ecclesiastical" id="wsAddColBtn">Δημιουργία Φακέλου</button>
+            </div>
+            <div class="hub-grid" id="wsCollectionsList" style="margin-top:0.85rem"></div>
+        </div>
+
+        <div class="planner-card" style="margin-top:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Οι Μονές που Ακολουθώ</h2>
+            <p class="live-note"><a href="{esc(rel(wsp_route, 'mones/index.html'))}">Διαχείριση από τον Κατάλογο Μονών →</a></p>
+            <div class="hub-grid" id="followedMonasteriesBox" style="margin-top:0.75rem"></div>
+        </div>
+
+        <div class="planner-card" style="margin-top:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Συνέχιση Ανάγνωσης &amp; Ακρόασης (Προαιρετικά)</h2>
+            <label class="news-source-chk" style="margin-top:0.45rem"><input type="checkbox" id="wsTrackCheckpoints"><span>Να θυμάται η συσκευή μου το τελευταίο Ευαγγελικό ανάγνωσμα ή λεπτό ψαλμωδίας (τοπικά / συγχρονίσιμο)</span></label>
+            <div class="hub-grid" id="wsResumeBox" style="margin-top:0.75rem"></div>
+        </div>
+
+        <div class="planner-card" style="margin-top:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Διαμόρφωση Αρχικής Σελίδας, Προτιμήσεις &amp; Κατηγορίες Συγχρονισμού</h2>
+            <div class="bm-form-row" style="margin-top:0.65rem">
+                <div><label for="wsPrefCal" class="muted-sub">Προτιμώμενο Ημερολόγιο:</label><br>
+                    <select id="wsPrefCal" class="cal-select">
+                        <option value="old">Παλαιό · Ιουλιανό (Αγιορείτικο)</option>
+                        <option value="new">Νέο · Εκκλησιαστικό (Ελλάδος)</option>
+                        <option value="both">Και τα δύο ισότιμα</option>
+                    </select>
+                </div>
+                <div><label for="wsPrefFont" class="muted-sub">Μέγεθος Γραμματοσειράς:</label><br>
+                    <select id="wsPrefFont" class="cal-select">
+                        <option value="normal">Κανονικό (προεπιλογή)</option>
+                        <option value="large">Μεγαλύτερη ευανάγνωστη γραμματοσειρά</option>
+                    </select>
+                </div>
+            </div>
+            <p class="muted-sub" style="margin-top:0.85rem">Ορατές ενότητες στην αρχική σελίδα:</p>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.35rem">
+                <label class="news-source-chk"><input type="checkbox" data-ws-home-sec="clocks" checked><span>Ρολόγια &amp; Βυζαντινή Ώρα</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-home-sec="calendars" checked><span>Διπλό Εορτολόγιο</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-home-sec="spotlight" checked><span>Εποχική Προβολή &amp; Widgets</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-home-sec="feasts" checked><span>Προσεχείς Εορτές</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-home-sec="weather" checked><span>Καιρός Άθωνα</span></label>
+            </div>
+            <p class="muted-sub" style="margin-top:0.85rem">Κατηγορίες προς συγχρονισμό (όταν είστε συνδεδεμένος με Google &amp; συγκατάθεση):</p>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.35rem">
+                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="preferences" checked><span>Προτιμήσεις</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="bookmarks" checked><span>Αποθηκευμένα (χωρίς σημειώσεις)</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="follows" checked><span>Μονές &amp; Εορτές</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="collections" checked><span>Φάκελοι Συλλογών</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="reading"><span>Θέση Ανάγνωσης</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="trips"><span>Ημερομηνίες Προσκυνήματος</span></label>
+            </div>
+            <button type="button" class="btn-ecclesiastical" id="wsSavePrefsBtn" style="margin-top:0.85rem">Αποθήκευση Προτιμήσεων</button>
+        </div>
+
+        <div class="planner-card" id="privacy" style="margin-top:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Ιδιωτικότητα, Αντίγραφο Ασφαλείας (JSON) &amp; Διαγραφή (GDPR)</h2>
+            <p class="live-note">Οι προσωπικές σας σημειώσεις τηρούνται τοπικά στον browser σας. Όλο το περιεχόμενο του ιστοτόπου παραμένει δημόσιο χωρίς εγγραφή. Υπεύθυνος επεξεργασίας: Προσκυνηματική Συντροφιά «Αγιορείτικο Προσκύνημα» (<a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a>) · Εκτελών (προαιρετικά μόνο κατόπιν σύνδεσης): Google Firebase Auth &amp; Cloud Firestore Spark (`fyleas4`). Έχετε δικαίωμα πλήρους εξαγωγής, διόρθωσης και οριστικής διαγραφής ανά πάσα στιγμή.</p>
+            <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.85rem">
+                <button type="button" class="control-btn" id="wsExportAllBtn">Πλήρης Εξαγωγή Δεδομένων (.json)</button>
+                <button type="button" class="control-btn" id="wsImportAllBtn">Εισαγωγή Αντιγράφου (.json)</button>
+                <input type="file" id="wsImportAllFile" accept="application/json" hidden>
+                <button type="button" class="control-btn" id="wsDeleteCloudBtn" hidden>Διαγραφή Cloud Δεδομένων</button>
+                <button type="button" class="control-btn" id="wsDeleteAccountBtn" hidden>Οριστική Διαγραφή Λογαριασμού</button>
+            </div>
+        </div>
+    </div></section>'''
+    write_page(wsp_route, 'Το Προσκυνητάρι μου (Προσωπικός Χώρος)', 'Προσωπικό ψηφιακό προσκυνητάρι: αγαπημένες εορτές, συλλογές, παρακολούθηση Μονών, προτιμήσεις και προαιρετικός συγχρονισμός Firebase.', wsp_body, group=wsp_route, extra_scripts=live_scripts(wsp_route, with_news=True, with_search=True))
 
     # 12. SITEMAP.XML
     urls_xml = []
