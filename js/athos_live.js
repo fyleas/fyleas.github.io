@@ -735,7 +735,43 @@
             const d = diffCivilDays(athensDateKey(new Date()), dateKey);
             return d >= 0 && d <= 6;
         },
-        fetchPointWeather: (pt, wantDaily) => fetchPointWeather(pt, wantDaily)
+        fetchPointWeather: (pt, wantDaily) => fetchPointWeather(pt, wantDaily),
+        fetchDayStatus: (civilKey, calendarKind, signal) => fetchDayWithFallback(civilKey, calendarKind, signal),
+        translateFastInfo: (res) => {
+            if (!res) return null;
+            if (res.provider === 'orthocal') {
+                const d = res.entry?.value || {};
+                const ab = Array.isArray(d.fast_abstentions) ? d.fast_abstentions : [];
+                return {
+                    provider: 'orthocal',
+                    stale: Boolean(res.entry?.stale),
+                    levelDesc: translateFast(d.fast_level_desc),
+                    exceptionDesc: translateFast(d.fast_exception_desc),
+                    abstentions: ab,
+                    abstentionsText: ab.map((f) => FOODS_EL[f] || f).join(', '),
+                    noOil: ab.includes('oil') || d.fast_level === 2 || d.fast_level === 4,
+                    allowFish: ab.includes('fish') ? false : (String(d.fast_exception_desc || '').toLowerCase().includes('fish') || d.fast_level === 3),
+                    noMeat: ab.includes('meat') || ab.includes('dairy') || (d.fast_level > 0)
+                };
+            }
+            const row = res.row || {};
+            const f = res.i18n?.fastings || { levels: OCMA_FALLBACK_LEVELS, seasons: OCMA_FALLBACK_SEASONS };
+            const layIdx = Number(row.fasting_laymen_index);
+            const monIdx = Number(row.fasting_monks_index);
+            const layTxt = f.levels?.[layIdx] || 'Δεν παρέχεται';
+            const monTxt = f.levels?.[monIdx] || 'Δεν παρέχεται';
+            return {
+                provider: 'ocma',
+                stale: Boolean(res.entry?.stale),
+                levelDesc: f.seasons?.[row.fasting_season_index] || 'Κανονική περίοδος',
+                exceptionDesc: `Λαϊκοί: ${layTxt} · Μοναχοί (πηγή): ${monTxt}`,
+                abstentions: [],
+                abstentionsText: '',
+                noOil: layIdx >= 3 && layIdx <= 5,
+                allowFish: layIdx === 1,
+                noMeat: layIdx >= 1
+            };
+        }
     };
 
     window.AthosLibrary = {
@@ -2730,6 +2766,94 @@
             if (arrival) arrival.value = athensDateKey(new Date());
             if (departure && arrival) departure.value = shiftCivilKey(arrival.value, 3);
             saveState(true);
+        });
+
+        // Portable Public-Only Plan Sharing (Export / Copy / Safe Preview Import — zero PII/notes/GPS)
+        const shareStatusEl = qs('#planShareStatus');
+        const sharePreviewHost = qs('#planSharePreview');
+        const shareExcludeChecks = qs('#planShareExcludeChecks');
+        const buildPortableSharePayload = () => {
+            const st = buildState();
+            const selPlaces = (st.placeIds || []).map((id) => resolvePlaceRecord(id)).filter(Boolean);
+            return {
+                schema: 'athos-shared-plan-v1',
+                exportedAt: new Date().toISOString().slice(0, 10),
+                privacyNotice: 'Δημόσιο προσκυνηματικό σχέδιο — χωρίς ονόματα, ιδιωτικές σημειώσεις, κρατήσεις ή GPS.',
+                arrival: st.arrival || '',
+                departure: st.departure || '',
+                placeIds: selPlaces.map((p) => p.id),
+                places: selPlaces.map((p) => ({ id: p.id, name: p.name, tel: p.tel || '', url: p.url || '' })),
+                checks: shareExcludeChecks?.checked ? [] : (st.checks || [])
+            };
+        };
+
+        qs('#planShareExportBtn')?.addEventListener('click', () => {
+            const payload = buildPortableSharePayload();
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `athos-koinos-program-${payload.arrival || 'plan'}.json`;
+            document.body.append(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+            if (shareStatusEl) shareStatusEl.textContent = `Εξήχθη φορητό σχέδιο (${payload.placeIds.length} Μονές, ${payload.arrival || '—'} έως ${payload.departure || '—'}) χωρίς προσωπικά δεδομένα.`;
+        });
+
+        qs('#planShareCopyBtn')?.addEventListener('click', async () => {
+            const payload = buildPortableSharePayload();
+            const names = payload.places.map((p, idx) => `${idx + 1}. ${p.name}${p.tel ? ` (Τηλ. ${p.tel})` : ''}`).join('\n');
+            const summaryText = `Κοινό Προσκυνηματικό Πρόγραμμα (Άγιον Όρος)\nΗμερομηνίες: ${payload.arrival || '—'} έως ${payload.departure || '—'}\nΣτάσεις (${payload.places.length}):\n${names || '—'}`;
+            try {
+                await navigator.clipboard.writeText(summaryText);
+                if (shareStatusEl) shareStatusEl.textContent = 'Η περίληψη προγράμματος (χωρίς προσωπικές σημειώσεις) αντιγράφηκε στο πρόχειρο.';
+            } catch (e) {}
+        });
+
+        qs('#planShareImportBtn')?.addEventListener('click', () => qs('#planShareFile')?.click());
+        qs('#planShareFile')?.addEventListener('change', async (e) => {
+            const f = e.target.files?.[0];
+            if (!f || !sharePreviewHost) return;
+            if (f.size > 512 * 1024) {
+                if (shareStatusEl) shareStatusEl.textContent = 'Το αρχείο υπερβαίνει τα 512 KB.';
+                return;
+            }
+            try {
+                const raw = JSON.parse(await f.text());
+                if (!raw || raw.schema !== 'athos-shared-plan-v1') throw new Error('bad-schema');
+                const validIds = (Array.isArray(raw.placeIds) ? raw.placeIds : []).map((id) => resolvePlaceRecord(id)).filter(Boolean);
+                const arrK = isValidDateKey(raw.arrival) ? raw.arrival : '';
+                const depK = isValidDateKey(raw.departure) ? raw.departure : '';
+                sharePreviewHost.replaceChildren();
+                const box = createEl('div', 'hub-card');
+                box.append(createEl('span', 'hub-card-kicker', 'Προεπισκόπηση Εισαγωγής Σχεδίου Συντροφιάς'));
+                box.append(createEl('h3', '', `${arrK || '—'} έως ${depK || '—'} · ${validIds.length} Ι. Μονές / Σκήτες`));
+                box.append(createEl('p', 'muted-sub', validIds.map((p) => p.name).join(' · ') || 'Καμία στάση'));
+                const btnRow = createEl('div', 'hero-cta-row');
+                btnRow.style.justifyContent = 'flex-start';
+                btnRow.style.marginTop = '0.5rem';
+                const applyBtn = createEl('button', 'btn-ecclesiastical', 'Εφαρμογή στο Πρόγραμμά μου');
+                applyBtn.type = 'button';
+                applyBtn.addEventListener('click', () => {
+                    window.AthosPlan.setPlan({
+                        arrival: arrK || buildState().arrival,
+                        departure: depK || buildState().departure,
+                        placeIds: validIds.map((p) => p.id),
+                        checks: Array.isArray(raw.checks) ? raw.checks.filter((c) => typeof c === 'string') : buildState().checks
+                    });
+                    sharePreviewHost.replaceChildren();
+                    if (shareStatusEl) shareStatusEl.textContent = `Εισήχθη το κοινό πρόγραμμα (${validIds.length} στάσεις) στον δικό σας τοπικό χώρο.`;
+                });
+                const cancelBtn = createEl('button', 'control-btn', 'Ακύρωση');
+                cancelBtn.type = 'button';
+                cancelBtn.addEventListener('click', () => sharePreviewHost.replaceChildren());
+                btnRow.append(applyBtn, cancelBtn);
+                box.append(btnRow);
+                sharePreviewHost.append(box);
+            } catch (err) {
+                if (shareStatusEl) shareStatusEl.textContent = 'Μη έγκυρο αρχείο σχεδίου προσκυνήματος (athos-shared-plan-v1).';
+            }
+            e.target.value = '';
         });
 
         updateSummary(buildState());

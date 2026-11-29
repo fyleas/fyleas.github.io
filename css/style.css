@@ -2657,6 +2657,8 @@ input[type="file"],
     justify-content: center;
     flex: 0 0 auto;
     align-self: flex-start;
+    max-width: 100%;
+    box-sizing: border-box;
     gap: 0.4rem;
     min-width: 44px;
     min-height: 44px;
@@ -2705,7 +2707,9 @@ input[type="file"],
 }
 
 .icon-btn-label {
-    white-space: nowrap;
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: anywhere;
 }
 
 .icon-toolbar {
@@ -2899,4 +2903,47 @@ html.theme-contrast .icon-btn[aria-pressed="true"] {
 html.pref-simple-mode .icon-btn {
     min-width: 48px;
     min-height: 48px;
+}
+
+/* Interactive Word-Level Gospel Study & Personal 7-Day Week Cards */
+.gospel-passage-flow {
+    font-family: var(--font-display);
+    font-size: clamp(1.12rem, 2.2vw, 1.38rem);
+    line-height: 2.05;
+    color: var(--color-white);
+    padding: 0.75rem 0;
+}
+
+.gospel-word-btn {
+    display: inline-block;
+    min-height: 44px;
+    padding: 0.2rem 0.36rem;
+    margin: 0.1rem 0.04rem;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+
+.gospel-word-btn:hover,
+.gospel-word-btn:focus-visible {
+    background: rgba(212, 179, 108, 0.14);
+    border-color: var(--color-border-strong);
+    color: var(--color-gold-light);
+}
+
+.gospel-word-btn[aria-pressed="true"] {
+    background: rgba(212, 179, 108, 0.25);
+    border-color: var(--color-gold-light);
+    color: var(--color-gold-light);
+}
+
+.week-day-card ul {
+    margin: 0.45rem 0 0 1.1rem;
+    font-size: 0.86rem;
+    line-height: 1.55;
 }

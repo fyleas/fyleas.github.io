@@ -1394,10 +1394,72 @@
             }
         }
 
+        function renderMyWeek7Days() {
+            const host = qs('#wsWeekTimeline');
+            if (!host) return;
+            const todayK = ctx.athensDateKey(new Date());
+            const endK = ctx.shiftCivilKey(todayK, 6);
+            const calPref = readPrefs().calendar === 'new' ? 'new' : 'old';
+            const occs = window.AthosPersonalCalendar ? window.AthosPersonalCalendar.getOccurrencesInRange(todayK, endK) : [];
+            const pFeasts = readPersonalFeasts();
+            const fFeasts = readScopedJSON(KEYS.familyFeasts, []);
+            const mealPlan = readScopedJSON('athos-meal-plan-v1', null);
+            const mealDays = Array.isArray(mealPlan?.days) ? mealPlan.days : [];
+            const followedIds = readScopedJSON('athos-followed-monasteries-v1', []);
+
+            host.replaceChildren();
+            const grid = createEl('div', 'hub-grid');
+            for (let i = 0; i < 7; i++) {
+                const dk = ctx.shiftCivilKey(todayK, i);
+                const oldK = ctx.civilToJulianKey(dk);
+                const c = createEl('article', 'hub-card week-day-card');
+                c.append(createEl('span', 'hub-card-kicker', `${i === 0 ? 'Σήμερα · ' : ''}${ctx.formatGreekDate(dk, false)} · Παλαιό ${ctx.formatGreekDate(oldK, false)}`));
+                const ul = document.createElement('ul');
+
+                const dayEvs = occs.filter((o) => o.occurrenceDate === dk);
+                dayEvs.forEach((ev) => {
+                    ul.append(createEl('li', '', `${ev.startTime ? ev.startTime + ' · ' : ''}${ev.title}`));
+                });
+
+                const mmddCivil = dk.slice(5, 10);
+                const mmddJul = oldK.slice(5, 10);
+                [...pFeasts, ...(Array.isArray(fFeasts) ? fFeasts : [])].forEach((fe) => {
+                    const targetMm = fe.cal === 'old' ? mmddJul : mmddCivil;
+                    if (fe.mmdd === targetMm) {
+                        ul.append(createEl('li', '', `Εορτή: ${fe.title || fe.label} (${fe.cal === 'old' ? 'Παλαιό' : 'Νέο'})`));
+                    }
+                });
+
+                const mealHit = mealDays.find((m) => Number(m.dayIndex) === i);
+                if (mealHit?.title) {
+                    ul.append(createEl('li', '', `Γεύμα: ${mealHit.title} (${mealPlan.servings || 4} μερ.)`));
+                }
+
+                if (!ul.childNodes.length) {
+                    ul.append(createEl('li', 'muted-sub', 'Καμία καταχωρισμένη υποχρέωση ημέρας.'));
+                }
+                c.append(ul);
+
+                const links = createEl('div', 'icon-toolbar');
+                const readA = createEl('a', 'control-btn mini-save-btn', 'Αναγνώσματα →');
+                readA.href = relToRoot(`imerologio/anagnosmata/index.html?date=${dk}&calendar=${calPref}`);
+                const parA = createEl('a', 'control-btn mini-save-btn', 'Ακολουθίες →');
+                parA.href = relToRoot('akolouthies/index.html');
+                links.append(readA, parA);
+                c.append(links);
+                grid.append(c);
+            }
+            host.append(grid);
+            if (Array.isArray(followedIds) && followedIds.length) {
+                host.append(createEl('p', 'live-note', `Παρακολουθείτε ${followedIds.length} Ι. Μονές — δείτε τα συγκεντρωμένα νέα τους στον κατάλογο παρακάτω.`));
+            }
+        }
+
         function renderAllWorkspacePanels() {
             renderGuestMigrationBox();
             renderProfileAndFamilyUI();
             renderDashboardSummary();
+            renderMyWeek7Days();
             renderPersonalFeastsUI();
             renderCollectionsUI();
             renderResumeUI();

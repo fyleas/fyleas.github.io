@@ -185,7 +185,7 @@ def site_root_rel(route):
     return './' if r == '.' else r + '/'
 
 
-def live_scripts(route, with_news=False, with_search=False):
+def live_scripts(route, with_news=False, with_search=False, with_growth_next=False):
     parts = [
         f'<script defer src="{esc(rel(route, "data/eortologio-gr.js"))}"></script>',
         f'<script defer src="{esc(rel(route, "data/athos_places.js"))}"></script>',
@@ -203,6 +203,8 @@ def live_scripts(route, with_news=False, with_search=False):
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_workspace.js"))}"></script>')
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_qr.js"))}"></script>')
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_location.js"))}"></script>')
+    if with_growth_next:
+        parts.append(f'<script defer src="{esc(rel(route, "js/athos_parish_gospel.js"))}"></script>')
     return ''.join(parts)
 
 
@@ -319,9 +321,9 @@ def mobile_bottom_nav(route, group):
     for lbl, target, tid, icon in tabs:
         is_curr = (
             (tid == 'today' and route == 'index.html')
-            or (tid == 'imerologio' and (route.startswith('imerologio/') or route.startswith('synaxari/')))
+            or (tid == 'imerologio' and (route.startswith('imerologio/') or route.startswith('synaxari/') or route.startswith('akolouthies/')))
             or (tid == 'mones' and (route.startswith('mones/') or route.startswith('topothesia/') or route.startswith('proskynima/') or route.startswith('odigos/')))
-            or (tid == 'anagnostirio' and (route.startswith('anagnostirio/') or route.startswith('vivliothiki/') or route.startswith('analogio/') or route.startswith('ymnologia/')))
+            or (tid == 'anagnostirio' and (route.startswith('anagnostirio/') or route.startswith('vivliothiki/') or route.startswith('analogio/') or route.startswith('ymnologia/') or route.startswith('evangelio/')))
             or (tid == 'proskynitari' and (route.startswith('proskynitari/') or group == 'proskynitari/index.html'))
         )
         curr_attr = ' aria-current="page"' if is_curr else ''
@@ -487,6 +489,8 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
                 <a href="{esc(rel(route, 'kairos/index.html'))}">Καιρός</a>
                 <a href="{esc(rel(route, 'proskynima/index.html'))}">Σχεδιαστής Προσκυνήματος</a>
                 <a href="{esc(rel(route, 'topothesia/index.html'))}">Χάρτης, Ναοί &amp; Τοποθεσία</a>
+                <a href="{esc(rel(route, 'akolouthies/index.html'))}">Ακολουθίες &amp; Ενορίες</a>
+                <a href="{esc(rel(route, 'evangelio/index.html'))}">Διαδραστικό Ευαγγέλιο</a>
                 <a href="{esc(rel(route, 'proskynitari/index.html'))}">Το Προσκυνητάρι μου</a>
                 <a href="{esc(rel(route, 'mones/index.html'))}">Ιερές Μονές</a>
                 <a href="{esc(rel(route, 'odoiporiko/index.html'))}">Οδοιπορικό</a>
@@ -753,6 +757,9 @@ def build():
                 <a href="kartes/index.html" class="btn-ecclesiastical secondary">Κάρτες Ευχών</a>
                 <a href="syntages/index.html" class="btn-ecclesiastical secondary">Νηστίσιμες Συνταγές</a>
                 <a href="topothesia/index.html" class="btn-ecclesiastical secondary">Χάρτης, Ναοί &amp; GPS</a>
+                <a href="akolouthies/index.html" class="btn-ecclesiastical secondary">Ακολουθίες &amp; Μεταδόσεις</a>
+                <a href="evangelio/index.html" class="btn-ecclesiastical secondary">Διαδραστικό Ευαγγέλιο</a>
+                <a href="syntages/index.html" class="btn-ecclesiastical secondary">Σχεδιαστής Νηστίσιμων Γευμάτων</a>
                 <a href="epikairotita/index.html" class="btn-ecclesiastical secondary">Εκκλησιαστικά Νέα</a>
             </div>
 
@@ -967,6 +974,11 @@ def build():
             </div>
             <p class="fast-main" id="archRoomInfo" style="text-align:center;max-width:740px;margin:0.5rem auto 0">Καθολικό: Ο κεντρικός ναός στο κέντρο της αυλής της Μονής, όπου τελούνται οι κύριες καθημερινές ακολουθίες, οι αγρυπνίες και οι πανηγύρεις.</p>
         </div>
+        <div class="planner-card" style="margin-top:1.75rem">
+            <h2 class="section-title" style="font-size:1.35rem">Ταξίδι στην Ιστορία του Αγίου Όρους (Ιστορικός Άτλας)</h2>
+            <p class="live-note">Εξερεύνηση κατά αιώνα με διάκριση επιβεβαιωμένων και προσεγγιστικών χρονολογήσεων, χάρτες αρχείου και επίσημες ψηφιακές περιηγήσεις.</p>
+            <div id="athosHistoryAtlas" style="margin-top:0.75rem"></div>
+        </div>
     </div></section>'''
     write_page(
         'agion-oros/index.html',
@@ -974,7 +986,7 @@ def build():
         'Ιστορία, γεωγραφία και βασικά στοιχεία του Αγίου Όρους — Μονή Μεγίστης Λαύρας (963 μ.Χ.), 20 κυρίαρχες μονές και ~2.000 μοναχοί.',
         agion_oros_body,
         group='agion-oros/index.html',
-        extra_scripts=live_scripts('agion-oros/index.html'),
+        extra_scripts=live_scripts('agion-oros/index.html', with_growth_next=True),
     )
 
     # 4. ΠΝΕΥΜΑΤΙΚΟΣ ΛΟΓΟΣ (main + 3 category pages)
@@ -1972,6 +1984,19 @@ def build():
                 <button type="button" class="control-btn" id="planResetBtn">Επαναφορά προεπιλογών</button>
                 <button type="button" class="control-btn" id="planClearBtn">Καθαρισμός τοπικών στοιχείων</button>
             </div>
+            <div style="margin-top:1rem;padding-top:0.85rem;border-top:1px solid var(--color-border)">
+                <h3 class="subsection-heading" style="margin-top:0">Κοινή Χρήση Σχεδίου με Συντροφιά (Φορητή Εξαγωγή / Εισαγωγή)</h3>
+                <p class="live-note">Μοιράζεται μόνο τις δημόσιες Μονές και τις ημερομηνίες — ποτέ ονόματα, προσωπικές σημειώσεις, κρατήσεις ή GPS.</p>
+                <label class="news-source-chk" style="margin-top:0.4rem"><input type="checkbox" id="planShareExcludeChecks"><span>Εξαίρεση λίστας προετοιμασίας (μόνο Μονές &amp; ημερομηνίες)</span></label>
+                <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.55rem">
+                    <button type="button" class="icon-btn icon-btn-labeled" id="planShareExportBtn">{ico_svg('download', 18)}<span>Εξαγωγή Κοινού Σχεδίου (.json)</span></button>
+                    <button type="button" class="icon-btn icon-btn-labeled" id="planShareCopyBtn">{ico_svg('copy', 18)}<span>Αντιγραφή Περίληψης</span></button>
+                    <button type="button" class="icon-btn icon-btn-labeled" id="planShareImportBtn">{ico_svg('upload', 18)}<span>Εισαγωγή Σχεδίου Φίλου</span></button>
+                    <input type="file" id="planShareFile" accept="application/json" hidden>
+                </div>
+                <p class="live-note" id="planShareStatus" role="status" style="margin-top:0.45rem"></p>
+                <div id="planSharePreview" style="margin-top:0.6rem"></div>
+            </div>
         </div>
 
         <div class="planner-card">
@@ -2363,15 +2388,21 @@ def build():
     </div></section>'''
     write_page(wid_route, 'Δωρεάν Αγιορείτικα Widgets', 'Ενσωματώστε δωρεάν το Βυζαντινό Ρολόι και το Διπλό Ορθόδοξο Εορτολόγιο στην ιστοσελίδα ή την ενορία σας.', wid_body, group=wid_route, extra_scripts=live_scripts(wid_route))
 
-    # 11D. ΑΓΙΟΡΕΙΤΙΚΕΣ ΝΗΣΤΗΣΙΜΕΣ ΣΥΝΤΑΓΕΣ (syntages/index.html)
+    # 11D. ΑΓΙΟΡΕΙΤΙΚΕΣ ΝΗΣΤΗΣΙΜΕΣ ΣΥΝΤΑΓΕΣ & ΕΒΔΟΜΑΔΙΑΙΟΣ ΣΧΕΔΙΑΣΤΗΣ (syntages/index.html)
     syn_rec_route = 'syntages/index.html'
     recipes_data = [
-        ('ladera,aladora', 'Φασολάδα Αλάδωτη Μεγάλης Τεσσαρακοστής', 'Αλάδωτο · ξηροφαγία', 'Κλασική μοναστηριακή σούπα με κρεμμύδι, σέλινο, καρότο, ντομάτα και ρίγανη χωρίς ελαιόλαδο για Τετάρτες, Παρασκευές και αυστηρές ημέρες νηστείας.', 'Φασόλια μέτρια, κρεμμύδι ψιλοκομμένο, σέλινο, καρότο, ντομάτα, δάφνη, αλάτι, πιπέρι.'),
-        ('ladera', 'Μοναστηριακά Ρεβίθια Φούρνου (Γάστρα)', 'Κατάλυση οίνου & ελαίου', 'Αργοψημένα ρεβίθια από το βράδυ στη γάστρα με ελαιόλαδο, δενδρολίβανο, λεμόνι και κρεμμύδια για Σαββατοκύριακα νηστείας.', 'Ρεβίθια, ελαιόλαδο, 2 κρεμμύδια, λεμόνι, δάφνη, δενδρολίβανο.'),
-        ('ladera', 'Ταχινόσουπα Αγιορείτικη', 'Αλάδωτο · Τονωτικό', 'Παραδοσιακό αγιορείτικο δυναμωτικό πιάτο με αλεύρι, ζωμό λαχανικών ή κριθαράκι και ταχίνι με άφθονο λεμόνι.', 'Ταχίνι, λεμόνι, κριθαράκι ή ρύζι, αλάτι.'),
-        ('fish', 'Μπακαλιάρος Πλακί Αγιορείτικος (Ευαγγελισμός / Βαΐων)', 'Κατάλυση ιχθύος', 'Ψάρι στον φούρνο με πατάτες, σκόρδο, μαϊντανό, ντομάτα, λευκό κρασί και παρθένο ελαιόλαδο για τις ημέρες κατάλυσης ιχθύος.', 'Μπακαλιάρος, πατάτες, ντομάτες, σκόρδο, μαϊντανός, ελαιόλαδο, κρασί.'),
-        ('fish', 'Αγιορείτικη Ψαρόσουπα Μοναστηριακή', 'Κατάλυση ιχθύος', 'Ζεστή ψαρόσουπα με πετρόψαρα ή σκορπίνα, σέλινο, καρότα, πατάτες και λεμονάτο αυγολέμονο με ελαιόλαδο.', 'Φρέσκα ψάρια, πατάτες, καρότα, σέλινο, λεμόνι, ελαιόλαδο.'),
-        ('sweets,aladora', 'Χαλβάς Αγιορείτικος με Ταχίνι & Μούστο / Μέλι', 'Νηστίσιμα γλυκά', 'Απλό νηστίσιμο γλύκισμα τράπεζας χωρίς βούτυρο ή γαλακτοκομικά, με σιμιγδάλι, κανέλα, καρύδια και σταφίδες.', 'Χοντρό σιμιγδάλι, ελαιόλαδο ή νερό/μέλι, καρύδια, κανέλα, γαρύφαλλο, σταφίδες.'),
+        ('ladera,aladora', 'Φασολάδα Αλάδωτη Μεγάλης Τεσσαρακοστής', 'Αλάδωτο · ξηροφαγία · ~55′', 'Κλασική μοναστηριακή σούπα με κρεμμύδι, σέλινο, καρότο, ντομάτα και ρίγανη χωρίς ελαιόλαδο για Τετάρτες, Παρασκευές και αυστηρές ημέρες νηστείας.', 'Φασόλια μέτρια, κρεμμύδι ψιλοκομμένο, σέλινο, καρότο, ντομάτα, δάφνη, αλάτι, πιπέρι.'),
+        ('ladera', 'Μοναστηριακά Ρεβίθια Φούρνου (Γάστρα)', 'Κατάλυση οίνου & ελαίου · ~90′', 'Αργοψημένα ρεβίθια από το βράδυ στη γάστρα με ελαιόλαδο, δενδρολίβανο, λεμόνι και κρεμμύδια για Σαββατοκύριακα νηστείας.', 'Ρεβίθια, ελαιόλαδο, 2 κρεμμύδια, λεμόνι, δάφνη, δενδρολίβανο.'),
+        ('ladera,aladora', 'Ταχινόσουπα Αγιορείτικη', 'Αλάδωτο · Τονωτικό · ~25′', 'Παραδοσιακό αγιορείτικο δυναμωτικό πιάτο με κριθαράκι ή ρύζι και ταχίνι με άφθονο λεμόνι.', 'Ταχίνι, λεμόνι, κριθαράκι ή ρύζι, αλάτι.'),
+        ('fish', 'Μπακαλιάρος Πλακί Αγιορείτικος (Ευαγγελισμός / Βαΐων)', 'Κατάλυση ιχθύος · ~60′', 'Ψάρι στον φούρνο με πατάτες, σκόρδο, μαϊντανό, ντομάτα και παρθένο ελαιόλαδο για τις ημέρες κατάλυσης ιχθύος.', 'Μπακαλιάρος, πατάτες, ντομάτες, σκόρδο, μαϊντανός, ελαιόλαδο.'),
+        ('fish', 'Αγιορείτικη Ψαρόσουπα Μοναστηριακή', 'Κατάλυση ιχθύος · ~50′', 'Ζεστή ψαρόσουπα με πετρόψαρα ή σκορπίνα, σέλινο, καρότα, πατάτες και λεμονάτο ζωμό με ελαιόλαδο.', 'Φρέσκα ψάρια, πατάτες, καρότα, σέλινο, λεμόνι, ελαιόλαδο.'),
+        ('sweets,aladora', 'Χαλβάς Αγιορείτικος με Ταχίνι & Μέλι', 'Νηστίσιμα γλυκά · ~30′', 'Απλό νηστίσιμο γλύκισμα τράπεζας χωρίς βούτυρο ή γαλακτοκομικά, με σιμιγδάλι, ταχίνι, καρύδια και μέλι/πετιμέζι.', 'Χοντρό σιμιγδάλι, ταχίνι, μέλι ή πετιμέζι, καρύδια, κανέλα.'),
+        ('ladera,aladora', 'Φακές Μοναστηριακές Αλάδωτες', 'Αλάδωτο · ξηροφαγία · ~40′', 'Παραδοσιακές φακές σούπα με κρεμμύδι, ντομάτα, δάφνη και ρίγανη χωρίς λάδι.', 'Φακές, κρεμμύδι ξερό, ντομάτα τριμμένη, δάφνη, ρίγανη.'),
+        ('ladera', 'Ρύζι με Μανιτάρια Αγιορείτικο (Μανιταροπίλαφο)', 'Κατάλυση οίνου & ελαίου · ~30′', 'Αρωματικό πιλάφι με φρέσκα μανιτάρια, κρεμμύδι, παρθένο ελαιόλαδο και θυμάρι.', 'Ρύζι, φρέσκα μανιτάρια, κρεμμύδι, ελαιόλαδο, αλάτι.'),
+        ('ladera', 'Πατάτες Λεμονάτες Φούρνου', 'Κατάλυση οίνου & ελαίου · ~50′', 'Απλό, χορταστικό μοναστηριακό φαγητό φούρνου με λεμόνι, ρίγανη και ελαιόλαδο.', 'Πατάτες, λεμόνια, ελαιόλαδο, ρίγανη, αλάτι.'),
+        ('ladera', 'Σπανακόρυζο Μοναστηριακό', 'Κατάλυση οίνου & ελαίου · ~35′', 'Φρέσκο σπανάκι με ρύζι, κρεμμυδάκι, άνηθο, λεμόνι και ελαιόλαδο.', 'Φρέσκο σπανάκι, ρύζι, κρεμμύδι, ελαιόλαδο, λεμόνι.'),
+        ('ladera,aladora', 'Καλαμάρι / Χταπόδι με Ρύζι και Ντομάτα (Αλάδωτο)', 'Αλάδωτο / Μαλάκια · ~45′', 'Θαλασσινό (μαλάκιο χωρίς αίμα κατά την εορταστική κατάλυση) σιγομαγειρεμένο με ντομάτα και ρύζι.', 'Καλαμάρια ή χταπόδι, ρύζι, ντομάτα, δάφνη.'),
+        ('ladera,aladora', 'Απλή Ωμή Σαλάτα Εποχής & Ελιές (Ξηροφαγία)', 'Αλάδωτο · ξηροφαγία · ~20′', 'Άψητα πράσινα λαχανικά εποχής, ντομάτα, ελιές και κρίθινο παξιμάδι για ημέρες αυστηρής ξηροφαγίας.', 'Λαχανικά εποχής, ντομάτα, ελιές, κρίθινο παξιμάδι.'),
     ]
     rec_cards_html = ''.join(
         f'<article class="hub-card recipe-card" data-recipe-tags="{esc(tags)}" data-save-host data-save-id="rec-{idx}" data-save-type="Σημείωση" data-save-title="{esc(title)}" data-save-url="syntages/index.html" data-save-source="Αγιορείτικες Συνταγές" data-save-note="{esc(badge)}">'
@@ -2379,13 +2410,15 @@ def build():
         f'<h3>{esc(title)}</h3>'
         f'<p>{esc(desc)}</p>'
         f'<p class="muted-sub"><strong>Υλικά:</strong> {esc(ingr)}</p>'
-        f'<div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.55rem"></div>'
+        f'<div class="icon-toolbar" style="margin-top:0.55rem"></div>'
+        f'<p class="moni-action-status" data-action-status aria-live="polite"></p>'
         f'</article>'
         for idx, (tags, title, badge, desc, ingr) in enumerate(recipes_data, 1)
     )
     syn_rec_body = f'''
     <section class="page-section"><div class="wrap" id="recipesApp">
-        {page_intro('Μοναστηριακή Τράπεζα', 'Αγιορείτικες Νηστίσιμες Συνταγές', 'Παραδοσιακές αγιορείτικες συνταγές ταξινομημένες κατά τη βαθμίδα νηστείας της ημέρας — σε συνδυασμό με το Νηστειολόγιο και το κανάλι Αγιορείτικων Συνταγών.')}
+        {page_intro('Μοναστηριακή Τράπεζα', 'Αγιορείτικες Νηστίσιμες Συνταγές &amp; Σχεδιαστής Γευμάτων', 'Πραγματική σύνδεση με το ημερήσιο νηστειολόγιο (Orthocal / OCMA), φίλτρα υλικών/χρόνου/μερίδων, εβδομαδιαίο πρόγραμμα &amp; αυτόματη λίστα αγορών.')}
+        {shared_date_bar_html(syn_rec_route)}
         <p class="live-note centered" id="recipeTodayStatus" role="status"></p>
         <div class="cal-toolbar" style="justify-content:center;margin:0.85rem 0 1.25rem">
             <button type="button" class="control-btn" data-recipe-cat="all" aria-pressed="true">Όλες οι συνταγές</button>
@@ -2395,13 +2428,14 @@ def build():
             <button type="button" class="control-btn" data-recipe-cat="sweets" aria-pressed="false">Νηστίσιμα Γλυκά</button>
             <a href="{esc(rel(syn_rec_route, 'imerologio/nisteies/index.html'))}" class="btn-ecclesiastical secondary">Δείτε το Νηστειολόγιο →</a>
         </div>
+        <div class="planner-card" id="mealPlannerHost" style="margin-bottom:1.35rem"></div>
         <div class="hub-grid">{rec_cards_html}</div>
         <div class="planner-card" style="margin-top:1.75rem">
             <h2 class="section-title" style="font-size:1.3rem">Επίσημο Οπτικοακουστικό Κανάλι Μαγειρικής</h2>
             <p class="live-note">Δείτε περισσότερες παραδοσιακές συνταγές στο προτεινόμενο κανάλι YouTube <a href="https://www.youtube.com/channel/UCY6oQxh7578n48t-5lR2e1w" target="_blank" rel="noopener noreferrer">Αγιορείτικες Συνταγές →</a> (εξωτερικός σύνδεσμος).</p>
         </div>
     </div></section>'''
-    write_page(syn_rec_route, 'Αγιορείτικες Νηστίσιμες Συνταγές', 'Παραδοσιακές αγιορείτικες νηστίσιμες συνταγές ανάλογα με το ημερήσιο νηστειολόγιο: αλάδωτα, όσπρια, ψάρια και γλυκά.', syn_rec_body, group=syn_rec_route, extra_scripts=live_scripts(syn_rec_route))
+    write_page(syn_rec_route, 'Αγιορείτικες Νηστίσιμες Συνταγές & Σχεδιαστής Γευμάτων', 'Έξυπνος σχεδιαστής νηστίσιμων γευμάτων συνδεδεμένος με το Ορθόδοξο νηστειολόγιο (Orthocal/OCMA), φίλτρα υλικών και λίστα αγορών.', syn_rec_body, group=syn_rec_route, extra_scripts=live_scripts(syn_rec_route))
 
     # 11E. ENGLISH COMPANION PAGES (/en/, /en/monasteries/, /en/pilgrim-guide/, /en/byzantine-time/)
     en_home_route = 'en/index.html'
@@ -2582,6 +2616,12 @@ def build():
                 <button type="button" class="control-btn" id="wsFamilyFeastsIcsBtn">Εξαγωγή .ics</button>
             </div>
             <div class="hub-grid" id="wsFamilyFeastsList" style="margin-top:0.65rem"></div>
+        </div>
+
+        <div class="planner-card" style="margin-top:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Η Προσωπική μου Εβδομάδα (Επόμενες 7 Ημέρες)</h2>
+            <p class="live-note">Συγκεντρωτική προβολή των επόμενων 7 ημερών: προσωπικό ημερολόγιο, ονομαστικές εορτές, γεύματα, αναγνώσματα &amp; ενορίες — χωρίς καμία επιπλέον καταγραφή ή διαφήμιση.</p>
+            <div id="wsWeekTimeline" style="margin-top:0.75rem"></div>
         </div>
 
         <div class="planner-card" id="wsPersonalCalApp" style="margin-top:1.5rem">
@@ -2888,6 +2928,131 @@ def build():
         </div>
     </div></section>'''
     write_page(top_route, 'Τοποθεσία, Χάρτης & Ορθόδοξοι Ναοί', 'Προαιρετική τοποθεσία GPS, διαδραστικός χάρτης Άθωνα, αναζήτηση Ορθοδόξων Ναών κοντά σας, ψηφιακή πυξίδα, GPX και QR.', top_body, group=top_route, extra_scripts=live_scripts(top_route))
+
+    # 11H. ΠΟΥ ΕΧΕΙ ΑΚΟΛΟΥΘΙΑ ΣΗΜΕΡΑ, ΕΝΟΡΙΑΚΑ ΠΡΟΓΡΑΜΜΑΤΑ & ΖΩΝΤΑΝΕΣ ΜΕΤΑΔΟΣΕΙΣ (akolouthies/index.html)
+    par_route = 'akolouthies/index.html'
+    par_body = f'''
+    <section class="page-section"><div class="wrap" id="parishApp">
+        {page_intro('Καθημερινή Λειτουργική Ζωή', 'Πού έχει Θεία Λειτουργία &amp; Ακολουθίες Σήμερα', 'Δημόσια προγράμματα ενοριών (.ics / RRULE), κοντινοί Ορθόδοξοι ναοί, δωρεάν εργαλείο ενορίας με QR &amp; επίσημος οδηγός ραδιοφωνικών/τηλεοπτικών μεταδόσεων.')}
+        {shared_date_bar_html(par_route)}
+        <div class="planner-card" style="margin-bottom:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Εκκλησιαστικές Ακολουθίες &amp; Εισαγωγή Δημόσιου Προγράμματος (.ics)</h2>
+            <p class="live-note" id="parishScheduleCount" role="status"></p>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.65rem">
+                <label class="muted-sub">Περιοχή:
+                    <select id="parishAreaSel" class="cal-select">
+                        <option value="thessaloniki">Θεσσαλονίκη</option>
+                        <option value="athens">Αθήνα</option>
+                        <option value="volos">Νέα Ιωνία Βόλου</option>
+                        <option value="ouranoupoli">Ουρανούπολη</option>
+                    </select>
+                </label>
+                <button type="button" class="control-btn" data-parish-range="today" aria-pressed="true">Σήμερα</button>
+                <button type="button" class="control-btn" data-parish-range="tomorrow" aria-pressed="false">Αύριο</button>
+                <button type="button" class="control-btn" data-parish-range="week" aria-pressed="false">7 Ημέρες</button>
+                <button type="button" class="control-btn" data-parish-type="all" aria-pressed="true">Όλες</button>
+                <button type="button" class="control-btn" data-parish-type="liturgy" aria-pressed="false">Θεία Λειτουργία</button>
+                <button type="button" class="control-btn" data-parish-type="vespers" aria-pressed="false">Εσπερινός</button>
+                <button type="button" class="control-btn" data-parish-type="vigil" aria-pressed="false">Αγρυπνία</button>
+                <button type="button" class="control-btn" id="parishGpsBtn">{ico_svg('locate-fixed', 16)} Η θέση μου (GPS)</button>
+            </div>
+            <div class="bm-form-row" style="margin-top:0.75rem">
+                <input type="text" id="parishIcsName" placeholder="Όνομα ενορίας (προαιρετικό, π.χ. Ι.Ν. Ευαγγελιστρίας)">
+                <input type="file" id="parishIcsFile" accept=".ics,text/calendar">
+                <button type="button" class="control-btn" id="parishClearFeedsBtn">Καθαρισμός τοπικών .ics</button>
+            </div>
+            <p class="live-note" id="parishIcsStatus" role="status" style="margin-top:0.4rem"></p>
+            <div class="hub-grid" id="parishScheduleList" style="margin-top:0.85rem"></div>
+        </div>
+
+        <div class="planner-card" style="margin-bottom:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Κοντινοί Ορθόδοξοι Ναοί (OpenStreetMap) &amp; Επαληθευμένες Πηγές Ενοριών</h2>
+            <p class="live-note">Εμφανίζει πραγματικούς ναούς κοντά σας (χωρίς συλλογή ιστορικού θέσης) και επίσημες ενοριακές πηγές που δημοσιεύουν προγράμματα ακολουθιών.</p>
+            <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.55rem">
+                <button type="button" class="btn-ecclesiastical" id="parishOsmSearchBtn">Αναζήτηση Ναών (OSM · 10 χλμ)</button>
+            </div>
+            <p class="live-note" id="parishOsmStatus" role="status" style="margin-top:0.45rem"></p>
+            <div class="hub-grid" id="parishOsmResults" style="margin-top:0.75rem"></div>
+            <div class="hub-grid" style="margin-top:1rem">
+                <article class="hub-card"><span class="hub-card-kicker">Πραγματικό Πρόγραμμα Ενορίας</span><h3><a href="https://inev.gr/diaconia/programma-akolouthion/" target="_blank" rel="noopener noreferrer">Ι.Ν. Ευαγγελιστρίας Ν. Ιωνίας Βόλου ↗</a></h3><p>Εβδομαδιαίο δημοσιευμένο πρόγραμμα ιερών ακολουθιών.</p></article>
+                <article class="hub-card"><span class="hub-card-kicker">Ιερά Μητρόπολη</span><h3><a href="https://imkby.gr/" target="_blank" rel="noopener noreferrer">Ι.Μ. Καισαριανής, Βύρωνος &amp; Υμηττού ↗</a></h3><p>Εβδομαδιαίο μητροπολιτικό πρόγραμμα ακολουθιών και πανηγύρεων.</p></article>
+                <article class="hub-card"><span class="hub-card-kicker">Μηνιαίο Πρόγραμμα</span><h3><a href="https://www.inmm.gr/index.php/el/leitourgiki-zoi/ieres-akolouthies" target="_blank" rel="noopener noreferrer">Ι.Ν. Μεταμορφώσεως Μοσχάτου ↗</a></h3><p>Δημοσιευμένα μηνιαία προγράμματα ακολουθιών.</p></article>
+                <article class="hub-card"><span class="hub-card-kicker">iCalendar Διασποράς</span><h3><a href="https://stjohngoc.org/schedule/" target="_blank" rel="noopener noreferrer">St. John Greek Orthodox Church (iCal) ↗</a></h3><p>Ενορία εξωτερικού με δημόσια συνδρομή ημερολογίου iCalendar.</p></article>
+                <article class="hub-card"><span class="hub-card-kicker">Ελληνική Πλατφόρμα</span><h3><a href="https://www.enoriadrasis.gr/" target="_blank" rel="noopener noreferrer">Ενορία Δράσης ↗</a></h3><p>Γεωγραφική αναζήτηση εκκλησιαστικών ακολουθιών &amp; δραστηριοτήτων.</p></article>
+                <article class="hub-card"><span class="hub-card-kicker">Διεθνής Κατάλογος</span><h3><a href="https://orthodoxatlas.org/" target="_blank" rel="noopener noreferrer">Orthodox Atlas ↗</a></h3><p>Παγκόσμιος κατάλογος Ορθοδόξων ναών (υποψήφιος εταίρος διασύνδεσης).</p></article>
+            </div>
+        </div>
+
+        <div class="planner-card" style="margin-bottom:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Δωρεάν Ψηφιακές Υπηρεσίες για Ενορίες (Εκτυπώσιμο Πρόγραμμα, .ics &amp; QR)</h2>
+            <p class="live-note">Δημιουργήστε εκτυπώσιμο εβδομαδιαίο πρόγραμμα, αρχείο `.ics` και κωδικό QR για τον πίνακα ανακοινώσεων του ναού. Οι επίσημες συνεργαζόμενες ενορίες εγκρίνονται μόνο με διαχειριστική επιβεβαίωση.</p>
+            <form id="parishCreatorForm" class="bm-form-row" style="margin-top:0.65rem">
+                <input type="text" id="pfParishName" placeholder="Ονομασία Ιερού Ναού / Ενορίας *" required maxlength="80">
+                <input type="text" id="pfServiceTitle" placeholder="Ακολουθία (π.χ. Όρθρος &amp; Θεία Λειτουργία)" maxlength="80">
+                <select id="pfDayCode" class="cal-select">
+                    <option value="SU">Κάθε Κυριακή</option>
+                    <option value="SA">Κάθε Σάββατο</option>
+                    <option value="WE">Κάθε Τετάρτη</option>
+                    <option value="FR">Κάθε Παρασκευή</option>
+                </select>
+                <input type="time" id="pfStartTime" value="07:30" aria-label="Ώρα έναρξης">
+                <input type="time" id="pfEndTime" value="10:15" aria-label="Ώρα λήξης">
+                <button type="submit" class="btn-ecclesiastical">Δημιουργία .ics &amp; QR</button>
+                <button type="button" class="control-btn" onclick="window.print()">Εκτύπωση</button>
+            </form>
+            <p class="live-note" id="parishBuilderStatus" role="status" style="margin-top:0.45rem"></p>
+            <div id="parishQrOut" class="qr-card-inner" style="margin-top:0.65rem"></div>
+        </div>
+
+        <div class="planner-card" id="broadcastGuideHost">
+            <h2 class="section-title" style="font-size:1.3rem">Οδηγός Επίσημων Ορθόδοξων Μεταδόσεων (Ραδιόφωνο &amp; Τηλεόραση)</h2>
+            <p class="live-note">Άμεση μετάβαση στους επίσημους σταθμούς. Χωρίς αυθαίρετη αναμετάδοση, χωρίς YouTube API και χωρίς ψεύτικες ενδείξεις «LIVE».</p>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.6rem">
+                <button type="button" class="control-btn" data-broadcast-cat="all" aria-pressed="true">Όλα</button>
+                <button type="button" class="control-btn" data-broadcast-cat="radio" aria-pressed="false">Ραδιόφωνο</button>
+                <button type="button" class="control-btn" data-broadcast-cat="tv" aria-pressed="false">Τηλεόραση / Διαδίκτυο</button>
+            </div>
+            <div class="hub-grid" style="margin-top:0.85rem">
+                <article class="hub-card" data-broadcast-item="radio"><span class="hub-card-kicker">Επίσημο Ραδιόφωνο</span><h3><a href="https://ecclesiaradio.gr/" target="_blank" rel="noopener noreferrer">Ραδιοφωνικός Σταθμός Εκκλησίας της Ελλάδος ↗</a></h3><p>Ζωντανή ακρόαση και <a href="https://ecclesiaradio.gr/?page_id=2759" target="_blank" rel="noopener noreferrer">εβδομαδιαίο πρόγραμμα ↗</a>.</p><div class="icon-toolbar"><button type="button" class="icon-btn icon-btn-labeled" data-broadcast-remind="Ραδιόφωνο Εκκλησίας (Θεία Λειτουργία)">{ico_svg('calendar-plus', 18)}<span>Υπενθύμιση στο Ημερολόγιο</span></button></div><p class="moni-action-status" data-action-status></p></article>
+                <article class="hub-card" data-broadcast-item="radio"><span class="hub-card-kicker">Ορθόδοξο Ραδιόφωνο</span><h3><a href="https://www.orp.gr/wordpress/?page_id=30838" target="_blank" rel="noopener noreferrer">Ορθόδοξη Πορεία (ORP) ↗</a></h3><p>Επίσημη μετάδοση και πρόγραμμα ορθόδοξων εκπομπών.</p><div class="icon-toolbar"><button type="button" class="icon-btn icon-btn-labeled" data-broadcast-remind="Ορθόδοξη Πορεία FM">{ico_svg('calendar-plus', 18)}<span>Υπενθύμιση στο Ημερολόγιο</span></button></div><p class="moni-action-status" data-action-status></p></article>
+                <article class="hub-card" data-broadcast-item="radio"><span class="hub-card-kicker">Αθωνικός Πολιτισμός</span><h3><a href="https://www.pemptousia.fm/" target="_blank" rel="noopener noreferrer">Πεμπτουσία FM ↗</a></h3><p>Μουσικές, πατερικές και λειτουργικές εκπομπές (ανοίγει στον επίσημο σταθμό).</p><div class="icon-toolbar"><button type="button" class="icon-btn icon-btn-labeled" data-broadcast-remind="Πεμπτουσία FM">{ico_svg('calendar-plus', 18)}<span>Υπενθύμιση στο Ημερολόγιο</span></button></div><p class="moni-action-status" data-action-status></p></article>
+                <article class="hub-card" data-broadcast-item="tv"><span class="hub-card-kicker">Διαδικτυακή Τηλεόραση</span><h3><a href="https://www.pemptousia.gr/" target="_blank" rel="noopener noreferrer">Pemptousia TV ↗</a></h3><p>Αγιορείτικες ομιλίες, ντοκιμαντέρ και μεταδόσεις στην επίσημη πλατφόρμα.</p><div class="icon-toolbar"><button type="button" class="icon-btn icon-btn-labeled" data-broadcast-remind="Pemptousia TV">{ico_svg('calendar-plus', 18)}<span>Υπενθύμιση στο Ημερολόγιο</span></button></div><p class="moni-action-status" data-action-status></p></article>
+            </div>
+        </div>
+    </div></section>'''
+    write_page(par_route, 'Ακολουθίες Σήμερα, Ενορίες & Ορθόδοξες Μεταδόσεις', 'Αναζήτηση εκκλησιαστικών ακολουθιών (.ics), κοντινοί Ορθόδοξοι ναοί, δωρεάν εργαλείο ενορίας με QR και επίσημος οδηγός ραδιοτηλεοπτικών μεταδόσεων.', par_body, group=par_route, extra_scripts=live_scripts(par_route, with_growth_next=True))
+
+    # 11I. ΔΙΑΔΡΑΣΤΙΚΟ ΕΥΑΓΓΕΛΙΟ — ΚΛΙΚ ΣΕ ΚΑΘΕ ΛΕΞΗ (evangelio/index.html)
+    evg_route = 'evangelio/index.html'
+    evg_body = f'''
+    <section class="page-section"><div class="wrap" id="gospelInteractiveApp">
+        {page_intro('Διαδραστική Μελέτη', 'Διαδραστικό Ευαγγέλιο (Κλικ σε κάθε λέξη)', 'Εκκλησιαστικό Πατριαρχικό Κείμενο 1904: πατήστε οποιαδήποτε λέξη για να δείτε λήμμα, γραμματική ανάλυση, σημασία και παράλληλα χωρία.')}
+        <div class="planner-card">
+            <div class="cal-toolbar" style="justify-content:space-between">
+                <label class="muted-sub">Επιλογή Περικοπής:
+                    <select id="gospelPassageSel" class="cal-select">
+                        <option value="john1">Κατὰ Ἰωάννην Α΄, 1–5 (Πρόλογος)</option>
+                        <option value="beatitudes">Κατὰ Ματθαῖον Ε΄, 3–6 (Μακαρισμοί)</option>
+                    </select>
+                </label>
+                <a class="control-btn" href="{esc(rel(evg_route, 'imerologio/anagnosmata/index.html'))}">Ημερήσια Αναγνώσματα &amp; Πατέρες →</a>
+            </div>
+            <h2 id="gospelPassageHeader" class="subsection-heading" style="margin-top:0.85rem">Κατὰ Ἰωάννην Α΄, 1–5</h2>
+            <div id="gospelTokensHost" class="gospel-passage-flow" role="group" aria-label="Διαδραστικές λέξεις Ευαγγελίου"></div>
+            <p class="muted-sub">Πατήστε οποιαδήποτε λέξη παραπάνω (ή επιλέξτε με Tab + Enter) για ανάλυση.</p>
+        </div>
+
+        <div class="hub-card" id="gospelWordInspector" style="margin-top:1.25rem"></div>
+
+        <div class="planner-card" style="margin-top:1.35rem">
+            <h2 class="section-title" style="font-size:1.25rem">Το Προσωπικό μου Λεξιλόγιο Ευαγγελίου</h2>
+            <p class="live-note">Αποθηκεύεται τοπικά στον λογαριασμό σας &amp; στη Βιβλιοθήκη.</p>
+            <div id="gospelVocabList" style="margin-top:0.65rem"></div>
+            <hr style="border:none;border-top:1px solid var(--color-border);margin:0.85rem 0">
+            <p class="muted-sub">Επίσημες &amp; επιστημονικές πηγές αναφοράς: <a href="https://github.com/STEPBible/STEPBible-Data" target="_blank" rel="noopener noreferrer">STEPBible Data (CC BY 4.0) ↗</a> · <a href="https://greekwordnet.chs.harvard.edu/api" target="_blank" rel="noopener noreferrer">Ancient Greek WordNet ↗</a> · <a href="https://perseids.org/en/libraries-tools/" target="_blank" rel="noopener noreferrer">Perseids Project (LSJ) ↗</a> · <a href="https://github.com/Clear-Bible/macula-greek" target="_blank" rel="noopener noreferrer">MACULA Greek ↗</a>.</p>
+        </div>
+    </div></section>'''
+    write_page(evg_route, 'Διαδραστικό Ευαγγέλιο (Γραμματική & Λεξικό)', 'Διαδραστική μελέτη του Πατριαρχικού Κειμένου 1904 ανά λέξη: λήμμα, γραμματική μορφή, λεξικογραφικές σημασίες και προσωπικό λεξιλόγιο.', evg_body, group=evg_route, extra_scripts=live_scripts(evg_route, with_growth_next=True))
 
     # 12. SITEMAP.XML (Clean Search-Console compliant XML with hreflang + image tags)
     from datetime import datetime, timezone
