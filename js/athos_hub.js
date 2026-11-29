@@ -305,13 +305,44 @@
         return btn;
     }
 
+    function makeTripToggleBtn(placeId, labelName, cls) {
+        const extraCls = cls ? ` ${cls}` : '';
+        const btn = createEl('button', `control-btn trip-moni-btn${extraCls}`, '');
+        btn.type = 'button';
+        const plan = window.AthosPlan;
+        const sync = () => {
+            const on = plan ? plan.hasPlace(placeId) : false;
+            btn.textContent = on ? 'Στο προσκύνημα ✓' : '+ Στο προσκύνημά μου';
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        };
+        sync();
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (plan) plan.togglePlace(placeId, { name: labelName || placeId });
+        });
+        if (plan) plan.subscribe(sync);
+        return btn;
+    }
+
     function initFollowMonasteries() {
-        // Inject Follow toggle on all monastery/skete list cards & individual pages
+        // Inject Follow toggle, Trip toggle & Map deep link on monastery/skete cards & detail pages
         document.querySelectorAll('[data-follow-moni]').forEach((host) => {
             const mid = host.dataset.followMoni;
-            if (!mid || host.querySelector('.follow-moni-btn')) return;
+            if (!mid) return;
             const actions = host.querySelector('.moni-card-actions') || host;
-            actions.append(makeFollowBtn(mid, 'control-btn follow-moni-btn'));
+            if (!host.querySelector('.follow-moni-btn')) {
+                actions.append(makeFollowBtn(mid, 'control-btn follow-moni-btn'));
+            }
+            if (window.AthosPlan && !host.querySelector('.trip-moni-btn')) {
+                const titleTxt = host.querySelector('h2, h3, .card-title')?.textContent?.trim() || '';
+                actions.append(makeTripToggleBtn(mid, titleTxt, ''));
+            }
+            if (!host.querySelector('.map-moni-link') && !window.location.pathname.includes('/topothesia/')) {
+                const mapA = createEl('a', 'control-btn map-moni-link', 'Χάρτης →');
+                mapA.href = `${relToRoot('topothesia/index.html')}?place=${encodeURIComponent(mid)}#locationApp`;
+                actions.append(mapA);
+            }
         });
 
         const panel = qs('#followedMonasteriesBox');
@@ -601,7 +632,10 @@
                 title: `${f.names.join(', ')} (${ctx.formatGreekDate(f.civilKey, false)})`,
                 desc: `${f.tradition} — Όλες οι μνήμες: ${(f.allNames || f.names).join(', ')}`,
                 url: `imerologio/index.html?date=${f.civilKey}&calendar=${f.calParam}`,
-                cat: 'Αγιολόγιο & Εορτές'
+                cat: 'Αγιολόγιο & Εορτές',
+                mmdd: (f.calParam === 'old' && f.oldKey ? f.oldKey : f.civilKey).slice(5, 10),
+                calParam: f.calParam,
+                feastName: f.names.join(', ')
             }));
             if (feastMatches.length) groups.push({ key: 'feasts', title: 'Εορτές, Άγιοι & Ονόματα', items: feastMatches });
 
@@ -676,6 +710,27 @@
                     h3.append(a);
                     card.append(h3);
                     if (it.desc) card.append(createEl('p', 'muted-sub', it.desc));
+                    const actionRow = createEl('div', 'hero-cta-row');
+                    actionRow.style.justifyContent = 'flex-start';
+                    actionRow.style.marginTop = '0.45rem';
+                    if (g.key === 'monasteries' && it.id && window.AthosPlan) {
+                        actionRow.append(makeTripToggleBtn(it.id, it.name || it.title, 'mini-save-btn'));
+                        const mLink = createEl('a', 'control-btn mini-save-btn', 'Χάρτης →');
+                        mLink.href = `${relToRoot('topothesia/index.html')}?place=${encodeURIComponent(it.id)}#locationApp`;
+                        actionRow.append(mLink);
+                    }
+                    if (g.key === 'feasts' && it.mmdd) {
+                        const already = window.AthosWorkspace ? window.AthosWorkspace.hasPersonalFeast(it.mmdd, it.calParam) : false;
+                        const addF = createEl('button', 'control-btn mini-save-btn', already ? 'Στις εορτές ✓' : '+ Στις εορτές μου');
+                        addF.type = 'button';
+                        addF.addEventListener('click', () => {
+                            if (window.AthosWorkspace) {
+                                window.AthosWorkspace.addPersonalFeast({ title: it.feastName || it.title, mmdd: it.mmdd, cal: it.calParam });
+                            }
+                            addF.textContent = 'Στις εορτές ✓';
+                        });
+                        actionRow.append(addF);
+                    }
                     if (lib) {
                         const saveBtn = lib.makeSaveBtn(() => ({
                             id: `search-${it.id || it.title.slice(0, 24)}`,
@@ -685,9 +740,9 @@
                             source: g.title,
                             note: it.desc || ''
                         }), 'control-btn mini-save-btn');
-                        saveBtn.style.marginTop = '0.45rem';
-                        card.append(saveBtn);
+                        actionRow.append(saveBtn);
                     }
+                    if (actionRow.childNodes.length) card.append(actionRow);
                     grid.append(card);
                 });
                 sec.append(grid);
@@ -951,6 +1006,11 @@
                     });
                     readFollowedIds().forEach((mid) => {
                         urls.push(new URL(`mones/${mid}/index.html`, rootUrl).href);
+                    });
+                    (window.AthosPlan?.getPlan().placeIds || []).forEach((pid) => {
+                        if (/^(moni|skiti)-\d{2}$/.test(pid)) {
+                            urls.push(new URL(`mones/${pid}/index.html`, rootUrl).href);
+                        }
                     });
 
                     const uniq = Array.from(new Set(urls));

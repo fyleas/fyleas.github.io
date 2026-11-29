@@ -22,6 +22,8 @@
         collections: 'athos-personal-collections-v1',
         reading: 'athos-reading-checkpoints-v1',
         tripsHistory: 'athos-trips-history-v1',
+        revs: 'athos-ws-revs-v1',
+        tombstones: 'athos-ws-tombstones-v1',
         sessionHint: 'athos-firebase-session-hint',
         deviceMode: 'athos-firebase-device-mode',
         syncConsent: 'athos-firebase-sync-consent'
@@ -85,19 +87,23 @@
     function applyGlobalPrefs(prefs) {
         const p = prefs || readPrefs();
         document.documentElement.classList.toggle('pref-large-font', p.fontScale === 'large');
-        // Optional home section visibility / pinning without breaking anonymous layout
         const homeSection = qs('#today-athos .wrap');
         if (homeSection && Array.isArray(p.homeOrder)) {
+            const dualGrids = document.querySelectorAll('#today-athos .dual-cal-grid');
             const slots = {
-                clocks: qs('#today-athos .clocks-grid'),
-                calendars: qs('#today-athos .dual-cal-grid'),
-                spotlight: qs('#seasonalSpotlight')?.closest('.dual-cal-grid'),
-                feasts: qs('#feastsCountdown'),
-                weather: qs('#today-athos .weather-strip')
+                clocks: qs('[data-home-sec="clocks"]') || qs('#today-athos .clocks-grid'),
+                calendars: qs('[data-home-sec="calendars"]') || dualGrids[0] || null,
+                spotlight: qs('[data-home-sec="spotlight"]') || dualGrids[1] || null,
+                feasts: qs('[data-home-sec="feasts"]') || qs('#feastsCountdown'),
+                weather: qs('[data-home-sec="weather"]') || qs('#today-athos .weather-strip')
             };
             Object.entries(slots).forEach(([k, node]) => {
                 if (node) node.hidden = !p.homeOrder.includes(k);
             });
+            const solarStrip = qs('#today-athos .solar-strip');
+            if (solarStrip) solarStrip.hidden = !p.homeOrder.includes('clocks');
+            const feastsH = qs('#feastsCountdownHeading');
+            if (feastsH) feastsH.hidden = !p.homeOrder.includes('feasts');
         }
     }
 
@@ -111,12 +117,24 @@
         ctx.safeStorageSet(KEYS.reading, JSON.stringify(next));
     }
 
+    function resolveSiteRelUrl(extraQuery) {
+        const rootRaw = document.body?.dataset.siteRoot || './';
+        let path = window.location.pathname || '';
+        const upCount = (rootRaw.match(/\.\.\//g) || []).length;
+        const segs = path.replace(/^\/+/, '').split('/');
+        const relPath = upCount > 0
+            ? segs.slice(-upCount - 1).join('/')
+            : (segs[segs.length - 1] || 'index.html');
+        const clean = relPath || 'index.html';
+        return extraQuery ? `${clean}${extraQuery}` : clean;
+    }
+
     function initCheckpointsTracker() {
         const prefs = readPrefs();
         if (!prefs.trackCheckpoints) return;
 
         // Track clicked reading details cleanly (opt-in only)
-        const readBox = qs('#readingsContainer');
+        const readBox = qs('#readingsContainer') || qs('#synaxariDayContent');
         if (readBox) {
             readBox.addEventListener('toggle', (e) => {
                 const det = e.target;
@@ -135,44 +153,79 @@
             }, true);
         }
 
-        // Track audio checkpoint (debounced 5s, opt-in only)
-        const audio = qs('#bgMusic') || qs('audio');
-        if (audio) {
+        // Track audio checkpoint across real track IDs/URLs (all <audio> elements, normalized basename, opt-in only)
+        const audios = Array.from(document.querySelectorAll('audio'));
+        if (audios.length) {
+            const primaryAudio = qs('.reading-card audio') || qs('#bgMusic') || audios[0];
             let lastSavedSec = -1;
-            const saveAudioPos = () => {
-                if (!Number.isFinite(audio.currentTime) || audio.currentTime < 3) return;
-                const sec = Math.floor(audio.currentTime);
-                if (Math.abs(sec - lastSavedSec) < 5) return;
-                lastSavedSec = sec;
-                const cur = readCheckpoints();
-                cur.lastAudio = {
-                    title: 'Ἐξομολογεῖσθε τῷ Κυρίῳ (Ψαλμὸς ρλε΄)',
-                    url: 'ymnologia/index.html',
-                    seconds: sec,
-                    duration: Number.isFinite(audio.duration) ? Math.floor(audio.duration) : 0
-                };
-                writeCheckpoints(cur);
+            const normTrackId = (el) => {
+                const raw = el.dataset.trackId || el.getAttribute('src') || 'ymnos-psalm-135';
+                return String(raw).split('/').pop().split('?')[0] || 'ymnos-psalm-135';
             };
-            audio.addEventListener('timeupdate', saveAudioPos);
-            audio.addEventListener('pause', saveAudioPos);
+            const trackTitle = (primaryAudio.dataset.trackTitle
+                || qs('.reading-card h2, .reading-card h1')?.textContent?.trim()
+                || 'Ἐξομολογεῖσθε τῷ Κυρίῳ (Ψαλμὸς ρλε΄)').slice(0, 140);
+            const trackPageUrl = resolveSiteRelUrl('');
 
-            // Resume button when user visits ymnologia/ with saved timestamp
-            if (window.location.pathname.includes('ymnologia')) {
-                const cp = readCheckpoints().lastAudio;
-                const card = qs('.reading-card');
-                if (cp && cp.seconds > 5 && card && !qs('#resumeAudioBtn')) {
-                    const m = Math.floor(cp.seconds / 60);
-                    const s = String(cp.seconds % 60).padStart(2, '0');
-                    const btn = createEl('button', 'control-btn', `Συνέχιση ακρόασης (${m}:${s}) ▶`);
-                    btn.type = 'button';
-                    btn.id = 'resumeAudioBtn';
-                    btn.style.marginTop = '0.6rem';
-                    btn.addEventListener('click', () => {
-                        audio.currentTime = cp.seconds;
-                        audio.play().catch(() => {});
-                    });
-                    card.append(btn);
-                }
+            audios.forEach((audioEl) => {
+                const tId = normTrackId(audioEl);
+                const saveAudioPos = (forceReset) => {
+                    if (forceReset) {
+                        const cur = readCheckpoints();
+                        if (cur.lastAudio) {
+                            cur.lastAudio = { ...cur.lastAudio, seconds: 0 };
+                            writeCheckpoints(cur);
+                        }
+                        lastSavedSec = 0;
+                        return;
+                    }
+                    if (!Number.isFinite(audioEl.currentTime) || audioEl.currentTime < 3) return;
+                    if (Number.isFinite(audioEl.duration) && audioEl.duration > 10 && audioEl.currentTime >= audioEl.duration - 2) return;
+                    const sec = Math.floor(audioEl.currentTime);
+                    if (Math.abs(sec - lastSavedSec) < 5) return;
+                    lastSavedSec = sec;
+                    const cur = readCheckpoints();
+                    cur.lastAudio = {
+                        trackId: tId,
+                        title: trackTitle,
+                        url: trackPageUrl,
+                        seconds: sec,
+                        duration: Number.isFinite(audioEl.duration) ? Math.floor(audioEl.duration) : 0
+                    };
+                    writeCheckpoints(cur);
+                };
+                audioEl.addEventListener('timeupdate', () => saveAudioPos(false));
+                audioEl.addEventListener('pause', () => saveAudioPos(false));
+                audioEl.addEventListener('ended', () => saveAudioPos(true));
+            });
+
+            const cp = readCheckpoints().lastAudio;
+            const hostCard = qs('.reading-card') || primaryAudio.closest('.player-inline-wrap, .planner-card, section .wrap');
+            const pTrackId = normTrackId(primaryAudio);
+            const matchesTrack = cp && cp.seconds > 5 && (!cp.trackId || cp.trackId === pTrackId || audios.some((a) => normTrackId(a) === cp.trackId));
+            if (matchesTrack && hostCard && !qs('#resumeAudioBtn')) {
+                const targetAudio = audios.find((a) => normTrackId(a) === cp.trackId) || primaryAudio;
+                const m = Math.floor(cp.seconds / 60);
+                const s = String(cp.seconds % 60).padStart(2, '0');
+                const btn = createEl('button', 'control-btn', `Συνέχιση ακρόασης (${m}:${s}) ▶`);
+                btn.type = 'button';
+                btn.id = 'resumeAudioBtn';
+                btn.style.marginTop = '0.6rem';
+                btn.addEventListener('click', () => {
+                    const applySeek = () => {
+                        const dur = Number.isFinite(targetAudio.duration) && targetAudio.duration > 1 ? targetAudio.duration : (cp.duration || cp.seconds + 5);
+                        const targetSec = Math.max(0, Math.min(cp.seconds, dur - 1));
+                        try { targetAudio.currentTime = targetSec; } catch (e) {}
+                    };
+                    if (targetAudio.readyState >= 1) {
+                        applySeek();
+                    } else {
+                        targetAudio.addEventListener('loadedmetadata', applySeek, { once: true });
+                        if (targetAudio.readyState === 0) targetAudio.load();
+                    }
+                    targetAudio.play().catch(() => {});
+                });
+                hostCard.append(btn);
             }
         }
     }
@@ -309,7 +362,7 @@
             const feasts = readPersonalFeasts().slice(0, 40);
             const cols = readCollections().slice(0, 12);
             const cp = readCheckpoints();
-            const trip = safeReadJSON('athos-pilgrimage-plan-v1', null);
+            const trip = window.AthosPlan ? window.AthosPlan.getPlan() : safeReadJSON('athos-pilgrimage-plan-v1', null);
             const tripHist = safeReadJSON(KEYS.tripsHistory, []);
             return {
                 preferences: { calendar: prefs.calendar, fontScale: prefs.fontScale, trackCheckpoints: prefs.trackCheckpoints, homeOrder: prefs.homeOrder, syncCategories: prefs.syncCategories },
@@ -317,7 +370,17 @@
                 follows: { monasteries: monis, feasts },
                 collections: { folders: cols },
                 reading: { lastReading: cp.lastReading || null, lastAudio: cp.lastAudio || null },
-                trips: { currentTrip: trip ? { arrival: trip.arrival, departure: trip.departure, monis: trip.monis || [] } : null, history: tripHist }
+                trips: {
+                    currentTrip: trip && (trip.arrival || (trip.placeIds && trip.placeIds.length) || (trip.monis && trip.monis.length))
+                        ? {
+                            arrival: trip.arrival || '',
+                            departure: trip.departure || '',
+                            monis: (trip.monis || []).slice(0, 30),
+                            placeIds: (trip.placeIds || []).slice(0, 30)
+                        }
+                        : null,
+                    history: Array.isArray(tripHist) ? tripHist.slice(0, 10) : []
+                }
             };
         }
 
@@ -395,6 +458,8 @@
                 delBtn.type = 'button';
                 delBtn.addEventListener('click', () => {
                     const next = readPersonalFeasts();
+                    const removed = next[f.idx];
+                    if (removed) recordDeletionTombstone('feastKeys', `${removed.mmdd}|${removed.cal}`);
                     next.splice(f.idx, 1);
                     savePersonalFeasts(next);
                     renderPersonalFeastsUI();
@@ -471,6 +536,7 @@
                     delC.type = 'button';
                     delC.addEventListener('click', () => {
                         const next = readCollections();
+                        if (next[cIdx]?.id) recordDeletionTombstone('colIds', next[cIdx].id);
                         next.splice(cIdx, 1);
                         saveCollections(next);
                         renderCollectionsUI();
@@ -532,6 +598,138 @@
             });
         }
 
+        function readRevs() {
+            const d = safeReadJSON(KEYS.revs, null);
+            return d && typeof d === 'object' ? d : {};
+        }
+
+        function saveRevs(next) {
+            ctx.safeStorageSet(KEYS.revs, JSON.stringify(next));
+        }
+
+        function recordDeletionTombstone(kind, val) {
+            if (!val) return;
+            const t = safeReadJSON(KEYS.tombstones, { colIds: [], feastKeys: [] });
+            const arr = Array.isArray(t[kind]) ? t[kind] : [];
+            if (!arr.includes(val)) arr.unshift(val);
+            t[kind] = arr.slice(0, 60);
+            ctx.safeStorageSet(KEYS.tombstones, JSON.stringify(t));
+        }
+
+        function applyCloudSnapshot(cloudData, enabledSlots) {
+            const tombs = safeReadJSON(KEYS.tombstones, { colIds: [], feastKeys: [] });
+            const localRevs = readRevs();
+            let applied = 0;
+
+            if (enabledSlots.includes('preferences') && cloudData.preferences) {
+                const cp = cloudData.preferences;
+                const curP = readPrefs();
+                const merged = {
+                    ...curP,
+                    calendar: ['old', 'new', 'both'].includes(cp.calendar) ? cp.calendar : curP.calendar,
+                    fontScale: cp.fontScale === 'large' ? 'large' : (cp.fontScale === 'normal' ? 'normal' : curP.fontScale),
+                    trackCheckpoints: typeof cp.trackCheckpoints === 'boolean' ? cp.trackCheckpoints : curP.trackCheckpoints,
+                    homeOrder: Array.isArray(cp.homeOrder) && cp.homeOrder.length ? cp.homeOrder : curP.homeOrder,
+                    syncCategories: { ...curP.syncCategories, ...(cp.syncCategories || {}) }
+                };
+                savePrefs(merged);
+                localRevs.preferences = Math.max(localRevs.preferences || 0, Number(cp.revision) || 0);
+                applied++;
+            }
+
+            if (enabledSlots.includes('bookmarks') && Array.isArray(cloudData.bookmarks?.items) && lib) {
+                cloudData.bookmarks.items.forEach((it) => {
+                    if (it && it.id && !lib.has(it.id)) lib.save(it);
+                });
+                localRevs.bookmarks = Math.max(localRevs.bookmarks || 0, Number(cloudData.bookmarks.revision) || 0);
+                applied++;
+            }
+
+            if (enabledSlots.includes('follows') && cloudData.follows) {
+                if (Array.isArray(cloudData.follows.monasteries)) {
+                    const curM = safeReadJSON('athos-followed-monasteries-v1', []);
+                    ctx.safeStorageSet('athos-followed-monasteries-v1', JSON.stringify(Array.from(new Set([...curM, ...cloudData.follows.monasteries])).slice(0, 26)));
+                    window.dispatchEvent(new CustomEvent('athos:follows-updated'));
+                }
+                if (Array.isArray(cloudData.follows.feasts)) {
+                    const delFeasts = new Set(tombs.feastKeys || []);
+                    const curF = readPersonalFeasts();
+                    const seenF = new Set(curF.map((x) => `${x.mmdd}|${x.cal}`));
+                    const toAdd = cloudData.follows.feasts.filter((x) => x && !seenF.has(`${x.mmdd}|${x.cal}`) && !delFeasts.has(`${x.mmdd}|${x.cal}`));
+                    savePersonalFeasts([...curF, ...toAdd]);
+                }
+                localRevs.follows = Math.max(localRevs.follows || 0, Number(cloudData.follows.revision) || 0);
+                applied++;
+            }
+
+            if (enabledSlots.includes('collections') && Array.isArray(cloudData.collections?.folders)) {
+                const delCols = new Set(tombs.colIds || []);
+                const curCols = readCollections();
+                const byId = new Map(curCols.map((c) => [c.id, { ...c, itemIds: [...(c.itemIds || [])] }]));
+                cloudData.collections.folders.forEach((cf) => {
+                    if (!cf || !cf.id || delCols.has(cf.id)) return;
+                    if (byId.has(cf.id)) {
+                        const existing = byId.get(cf.id);
+                        existing.itemIds = Array.from(new Set([...existing.itemIds, ...(cf.itemIds || [])]));
+                    } else if (byId.size < 12) {
+                        byId.set(cf.id, { id: cf.id, name: String(cf.name || 'Συλλογή').slice(0, 80), itemIds: Array.isArray(cf.itemIds) ? cf.itemIds : [] });
+                    }
+                });
+                saveCollections(Array.from(byId.values()));
+                localRevs.collections = Math.max(localRevs.collections || 0, Number(cloudData.collections.revision) || 0);
+                applied++;
+            }
+
+            if (enabledSlots.includes('reading') && cloudData.reading) {
+                const curR = readCheckpoints();
+                const cr = cloudData.reading;
+                const nextR = {
+                    lastReading: (cr.lastReading && (!curR.lastReading || (cr.lastReading.updatedAt || '') >= (curR.lastReading.updatedAt || '')))
+                        ? cr.lastReading
+                        : curR.lastReading,
+                    lastAudio: (cr.lastAudio && (!curR.lastAudio || (cr.lastAudio.seconds || 0) >= (curR.lastAudio.seconds || 0)))
+                        ? cr.lastAudio
+                        : curR.lastAudio
+                };
+                writeCheckpoints(nextR);
+                localRevs.reading = Math.max(localRevs.reading || 0, Number(cr.revision) || 0);
+                applied++;
+            }
+
+            if (enabledSlots.includes('trips') && cloudData.trips) {
+                const ct = cloudData.trips.currentTrip;
+                if (ct && window.AthosPlan) {
+                    const curPlan = window.AthosPlan.getPlan();
+                    const mergedIds = Array.from(new Set([...(curPlan.placeIds || []), ...(ct.placeIds || [])]));
+                    const mergedMonis = Array.from(new Set([...(curPlan.monis || []), ...(ct.monis || [])]));
+                    window.AthosPlan.setPlan({
+                        arrival: curPlan.arrival || ct.arrival || '',
+                        departure: curPlan.departure || ct.departure || '',
+                        checks: curPlan.checks || [],
+                        monis: mergedMonis,
+                        placeIds: mergedIds,
+                        itinerary: curPlan.itinerary || []
+                    });
+                }
+                if (Array.isArray(cloudData.trips.history)) {
+                    const curH = safeReadJSON(KEYS.tripsHistory, []);
+                    const seenH = new Set(curH.map((x) => `${x?.arrival || ''}|${x?.departure || ''}`));
+                    const nextH = [...curH, ...cloudData.trips.history.filter((x) => x && !seenH.has(`${x.arrival || ''}|${x.departure || ''}`))].slice(0, 10);
+                    ctx.safeStorageSet(KEYS.tripsHistory, JSON.stringify(nextH));
+                }
+                localRevs.trips = Math.max(localRevs.trips || 0, Number(cloudData.trips.revision) || 0);
+                applied++;
+            }
+
+            saveRevs(localRevs);
+            renderDashboardSummary();
+            renderPersonalFeastsUI();
+            renderCollectionsUI();
+            renderResumeUI();
+            renderPrefsUI();
+            return applied;
+        }
+
         // Firebase Cloud Sync Actions (strict fixed paths + Spark budget)
         async function syncWithFirestore(mode) {
             if (!currentUser) {
@@ -549,6 +747,7 @@
                 const prefs = readPrefs();
                 const uid = currentUser.uid;
                 const enabledSlots = FIXED_SLOTS.filter((slot) => prefs.syncCategories[slot] !== false);
+                const localRevs = readRevs();
 
                 if (mode === 'pull' || mode === 'preview') {
                     const cloudData = {};
@@ -559,46 +758,80 @@
                     }));
                     // Cache per UID locally so account switching stays isolated
                     ctx.safeStorageSet(`athos-uid-${uid}:cloud`, JSON.stringify(cloudData));
-                    const foundCount = Object.keys(cloudData).length;
-                    if (mode === 'preview' && foundCount > 0 && mergePreviewBox) {
+                    const foundSlots = Object.keys(cloudData);
+
+                    if (mode === 'preview' && mergePreviewBox) {
+                        mergePreviewBox.replaceChildren();
+                        if (!foundSlots.length) {
+                            mergePreviewBox.hidden = true;
+                            setSyncBadge('Συνδεδεμένος — δεν βρέθηκαν παλαιότερα δεδομένα cloud (έτοιμο για αποστολή).');
+                            return;
+                        }
+                        const newerSlots = foundSlots.filter((s) => (Number(cloudData[s]?.revision) || 0) > (localRevs[s] || 0));
+                        const detailsTxt = `Βρέθηκαν ${foundSlots.length} ενότητες στο cloud (${foundSlots.join(', ')})${newerSlots.length ? ` · νεότερες αναθεωρήσεις: ${newerSlots.join(', ')}` : ''}.`;
+                        mergePreviewBox.append(createEl('p', '', detailsTxt));
+                        const row = createEl('div', 'hero-cta-row');
+                        row.style.justifyContent = 'flex-start';
+                        row.style.marginTop = '0.5rem';
+                        const pullBtn = createEl('button', 'control-btn', 'Εφαρμογή από Cloud (Συγχώνευση)');
+                        pullBtn.type = 'button';
+                        pullBtn.addEventListener('click', () => {
+                            const count = applyCloudSnapshot(cloudData, enabledSlots);
+                            mergePreviewBox.hidden = true;
+                            setSyncBadge(`Συγχωνεύτηκαν επιτυχώς ${count} ενότητες από Firestore ✓`);
+                        });
+                        const keepBtn = createEl('button', 'control-btn', 'Κράτηση Τοπικών');
+                        keepBtn.type = 'button';
+                        keepBtn.addEventListener('click', () => {
+                            mergePreviewBox.hidden = true;
+                            setSyncBadge('Διατηρήθηκαν τα τοπικά δεδομένα (χωρίς αλλαγή cloud).');
+                        });
+                        row.append(pullBtn, keepBtn);
+                        mergePreviewBox.append(row);
                         mergePreviewBox.hidden = false;
-                        mergePreviewBox.textContent = `Βρέθηκαν ${foundCount} συγχρονισμένες κατηγορίες στο cloud για αυτόν τον λογαριασμό. Πατήστε «Συγχρονισμός Τώρα» για ένωση/ενημέρωση ή κρατήστε τα τοπικά σας δεδομένα.`;
-                    } else if (foundCount > 0) {
-                        // Safe merge: add cloud bookmarks/follows/feasts without erasing local notes
-                        if (cloudData.bookmarks?.items && lib) {
-                            cloudData.bookmarks.items.forEach((it) => lib.save(it));
-                        }
-                        if (cloudData.follows?.monasteries) {
-                            const curM = safeReadJSON('athos-followed-monasteries-v1', []);
-                            ctx.safeStorageSet('athos-followed-monasteries-v1', JSON.stringify(Array.from(new Set([...curM, ...cloudData.follows.monasteries])).slice(0, 26)));
-                            window.dispatchEvent(new CustomEvent('athos:follows-updated'));
-                        }
-                        if (cloudData.follows?.feasts) {
-                            const curF = readPersonalFeasts();
-                            const seenF = new Set(curF.map((x) => `${x.mmdd}|${x.cal}`));
-                            const merged = [...curF, ...cloudData.follows.feasts.filter((x) => !seenF.has(`${x.mmdd}|${x.cal}`))];
-                            savePersonalFeasts(merged);
-                        }
-                        renderDashboardSummary();
-                        renderPersonalFeastsUI();
+                        setSyncBadge(`Προεπισκόπηση cloud έτοιμη (${foundSlots.length} ενότητες).`);
+                        return;
                     }
-                    setSyncBadge(`Συγχρονίστηκε ✓ (ανάγνωση ${foundCount} ενοτήτων από Firestore).`);
+
+                    const applied = foundSlots.length ? applyCloudSnapshot(cloudData, enabledSlots) : 0;
+                    if (mergePreviewBox) mergePreviewBox.hidden = true;
+                    setSyncBadge(`Συγχρονίστηκε ✓ (ανάγνωση ${applied} ενοτήτων από Firestore).`);
                     return;
                 }
 
-                // Upload enabled fixed slots with bounded revision + serverTimestamp
+                // Push mode: fetch latest cloud revisions if unknown, bump integer revision per slot, commit atomically
+                const nextRevs = { ...localRevs };
+                const batch = typeof fsMod.writeBatch === 'function' ? fsMod.writeBatch(db) : null;
                 let written = 0;
-                for (const slot of enabledSlots) {
+
+                await Promise.all(enabledSlots.map(async (slot) => {
                     const ref = fsMod.doc(db, 'users', uid, 'state', slot);
-                    await fsMod.setDoc(ref, {
+                    let baseRev = Number(nextRevs[slot]) || 0;
+                    try {
+                        const existingSnap = await fsMod.getDoc(ref);
+                        if (existingSnap.exists()) {
+                            const remoteRev = Number(existingSnap.data()?.revision) || 0;
+                            if (remoteRev > baseRev) baseRev = remoteRev;
+                        }
+                    } catch (e) {}
+                    const newRev = baseRev + 1;
+                    nextRevs[slot] = newRev;
+                    const payload = {
                         schemaVersion: 2,
-                        revision: 1,
+                        revision: newRev,
                         updatedAt: fsMod.serverTimestamp(),
                         ...snap[slot]
-                    }, { merge: true });
+                    };
+                    if (batch) batch.set(ref, payload);
+                    else await fsMod.setDoc(ref, payload);
                     written++;
-                }
-                setSyncBadge(`Συγχρονισμένο ✓ (${written} κατηγορίες ενημερώθηκαν στο Firestore).`);
+                }));
+
+                if (batch && written > 0) await batch.commit();
+                saveRevs(nextRevs);
+                ctx.safeStorageSet(KEYS.tombstones, JSON.stringify({ colIds: [], feastKeys: [] }));
+                if (mergePreviewBox) mergePreviewBox.hidden = true;
+                setSyncBadge(`Συγχρονισμένο ✓ (${written} κατηγορίες ενημερώθηκαν ατομικά στο Firestore).`);
             } catch (err) {
                 const code = err?.code || '';
                 if (code === 'permission-denied' || String(err?.message).includes('Missing or insufficient permissions')) {
@@ -609,7 +842,13 @@
             }
         }
 
+        let prevSeenUid = null;
         function updateAuthUI(user) {
+            if (prevSeenUid && (!user || user.uid !== prevSeenUid)) {
+                try { localStorage.removeItem(`athos-uid-${prevSeenUid}:cloud`); } catch (e) {}
+                ctx.safeStorageSet(KEYS.revs, JSON.stringify({}));
+            }
+            prevSeenUid = user?.uid || null;
             currentUser = user;
             if (loginBtn) loginBtn.hidden = Boolean(user);
             if (logoutBtn) logoutBtn.hidden = !user;
@@ -834,6 +1073,21 @@
             bootAuthObserver();
         }
     }
+
+    window.AthosWorkspace = {
+        readPrefs,
+        addPersonalFeast: (item) => {
+            if (!item || !item.title || !/^\d{2}-\d{2}$/.test(item.mmdd || '')) return false;
+            const cur = readPersonalFeasts();
+            const cal = item.cal === 'old' ? 'old' : 'new';
+            if (cur.some((x) => x.mmdd === item.mmdd && x.cal === cal)) return false;
+            cur.unshift({ id: `${item.mmdd}-${cal}`, title: String(item.title).slice(0, 90), mmdd: item.mmdd, cal });
+            savePersonalFeasts(cur);
+            window.dispatchEvent(new CustomEvent('athos:feasts-updated'));
+            return true;
+        },
+        hasPersonalFeast: (mmdd, cal) => readPersonalFeasts().some((x) => x.mmdd === mmdd && x.cal === (cal === 'old' ? 'old' : 'new'))
+    };
 
     applyGlobalPrefs();
     injectHeaderAccountPill();

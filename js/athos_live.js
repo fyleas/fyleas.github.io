@@ -665,7 +665,13 @@
         diffCivilDays,
         formatGreekDate,
         orthodoxPaschaCivil,
-        safeStorageSet
+        safeStorageSet,
+        isWithinForecastHorizon: (dateKey) => {
+            if (!isValidDateKey(dateKey)) return false;
+            const d = diffCivilDays(athensDateKey(new Date()), dateKey);
+            return d >= 0 && d <= 6;
+        },
+        fetchPointWeather: (pt, wantDaily) => fetchPointWeather(pt, wantDaily)
     };
 
     window.AthosLibrary = {
@@ -683,6 +689,140 @@
             const r = safeStorageSet(LIB_V2_KEY, JSON.stringify(arr));
             window.dispatchEvent(new CustomEvent('athos:library-updated'));
             return r;
+        }
+    };
+
+    // ===== Unified Pilgrimage Plan Contract (AthosPlan · athos-pilgrimage-plan-v1) =====
+    const PLAN_KEY = 'athos-pilgrimage-plan-v1';
+
+    function normPlaceToken(str) {
+        return String(str || '')
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/^(ιερα\s+μονη|μονη|σκητη)\s+/g, '')
+            .trim();
+    }
+
+    function resolvePlaceRecord(idOrName) {
+        const list = window.ATHOS_PLACES?.places || [];
+        const raw = String(idOrName || '').trim();
+        if (!raw) return null;
+        const byId = list.find((p) => p.id === raw);
+        if (byId) return byId;
+        const n = normPlaceToken(raw);
+        if (!n) return null;
+        return list.find((p) => {
+            const pn = normPlaceToken(p.name);
+            return pn === n || pn.includes(n) || n.includes(pn);
+        }) || null;
+    }
+
+    function normalizePlanObject(raw) {
+        const src = raw && typeof raw === 'object' ? raw : {};
+        const checks = Array.isArray(src.checks) ? src.checks.filter((x) => typeof x === 'string') : [];
+        const rawMonis = Array.isArray(src.monis) ? src.monis.filter((x) => typeof x === 'string') : [];
+        const rawIds = Array.isArray(src.placeIds) ? src.placeIds.filter((x) => typeof x === 'string') : [];
+        const idSet = new Set();
+        rawIds.forEach((id) => {
+            const pl = resolvePlaceRecord(id);
+            idSet.add(pl ? pl.id : id);
+        });
+        rawMonis.forEach((m) => {
+            const pl = resolvePlaceRecord(m);
+            if (pl) idSet.add(pl.id);
+        });
+        const placeIds = Array.from(idSet);
+        const itinerary = Array.isArray(src.itinerary)
+            ? src.itinerary.filter((it) => it && typeof it === 'object' && it.placeId).slice(0, 30)
+            : [];
+        return {
+            arrival: isValidDateKey(src.arrival) ? src.arrival : '',
+            departure: isValidDateKey(src.departure) ? src.departure : '',
+            checks,
+            monis: rawMonis,
+            placeIds,
+            itinerary
+        };
+    }
+
+    function readPlan() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(PLAN_KEY) || 'null');
+            return normalizePlanObject(saved);
+        } catch (e) {
+            return normalizePlanObject(null);
+        }
+    }
+
+    function writePlan(next, silent) {
+        const clean = normalizePlanObject(next);
+        const res = safeStorageSet(PLAN_KEY, JSON.stringify(clean));
+        if (res.ok && !silent) {
+            window.dispatchEvent(new CustomEvent('athos:plan-updated', { detail: clean }));
+        }
+        return { ...res, plan: clean };
+    }
+
+    window.AthosPlan = {
+        getPlan: readPlan,
+        setPlan: (next, silent) => writePlan(next, silent),
+        resolvePlace: resolvePlaceRecord,
+        hasPlace: (idOrName) => {
+            const pl = resolvePlaceRecord(idOrName);
+            const cur = readPlan();
+            if (pl && cur.placeIds.includes(pl.id)) return true;
+            const tok = normPlaceToken(idOrName);
+            return cur.monis.some((m) => normPlaceToken(m) === tok);
+        },
+        addPlace: (idOrName, meta) => {
+            const cur = readPlan();
+            const pl = resolvePlaceRecord(idOrName);
+            const id = pl ? pl.id : String(idOrName || '').trim();
+            const label = (meta && meta.name) || (pl && pl.name) || String(idOrName || '').trim();
+            if (!id) return { ok: false, added: false, plan: cur };
+            if (!cur.placeIds.includes(id)) cur.placeIds.push(id);
+            if (label && !cur.monis.some((m) => normPlaceToken(m) === normPlaceToken(label))) {
+                cur.monis.push(label);
+            }
+            return { ...writePlan(cur), added: true };
+        },
+        removePlace: (idOrName) => {
+            const cur = readPlan();
+            const pl = resolvePlaceRecord(idOrName);
+            const id = pl ? pl.id : String(idOrName || '').trim();
+            const tok = normPlaceToken(pl ? pl.name : idOrName);
+            cur.placeIds = cur.placeIds.filter((x) => x !== id);
+            cur.monis = cur.monis.filter((m) => normPlaceToken(m) !== tok && m !== idOrName);
+            cur.itinerary = cur.itinerary.filter((it) => it.placeId !== id);
+            return writePlan(cur);
+        },
+        togglePlace: (idOrName, meta) => {
+            if (window.AthosPlan.hasPlace(idOrName)) {
+                const res = window.AthosPlan.removePlace(idOrName);
+                return { ...res, active: false };
+            }
+            const res = window.AthosPlan.addPlace(idOrName, meta);
+            return { ...res, active: true };
+        },
+        getSelectedPlaces: () => {
+            const cur = readPlan();
+            const out = [];
+            cur.placeIds.forEach((id) => {
+                const pl = resolvePlaceRecord(id);
+                if (pl) out.push(pl);
+            });
+            return out;
+        },
+        clear: () => {
+            try { localStorage.removeItem(PLAN_KEY); } catch (e) {}
+            const empty = normalizePlanObject(null);
+            window.dispatchEvent(new CustomEvent('athos:plan-updated', { detail: empty }));
+            return empty;
+        },
+        subscribe: (fn) => {
+            const handler = (ev) => fn(ev.detail || readPlan());
+            window.addEventListener('athos:plan-updated', handler);
+            return () => window.removeEventListener('athos:plan-updated', handler);
         }
     };
 
@@ -2082,12 +2222,12 @@
         computeSim();
     }
 
-    // ===== 9. Local Pilgrimage Planner (/proskynima/) — Hardened P0 Fixes =====
+    // ===== 9. Local Pilgrimage Planner (/proskynima/) — Hardened P0 Fixes & Unified AthosPlan =====
     function initPilgrimagePlanner() {
         const container = qs('#pilgrimPlanner');
         if (!container) return;
 
-        const STORAGE_KEY = 'athos-pilgrimage-plan-v1';
+        const STORAGE_KEY = PLAN_KEY;
         const arrival = qs('#planArrival');
         const departure = qs('#planDeparture');
         const summaryEl = qs('#planSummary');
@@ -2100,19 +2240,111 @@
         let previewAbort = null;
         let previewSeq = 0;
 
+        function ensureSelectedPlacesHost() {
+            let host = qs('#planSelectedPlaces');
+            if (!host && summaryEl?.parentElement) {
+                const wrapCard = createEl('div', 'planner-card');
+                const h = createEl('h2', 'section-title', 'Επιλεγμένες Μονές, Επικοινωνία & Χάρτης');
+                h.style.fontSize = '1.3rem';
+                const p = createEl('p', 'live-note', 'Μονές/Σκήτες που προσθέσατε από τον κατάλογο, την αναζήτηση ή τη λίστα παρακάτω — με άμεση επικοινωνία, χάρτη και offline ετοιμότητα.');
+                host = createEl('div', 'hub-grid');
+                host.id = 'planSelectedPlaces';
+                host.style.marginTop = '0.85rem';
+                wrapCard.append(h, p, host);
+                summaryEl.parentElement.after(wrapCard);
+            }
+            return host;
+        }
+
+        function renderSelectedPlaces(state) {
+            const host = ensureSelectedPlacesHost();
+            if (!host) return;
+            const places = (state.placeIds || []).map((id) => resolvePlaceRecord(id)).filter(Boolean);
+            host.replaceChildren();
+            if (!places.length) {
+                host.append(createEl('p', 'live-note', 'Δεν έχετε προσθέσει ακόμη Μονές στο προσκύνημά σας. Πατήστε «+ Στο προσκύνημά μου» σε οποιαδήποτε Μονή ή επιλέξτε από τη λίστα παρακάτω.'));
+                return;
+            }
+            places.forEach((pl, idx) => {
+                const card = createEl('article', 'hub-card');
+                card.append(createEl('span', 'hub-card-kicker', `${idx + 1}η Στάση · ${pl.rank || 'Άγιον Όρος'}`));
+                const h3 = document.createElement('h3');
+                const aMon = createEl('a', '', pl.name);
+                aMon.href = `../${pl.url}`;
+                h3.append(aMon);
+                card.append(h3);
+                if (pl.desc) card.append(createEl('p', 'muted-sub', pl.desc));
+                const contacts = [];
+                if (pl.tel) contacts.push(`Τηλ: ${pl.tel}`);
+                if (pl.email) contacts.push(`Email: ${pl.email}`);
+                if (contacts.length) card.append(createEl('p', 'live-note', contacts.join(' · ')));
+
+                const row = createEl('div', 'hero-cta-row');
+                row.style.justifyContent = 'flex-start';
+                row.style.marginTop = '0.5rem';
+                if (pl.tel) {
+                    const telA = createEl('a', 'control-btn mini-save-btn', 'Κλήση ☎');
+                    telA.href = `tel:${pl.tel.replace(/\s+/g, '')}`;
+                    row.append(telA);
+                }
+                const mapA = createEl('a', 'control-btn mini-save-btn', 'Χάρτης & Απόσταση →');
+                mapA.href = `../topothesia/index.html?place=${encodeURIComponent(pl.id)}#locationApp`;
+                row.append(mapA);
+                const remBtn = createEl('button', 'control-btn mini-save-btn', 'Αφαίρεση ✕');
+                remBtn.type = 'button';
+                remBtn.addEventListener('click', () => {
+                    window.AthosPlan.removePlace(pl.id);
+                });
+                row.append(remBtn);
+                card.append(row);
+                host.append(card);
+            });
+            const routeCard = createEl('article', 'hub-card');
+            routeCard.append(createEl('span', 'hub-card-kicker', 'Επόμενο Βήμα Διαδρομής'));
+            routeCard.append(createEl('h3', '', `Προβολή ${places.length} στάσεων στον Χάρτη & Πυξίδα`));
+            routeCard.append(createEl('p', 'muted-sub', 'Δείτε ευθείες αποστάσεις, θαλάσσια πρόγνωση και λειτουργία επιτόπου στο Άγιον Όρος (με χειροκίνητη επιλογή ή GPS).'));
+            const mapAll = createEl('a', 'btn-ecclesiastical', 'Άνοιγμα Χάρτη Προσκυνήματος →');
+            mapAll.href = '../topothesia/index.html#locationApp';
+            mapAll.style.marginTop = '0.5rem';
+            routeCard.append(mapAll);
+            host.append(routeCard);
+        }
+
         function buildState() {
+            const existing = readPlan();
+            const checkedMonis = [];
+            const checkedIds = [];
+            monChecks.forEach((c) => {
+                if (!c.checked) return;
+                if (c.dataset.planMoni) checkedMonis.push(c.dataset.planMoni);
+                const pid = c.dataset.planId || resolvePlaceRecord(c.dataset.planMoni)?.id;
+                if (pid && !checkedIds.includes(pid)) checkedIds.push(pid);
+            });
             return {
                 arrival: arrival?.value || '',
                 departure: departure?.value || '',
                 checks: checks.filter((c) => c.checked).map((c) => c.dataset.planCheck),
-                monis: monChecks.filter((c) => c.checked).map((c) => c.dataset.planMoni)
+                monis: checkedMonis,
+                placeIds: checkedIds,
+                itinerary: existing.itinerary || []
             };
+        }
+
+        function applyStateToCheckboxes(st) {
+            const idSet = new Set(st.placeIds || []);
+            const nameNorms = new Set((st.monis || []).map((m) => normPlaceToken(m)));
+            checks.forEach((c) => { c.checked = (st.checks || []).includes(c.dataset.planCheck); });
+            monChecks.forEach((c) => {
+                const pid = c.dataset.planId || resolvePlaceRecord(c.dataset.planMoni)?.id;
+                const nm = normPlaceToken(c.dataset.planMoni);
+                c.checked = (pid && idSet.has(pid)) || (nm && nameNorms.has(nm));
+            });
         }
 
         function saveState(persist) {
             const state = buildState();
             if (persist !== false) {
-                const res = safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+                const res = window.AthosPlan.setPlan(state);
                 if (!res.ok && summaryEl) {
                     summaryEl.textContent = res.error;
                     return;
@@ -2123,6 +2355,7 @@
 
         function updateSummary(state) {
             const box = qs('#planDailyPreview');
+            renderSelectedPlaces(state);
             const validDates = isValidDateKey(state.arrival) && isValidDateKey(state.departure) && state.departure >= state.arrival;
 
             if (!validDates) {
@@ -2141,8 +2374,9 @@
 
             const totalDays = diffCivilDays(state.arrival, state.departure) + 1;
             const durTxt = `Διάρκεια: ${totalDays} ημέρες (${Math.max(0, totalDays - 1)} διανυκτερεύσεις)`;
+            const selCount = Math.max(state.placeIds?.length || 0, state.monis?.length || 0);
             if (summaryEl) {
-                summaryEl.textContent = `${durTxt} · Επιλεγμένες Μονές/Σκήτες: ${state.monis.length} · Ολοκληρωμένα βήματα: ${state.checks.length}/${checks.length}. (Αποθηκεύεται τοπικά στον browser.)`;
+                summaryEl.textContent = `${durTxt} · Επιλεγμένες Μονές/Σκήτες: ${selCount} · Ολοκληρωμένα βήματα: ${state.checks.length}/${checks.length}. (Αποθηκεύεται τοπικά στον browser.)`;
             }
 
             const nextRangeKey = `${state.arrival}|${state.departure}`;
@@ -2188,18 +2422,40 @@
 
             box.replaceChildren(createEl('p', 'status-msg', 'Ανάκτηση ημερήσιων στοιχείων ταξιδιού…'));
 
+            const todayK = athensDateKey(new Date());
+            let needWeather = false;
             const monthMap = new Map();
             const distinctMonths = new Set();
             for (let i = 0; i < pageLen; i++) {
-                distinctMonths.add(shiftCivilKey(startKey, startIdx + i).slice(0, 7));
+                const cK = shiftCivilKey(startKey, startIdx + i);
+                distinctMonths.add(cK.slice(0, 7));
+                const hDiff = diffCivilDays(todayK, cK);
+                if (hDiff >= 0 && hDiff <= 6) needWeather = true;
             }
-            await Promise.all(Array.from(distinctMonths).map(async (ym) => {
-                const [y, m] = ym.split('-').map(Number);
-                try {
-                    const res = await fetchOrthocalMonth(y, m, 'old', signal);
-                    res.value.forEach((r) => monthMap.set(r.julian_day_number, r));
-                } catch (e) {}
-            }));
+
+            const curPlan = readPlan();
+            const primaryPlace = (curPlan.placeIds || []).map((id) => resolvePlaceRecord(id)).find((p) => p && Number.isFinite(p.lat));
+            const wxPt = primaryPlace ? { lat: primaryPlace.lat.toFixed(2), lon: primaryPlace.lon.toFixed(2), name: primaryPlace.name } : WEATHER_POINTS[0];
+            let weatherDaily = null;
+
+            await Promise.all([
+                ...Array.from(distinctMonths).map(async (ym) => {
+                    const [y, m] = ym.split('-').map(Number);
+                    try {
+                        const res = await fetchOrthocalMonth(y, m, 'old', signal);
+                        res.value.forEach((r) => monthMap.set(r.julian_day_number, r));
+                    } catch (e) {}
+                }),
+                (async () => {
+                    if (!needWeather) return;
+                    try {
+                        const wRes = await fetchPointWeather(wxPt, true);
+                        if (!wRes.stale && Array.isArray(wRes.value?.daily?.time)) {
+                            weatherDaily = wRes.value.daily;
+                        }
+                    } catch (e) {}
+                })()
+            ]);
 
             if (seq !== previewSeq || signal.aborted) return;
 
@@ -2224,6 +2480,21 @@
                     const times = window.SunCalc.getTimes(utcMidday(cKey), ATHOS_LAT, ATHOS_LON);
                     card.append(createEl('p', 'muted-sub', `Ανατολή: ${athensShortFmt.format(times.sunrise)} · Δύση: ${athensShortFmt.format(times.sunset)}`));
                 }
+                const hDiff = diffCivilDays(todayK, cKey);
+                if (hDiff >= 0 && hDiff <= 6) {
+                    const wIdx = weatherDaily?.time?.indexOf(cKey) ?? -1;
+                    if (wIdx >= 0) {
+                        const tMin = weatherDaily.temperature_2m_min[wIdx];
+                        const tMax = weatherDaily.temperature_2m_max[wIdx];
+                        const pRain = weatherDaily.precipitation_probability_max[wIdx];
+                        card.append(createEl('p', 'muted-sub', `Καιρός (${wxPt.name}): ${tMin}°/${tMax}°C · ${pRain ?? '—'}% βροχή (Open-Meteo)`));
+                    } else {
+                        card.append(createEl('p', 'muted-sub', '7ήμερη πρόγνωση καιρού προσωρινά μη διαθέσιμη.'));
+                    }
+                } else {
+                    card.append(createEl('p', 'muted-sub', 'Καιρός: Εκτός ορίζοντα 7ήμερης πρόγνωσης (ελέγξτε 1–7 ημέρες πριν την άφιξη).'));
+                }
+
                 if (ortho) {
                     card.append(createEl('p', 'fast-main', `${translateFast(ortho.fast_level_desc)} · ${translateFast(ortho.fast_exception_desc)}`));
                     const eoNames = getGreekEortologioEntries(cKey, 'old', ortho.pascha_distance);
@@ -2241,18 +2512,25 @@
 
         let hadSaved = false;
         try {
-            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-            if (saved && typeof saved === 'object') {
+            const rawSaved = localStorage.getItem(STORAGE_KEY);
+            if (rawSaved) {
+                const saved = readPlan();
                 hadSaved = true;
                 if (arrival && isValidDateKey(saved.arrival)) arrival.value = saved.arrival;
                 if (departure && isValidDateKey(saved.departure)) departure.value = saved.departure;
-                if (Array.isArray(saved.checks)) checks.forEach((c) => { c.checked = saved.checks.includes(c.dataset.planCheck); });
-                if (Array.isArray(saved.monis)) monChecks.forEach((c) => { c.checked = saved.monis.includes(c.dataset.planMoni); });
+                applyStateToCheckboxes(saved);
             } else if (arrival && departure) {
                 arrival.value = sharedState.explicitDate ? AthosContext.getDate() : athensDateKey(new Date());
                 departure.value = shiftCivilKey(arrival.value, 3);
             }
         } catch (e) {}
+
+        window.AthosPlan.subscribe((updated) => {
+            if (arrival && isValidDateKey(updated.arrival) && arrival.value !== updated.arrival) arrival.value = updated.arrival;
+            if (departure && isValidDateKey(updated.departure) && departure.value !== updated.departure) departure.value = updated.departure;
+            applyStateToCheckboxes(updated);
+            updateSummary(updated);
+        });
 
         [arrival, departure].forEach((el) => el && el.addEventListener('change', () => saveState(true)));
         [...checks, ...monChecks].forEach((el) => el.addEventListener('change', () => saveState(true)));
@@ -2267,7 +2545,10 @@
             const dStart = st.arrival.replace(/-/g, '');
             const dEndExcl = shiftCivilKey(st.departure, 1).replace(/-/g, '');
             const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
-            const selectedNames = st.monis.length ? `Επιλεγμένες Μονές: ${st.monis.join(', ')}` : 'Προσωπικό σχέδιο προσκυνήματος';
+            const selPlaces = (st.placeIds || []).map((id) => resolvePlaceRecord(id)).filter(Boolean);
+            const selectedNames = selPlaces.length
+                ? `Επιλεγμένες Μονές: ${selPlaces.map((p) => `${p.name}${p.tel ? ` (${p.tel})` : ''}`).join(', ')}`
+                : (st.monis.length ? `Επιλεγμένες Μονές: ${st.monis.join(', ')}` : 'Προσωπικό σχέδιο προσκυνήματος');
             const escI = (s) => String(s).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
             const ics = [
                 'BEGIN:VCALENDAR',
@@ -2297,10 +2578,9 @@
         qs('#planClearBtn')?.addEventListener('click', () => {
             checks.forEach((c) => { c.checked = false; });
             monChecks.forEach((c) => { c.checked = false; });
-            try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
             if (arrival) arrival.value = '';
             if (departure) departure.value = '';
-            updateSummary(buildState());
+            window.AthosPlan.clear();
             if (summaryEl) summaryEl.textContent = 'Καθαρίστηκαν τα τοπικά αποθηκευμένα στοιχεία. Επιλέξτε νέες ημερομηνίες όταν θέλετε να αποθηκεύσετε νέο σχέδιο.';
         });
 

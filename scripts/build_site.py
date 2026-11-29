@@ -623,7 +623,7 @@ def build():
             <p class="live-banner-sub" id="todayBanner">Αυτόματος υπολογισμός ημερομηνίας &amp; ώρας Ελλάδος…</p>
             <p class="live-note centered">Ζωντανή ώρα (τοπικός αστρονομικός υπολογισμός Άθωνα μέσω SunCalc 1.9.0) και ημερήσιο εορτολόγιο/νηστειολόγιο — ενημερωτικά, δεν υποκαθιστούν το επίσημο τυπικό κάθε Ιεράς Μονής.</p>
 
-            <div class="clocks-grid">
+            <div class="clocks-grid" data-home-sec="clocks">
                 <article class="clock-card">
                     <p class="hero-kicker">Κοσμική ώρα</p>
                     <h3>Ώρα Ελλάδος (Europe/Athens)</h3>
@@ -646,7 +646,7 @@ def build():
             </div>
 
             <p class="live-note centered" id="liveDayStatus" role="status" aria-live="polite"></p>
-            <div class="dual-cal-grid">
+            <div class="dual-cal-grid" data-home-sec="calendars">
                 <article class="live-cal-card priority-old" id="oldDayCard">
                     <p class="hero-kicker">Παλαιό · Ιουλιανό (Αγιορείτικο)</p>
                     <h3 data-day-date>Φόρτωση…</h3>
@@ -687,7 +687,7 @@ def build():
                 <a href="epikairotita/index.html" class="btn-ecclesiastical secondary">Εκκλησιαστικά Νέα</a>
             </div>
 
-            <div class="dual-cal-grid" style="margin-top:1.35rem">
+            <div class="dual-cal-grid" data-home-sec="spotlight" style="margin-top:1.35rem">
                 <article class="hub-card" id="seasonalSpotlight"></article>
                 <article class="hub-card">
                     <span class="hub-card-kicker">Για ενορίες &amp; ορθόδοξες σελίδες</span>
@@ -697,8 +697,8 @@ def build():
                 </article>
             </div>
 
-            <h3 class="live-card-sub" style="margin-top:1.75rem;text-align:center">Προσεχείς Μεγάλες Εορτές (Παλαιό &amp; Νέο)</h3>
-            <div class="countdown-grid" id="feastsCountdown" data-limit="6"></div>
+            <h3 class="live-card-sub" id="feastsCountdownHeading" style="margin-top:1.75rem;text-align:center">Προσεχείς Μεγάλες Εορτές (Παλαιό &amp; Νέο)</h3>
+            <div class="countdown-grid" id="feastsCountdown" data-home-sec="feasts" data-limit="6"></div>
 
             <div style="text-align:center;margin-top:1.75rem">
                 <h3 class="live-card-sub" style="display:inline-block;margin:0 0.75rem 0 0">Από το Αρχείο της Συντροφιάς</h3>
@@ -706,7 +706,7 @@ def build():
             </div>
             <div class="dual-cal-grid" id="archiveSpotlight" style="margin-top:0.75rem"></div>
 
-            <div class="weather-strip">
+            <div class="weather-strip" data-home-sec="weather">
                 <span id="homeWeather">Ανάκτηση πρόγνωσης καιρού Άθωνα (Open-Meteo)…</span>
                 <a href="kairos/index.html">Καρυές · Δάφνη · Κορυφή Άθωνα (7 ημέρες) →</a>
             </div>
@@ -1785,11 +1785,11 @@ def build():
 
     pr_route = 'proskynima/index.html'
     mon_checks_html = ''.join(
-        f'<label><input type="checkbox" data-plan-moni="{esc(m["name"])}"><span>{esc(m["rank"])}. {esc(m["name"])} · <a href="{esc(rel(pr_route, f"mones/moni-{i:02d}/index.html"))}">Στοιχεία</a></span></label>'
+        f'<label><input type="checkbox" data-plan-id="moni-{i:02d}" data-plan-moni="{esc(m["name"])}"><span>{esc(m["rank"])}. {esc(m["name"])} · <a href="{esc(rel(pr_route, f"mones/moni-{i:02d}/index.html"))}">Στοιχεία</a></span></label>'
         for i, m in enumerate(DATA['monasteries'], 1)
     )
     sk_checks_html = ''.join(
-        f'<label><input type="checkbox" data-plan-moni="{esc(s["name"])}"><span>{esc(s["name"])} · <a href="{esc(rel(pr_route, f"mones/skiti-{i:02d}/index.html"))}">Στοιχεία</a></span></label>'
+        f'<label><input type="checkbox" data-plan-id="skiti-{i:02d}" data-plan-moni="{esc(s["name"])}"><span>{esc(s["name"])} · <a href="{esc(rel(pr_route, f"mones/skiti-{i:02d}/index.html"))}">Στοιχεία</a></span></label>'
         for i, s in enumerate(DATA['sketes'], 1)
     )
     pr_body = f'''
@@ -2481,6 +2481,7 @@ def build():
             </div>
             <p class="live-note" id="locWeatherOut" role="status" style="margin-top:0.45rem"></p>
             <div class="hub-card" id="locContextBox" style="margin-top:0.75rem"></div>
+            <div class="hub-card" id="locPlanBox" style="margin-top:0.75rem"></div>
         </div>
 
         <div class="planner-card" style="margin-top:1.5rem">

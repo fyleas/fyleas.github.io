@@ -175,11 +175,18 @@
         const wikiOut = qs('#wikiGeoResults');
         const weatherGeoBtn = qs('#locWeatherBtn');
         const weatherGeoOut = qs('#locWeatherOut');
+        const planBox = qs('#locPlanBox');
 
         const placesData = window.ATHOS_PLACES?.places || [];
         let activePos = { lat: 40.2572, lon: 24.2450, label: 'Καρυές (Άγιον Όρος)', source: 'manual', accuracy: null, ts: null };
+        let focusedPlaceId = '';
+        try {
+            const pq = new URLSearchParams(window.location.search).get('place');
+            if (pq && placesData.some((p) => p.id === pq)) focusedPlaceId = pq;
+        } catch (e) {}
         let mapObj = null;
         let markersLayer = null;
+        let planLayer = null;
         let churchesLayer = null;
         let gpxLayer = null;
         let userMarker = null;
@@ -244,12 +251,14 @@
                 return;
             }
             if (!mapObj) {
-                mapObj = window.L.map(mapDiv).setView([activePos.lat, activePos.lon], 11);
+                const startTarget = focusedPlaceId ? placesData.find((p) => p.id === focusedPlaceId) : null;
+                mapObj = window.L.map(mapDiv).setView([startTarget ? startTarget.lat : activePos.lat, startTarget ? startTarget.lon : activePos.lon], startTarget ? 12 : 11);
                 window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     maxZoom: 18,
                     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'
                 }).addTo(mapObj);
                 markersLayer = window.L.layerGroup().addTo(mapObj);
+                planLayer = window.L.layerGroup().addTo(mapObj);
                 churchesLayer = window.L.layerGroup().addTo(mapObj);
                 gpxLayer = window.L.layerGroup().addTo(mapObj);
             } else {
@@ -257,21 +266,37 @@
             }
 
             markersLayer.clearLayers();
+            if (planLayer) planLayer.clearLayers();
             const myMap = readMyMapState();
+            const plan = window.AthosPlan ? window.AthosPlan.getPlan() : { placeIds: [] };
+            const plannedIds = new Set(plan.placeIds || []);
+            const plannedPts = [];
+
             placesData.forEach((pl) => {
                 const isVisited = myMap.visited.includes(pl.id);
                 const isWant = myMap.want.includes(pl.id);
-                const color = isVisited ? '#5cb85c' : (isWant ? '#e0ca92' : '#9e3942');
+                const isPlanned = plannedIds.has(pl.id);
+                const isFocused = focusedPlaceId === pl.id;
+                if (isPlanned) plannedPts.push([pl.lat, pl.lon]);
+                const color = isVisited ? '#5cb85c' : (isPlanned ? '#d4b36c' : (isWant ? '#e0ca92' : '#9e3942'));
                 const m = window.L.circleMarker([pl.lat, pl.lon], {
-                    radius: pl.kind === 'monastery' ? 7 : 5,
-                    color: '#17130f',
-                    weight: 1.5,
+                    radius: isFocused ? 10 : (isPlanned ? 9 : (pl.kind === 'monastery' ? 7 : 5)),
+                    color: isFocused ? '#ffffff' : (isPlanned ? '#fff4d2' : '#17130f'),
+                    weight: isFocused || isPlanned ? 2.5 : 1.5,
                     fillColor: color,
-                    fillOpacity: 0.9
+                    fillOpacity: 0.92
                 });
-                m.bindPopup(`<strong>${pl.name}</strong><br>${pl.desc || ''}<br><a href="${relToRoot(pl.url)}">Σελίδα →</a> · <a href="${mapsDirUrl(pl.lat, pl.lon)}" target="_blank" rel="noopener noreferrer">Οδηγίες Maps ↗</a>`);
+                const badge = isPlanned ? ' · [Στο Προσκύνημά μου]' : '';
+                m.bindPopup(`<strong>${pl.name}${badge}</strong><br>${pl.desc || ''}<br><a href="${relToRoot(pl.url)}">Σελίδα →</a> · <a href="${mapsDirUrl(pl.lat, pl.lon)}" target="_blank" rel="noopener noreferrer">Οδηγίες Maps ↗</a>`);
                 m.addTo(markersLayer);
+                if (isFocused) m.openPopup();
             });
+
+            if (planLayer && plannedPts.length >= 2) {
+                window.L.polyline(plannedPts, { color: '#d4b36c', weight: 2.5, dashArray: '6, 6', opacity: 0.85 })
+                    .bindPopup('Ενδεικτική ευθεία σύνδεση επιλεγμένων στάσεων προσκυνήματος (δεν αποτελεί μονοπάτι)')
+                    .addTo(planLayer);
+            }
 
             if (userMarker) userMarker.remove();
             userMarker = window.L.circleMarker([activePos.lat, activePos.lon], {
@@ -291,6 +316,16 @@
                 contextBox.replaceChildren();
                 contextBox.append(createEl('span', 'hub-card-kicker', zone.title));
                 contextBox.append(createEl('p', '', zone.note));
+                if (focusedPlaceId) {
+                    const fPl = placesData.find((p) => p.id === focusedPlaceId);
+                    if (fPl) {
+                        const fDist = haversineKm(activePos.lat, activePos.lon, fPl.lat, fPl.lon);
+                        const fBrg = bearingDeg(activePos.lat, activePos.lon, fPl.lat, fPl.lon);
+                        const pFocus = createEl('p', 'fast-main', `Επιλεγμένος προορισμός: ${fPl.name} — ${fDist.toFixed(1)} χλμ (ευθεία γραμμή, ${Math.round(fBrg)}° ${bearingLabel(fBrg)}) από ${activePos.label}.`);
+                        pFocus.style.marginTop = '0.35rem';
+                        contextBox.append(pFocus);
+                    }
+                }
                 if (window.SunCalc) {
                     const tLoc = window.SunCalc.getTimes(new Date(), activePos.lat, activePos.lon);
                     const nowMs = Date.now();
@@ -301,6 +336,23 @@
                 const linksRow = createEl('div', 'hero-cta-row');
                 linksRow.style.justifyContent = 'flex-start';
                 linksRow.style.marginTop = '0.5rem';
+                if (focusedPlaceId) {
+                    const fPl = placesData.find((p) => p.id === focusedPlaceId);
+                    if (fPl && window.AthosPlan) {
+                        const onTrip = window.AthosPlan.hasPlace(fPl.id);
+                        const tBtn = createEl('button', 'control-btn', onTrip ? 'Στο προσκύνημά μου ✓' : `+ Προσθήκη (${fPl.name}) στο προσκύνημα`);
+                        tBtn.type = 'button';
+                        tBtn.addEventListener('click', () => {
+                            window.AthosPlan.togglePlace(fPl.id, { name: fPl.name });
+                        });
+                        linksRow.append(tBtn);
+                    }
+                    if (fPl) {
+                        const goMon = createEl('a', 'control-btn', `Σελίδα ${fPl.name} →`);
+                        goMon.href = relToRoot(fPl.url);
+                        linksRow.append(goMon);
+                    }
+                }
                 if (zone.id.startsWith('port')) {
                     const fa = createEl('a', 'control-btn', 'Αγιορείτικες Γραμμές ↗');
                     fa.href = 'https://www.agioreitikes-grammes.com/'; fa.target = '_blank'; fa.rel = 'noopener noreferrer';
@@ -313,6 +365,46 @@
                 dirAll.target = '_blank'; dirAll.rel = 'noopener noreferrer';
                 linksRow.append(dirAll);
                 contextBox.append(linksRow);
+            }
+
+            // Active Pilgrimage Plan Bridge («Επόμενος προορισμός προγράμματος»)
+            if (planBox && window.AthosPlan) {
+                const plan = window.AthosPlan.getPlan();
+                const selPlaces = window.AthosPlan.getSelectedPlaces();
+                const myMapState = readMyMapState();
+                planBox.replaceChildren();
+                if (!selPlaces.length) {
+                    planBox.append(createEl('p', 'live-note', 'Δεν έχετε ενεργές στάσεις προσκυνήματος. Επιλέξτε Μονές στον Σχεδιαστή Προσκυνήματος ή στον Κατάλογο Μονών για να παρακολουθείτε εδώ τον επόμενο προορισμό σας (λειτουργεί και εκτός σύνδεσης).'));
+                } else {
+                    const dateTxt = plan.arrival ? `${ctx.formatGreekDate(plan.arrival, false)} – ${ctx.formatGreekDate(plan.departure || plan.arrival, false)}` : 'Χωρίς ορισμένες ημερομηνίες';
+                    const enriched = selPlaces.map((pl) => ({
+                        ...pl,
+                        distKm: haversineKm(activePos.lat, activePos.lon, pl.lat, pl.lon),
+                        brg: bearingDeg(activePos.lat, activePos.lon, pl.lat, pl.lon),
+                        visited: myMapState.visited.includes(pl.id)
+                    }));
+                    const nextTarget = enriched.filter((x) => !x.visited).sort((a, b) => a.distKm - b.distKm)[0] || enriched[0];
+                    planBox.append(createEl('span', 'hub-card-kicker', `Ενεργό Προσκύνημα (${selPlaces.length} στάσεις) · ${dateTxt}`));
+                    planBox.append(createEl('h3', '', `Επόμενος προορισμός προγράμματος: ${nextTarget.name}`));
+                    planBox.append(createEl('p', 'fast-main', `Ευθεία απόσταση: ${nextTarget.distKm.toFixed(1)} χλμ · Κατεύθυνση ${Math.round(nextTarget.brg)}° (${bearingLabel(nextTarget.brg)})${nextTarget.tel ? ` · Αρχονταρίκι: ${nextTarget.tel}` : ''}`));
+                    const stopsWrap = createEl('div', 'hero-cta-row');
+                    stopsWrap.style.justifyContent = 'flex-start';
+                    stopsWrap.style.marginTop = '0.5rem';
+                    enriched.forEach((pl) => {
+                        const sBtn = createEl('button', 'control-btn mini-save-btn', `${pl.visited ? '✓ ' : ''}${pl.name} (${pl.distKm.toFixed(1)} χλμ)`);
+                        sBtn.type = 'button';
+                        sBtn.addEventListener('click', () => {
+                            focusedPlaceId = pl.id;
+                            if (compassSel) compassSel.value = pl.id;
+                            updateLocationView();
+                        });
+                        stopsWrap.append(sBtn);
+                    });
+                    const planLink = createEl('a', 'control-btn mini-save-btn', 'Επεξεργασία στον Σχεδιαστή →');
+                    planLink.href = relToRoot('proskynima/index.html');
+                    stopsWrap.append(planLink);
+                    planBox.append(stopsWrap);
+                }
             }
 
             // Sort nearest Athonite verified places by straight-line distance
@@ -386,8 +478,11 @@
         // Populating selects cleanly
         if (compassSel && placesData.length) {
             placesData.forEach((p) => compassSel.append(new Option(p.name, p.id)));
-            compassSel.value = 'summit';
+            compassSel.value = focusedPlaceId || 'summit';
             compassSel.addEventListener('change', () => updateCompass());
+        }
+        if (window.AthosPlan) {
+            window.AthosPlan.subscribe(() => updateLocationView());
         }
 
         regionSel?.addEventListener('change', () => {
