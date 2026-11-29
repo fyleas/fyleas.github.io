@@ -29,6 +29,11 @@
         'athos-my-map-notes-v1',
         'athos-fav-churches-v1',
         'athos-fav-recipes-v1',
+        'athos-meal-plan-v1',
+        'athos-parish-feeds-v1',
+        'athos-gospel-vocab-v1',
+        'athos-reading-paths-v1',
+        'athos-offline-pack-v1',
         'athos-gpx-tracks-v1',
         'athos-profile-v1',
         'athos-family-feasts-v1',
@@ -47,12 +52,14 @@
     let activeScope = 'guest'; // 'guest' or Firebase UID
     let epoch = 0;
     let authLoading = false;
+    let authStatus = 'guest'; // guest | restoring | signed-in | offline-unverified | error
+    let authErrorMessage = '';
     let sharedDeviceMode = false;
-    let sdkPromise = null;
+    let authSdkPromise = null;
+    let fsSdkPromise = null;
     let authBootPromise = null;
     let syncHandlerFn = null;
     let autoSyncTimer = null;
-    let isSyncingNow = false;
     let deletingUid = null;
     const slotGens = {};
     const subscribers = new Set();
@@ -60,6 +67,7 @@
     try {
         sharedDeviceMode = sessionStorage.getItem(SHARED_DEV_KEY) === '1' || localStorage.getItem(SHARED_DEV_KEY) === '1';
         authLoading = localStorage.getItem(SESSION_HINT_KEY) === '1' || sessionStorage.getItem(SESSION_HINT_KEY) === '1';
+        if (authLoading) authStatus = 'restoring';
     } catch (e) {}
 
     function relToRoot(path) {
@@ -151,6 +159,28 @@
         try { sessionStorage.removeItem(k); } catch (e) {}
     }
 
+    async function purgeScopeOfflineData(scope) {
+        if (!scope || scope === 'guest') return;
+        try {
+            if ('indexedDB' in window) {
+                const req = window.indexedDB.open('athos-offline-v1', 1);
+                req.onsuccess = () => {
+                    try {
+                        const db = req.result;
+                        if (db.objectStoreNames.contains('packs')) {
+                            const tx = db.transaction('packs', 'readwrite');
+                            tx.objectStore('packs').delete(`pack-${scope}`);
+                        }
+                        db.close();
+                    } catch (e) {}
+                };
+            }
+        } catch (e) {}
+        if (sharedDeviceMode && 'caches' in window) {
+            try { await caches.delete('athos-pilgrim-pack-v1'); } catch (e) {}
+        }
+    }
+
     function clearScopeStorage(uid) {
         if (!uid || uid === 'guest') return;
         SCOPED_BASE_KEYS.forEach((bk) => {
@@ -159,6 +189,7 @@
             try { localStorage.removeItem(k); } catch (e) {}
         });
         try { localStorage.removeItem(`athos-uid-${uid}:cloud`); } catch (e) {}
+        purgeScopeOfflineData(uid);
     }
 
     function readDirtySlots() {
@@ -231,6 +262,8 @@
             user: currentUser,
             epoch,
             authLoading,
+            status: authStatus,
+            errorMessage: authErrorMessage,
             sharedDevice: sharedDeviceMode,
             isSignedIn: Boolean(currentUser)
         };
@@ -253,7 +286,7 @@
     function applySessionTransition(user, reason) {
         const nextUid = user?.uid || null;
         const nextScope = nextUid || 'guest';
-        const changed = nextScope !== activeScope || authLoading;
+        const changed = nextScope !== activeScope || authLoading || authStatus !== (nextUid ? 'signed-in' : 'guest');
         cancelPendingSync();
         epoch++;
         const prevUid = currentUser?.uid || null;
@@ -265,6 +298,8 @@
         currentUser = user || null;
         activeScope = nextScope;
         authLoading = false;
+        authErrorMessage = '';
+        authStatus = nextUid ? 'signed-in' : 'guest';
 
         try {
             if (nextUid) {
@@ -285,28 +320,51 @@
         }
     }
 
-    async function loadFirebaseSdk() {
-        if (sdkPromise) return sdkPromise;
-        sdkPromise = (async () => {
-            const base = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VER}`;
-            const [appMod, authMod, fsMod] = await Promise.all([
-                import(`${base}/firebase-app.js`),
-                import(`${base}/firebase-auth.js`),
-                import(`${base}/firebase-firestore.js`)
-            ]);
-            const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
-            const auth = authMod.getAuth(app);
-            const db = fsMod.getFirestore(app);
-            return { app, auth, db, appMod, authMod, fsMod };
+    async function loadFirebaseAuthSdk() {
+        if (authSdkPromise) return authSdkPromise;
+        authSdkPromise = (async () => {
+            try {
+                const base = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VER}`;
+                const [appMod, authMod] = await Promise.all([
+                    import(`${base}/firebase-app.js`),
+                    import(`${base}/firebase-auth.js`)
+                ]);
+                const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
+                const auth = authMod.getAuth(app);
+                return { app, auth, appMod, authMod };
+            } catch (err) {
+                authSdkPromise = null;
+                throw err;
+            }
         })();
-        return sdkPromise;
+        return authSdkPromise;
+    }
+
+    async function loadFirebaseFirestoreSdk() {
+        if (fsSdkPromise) return fsSdkPromise;
+        fsSdkPromise = (async () => {
+            try {
+                const authRes = await loadFirebaseAuthSdk();
+                const base = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VER}`;
+                const fsMod = await import(`${base}/firebase-firestore.js`);
+                const db = fsMod.getFirestore(authRes.app);
+                return { ...authRes, db, fsMod };
+            } catch (err) {
+                fsSdkPromise = null;
+                throw err;
+            }
+        })();
+        return fsSdkPromise;
     }
 
     function bootAuthObserver() {
         if (authBootPromise) return authBootPromise;
+        authStatus = 'restoring';
+        authLoading = true;
+        updateHeaderAccountUI();
         authBootPromise = (async () => {
             try {
-                const { auth, authMod } = await loadFirebaseSdk();
+                const { auth, authMod } = await loadFirebaseAuthSdk();
                 return await new Promise((resolve) => {
                     let resolved = false;
                     authMod.onAuthStateChanged(auth, (user) => {
@@ -318,8 +376,11 @@
                     });
                 });
             } catch (e) {
+                authBootPromise = null; // Allow retry later!
                 authLoading = false;
-                emitAccountChanged('sdk-offline');
+                authStatus = navigator.onLine === false ? 'offline-unverified' : 'error';
+                authErrorMessage = e?.code || e?.message || 'Αδυναμία φόρτωσης ελέγχου σύνδεσης.';
+                emitAccountChanged(authStatus);
                 return null;
             }
         })();
@@ -327,73 +388,219 @@
     }
 
     async function signInWithGoogle() {
-        const { auth, authMod } = await loadFirebaseSdk();
+        const { auth, authMod } = await loadFirebaseAuthSdk();
         const mode = sharedDeviceMode ? authMod.browserSessionPersistence : authMod.browserLocalPersistence;
         await authMod.setPersistence(auth, mode);
         const provider = new authMod.GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
         bootAuthObserver();
-        return authMod.signInWithPopup(auth, provider);
+        const cred = await authMod.signInWithPopup(auth, provider);
+        return cred;
     }
 
-    async function signOutUser() {
+    async function signOutUser(opts) {
         cancelPendingSync();
         const prevUid = currentUser?.uid || null;
-        try {
-            const { auth, authMod } = await loadFirebaseSdk();
-            await authMod.signOut(auth);
-        } catch (e) {}
+        if (!opts?.forceLocal) {
+            const { auth, authMod } = await loadFirebaseAuthSdk();
+            await authMod.signOut(auth); // Do NOT swallow network/SDK errors!
+        }
         if (prevUid && sharedDeviceMode) clearScopeStorage(prevUid);
-        applySessionTransition(null, 'explicit-logout');
+        applySessionTransition(null, opts?.forceLocal ? 'local-session-cleared' : 'explicit-logout');
     }
 
     function formatShortIdentity(user) {
         if (!user) return '';
-        if (user.displayName) return user.displayName.split(/\s+/)[0].slice(0, 18);
-        if (user.email) return user.email.split('@')[0].slice(0, 18);
+        if (user.displayName) return user.displayName.split(/\s+/)[0].slice(0, 16);
+        if (user.email) return user.email.split('@')[0].slice(0, 14);
         return 'Λογαριασμός';
+    }
+
+    function friendlyAuthError(err) {
+        const code = err?.code || '';
+        if (code === 'auth/popup-blocked') return 'Επιτρέψτε τα popups για τη σύνδεση Google.';
+        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'Η σύνδεση ακυρώθηκε.';
+        if (code === 'auth/unauthorized-domain') return 'Μη εξουσιοδοτημένος τομέας (unauthorized-domain).';
+        if (code === 'auth/network-request-failed') return 'Εκτός σύνδεσης ή πρόβλημα δικτύου.';
+        return `Σφάλμα σύνδεσης (${code || err?.message || 'άγνωστο'}).`;
+    }
+
+    function closeAccountMenu(restoreFocus) {
+        const btn = document.getElementById('navAccountMenuBtn');
+        const menu = document.getElementById('navAccountMenu');
+        if (menu && !menu.hidden) {
+            menu.hidden = true;
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+            if (restoreFocus && btn) btn.focus();
+        }
     }
 
     function updateHeaderAccountUI() {
         const controls = document.querySelector('.nav-controls');
         if (!controls) return;
 
-        let linkBtn = document.getElementById('navWorkspaceLink');
-        if (!linkBtn) {
-            linkBtn = document.createElement('a');
-            linkBtn.id = 'navWorkspaceLink';
-            linkBtn.className = 'control-btn nav-workspace-btn';
-            controls.prepend(linkBtn);
-        }
-        linkBtn.href = relToRoot('proskynitari/index.html');
-
-        let quickOut = document.getElementById('navQuickLogoutBtn');
-
-        if (authLoading) {
-            linkBtn.textContent = 'Προσκυνητάρι…';
-            linkBtn.title = 'Έλεγχος σύνδεσης λογαριασμού…';
-            if (quickOut) quickOut.hidden = true;
-            return;
+        // Keep static workspace anchor updated as progressive enhancement fallback, hide in favor of integrated account menu button
+        const staticLink = document.getElementById('navWorkspaceLink');
+        if (staticLink) {
+            staticLink.href = relToRoot('proskynitari/index.html');
+            staticLink.hidden = true;
         }
 
-        if (currentUser) {
-            const label = formatShortIdentity(currentUser);
-            linkBtn.textContent = `Προσκυνητάρι (${label}) ●`;
-            linkBtn.title = `Συνδεδεμένος: ${currentUser.email || currentUser.uid}`;
-            if (!quickOut) {
-                quickOut = document.createElement('button');
-                quickOut.type = 'button';
-                quickOut.id = 'navQuickLogoutBtn';
-                quickOut.className = 'control-btn nav-workspace-btn';
-                quickOut.textContent = 'Έξοδος';
-                quickOut.addEventListener('click', () => signOutUser());
-                linkBtn.after(quickOut);
-            }
-            quickOut.hidden = false;
+        let wrap = document.getElementById('navAccountWrap');
+        if (!wrap) {
+            wrap = document.createElement('div');
+            wrap.id = 'navAccountWrap';
+            wrap.className = 'nav-account-wrap';
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.id = 'navAccountMenuBtn';
+            btn.className = 'control-btn nav-workspace-btn';
+            btn.setAttribute('aria-haspopup', 'menu');
+            btn.setAttribute('aria-expanded', 'false');
+            btn.setAttribute('aria-controls', 'navAccountMenu');
+
+            const menu = document.createElement('div');
+            menu.id = 'navAccountMenu';
+            menu.className = 'account-popover';
+            menu.setAttribute('role', 'menu');
+            menu.hidden = true;
+
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const open = menu.hidden;
+                menu.hidden = !open;
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!wrap.contains(e.target)) closeAccountMenu(false);
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeAccountMenu(true);
+            });
+
+            wrap.append(btn, menu);
+            controls.prepend(wrap);
+        }
+
+        const btn = document.getElementById('navAccountMenuBtn');
+        const menu = document.getElementById('navAccountMenu');
+        if (!btn || !menu) return;
+
+        // Set concise button icon + label (NO raw email/UID in tooltip/title!)
+        const Ico = window.AthosIcons;
+        let btnText = 'Σύνδεση';
+        let btnTitle = 'Είσοδος στον λογαριασμό σας ή τοπική χρήση';
+        if (authStatus === 'restoring') {
+            btnText = 'Λογαριασμός…';
+            btnTitle = 'Έλεγχος συνεδρίας';
+        } else if (currentUser) {
+            btnText = `${formatShortIdentity(currentUser)} ●`;
+            btnTitle = 'Μενού λογαριασμού & συγχρονισμού';
+        } else if (authStatus === 'offline-unverified') {
+            btnText = 'Εκτός σύνδεσης';
+            btnTitle = 'Αδύνατη η επαλήθευση εκτός δικτύου';
+        } else if (authStatus === 'error') {
+            btnText = 'Λογαριασμός !';
+            btnTitle = 'Απαιτείται νέα δοκιμή σύνδεσης';
+        }
+
+        if (Ico) {
+            Ico.setIconElement(btn, 'user', { size: 17, visibleText: btnText, label: btnTitle });
         } else {
-            linkBtn.textContent = 'Σύνδεση / Προσκυνητάρι';
-            linkBtn.title = 'Προσωπικός χώρος (Επισκέπτης / Google Login)';
-            if (quickOut) quickOut.hidden = true;
+            btn.textContent = btnText;
+        }
+        btn.title = btnTitle;
+
+        menu.replaceChildren();
+        const statusP = document.createElement('p');
+        statusP.className = 'account-menu-status';
+        const syncInf = window.AthosCore?.getSyncStatus?.();
+        if (authStatus === 'restoring') {
+            statusP.textContent = 'Ανάκτηση συνεδρίας Google…';
+        } else if (currentUser) {
+            statusP.textContent = `Συνδεδεμένος: ${formatShortIdentity(currentUser)} · ${syncInf?.text || 'Τοπικά'}`;
+        } else if (authStatus === 'offline-unverified' || authStatus === 'error') {
+            statusP.textContent = authErrorMessage || 'Μη επαληθευμένη συνεδρία (εκτός σύνδεσης).';
+        } else {
+            statusP.textContent = 'Επισκέπτης (Τοπική αποθήκευση)';
+        }
+        menu.append(statusP);
+
+        const msgLine = document.createElement('p');
+        msgLine.className = 'account-menu-feedback';
+        msgLine.hidden = true;
+        menu.append(msgLine);
+
+        function addMenuLink(path, text) {
+            const a = document.createElement('a');
+            a.className = 'account-menu-item';
+            a.setAttribute('role', 'menuitem');
+            a.href = relToRoot(path);
+            a.textContent = text;
+            a.addEventListener('click', () => closeAccountMenu(false));
+            menu.append(a);
+        }
+
+        function addMenuAction(text, onClick, isDanger) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = isDanger ? 'account-menu-item account-menu-danger' : 'account-menu-item';
+            b.setAttribute('role', 'menuitem');
+            b.textContent = text;
+            b.addEventListener('click', onClick);
+            menu.append(b);
+        }
+
+        if (!currentUser) {
+            addMenuAction('Σύνδεση με Google (εδώ)', async () => {
+                msgLine.hidden = false;
+                msgLine.textContent = 'Άνοιγμα σύνδεσης Google…';
+                try {
+                    await signInWithGoogle();
+                    closeAccountMenu(false);
+                } catch (err) {
+                    msgLine.textContent = friendlyAuthError(err);
+                }
+            });
+            if (authStatus === 'offline-unverified' || authStatus === 'error') {
+                addMenuAction('Επανάληψη ελέγχου συνεδρίας', () => { bootAuthObserver(); });
+            }
+            addMenuLink('proskynitari/index.html', 'Το Προσκυνητάρι μου (Τοπικά)');
+            addMenuLink('anagnostirio/index.html', 'Τα αποθηκευμένα μου');
+            addMenuLink('proskynima/index.html', 'Τα προσκυνήματά μου');
+            addMenuLink('aporrito/index.html', 'Πολιτική Απορρήτου');
+        } else {
+            addMenuLink('proskynitari/index.html#wsProfileApp', 'Το προφίλ μου');
+            addMenuLink('proskynitari/index.html#wsPersonalCalApp', 'Το ημερολόγιό μου');
+            addMenuLink('anagnostirio/index.html', 'Τα αποθηκευμένα μου');
+            addMenuLink('proskynima/index.html', 'Τα προσκυνήματά μου');
+            addMenuLink('anagnostirio/index.html#readingPathsBox', 'Η μελέτη μου');
+            addMenuLink('proskynitari/index.html#wsHomeCustomizer', 'Ρυθμίσεις & εξατομίκευση');
+            addMenuLink('proskynitari/index.html#privacy', 'Συγχρονισμός συσκευών & GDPR');
+            if (rawRead('athos-firebase-sync-consent') === '1' && typeof syncHandlerFn === 'function') {
+                addMenuAction('Συγχρονισμός τώρα', async () => {
+                    msgLine.hidden = false;
+                    msgLine.textContent = 'Συγχρονισμός με Cloud…';
+                    await syncHandlerFn('push', { uid: currentUser?.uid, epoch });
+                    const latest = window.AthosCore?.getSyncStatus?.();
+                    msgLine.textContent = latest?.text || 'Ολοκληρώθηκε.';
+                });
+            }
+            addMenuAction('Αποσύνδεση', async () => {
+                try {
+                    await signOutUser();
+                    closeAccountMenu(false);
+                } catch (err) {
+                    msgLine.hidden = false;
+                    msgLine.textContent = `Αποτυχία αποσύνδεσης δικτύου (${err?.code || 'offline'}).`;
+                    addMenuAction('Εκκαθάριση μόνο τοπικής συνεδρίας', async () => {
+                        await signOutUser({ forceLocal: true });
+                        closeAccountMenu(false);
+                    }, true);
+                }
+            }, true);
         }
     }
 
@@ -534,18 +741,45 @@
     }
 
     window.addEventListener('online', () => {
+        if (authStatus === 'offline-unverified' || authStatus === 'error') {
+            bootAuthObserver();
+        }
         if (currentUser && readDirtySlots().length && rawRead('athos-firebase-sync-consent') === '1') {
             scheduleAutoSync(800);
         }
     });
 
+    window.addEventListener('athos:sync-status', updateHeaderAccountUI);
+
+    // Cross-tab synchronization of session hint & scoped edits
+    window.addEventListener('storage', (e) => {
+        if (!e || !e.key) return;
+        if (e.key === SESSION_HINT_KEY) {
+            if (e.newValue === '1' && !currentUser) bootAuthObserver();
+            else if (!e.newValue && currentUser) applySessionTransition(null, 'cross-tab-logout');
+            return;
+        }
+        if (e.key === SHARED_DEV_KEY) {
+            sharedDeviceMode = e.newValue === '1';
+            emitAccountChanged('cross-tab-device-mode');
+            return;
+        }
+        if (e.key.startsWith('athos-')) {
+            emitAccountChanged('cross-tab-storage');
+        }
+    });
+
     window.AthosAccount = {
         FIXED_SLOTS,
-        loadFirebaseSdk,
+        SCOPED_BASE_KEYS,
+        loadFirebaseAuthSdk,
+        loadFirebaseFirestoreSdk,
+        loadFirebaseSdk: loadFirebaseFirestoreSdk,
         bootAuthObserver,
         signInWithGoogle,
         signOutUser,
         getScope: () => activeScope,
+        getStatus: () => authStatus,
         getUid: () => currentUser?.uid || null,
         getUser: () => currentUser,
         getEpoch: () => epoch,

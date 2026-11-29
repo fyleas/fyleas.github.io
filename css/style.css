@@ -251,10 +251,84 @@ a {
 }
 
 .nav-controls {
-    display: none;
+    display: flex;
     align-items: center;
     gap: 0.45rem;
     flex-shrink: 0;
+}
+
+.nav-account-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.account-popover {
+    position: absolute;
+    top: calc(100% + 0.45rem);
+    right: 0;
+    z-index: 120;
+    min-width: 245px;
+    max-width: min(310px, calc(100vw - 24px));
+    padding: 0.5rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 8px;
+    background: var(--color-bg);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.account-popover[hidden] {
+    display: none;
+}
+
+.account-menu-status {
+    margin: 0;
+    padding: 0.35rem 0.55rem 0.45rem;
+    font-size: 0.78rem;
+    color: var(--color-gold);
+    border-bottom: 1px solid var(--color-border);
+    line-height: 1.4;
+}
+
+.account-menu-feedback {
+    margin: 0;
+    padding: 0.35rem 0.55rem;
+    font-size: 0.78rem;
+    color: var(--color-text);
+    background: rgba(212, 179, 108, 0.1);
+    border-radius: 5px;
+}
+
+.account-menu-item {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.45rem 0.65rem;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.account-menu-item:hover,
+.account-menu-item:focus-visible {
+    background: rgba(212, 179, 108, 0.14);
+    color: var(--color-gold-light);
+}
+
+.account-menu-danger {
+    color: #e79ca2;
+    border-top: 1px solid var(--color-border);
+    margin-top: 0.15rem;
 }
 
 .control-btn {

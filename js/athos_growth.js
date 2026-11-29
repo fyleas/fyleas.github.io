@@ -478,7 +478,7 @@
         };
         const writeMealPlan = (mp) => {
             const clean = { servings: Math.max(1, Math.min(10, Number(mp.servings) || 4)), days: (mp.days || []).slice(0, 7) };
-            if (acc) acc.writeKey(MEAL_PLAN_KEY, clean);
+            if (acc) acc.writeKey(MEAL_PLAN_KEY, clean, 'follows');
             else ctx.safeStorageSet(MEAL_PLAN_KEY, JSON.stringify(clean));
         };
 

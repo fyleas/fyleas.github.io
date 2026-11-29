@@ -454,7 +454,8 @@
             if (qCal === 'old' || qCal === 'new' || qCal === 'both') {
                 sharedState.calendar = qCal;
             } else {
-                const pref = window.AthosAccount ? window.AthosAccount.readRaw('athos-pref-calendar') : localStorage.getItem('athos-pref-calendar');
+                const wsPrefCal = window.AthosCore?.readPrefs?.()?.calendar;
+                const pref = wsPrefCal || (window.AthosAccount ? window.AthosAccount.readRaw('athos-pref-calendar') : null);
                 if (pref === 'new' || pref === 'old' || pref === 'both') sharedState.calendar = pref;
             }
             const qSvc = p.get('service');
@@ -498,8 +499,9 @@
         }
         if (patch.calendar && ['old', 'new', 'both'].includes(patch.calendar)) {
             next.calendar = patch.calendar;
-            if (window.AthosAccount) window.AthosAccount.writeKey('athos-pref-calendar', next.calendar);
-            else try { localStorage.setItem('athos-pref-calendar', next.calendar); } catch (e) {}
+            if (opts?.persistPref !== false && window.AthosAccount) {
+                window.AthosAccount.writeKey('athos-pref-calendar', next.calendar, 'preferences');
+            }
         }
         if (patch.service !== undefined) next.service = String(patch.service || '').slice(0, 40);
         sharedState = next;
@@ -1720,7 +1722,6 @@
         calButtons.forEach((btn) => {
             btn.addEventListener('click', () => {
                 calMode = btn.dataset.calMode;
-                try { localStorage.setItem('athos-pref-calendar', calMode); } catch (e) {}
                 syncModeButtons();
                 syncShareUrl();
                 renderMonthGrid();
@@ -2718,27 +2719,43 @@
             box.replaceChildren(frag);
         }
 
-        let hadSaved = false;
-        try {
-            const rawSaved = localStorage.getItem(STORAGE_KEY);
+        function applyPlannerFromScope() {
+            const rawSaved = window.AthosAccount ? window.AthosAccount.readRaw(PLAN_KEY) : null;
             if (rawSaved) {
                 const saved = readPlan();
-                hadSaved = true;
-                if (arrival && isValidDateKey(saved.arrival)) arrival.value = saved.arrival;
-                if (departure && isValidDateKey(saved.departure)) departure.value = saved.departure;
+                if (arrival) arrival.value = isValidDateKey(saved.arrival) ? saved.arrival : '';
+                if (departure) departure.value = isValidDateKey(saved.departure) ? saved.departure : '';
                 applyStateToCheckboxes(saved);
-            } else if (arrival && departure) {
-                arrival.value = sharedState.explicitDate ? AthosContext.getDate() : athensDateKey(new Date());
-                departure.value = shiftCivilKey(arrival.value, 3);
+                updateSummary(saved);
+            } else {
+                const defArr = sharedState.explicitDate ? AthosContext.getDate() : athensDateKey(new Date());
+                const defDep = shiftCivilKey(defArr, 3);
+                if (arrival) arrival.value = defArr;
+                if (departure) departure.value = defDep;
+                applyStateToCheckboxes({ checks: [], placeIds: [], monis: [] });
+                updateSummary({ arrival: defArr, departure: defDep, checks: [], placeIds: [], monis: [] });
             }
-        } catch (e) {}
+        }
+        applyPlannerFromScope();
 
         window.AthosPlan.subscribe((updated) => {
+            const box = qs('#pilgrimPlanner');
+            if (!box || !document.contains(box)) return;
+            if (!updated || !window.AthosAccount || !window.AthosAccount.readRaw(PLAN_KEY)) {
+                applyPlannerFromScope();
+                return;
+            }
             if (arrival && isValidDateKey(updated.arrival) && arrival.value !== updated.arrival) arrival.value = updated.arrival;
             if (departure && isValidDateKey(updated.departure) && departure.value !== updated.departure) departure.value = updated.departure;
             applyStateToCheckboxes(updated);
             updateSummary(updated);
         });
+        if (!document.body.dataset.plannerAccBound) {
+            document.body.dataset.plannerAccBound = '1';
+            window.addEventListener('athos:account-changed', () => {
+                if (qs('#pilgrimPlanner')) applyPlannerFromScope();
+            });
+        }
 
         [arrival, departure].forEach((el) => el && el.addEventListener('change', () => saveState(true)));
         [...checks, ...monChecks].forEach((el) => el.addEventListener('change', () => saveState(true)));
@@ -2889,7 +2906,6 @@
         });
 
         updateSummary(buildState());
-        if (hadSaved) saveState(false);
     }
 
     // ===== 10. Browser-Local Personal Library v2 (/anagnostirio/) =====

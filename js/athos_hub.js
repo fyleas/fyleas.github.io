@@ -600,7 +600,7 @@
             const set = getReadSet();
             set.add(id);
             const arr = Array.from(set).slice(-120);
-            if (window.AthosAccount) window.AthosAccount.writeKey(READ_KEY, arr);
+            if (window.AthosAccount) window.AthosAccount.writeKey(READ_KEY, arr, 'follows');
             else ctx.safeStorageSet(READ_KEY, JSON.stringify(arr));
         }
 
@@ -1129,9 +1129,10 @@
     async function savePackToIdb(rec) {
         try {
             const db = await openOfflineIdb();
+            const packId = `pack-${window.AthosAccount?.getScope?.() || 'guest'}`;
             return await new Promise((resolve) => {
                 const tx = db.transaction('packs', 'readwrite');
-                tx.objectStore('packs').put({ id: 'pilgrim-pack', schemaVersion: 1, ...rec });
+                tx.objectStore('packs').put({ id: packId, schemaVersion: 2, ...rec });
                 tx.oncomplete = () => { db.close(); resolve(true); };
                 tx.onerror = () => { db.close(); resolve(false); };
             });
@@ -1143,9 +1144,10 @@
     async function clearPackFromIdb() {
         try {
             const db = await openOfflineIdb();
+            const packId = `pack-${window.AthosAccount?.getScope?.() || 'guest'}`;
             return await new Promise((resolve) => {
                 const tx = db.transaction('packs', 'readwrite');
-                tx.objectStore('packs').delete('pilgrim-pack');
+                tx.objectStore('packs').delete(packId);
                 tx.oncomplete = () => { db.close(); resolve(true); };
                 tx.onerror = () => { db.close(); resolve(false); };
             });
@@ -1226,7 +1228,9 @@
                 } catch (e) {}
 
                 try {
-                    const meta = JSON.parse(localStorage.getItem(PACK_META_KEY) || 'null');
+                    const meta = window.AthosAccount
+                        ? window.AthosAccount.readKey(PACK_META_KEY, null)
+                        : JSON.parse(localStorage.getItem(PACK_META_KEY) || 'null');
                     if (meta && meta.count > 0) {
                         const partStr = meta.partial ? ` (μερική επιτυχία: ${meta.count}/${meta.total})` : `${meta.count}/${meta.total || meta.count}`;
                         packStatus.textContent = `Αποθηκευμένο πακέτο εκτός σύνδεσης: ${partStr} πόροι (${meta.at})${meta.idb ? ' · IndexedDB ✓' : ''}${quotaNote}. Ο καιρός και τα πλοία απαιτούν ζωντανή σύνδεση.`;
@@ -1295,13 +1299,13 @@
                     const uniq = Array.from(new Set(urls));
                     packStatus.textContent = `Αποθήκευση ${uniq.length} πόρων εκτός σύνδεσης…`;
 
-                    // Persist structured Geo/Eortologio/Trip snapshot to IndexedDB
+                    // Persist account-scoped Geo/Eortologio/Trip snapshot to IndexedDB
                     const idbOk = await savePackToIdb({
                         updatedAt: new Date().toISOString(),
                         places: window.ATHOS_PLACES?.places || [],
                         eortologio: window.ATHOS_EORTOLOGIO || null,
                         followed: readFollowedIds(),
-                        trip: JSON.parse(localStorage.getItem('athos-pilgrimage-plan-v1') || 'null')
+                        trip: window.AthosPlan ? window.AthosPlan.getPlan() : null
                     });
 
                     const target = navigator.serviceWorker.controller || regRef?.active;
@@ -1333,19 +1337,22 @@
                     }
 
                     if (!result || result.count === 0) {
-                        try { localStorage.removeItem(PACK_META_KEY); } catch (e) {}
+                        if (window.AthosAccount) window.AthosAccount.removeKey(PACK_META_KEY);
+                        else try { localStorage.removeItem(PACK_META_KEY); } catch (e) {}
                         packStatus.textContent = result?.timedOut
                             ? 'Η αποθήκευση εκτός σύνδεσης έληξε (timeout). Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.'
                             : 'Αποτυχία αποθήκευσης εκτός σύνδεσης (0 πόροι αποθηκεύτηκαν).';
                     } else {
                         const stamp = new Date().toLocaleString('el-GR');
-                        ctx.safeStorageSet(PACK_META_KEY, JSON.stringify({
+                        const metaVal = {
                             count: result.count,
                             total: result.total || uniq.length,
                             partial: Boolean(result.partial),
                             idb: idbOk,
                             at: stamp
-                        }));
+                        };
+                        if (window.AthosAccount) window.AthosAccount.writeKey(PACK_META_KEY, metaVal);
+                        else ctx.safeStorageSet(PACK_META_KEY, JSON.stringify(metaVal));
                         await renderMeta();
                     }
                 } catch (e) {
@@ -1360,7 +1367,8 @@
                 if (busy) return;
                 busy = true;
                 try {
-                    try { localStorage.removeItem(PACK_META_KEY); } catch (e) {}
+                    if (window.AthosAccount) window.AthosAccount.removeKey(PACK_META_KEY);
+                    else try { localStorage.removeItem(PACK_META_KEY); } catch (e) {}
                     await clearPackFromIdb();
                     const target = navigator.serviceWorker.controller || regRef?.active;
                     if (target) {

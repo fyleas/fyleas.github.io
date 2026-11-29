@@ -196,7 +196,6 @@ def live_scripts(route, with_news=False, with_search=False, with_growth_next=Fal
         parts.append(f'<script defer src="{esc(rel(route, "data/news.js"))}"></script>')
     if with_search:
         parts.append(f'<script defer src="{esc(rel(route, "data/search-index.js"))}"></script>')
-    parts.append(f'<script defer src="{esc(rel(route, "js/athos_account.js"))}"></script>')
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_live.js"))}"></script>')
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_calendar.js"))}"></script>')
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_hub.js"))}"></script>')
@@ -470,6 +469,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
                 {''.join(nav_links)}
             </ul>
             <div class="nav-controls">
+                <a href="{esc(rel(route, 'proskynitari/index.html'))}" id="navWorkspaceLink" class="control-btn nav-workspace-btn" title="Το Προσκυνητάρι μου">{'Account' if lang == 'en' else 'Προσκυνητάρι'}</a>
                 <button type="button" class="control-btn nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Άνοιγμα μενού">Μενού</button>
             </div>
         </div>
@@ -520,6 +520,8 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
     {mobile_bottom_nav(route, group)}
     {player_html}
     <script defer src="{esc(rel(route, 'js/athos_icons.js'))}"></script>
+    <script defer src="{esc(rel(route, 'js/athos_account.js'))}"></script>
+    <script defer src="{esc(rel(route, 'js/athos_core_sync.js'))}"></script>
     {extra_scripts}
     <script defer src="{esc(rel(route, 'js/site.js'))}"></script>
 </body>

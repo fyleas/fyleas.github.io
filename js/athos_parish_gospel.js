@@ -615,7 +615,7 @@
         };
         const writeVocab = (arr) => {
             const clean = Array.isArray(arr) ? arr.slice(0, 60) : [];
-            if (acc) acc.writeKey(VOCAB_KEY, clean);
+            if (acc) acc.writeKey(VOCAB_KEY, clean, 'reading');
             else ctx.safeStorageSet(VOCAB_KEY, JSON.stringify(clean));
         };
 
