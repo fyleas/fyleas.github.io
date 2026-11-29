@@ -24,7 +24,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'schemaVersion', 'revision', 'updatedAt',
           'calendar', 'fontScale', 'theme', 'language', 'timezone', 'layers',
-          'trackCheckpoints', 'homeOrder', 'syncCategories'
+          'trackCheckpoints', 'homeOrder', 'syncCategories', 'profile'
         ])
         && hasValidMeta(request.resource.data)
         && request.resource.data.calendar in ['old', 'new', 'both']
@@ -53,14 +53,16 @@ service cloud.firestore {
       allow read, delete: if isSignedInOwner(uid);
       allow create, update: if isSignedInOwner(uid)
         && request.resource.data.keys().hasOnly([
-          'schemaVersion', 'revision', 'updatedAt', 'monasteries', 'feasts', 'newsSources'
+          'schemaVersion', 'revision', 'updatedAt', 'monasteries', 'feasts', 'newsSources', 'mapMarks', 'churches', 'recipes'
         ])
         && hasValidMeta(request.resource.data)
         && request.resource.data.monasteries is list
         && request.resource.data.monasteries.size() <= 26
         && request.resource.data.feasts is list
         && request.resource.data.feasts.size() <= 40
-        && (!('newsSources' in request.resource.data) || (request.resource.data.newsSources is list && request.resource.data.newsSources.size() <= 25));
+        && (!('newsSources' in request.resource.data) || (request.resource.data.newsSources is list && request.resource.data.newsSources.size() <= 25))
+        && (!('churches' in request.resource.data) || (request.resource.data.churches is list && request.resource.data.churches.size() <= 20))
+        && (!('recipes' in request.resource.data) || (request.resource.data.recipes is list && request.resource.data.recipes.size() <= 30));
     }
 
     match /users/{uid}/state/collections {

@@ -9,16 +9,34 @@
 
     const KEYS = {
         prefs: 'athos-workspace-prefs-v1',
+        profile: 'athos-profile-v1',
         feasts: 'athos-personal-feasts-v1',
+        familyFeasts: 'athos-family-feasts-v1',
         collections: 'athos-personal-collections-v1',
         reading: 'athos-reading-checkpoints-v1',
         tripsHistory: 'athos-trips-history-v1',
+        myMap: 'athos-my-map-v1',
+        myMapNotes: 'athos-my-map-notes-v1',
+        favChurches: 'athos-fav-churches-v1',
+        favRecipes: 'athos-fav-recipes-v1',
+        gpxTracks: 'athos-gpx-tracks-v1',
         revs: 'athos-ws-revs-v1',
         tombstones: 'athos-ws-tombstones-v1',
         syncConsent: 'athos-firebase-sync-consent',
         events: 'athos-personal-events-v1',
         eventNotes: 'athos-personal-event-notes-v1'
     };
+
+    const CURATED_LOCALITIES = [
+        { id: 'thessaloniki', name: 'Θεσσαλονίκη', region: 'Κεντρική Μακεδονία', country: 'Ελλάδα', lat: 40.6401, lon: 22.9444, tz: 'Europe/Athens', source: 'preset' },
+        { id: 'athens', name: 'Αθήνα', region: 'Αττική', country: 'Ελλάδα', lat: 37.9838, lon: 23.7275, tz: 'Europe/Athens', source: 'preset' },
+        { id: 'ouranoupoli', name: 'Ουρανούπολη', region: 'Χαλκιδική', country: 'Ελλάδα', lat: 40.3261, lon: 23.9806, tz: 'Europe/Athens', source: 'preset' },
+        { id: 'karyes', name: 'Καρυές (Άγιον Όρος)', region: 'Άγιον Όρος', country: 'Ελλάδα', lat: 40.2572, lon: 24.2450, tz: 'Europe/Athens', source: 'preset' },
+        { id: 'dublin', name: 'Δουβλίνο', region: 'Leinster', country: 'Ιρλανδία', lat: 53.3498, lon: -6.2603, tz: 'Europe/Dublin', source: 'preset' },
+        { id: 'london', name: 'Λονδίνο', region: 'Αγγλία', country: 'Ηνωμένο Βασίλειο', lat: 51.5074, lon: -0.1278, tz: 'Europe/London', source: 'preset' },
+        { id: 'munich', name: 'Μόναχο', region: 'Βαυαρία', country: 'Γερμανία', lat: 48.1351, lon: 11.5820, tz: 'Europe/Berlin', source: 'preset' },
+        { id: 'newyork', name: 'Νέα Υόρκη', region: 'Νέα Υόρκη', country: 'ΗΠΑ', lat: 40.7128, lon: -74.0060, tz: 'America/New_York', source: 'preset' }
+    ];
 
     const HOME_SECTIONS_META = [
         { id: 'calendars', label: 'Διπλό Εορτολόγιο (Παλαιό & Νέο)' },
@@ -67,11 +85,118 @@
                 bookmarks: true,
                 follows: true,
                 collections: true,
+                profile: false,
                 calendar: false,
                 reading: false,
                 trips: false
             }
         };
+    }
+
+    function readProfile() {
+        const def = { firstName: '', locality: null, interests: [], confirmedFeast: null };
+        const saved = readScopedJSON(KEYS.profile, null);
+        if (!saved || typeof saved !== 'object') return def;
+        return {
+            firstName: typeof saved.firstName === 'string' ? saved.firstName.trim().slice(0, 32) : '',
+            locality: saved.locality && Number.isFinite(saved.locality.lat) && Number.isFinite(saved.locality.lon)
+                ? {
+                    id: String(saved.locality.id || 'city').slice(0, 48),
+                    name: String(saved.locality.name || '').slice(0, 60),
+                    region: String(saved.locality.region || '').slice(0, 60),
+                    country: String(saved.locality.country || '').slice(0, 60),
+                    lat: Number(saved.locality.lat),
+                    lon: Number(saved.locality.lon),
+                    tz: String(saved.locality.tz || 'Europe/Athens').slice(0, 48),
+                    source: String(saved.locality.source || 'preset').slice(0, 24)
+                }
+                : null,
+            interests: Array.isArray(saved.interests) ? saved.interests.slice(0, 12) : [],
+            confirmedFeast: saved.confirmedFeast && saved.confirmedFeast.title ? saved.confirmedFeast : null
+        };
+    }
+
+    function saveProfile(nextProf, syncDirty) {
+        const clean = {
+            firstName: String(nextProf?.firstName || '').trim().slice(0, 32),
+            locality: nextProf?.locality || null,
+            interests: Array.isArray(nextProf?.interests) ? nextProf.interests.slice(0, 12) : [],
+            confirmedFeast: nextProf?.confirmedFeast || null
+        };
+        const prefs = readPrefs();
+        const allowCloud = syncDirty !== false && prefs.syncCategories?.profile === true;
+        const res = acc.writeKey(KEYS.profile, clean, allowCloud ? 'preferences' : null);
+        window.dispatchEvent(new CustomEvent('athos:profile-updated', { detail: clean }));
+        return { ...res, profile: clean };
+    }
+
+    function renderHomePersonalSummary() {
+        const host = qs('#homePersonalSummary');
+        if (!host) return;
+        const prof = readProfile();
+        const cp = readCheckpoints();
+        const trip = window.AthosPlan ? window.AthosPlan.getPlan() : readScopedJSON('athos-pilgrimage-plan-v1', null);
+        const hasAny = Boolean(prof.firstName || prof.locality || prof.confirmedFeast || cp.lastReading || cp.lastAudio || (trip && trip.placeIds?.length));
+        if (!hasAny) {
+            host.hidden = true;
+            return;
+        }
+        host.hidden = false;
+        host.replaceChildren();
+        const title = prof.firstName ? `Το Προσκυνητάρι του/της ${prof.firstName}` : 'Σήμερα για εμένα';
+        host.append(createEl('span', 'hub-card-kicker', title));
+        const grid = createEl('div', 'hub-grid');
+        grid.style.marginTop = '0.5rem';
+
+        if (prof.confirmedFeast) {
+            const c = createEl('article', 'hub-card');
+            c.append(createEl('span', 'hub-card-kicker', 'Η Προσωπική μου Εορτή'));
+            c.append(createEl('h3', '', prof.confirmedFeast.title));
+            if (prof.confirmedFeast.mmdd && prof.confirmedFeast.cal) {
+                const nxt = computeNextFeastDate({ mmdd: prof.confirmedFeast.mmdd, cal: prof.confirmedFeast.cal });
+                c.append(createEl('p', 'muted-sub', `${ctx.formatGreekDate(nxt.civil, false)} · ${nxt.daysAway === 0 ? 'Σήμερα' : `Σε ${nxt.daysAway} ημέρες`}`));
+            }
+            const aCard = createEl('a', 'control-btn mini-save-btn', 'Κάρτα Εορτής →');
+            aCard.href = relToRoot(`kartes/index.html?title=${encodeURIComponent(prof.confirmedFeast.title)}`);
+            c.append(aCard);
+            grid.append(c);
+        }
+
+        if (prof.locality) {
+            const c = createEl('article', 'hub-card');
+            c.append(createEl('span', 'hub-card-kicker', `Ο Τόπος μου: ${prof.locality.name}`));
+            try {
+                const locT = new Intl.DateTimeFormat('el-GR', { timeZone: prof.locality.tz, hour: '2-digit', minute: '2-digit' }).format(new Date());
+                const athT = new Intl.DateTimeFormat('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit' }).format(new Date());
+                c.append(createEl('h3', '', `Τοπική ώρα ${locT} · Άθωνας ${athT}`));
+            } catch (e) {}
+            const aLoc = createEl('a', 'hub-card-link', 'Ναοί & Καιρός Τόπου →');
+            aLoc.href = relToRoot('topothesia/index.html');
+            c.append(aLoc);
+            grid.append(c);
+        }
+
+        if (cp.lastReading || cp.lastAudio) {
+            const c = createEl('article', 'hub-card');
+            c.append(createEl('span', 'hub-card-kicker', 'Συνέχιση Μελέτης'));
+            const item = cp.lastReading || cp.lastAudio;
+            c.append(createEl('h3', '', item.title));
+            const aR = createEl('a', 'hub-card-link', 'Συνέχιση →');
+            aR.href = relToRoot(item.url);
+            c.append(aR);
+            grid.append(c);
+        }
+
+        if (trip?.placeIds?.length) {
+            const c = createEl('article', 'hub-card');
+            c.append(createEl('span', 'hub-card-kicker', 'Ενεργό Προσκύνημα'));
+            c.append(createEl('h3', '', `${trip.placeIds.length} επιλεγμένες Μονές`));
+            const aT = createEl('a', 'hub-card-link', 'Σχεδιαστής →');
+            aT.href = relToRoot('proskynima/index.html');
+            c.append(aT);
+            grid.append(c);
+        }
+        host.append(grid);
     }
 
     function readPrefs() {
@@ -430,6 +555,10 @@
             })).slice(0, 100) : [];
             const monis = readScopedJSON('athos-followed-monasteries-v1', []);
             const feasts = readPersonalFeasts().slice(0, 40);
+            const mapMarks = readScopedJSON(KEYS.myMap, { visited: [], want: [] });
+            const favChurches = readScopedJSON(KEYS.favChurches, []);
+            const favRecipes = readScopedJSON(KEYS.favRecipes, []);
+            const prof = readProfile();
             const cols = readCollections().slice(0, 12);
             const cp = readCheckpoints();
             const trip = window.AthosPlan ? window.AthosPlan.getPlan() : readScopedJSON('athos-pilgrimage-plan-v1', null);
@@ -453,20 +582,39 @@
                 updatedRev: Number(ev.updatedRev) || 1
             }));
 
+            const prefPayload = {
+                calendar: prefs.calendar,
+                fontScale: prefs.fontScale,
+                theme: prefs.theme,
+                language: prefs.language,
+                timezone: prefs.timezone,
+                layers: prefs.layers,
+                trackCheckpoints: prefs.trackCheckpoints,
+                homeOrder: prefs.homeOrder,
+                syncCategories: prefs.syncCategories
+            };
+            if (prefs.syncCategories?.profile === true) {
+                prefPayload.profile = {
+                    firstName: prof.firstName,
+                    locality: prof.locality,
+                    interests: prof.interests,
+                    confirmedFeast: prof.confirmedFeast
+                };
+            }
+
             return {
-                preferences: {
-                    calendar: prefs.calendar,
-                    fontScale: prefs.fontScale,
-                    theme: prefs.theme,
-                    language: prefs.language,
-                    timezone: prefs.timezone,
-                    layers: prefs.layers,
-                    trackCheckpoints: prefs.trackCheckpoints,
-                    homeOrder: prefs.homeOrder,
-                    syncCategories: prefs.syncCategories
-                },
+                preferences: prefPayload,
                 bookmarks: { items: bm },
-                follows: { monasteries: monis.slice(0, 26), feasts },
+                follows: {
+                    monasteries: monis.slice(0, 26),
+                    feasts,
+                    mapMarks: {
+                        visited: Array.isArray(mapMarks?.visited) ? mapMarks.visited.slice(0, 35) : [],
+                        want: Array.isArray(mapMarks?.want) ? mapMarks.want.slice(0, 35) : []
+                    },
+                    churches: Array.isArray(favChurches) ? favChurches.slice(0, 20) : [],
+                    recipes: Array.isArray(favRecipes) ? favRecipes.slice(0, 30) : []
+                },
                 collections: { folders: cols },
                 reading: { lastReading: cp.lastReading || null, lastAudio: cp.lastAudio || null },
                 trips: {
@@ -505,6 +653,9 @@
                     syncCategories: { ...curP.syncCategories, ...(cp.syncCategories || {}) }
                 };
                 savePrefs(merged, false);
+                if (cp.profile && prefs.syncCategories?.profile === true) {
+                    saveProfile(cp.profile, false);
+                }
                 localRevs.preferences = Math.max(localRevs.preferences || 0, Number(cp.revision) || 0);
                 applied++;
             }
@@ -533,6 +684,22 @@
                     const seenF = new Set(curF.map((x) => `${x.mmdd}|${x.cal}`));
                     const toAdd = cloudData.follows.feasts.filter((x) => x && !seenF.has(`${x.mmdd}|${x.cal}`) && !delFeasts.has(`${x.mmdd}|${x.cal}`));
                     acc.writeKey(KEYS.feasts, [...curF, ...toAdd].slice(0, 40));
+                }
+                if (cloudData.follows.mapMarks && typeof cloudData.follows.mapMarks === 'object') {
+                    const curMM = readScopedJSON(KEYS.myMap, { visited: [], want: [] });
+                    acc.writeKey(KEYS.myMap, {
+                        visited: Array.from(new Set([...(curMM.visited || []), ...(cloudData.follows.mapMarks.visited || [])])).slice(0, 35),
+                        want: Array.from(new Set([...(curMM.want || []), ...(cloudData.follows.mapMarks.want || [])])).slice(0, 35)
+                    });
+                }
+                if (Array.isArray(cloudData.follows.churches)) {
+                    const curCh = readScopedJSON(KEYS.favChurches, []);
+                    const seenC = new Set(curCh.map((x) => x.id));
+                    acc.writeKey(KEYS.favChurches, [...curCh, ...cloudData.follows.churches.filter((c) => c && c.id && !seenC.has(c.id))].slice(0, 20));
+                }
+                if (Array.isArray(cloudData.follows.recipes)) {
+                    const curRc = readScopedJSON(KEYS.favRecipes, []);
+                    acc.writeKey(KEYS.favRecipes, Array.from(new Set([...curRc, ...cloudData.follows.recipes])).slice(0, 30));
                 }
                 localRevs.follows = Math.max(localRevs.follows || 0, Number(cloudData.follows.revision) || 0);
                 applied++;
@@ -1092,8 +1259,136 @@
             if (sharedDevCb) sharedDevCb.checked = acc.isSharedDevice();
         }
 
+        function renderProfileAndFamilyUI() {
+            const prof = readProfile();
+            const nameIn = qs('#wsProfFirstName');
+            const nameDayBox = qs('#wsProfNamedayBox');
+            const cityOut = qs('#wsProfCityStatus');
+            const presetSel = qs('#wsProfCityPreset');
+            const visitOut = qs('#wsProfVisitSummary');
+            const famList = qs('#wsFamilyFeastsList');
+
+            if (nameIn && nameIn.value !== prof.firstName) nameIn.value = prof.firstName;
+            document.querySelectorAll('[data-ws-interest]').forEach((cb) => {
+                cb.checked = prof.interests.includes(cb.dataset.wsInterest);
+            });
+
+            if (cityOut) {
+                if (prof.locality) {
+                    let locTime = '';
+                    try {
+                        locTime = ` · Τοπική ώρα: ${new Intl.DateTimeFormat('el-GR', { timeZone: prof.locality.tz, hour: '2-digit', minute: '2-digit' }).format(new Date())} (${prof.locality.tz})`;
+                    } catch (e) {}
+                    cityOut.textContent = `Επιλεγμένη πόλη: ${prof.locality.name}${prof.locality.country ? `, ${prof.locality.country}` : ''}${locTime}`;
+                } else {
+                    cityOut.textContent = 'Δεν έχει επιλεγεί πόλη κατοικίας (προαιρετικό — χρησιμοποιείται προεπιλογή Καρυές Άθωνα).';
+                }
+            }
+            if (presetSel && prof.locality?.source === 'preset') {
+                presetSel.value = prof.locality.id;
+            }
+
+            if (nameDayBox) {
+                nameDayBox.replaceChildren();
+                if (prof.confirmedFeast) {
+                    const c = createEl('div', 'hub-card');
+                    c.append(createEl('span', 'hub-card-kicker', 'Η Επιβεβαιωμένη Προσωπική μου Εορτή'));
+                    c.append(createEl('h3', '', prof.confirmedFeast.title));
+                    const nextOcc = prof.confirmedFeast.mmdd
+                        ? computeNextFeastDate({ mmdd: prof.confirmedFeast.mmdd, cal: prof.confirmedFeast.cal })
+                        : null;
+                    if (nextOcc) {
+                        c.append(createEl('p', 'fast-main', `${ctx.formatGreekDate(nextOcc.civil, true)} (${prof.confirmedFeast.cal === 'old' ? 'Παλαιό Ιουλιανό' : 'Νέο Ημερολόγιο'}) · ${nextOcc.daysAway === 0 ? 'Σήμερα!' : `Σε ${nextOcc.daysAway} ημέρες`}`));
+                    }
+                    const row = createEl('div', 'hero-cta-row');
+                    row.style.justifyContent = 'flex-start';
+                    row.style.marginTop = '0.45rem';
+                    const aSyn = createEl('a', 'control-btn mini-save-btn', 'Συναξάρι Ημέρας →');
+                    aSyn.href = relToRoot(`synaxari/index.html${nextOcc ? `?date=${nextOcc.civil}&calendar=${prof.confirmedFeast.cal}` : ''}`);
+                    const aCard = createEl('a', 'control-btn mini-save-btn', 'Δημιουργία Κάρτας Εορτής →');
+                    aCard.href = relToRoot(`kartes/index.html?title=${encodeURIComponent(prof.confirmedFeast.title)}`);
+                    const aChurches = createEl('a', 'control-btn mini-save-btn', 'Κοντινοί Ναοί →');
+                    aChurches.href = relToRoot('topothesia/index.html#churchSearchBtn');
+                    const clearF = createEl('button', 'control-btn mini-save-btn', 'Αλλαγή / Εκκαθάριση');
+                    clearF.type = 'button';
+                    clearF.addEventListener('click', () => {
+                        const p = readProfile();
+                        p.confirmedFeast = null;
+                        saveProfile(p);
+                        renderProfileAndFamilyUI();
+                    });
+                    row.append(aSyn, aCard, aChurches, clearF);
+                    c.append(row);
+                    nameDayBox.append(c);
+                } else if (prof.firstName && window.AthosNamedays) {
+                    const cands = window.AthosNamedays.resolveCandidates(prof.firstName).slice(0, 6);
+                    if (cands.length) {
+                        nameDayBox.append(createEl('p', 'live-note', `Προτεινόμενοι Άγιοι για «${prof.firstName}» (επιβεβαιώστε μόνο όποιον επιθυμείτε — δεν επιλέγεται αυτόματα):`));
+                        const row = createEl('div', 'hero-cta-row');
+                        row.style.justifyContent = 'flex-start';
+                        row.style.marginTop = '0.45rem';
+                        cands.forEach((cd) => {
+                            const b = createEl('button', 'control-btn mini-save-btn', `Επιλογή: ${(cd.names || [])[0]} (${cd.calParam === 'old' ? 'Παλ.' : 'Νέο'} ${ctx.formatGreekDate(cd.civilKey, false)})`);
+                            b.type = 'button';
+                            b.addEventListener('click', () => {
+                                const p = readProfile();
+                                p.confirmedFeast = {
+                                    title: (cd.allNames || cd.names || [])[0] || cd.names[0],
+                                    cal: cd.calParam === 'old' ? 'old' : 'new',
+                                    kind: cd.kind || 'fixed',
+                                    mmdd: cd.mmdd || cd.civilKey.slice(5, 10),
+                                    ruleId: cd.ruleId || ''
+                                };
+                                saveProfile(p);
+                                renderProfileAndFamilyUI();
+                            });
+                            row.append(b);
+                        });
+                        nameDayBox.append(row);
+                    } else {
+                        nameDayBox.append(createEl('p', 'live-note', 'Δεν βρέθηκε αυτόματη αντιστοίχιση ονόματος — προσθέστε εορτή παρακάτω εάν θέλετε.'));
+                    }
+                }
+            }
+
+            if (visitOut) {
+                const mm = readScopedJSON(KEYS.myMap, { visited: [], want: [] });
+                const monVisited = (mm.visited || []).filter((id) => String(id).startsWith('moni-')).length;
+                const favCh = readScopedJSON(KEYS.favChurches, []).length;
+                const favRec = readScopedJSON(KEYS.favRecipes, []).length;
+                visitOut.textContent = `Το Αγιορείτικο Οδοιπορικό μου: ${monVisited} / 20 Ιερές Μονές Επισκέφθηκα · ${mm.want?.length || 0} Προγραμματίζω · ${favCh} Αγαπημένοι Ναοί · ${favRec} Αγαπημένες Συνταγές.`;
+            }
+
+            if (famList) {
+                const fam = readScopedJSON(KEYS.familyFeasts, []);
+                famList.replaceChildren();
+                if (!Array.isArray(fam) || !fam.length) {
+                    famList.append(createEl('p', 'live-note', 'Δεν έχετε καταχωρίσει εορτές οικείων/φίλων (παραμένουν αυστηρά τοπικά — δεν ανεβαίνουν στο cloud).'));
+                } else {
+                    fam.forEach((ff, idx) => {
+                        const c = createEl('article', 'hub-card');
+                        const nxt = computeNextFeastDate({ mmdd: ff.mmdd, cal: ff.cal });
+                        c.append(createEl('span', 'hub-card-kicker', `Τοπική Υπενθύμιση · ${ff.cal === 'old' ? 'Παλαιό' : 'Νέο'}`));
+                        c.append(createEl('h3', '', ff.label));
+                        c.append(createEl('p', 'muted-sub', `${ctx.formatGreekDate(nxt.civil, false)} (Σε ${nxt.daysAway} ημέρες)`));
+                        const delB = createEl('button', 'control-btn mini-save-btn', 'Αφαίρεση');
+                        delB.type = 'button';
+                        delB.addEventListener('click', () => {
+                            const nextFam = readScopedJSON(KEYS.familyFeasts, []);
+                            nextFam.splice(idx, 1);
+                            acc.writeKey(KEYS.familyFeasts, nextFam); // Strictly local!
+                            renderProfileAndFamilyUI();
+                        });
+                        c.append(delB);
+                        famList.append(c);
+                    });
+                }
+            }
+        }
+
         function renderAllWorkspacePanels() {
             renderGuestMigrationBox();
+            renderProfileAndFamilyUI();
             renderDashboardSummary();
             renderPersonalFeastsUI();
             renderCollectionsUI();
@@ -1209,6 +1504,91 @@
                 }
             });
 
+            // Personal Profile (First name, Locality Presets + Explicit Open-Meteo Geocoding, Interests & Local-Only Family Feasts)
+            qs('#wsProfSaveBtn')?.addEventListener('click', () => {
+                const cur = readProfile();
+                cur.firstName = (qs('#wsProfFirstName')?.value || '').trim().slice(0, 32);
+                cur.interests = Array.from(document.querySelectorAll('[data-ws-interest]:checked')).map((c) => c.dataset.wsInterest);
+                saveProfile(cur);
+                renderProfileAndFamilyUI();
+                renderHomePersonalSummary();
+                setSyncBadge('Το προαιρετικό προφίλ αποθηκεύτηκε.');
+            });
+
+            qs('#wsProfCityPreset')?.addEventListener('change', (e) => {
+                const hit = CURATED_LOCALITIES.find((c) => c.id === e.target.value);
+                const cur = readProfile();
+                cur.locality = hit ? { ...hit } : null;
+                saveProfile(cur);
+                renderProfileAndFamilyUI();
+                renderHomePersonalSummary();
+            });
+
+            let cityAbort = null;
+            qs('#wsCitySearchBtn')?.addEventListener('click', async () => {
+                const q = (qs('#wsCityQuery')?.value || '').trim();
+                const out = qs('#wsCityResults');
+                if (!out || q.length < 2) return;
+                if (cityAbort) cityAbort.abort();
+                cityAbort = new AbortController();
+                out.replaceChildren(createEl('p', 'live-note', `Αναζήτηση πόλης «${q}» (Open-Meteo Geocoding)…`));
+                try {
+                    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=el&format=json`;
+                    const res = await fetch(url, { signal: cityAbort.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    const list = data?.results || [];
+                    out.replaceChildren();
+                    if (!list.length) {
+                        out.append(createEl('p', 'live-note', 'Δεν βρέθηκε πόλη — δοκιμάστε με λατινικούς χαρακτήρες (π.χ. Dublin, Thessaloniki).'));
+                        return;
+                    }
+                    list.forEach((city) => {
+                        const btn = createEl('button', 'control-btn mini-save-btn', `${city.name}${city.admin1 ? `, ${city.admin1}` : ''} (${city.country || ''} · ${city.timezone || 'UTC'})`);
+                        btn.type = 'button';
+                        btn.addEventListener('click', () => {
+                            const cur = readProfile();
+                            cur.locality = {
+                                id: `om-${city.id || Date.now()}`,
+                                name: String(city.name || q).slice(0, 60),
+                                region: String(city.admin1 || '').slice(0, 60),
+                                country: String(city.country || '').slice(0, 60),
+                                lat: Number(city.latitude),
+                                lon: Number(city.longitude),
+                                tz: String(city.timezone || 'Europe/Athens').slice(0, 48),
+                                source: 'open-meteo'
+                            };
+                            saveProfile(cur);
+                            out.replaceChildren();
+                            renderProfileAndFamilyUI();
+                            renderHomePersonalSummary();
+                        });
+                        out.append(btn, ' ');
+                    });
+                } catch (err) {
+                    if (err?.name === 'AbortError') return;
+                    out.replaceChildren(createEl('p', 'live-note', 'Η αναζήτηση πόλης δεν είναι προσωρινά διαθέσιμη.'));
+                }
+            });
+
+            qs('#wsAddFamilyFeastBtn')?.addEventListener('click', () => {
+                const lbl = (qs('#wsFamFeastLabel')?.value || '').trim();
+                const mmdd = (qs('#wsFamFeastMmdd')?.value || '').trim();
+                const cal = qs('#wsFamFeastCal')?.value === 'old' ? 'old' : 'new';
+                if (!lbl || !/^\d{2}-\d{2}$/.test(mmdd)) return;
+                const cur = readScopedJSON(KEYS.familyFeasts, []);
+                const next = Array.isArray(cur) ? cur : [];
+                next.unshift({ id: `fam-${Date.now().toString(36)}`, label: lbl.slice(0, 60), mmdd, cal });
+                acc.writeKey(KEYS.familyFeasts, next.slice(0, 40)); // Strictly local ONLY!
+                if (qs('#wsFamFeastLabel')) qs('#wsFamFeastLabel').value = '';
+                renderProfileAndFamilyUI();
+            });
+
+            qs('#wsFamilyFeastsIcsBtn')?.addEventListener('click', () => {
+                const fam = readScopedJSON(KEYS.familyFeasts, []);
+                exportFeastsIcs((Array.isArray(fam) ? fam : []).map((x) => ({ id: x.id, title: x.label, mmdd: x.mmdd, cal: x.cal })));
+            });
+
             // Personal Feasts handlers
             qs('#wsAddFeastBtn')?.addEventListener('click', () => {
                 const t = (qs('#wsFeastTitle')?.value || '').trim();
@@ -1301,22 +1681,29 @@
                 setSyncBadge('Επαναφέρθηκαν οι προεπιλογές εμφάνισης (τα δεδομένα σας δεν διαγράφηκαν).');
             });
 
-            // Account-Scoped Full JSON Export / Import
+            // Account-Scoped Full JSON Export / Import (includes mapMarks, tripsHistory, profile, local notes with size/schema check)
             exportAllBtn?.addEventListener('click', () => {
                 const payload = {
-                    schemaVersion: '3.0',
+                    schemaVersion: '3.1',
                     accountScope: acc.getUid() ? 'google-account' : 'guest',
                     exportedAt: new Date().toISOString(),
-                    privacyNotice: 'Εξαγωγή προσωπικών δεδομένων — περιέχει ιδιωτικές σημειώσεις και προσωπικό ημερολόγιο.',
+                    privacyNotice: 'Πλήρες αντίγραφο ασφαλείας — περιέχει ιδιωτικές σημειώσεις, οικογενειακές εορτές & τοπικές προτιμήσεις.',
+                    profile: readProfile(),
                     library: lib ? lib.read() : [],
                     followedMonasteries: readScopedJSON('athos-followed-monasteries-v1', []),
+                    mapMarks: readScopedJSON(KEYS.myMap, { visited: [], want: [] }),
+                    mapNotes: readScopedJSON(KEYS.myMapNotes, {}),
+                    favoriteChurches: readScopedJSON(KEYS.favChurches, []),
+                    favoriteRecipes: readScopedJSON(KEYS.favRecipes, []),
                     personalFeasts: readPersonalFeasts(),
+                    familyFeasts: readScopedJSON(KEYS.familyFeasts, []),
                     personalEvents: readScopedJSON(KEYS.events, []),
                     personalEventNotes: readScopedJSON(KEYS.eventNotes, {}),
                     collections: readCollections(),
                     preferences: readPrefs(),
                     checkpoints: readCheckpoints(),
-                    tripPlan: window.AthosPlan ? window.AthosPlan.getPlan() : readScopedJSON('athos-pilgrimage-plan-v1', null)
+                    tripPlan: window.AthosPlan ? window.AthosPlan.getPlan() : readScopedJSON('athos-pilgrimage-plan-v1', null),
+                    tripsHistory: readScopedJSON(KEYS.tripsHistory, [])
                 };
                 const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
                 const a = document.createElement('a');
@@ -1332,11 +1719,24 @@
             importAllFile?.addEventListener('change', async (e) => {
                 const f = e.target.files?.[0];
                 if (!f) return;
+                if (f.size > 2 * 1024 * 1024) {
+                    setSyncBadge('Το αρχείο αντιγράφου υπερβαίνει τα 2 MB.');
+                    return;
+                }
                 try {
                     const data = JSON.parse(await f.text());
+                    if (!data || typeof data !== 'object') throw new Error('bad');
+                    if (data.profile) saveProfile(data.profile, false);
                     if (Array.isArray(data.library) && lib) data.library.forEach((it) => lib.save(it));
                     if (Array.isArray(data.followedMonasteries)) acc.writeKey('athos-followed-monasteries-v1', data.followedMonasteries.slice(0, 26), 'follows');
+                    if (data.mapMarks && typeof data.mapMarks === 'object') {
+                        acc.writeKey(KEYS.myMap, { visited: (data.mapMarks.visited || []).slice(0, 35), want: (data.mapMarks.want || []).slice(0, 35) }, 'follows');
+                    }
+                    if (data.mapNotes && typeof data.mapNotes === 'object') acc.writeKey(KEYS.myMapNotes, data.mapNotes);
+                    if (Array.isArray(data.favoriteChurches)) acc.writeKey(KEYS.favChurches, data.favoriteChurches.slice(0, 20), 'follows');
+                    if (Array.isArray(data.favoriteRecipes)) acc.writeKey(KEYS.favRecipes, data.favoriteRecipes.slice(0, 30), 'follows');
                     if (Array.isArray(data.personalFeasts)) savePersonalFeasts(data.personalFeasts);
+                    if (Array.isArray(data.familyFeasts)) acc.writeKey(KEYS.familyFeasts, data.familyFeasts.slice(0, 40));
                     if (Array.isArray(data.personalEvents) && window.AthosPersonalCalendar) {
                         data.personalEvents.forEach((ev) => window.AthosPersonalCalendar.saveEvent(ev));
                     }
@@ -1346,8 +1746,11 @@
                     }
                     if (Array.isArray(data.collections)) saveCollections(data.collections);
                     if (data.preferences) savePrefs(data.preferences);
+                    if (data.checkpoints && typeof data.checkpoints === 'object') acc.writeKey(KEYS.reading, data.checkpoints, 'reading');
+                    if (data.tripPlan && window.AthosPlan) window.AthosPlan.setPlan(data.tripPlan);
+                    if (Array.isArray(data.tripsHistory)) acc.writeKey(KEYS.tripsHistory, data.tripsHistory.slice(0, 10), 'trips');
                     renderAllWorkspacePanels();
-                    setSyncBadge('Εισήχθησαν επιτυχώς τα δεδομένα από το αντίγραφο JSON.');
+                    setSyncBadge('Εισήχθησαν επιτυχώς όλα τα δεδομένα από το αντίγραφο JSON ✓');
                 } catch (err) {
                     setSyncBadge('Μη έγκυρο αρχείο αντιγράφου JSON.');
                 }
@@ -1360,6 +1763,12 @@
             acc.subscribe(() => applyGlobalPrefs(readPrefs()));
         }
     }
+
+    window.AthosProfile = {
+        CURATED_LOCALITIES,
+        readProfile,
+        saveProfile
+    };
 
     window.AthosWorkspace = {
         readPrefs,
@@ -1378,6 +1787,9 @@
     };
 
     applyGlobalPrefs();
+    renderHomePersonalSummary();
+    acc.subscribe(() => renderHomePersonalSummary());
+    window.addEventListener('athos:profile-updated', renderHomePersonalSummary);
     initCheckpointsTracker();
     initWorkspacePage();
 })();

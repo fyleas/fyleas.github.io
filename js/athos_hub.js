@@ -24,13 +24,30 @@
             .trim();
     }
 
+    const SAINT_ALIASES = {
+        γιωργοσ: 'γεωργιοσ', γεωργια: 'γεωργιοσ', george: 'γεωργιοσ', georgios: 'γεωργιοσ',
+        δημητρησ: 'δημητριοσ', δημητρα: 'δημητριοσ', dimitris: 'δημητριοσ',
+        γιαννησ: 'ιωαννησ', ιωαννα: 'ιωαννησ', john: 'ιωαννησ',
+        κωστασ: 'κωνσταντινοσ', κωνσταντινα: 'κωνσταντινοσ', costas: 'κωνσταντινοσ',
+        νικοσ: 'νικολαοσ', νικολετα: 'νικολαοσ', nick: 'νικολαοσ', nicholas: 'νικολαοσ',
+        βασιλησ: 'βασιλειοσ', βασιλικη: 'βασιλειοσ',
+        αντωνησ: 'αντωνιοσ', αντωνια: 'αντωνιοσ',
+        θανασησ: 'αθανασιοσ', αθανασια: 'αθανασιοσ',
+        σπυροσ: 'σπυριδων', παναγιωτησ: 'παναγια', παναγιωτα: 'παναγια', μαρια: 'θεοτοκου', maria: 'θεοτοκου',
+        χρηστοσ: 'χριστοσ', χριστινα: 'χριστινα', ελενη: 'ελενησ', κατερινα: 'αικατερινησ',
+        μιχαλησ: 'μιχαηλ', αγγελοσ: 'αρχιστρατηγων', παυλοσ: 'παυλου', πετροσ: 'πετρου'
+    };
+
     function greekStems(nq) {
-        const stems = [nq];
-        if (nq.length >= 5) {
-            if (nq.endsWith('οσ') || nq.endsWith('ου') || nq.endsWith('ων')) stems.push(nq.slice(0, -2));
-            else if (nq.endsWith('ασ') || nq.endsWith('ησ') || nq.endsWith('α') || nq.endsWith('η')) stems.push(nq.slice(0, -1));
-        }
-        return stems.filter((s) => s.length >= 3);
+        const mapped = SAINT_ALIASES[nq] || nq;
+        const stems = [nq, mapped];
+        [nq, mapped].forEach((w) => {
+            if (w.length >= 5) {
+                if (w.endsWith('οσ') || w.endsWith('ου') || w.endsWith('ων')) stems.push(w.slice(0, -2));
+                else if (w.endsWith('ασ') || w.endsWith('ησ') || w.endsWith('α') || w.endsWith('η')) stems.push(w.slice(0, -1));
+            }
+        });
+        return Array.from(new Set(stems)).filter((s) => s.length >= 3);
     }
 
     function matchGreekQuery(hayRaw, queryRaw) {
@@ -49,6 +66,16 @@
         { mmdd: '09-11', oldOnly: true, names: ['Όσιος Σιλουανός ο Αθωνίτης'] }
     ];
 
+    function computeConditionalRuleCivil(ruleId, calParam, baseYr) {
+        const pascha = ctx.orthodoxPaschaCivil(baseYr);
+        if (ruleId === 'st-george') {
+            const fixedCivil = calParam === 'old' ? ctx.julianToCivilKey(`${baseYr}-04-23`) : `${baseYr}-04-23`;
+            if (fixedCivil < pascha) return { civilKey: ctx.shiftCivilKey(pascha, 1), shiftedByPascha: true };
+            return { civilKey: fixedCivil, shiftedByPascha: false };
+        }
+        return null;
+    }
+
     function siteRootUrl() {
         const rootRel = document.body?.dataset.siteRoot || './';
         try {
@@ -62,7 +89,7 @@
         return (document.body?.dataset.siteRoot || './') + pathFromRoot.replace(/^\/+/, '');
     }
 
-    // ===== 1. Nameday & Feast Search («Πότε γιορτάζει;») =====
+    // ===== 1. Nameday & Feast Resolver (Fixed + Movable + St. George Rule + Julian Dec/Jan Crossover) =====
     function findNamedayMatches(query, year) {
         const eo = window.ATHOS_EORTOLOGIO;
         const clean = String(query || '').trim();
@@ -72,69 +99,108 @@
         const todayK = ctx.athensDateKey(new Date());
         const baseYear = year || Number(todayK.slice(0, 4));
         const results = [];
-        const paschaKey = ctx.orthodoxPaschaCivil(baseYear);
+        const seenKey = new Set();
 
-        // Movable feasts (same date in both New & Old Orthodox Paschalion)
+        function pushMatch(item) {
+            const sig = `${item.civilKey}|${item.calParam}|${normalizeEl(item.names[0] || '')}`;
+            if (seenKey.has(sig)) return;
+            seenKey.add(sig);
+            results.push(item);
+        }
+
+        const yrList = year ? [year] : [baseYear - 1, baseYear, baseYear + 1];
+
+        // Movable feasts (Orthodox Paschalion)
         if (eo.movable) {
             Object.entries(eo.movable).forEach(([offsetStr, names]) => {
                 const matched = (names || []).filter((n) => matchGreekQuery(n, clean));
                 if (!matched.length) return;
-                let civilKey = ctx.shiftCivilKey(paschaKey, Number(offsetStr));
-                if (civilKey < todayK && !year) {
-                    const nextPascha = ctx.orthodoxPaschaCivil(baseYear + 1);
-                    civilKey = ctx.shiftCivilKey(nextPascha, Number(offsetStr));
+                for (const yr of yrList) {
+                    const pKey = ctx.orthodoxPaschaCivil(yr);
+                    const civilKey = ctx.shiftCivilKey(pKey, Number(offsetStr));
+                    if (!year && civilKey < todayK) continue;
+                    pushMatch({
+                        names: matched,
+                        allNames: names,
+                        civilKey,
+                        oldKey: ctx.civilToJulianKey(civilKey),
+                        mmdd: '',
+                        kind: 'movable',
+                        ruleId: `pascha:${offsetStr}`,
+                        tradition: 'Κοινό Πασχάλιο (Κινητή Εορτή)',
+                        calParam: 'old',
+                        daysAway: ctx.diffCivilDays(todayK, civilKey)
+                    });
+                    break;
                 }
-                const oldKey = ctx.civilToJulianKey(civilKey);
-                results.push({
-                    names: matched,
-                    allNames: names,
-                    civilKey,
-                    oldKey,
-                    tradition: 'Κοινό Πασχάλιο (Κινητή Εορτή)',
-                    calParam: 'old',
-                    daysAway: ctx.diffCivilDays(todayK, civilKey)
-                });
             });
         }
 
-        // Fixed dates (New calendar & Old Julian -> mapped to civil date)
+        // Fixed dates + Movable St. George conditional rule + Dec/Jan Julian crossover
         if (eo.fixed) {
             Object.entries(eo.fixed).forEach(([mmdd, names]) => {
                 const matched = (names || []).filter((n) => matchGreekQuery(n, clean));
                 if (!matched.length) return;
 
-                // New calendar civil date
-                let newCivil = `${baseYear}-${mmdd}`;
-                if (ctx.isValidDateKey(newCivil) && newCivil < todayK && !year) {
-                    newCivil = `${baseYear + 1}-${mmdd}`;
-                }
-                if (ctx.isValidDateKey(newCivil)) {
-                    results.push({
-                        names: matched,
-                        allNames: names,
-                        civilKey: newCivil,
-                        oldKey: mmdd,
-                        tradition: 'Νέο Εκκλησιαστικό Ημερολόγιο',
-                        calParam: 'new',
-                        daysAway: ctx.diffCivilDays(todayK, newCivil)
+                if (mmdd === '04-23') {
+                    ['new', 'old'].forEach((calP) => {
+                        for (const yr of yrList) {
+                            const info = computeConditionalRuleCivil('st-george', calP, yr);
+                            if (!info || (!year && info.civilKey < todayK)) continue;
+                            pushMatch({
+                                names: matched,
+                                allNames: names,
+                                civilKey: info.civilKey,
+                                oldKey: calP === 'old' ? ctx.civilToJulianKey(info.civilKey) : '04-23',
+                                mmdd: '04-23',
+                                kind: 'movable',
+                                ruleId: 'st-george',
+                                tradition: `${calP === 'old' ? 'Παλαιό Ιουλιανό' : 'Νέο Ημερολόγιο'}${info.shiftedByPascha ? ' (μετάθεση λόγω Πάσχα)' : ''}`,
+                                calParam: calP,
+                                daysAway: ctx.diffCivilDays(todayK, info.civilKey)
+                            });
+                            break;
+                        }
                     });
+                    return;
                 }
 
-                // Old Julian date MM-DD converted to civil date
-                let oldCivil = ctx.julianToCivilKey(`${baseYear}-${mmdd}`);
-                if (oldCivil < todayK && !year) {
-                    oldCivil = ctx.julianToCivilKey(`${baseYear + 1}-${mmdd}`);
-                }
-                if (ctx.isValidDateKey(oldCivil)) {
-                    results.push({
+                // New calendar civil date
+                for (const yr of yrList) {
+                    const nc = (mmdd === '02-29' && !((yr % 4 === 0 && yr % 100 !== 0) || yr % 400 === 0)) ? `${yr}-02-28` : `${yr}-${mmdd}`;
+                    if (!ctx.isValidDateKey(nc) || (!year && nc < todayK)) continue;
+                    pushMatch({
                         names: matched,
                         allNames: names,
-                        civilKey: oldCivil,
-                        oldKey: ctx.civilToJulianKey(oldCivil),
+                        civilKey: nc,
+                        oldKey: mmdd,
+                        mmdd,
+                        kind: 'fixed',
+                        ruleId: '',
+                        tradition: 'Νέο Εκκλησιαστικό Ημερολόγιο',
+                        calParam: 'new',
+                        daysAway: ctx.diffCivilDays(todayK, nc)
+                    });
+                    break;
+                }
+
+                // Old Julian MM-DD mapped across year boundaries cleanly (e.g. Julian 12-25 -> Jan 7 next civil yr)
+                for (const yr of yrList) {
+                    const oc = ctx.julianToCivilKey(`${yr}-${mmdd}`);
+                    if (!ctx.isValidDateKey(oc) || (!year && oc < todayK)) continue;
+                    pushMatch({
+                        names: matched,
+                        allNames: names,
+                        civilKey: oc,
+                        oldKey: ctx.civilToJulianKey(oc),
+                        mmdd,
+                        kind: 'fixed',
+                        ruleId: '',
                         tradition: 'Παλαιό Ιουλιανό (Αγιορείτικο)',
                         calParam: 'old',
-                        daysAway: ctx.diffCivilDays(todayK, oldCivil)
+                        daysAway: ctx.diffCivilDays(todayK, oc)
                     });
+                    break;
                 }
             });
         }
@@ -144,17 +210,19 @@
             const matched = extra.names.filter((n) => matchGreekQuery(n, clean));
             if (!matched.length) return;
             if (!extra.oldOnly) {
-                let nc = `${baseYear}-${extra.mmdd}`;
-                if (nc < todayK && !year) nc = `${baseYear + 1}-${extra.mmdd}`;
-                if (ctx.isValidDateKey(nc)) {
-                    results.push({ names: matched, allNames: extra.names, civilKey: nc, oldKey: extra.mmdd, tradition: 'Αγιορείτικο Αγιολόγιο (Νέο)', calParam: 'new', daysAway: ctx.diffCivilDays(todayK, nc) });
+                for (const yr of yrList) {
+                    const nc = `${yr}-${extra.mmdd}`;
+                    if (!ctx.isValidDateKey(nc) || (!year && nc < todayK)) continue;
+                    pushMatch({ names: matched, allNames: extra.names, civilKey: nc, oldKey: extra.mmdd, mmdd: extra.mmdd, kind: 'fixed', ruleId: '', tradition: 'Αγιορείτικο Αγιολόγιο (Νέο)', calParam: 'new', daysAway: ctx.diffCivilDays(todayK, nc) });
+                    break;
                 }
             }
             if (!extra.newOnly) {
-                let oc = ctx.julianToCivilKey(`${baseYear}-${extra.mmdd}`);
-                if (oc < todayK && !year) oc = ctx.julianToCivilKey(`${baseYear + 1}-${extra.mmdd}`);
-                if (ctx.isValidDateKey(oc)) {
-                    results.push({ names: matched, allNames: extra.names, civilKey: oc, oldKey: ctx.civilToJulianKey(oc), tradition: 'Αγιορείτικο Αγιολόγιο (Παλαιό)', calParam: 'old', daysAway: ctx.diffCivilDays(todayK, oc) });
+                for (const yr of yrList) {
+                    const oc = ctx.julianToCivilKey(`${yr}-${extra.mmdd}`);
+                    if (!ctx.isValidDateKey(oc) || (!year && oc < todayK)) continue;
+                    pushMatch({ names: matched, allNames: extra.names, civilKey: oc, oldKey: ctx.civilToJulianKey(oc), mmdd: extra.mmdd, kind: 'fixed', ruleId: '', tradition: 'Αγιορείτικο Αγιολόγιο (Παλαιό)', calParam: 'old', daysAway: ctx.diffCivilDays(todayK, oc) });
+                    break;
                 }
             }
         });
@@ -1109,6 +1177,12 @@
             });
         }
     }
+
+    window.AthosNamedays = {
+        resolveCandidates: findNamedayMatches,
+        computeConditionalRuleCivil,
+        downloadNamedayIcs
+    };
 
     initNamedayFinder();
     initFollowMonasteries();

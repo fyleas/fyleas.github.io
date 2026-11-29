@@ -81,6 +81,59 @@
 
         <div class="hub-grid" id="wsOverviewGrid" style="margin-top:1.35rem"></div>
 
+        <div class="planner-card" id="wsProfileApp" style="margin-top:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Οι Προσωπικές μου Επιλογές (Όνομα, Πόλη, Προσωπική Εορτή &amp; Οδοιπορικό)</h2>
+            <p class="live-note">Πλήρως προαιρετικά στοιχεία για προσωποποιημένο εορτολόγιο, τοπική ώρα και καιρό — αρκεί μόνο η πόλη, χωρίς οδό/αριθμό. Από προεπιλογή μένουν τοπικά.</p>
+            <div class="bm-form-row" style="margin-top:0.65rem">
+                <div><label for="wsProfFirstName" class="muted-sub">Μικρό όνομα (προαιρετικό):</label><br><input type="text" id="wsProfFirstName" placeholder="π.χ. Γεώργιος, Δημήτρης" maxlength="32"></div>
+                <div><label for="wsProfCityPreset" class="muted-sub">Πόλη αναφοράς:</label><br>
+                    <select id="wsProfCityPreset" class="cal-select">
+                        <option value="">Προεπιλογή (Άγιον Όρος)</option>
+                        <option value="thessaloniki">Θεσσαλονίκη</option>
+                        <option value="athens">Αθήνα</option>
+                        <option value="ouranoupoli">Ουρανούπολη</option>
+                        <option value="karyes">Καρυές (Άγιον Όρος)</option>
+                        <option value="dublin">Δουβλίνο (Ιρλανδία)</option>
+                        <option value="london">Λονδίνο</option>
+                        <option value="munich">Μόναχο</option>
+                        <option value="newyork">Νέα Υόρκη</option>
+                    </select>
+                </div>
+                <button type="button" class="btn-ecclesiastical" id="wsProfSaveBtn">Αποθήκευση Προφίλ</button>
+            </div>
+            <p class="live-note" id="wsProfCityStatus" style="margin-top:0.45rem"></p>
+            <div class="bm-form-row" style="margin-top:0.5rem">
+                <input type="search" id="wsCityQuery" class="search-input" placeholder="Αναζήτηση άλλης πόλης (Open-Meteo Geocoding, π.χ. Πάτρα, Paris)..." style="max-width:340px">
+                <button type="button" class="control-btn" id="wsCitySearchBtn">Αναζήτηση Πόλης</button>
+            </div>
+            <div class="hero-cta-row" id="wsCityResults" style="justify-content:flex-start;margin-top:0.4rem"></div>
+            <p class="muted-sub" style="margin-top:0.75rem">Τα ενδιαφέροντά μου:</p>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.35rem">
+                <label class="news-source-chk"><input type="checkbox" data-ws-interest="eortologio"><span>Εορτολόγιο</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-interest="agion-oros"><span>Άγιον Όρος</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-interest="byzantine-music"><span>Βυζαντινή μουσική</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-interest="patristics"><span>Πατερικά κείμενα</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-interest="prayers"><span>Προσευχές</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-interest="recipes"><span>Νηστίσιμες συνταγές</span></label>
+            </div>
+            <div id="wsProfNamedayBox" style="margin-top:0.75rem"></div>
+            <p class="fast-main" id="wsProfVisitSummary" style="margin-top:0.85rem"></p>
+            <hr style="border:none;border-top:1px solid var(--color-border);margin:0.85rem 0">
+            <h3 class="subsection-heading" style="margin-top:0">Εορτές Οικείων &amp; Φίλων (Αυστηρά Τοπικά στον Browser)</h3>
+            <p class="live-note">Δεν αποστέλλονται ποτέ στο Firebase cloud — τηρούνται μόνο τοπικά με δυνατότητα εξαγωγής `.ics`.</p>
+            <div class="bm-form-row" style="margin-top:0.5rem">
+                <input type="text" id="wsFamFeastLabel" placeholder="Ονομασία / Υπενθύμιση (π.χ. Εορτή πατέρα)" maxlength="60">
+                <input type="text" id="wsFamFeastMmdd" placeholder="ΜΜ-ΗΗ (π.χ. 10-26)" maxlength="5">
+                <select id="wsFamFeastCal" class="cal-select">
+                    <option value="new">Νέο</option>
+                    <option value="old">Παλαιό</option>
+                </select>
+                <button type="button" class="control-btn" id="wsAddFamilyFeastBtn">Προσθήκη (Τοπικά)</button>
+                <button type="button" class="control-btn" id="wsFamilyFeastsIcsBtn">Εξαγωγή .ics</button>
+            </div>
+            <div class="hub-grid" id="wsFamilyFeastsList" style="margin-top:0.65rem"></div>
+        </div>
+
         <div class="planner-card" id="wsPersonalCalApp" style="margin-top:1.5rem">
             <h2 class="section-title" style="font-size:1.3rem">Το Ημερολόγιό μου (Πλήρες Προσωπικό Ημερολόγιο)</h2>
             <p class="live-note" id="wsCalStatus" role="status">Καταχωρίστε προσωπικά ραντεβού, εορτές, προσκυνήματα, επετείους &amp; επαναλαμβανόμενα γεγονότα. Οι πολιτικές ημερομηνίες δεν μετατοπίζονται από το Παλαιό/Νέο εορτολόγιο.</p>
@@ -258,6 +311,7 @@
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="follows" checked><span>Μονές &amp; Εορτές</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="collections" checked><span>Φάκελοι Συλλογών</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="calendar"><span>Προσωπικό Ημερολόγιο (χωρίς τοπικές σημειώσεις)</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="profile"><span>Προφίλ (Όνομα, Πόλη &amp; Προσωπική Εορτή)</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="reading"><span>Θέση Ανάγνωσης</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="trips"><span>Ημερομηνίες Προσκυνήματος</span></label>
             </div>

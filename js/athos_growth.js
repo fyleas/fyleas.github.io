@@ -310,11 +310,31 @@
         try {
             const p = new URLSearchParams(window.location.search);
             if (p.get('title')) titleIn.value = p.get('title').slice(0, 80);
+            if (p.get('wish')) wishIn.value = p.get('wish').slice(0, 140);
             if (p.get('date') && ctx.isValidDateKey(p.get('date'))) {
                 const dk = p.get('date');
                 subIn.value = `${ctx.formatGreekDate(dk, false)} (Παλαιό: ${ctx.formatGreekDate(ctx.civilToJulianKey(dk), false)})`;
             }
         } catch (e) {}
+
+        // Optional personal feast card prefill button (only clicked explicitly; zero PII leaked in URLs)
+        function syncFeastPrefillBtn() {
+            qs('#cgUseMyFeastBtn')?.remove();
+            const prof = window.AthosProfile?.readProfile?.() || window.AthosAccount?.readKey('athos-profile-v1', null);
+            if (!prof?.confirmedFeast?.title) return;
+            const useFeastBtn = createEl('button', 'control-btn mini-save-btn', `Χρήση προσωπικής εορτής (${prof.confirmedFeast.title.slice(0, 28)})`);
+            useFeastBtn.type = 'button';
+            useFeastBtn.id = 'cgUseMyFeastBtn';
+            useFeastBtn.addEventListener('click', () => {
+                titleIn.value = prof.confirmedFeast.title;
+                if (prof.firstName) wishIn.value = `Χρόνια πολλά και ευλογημένα, ${prof.firstName}!`;
+                drawCard();
+            });
+            const rowHost = qs('#cgDownloadBtn')?.parentElement || box;
+            rowHost.append(useFeastBtn);
+        }
+        syncFeastPrefillBtn();
+        window.addEventListener('athos:account-changed', syncFeastPrefillBtn);
 
         if (!subIn.value) {
             const tk = ctx.athensDateKey(new Date());
@@ -402,7 +422,7 @@
         updateSnippet();
     }
 
-    // ===== 5. Monastic Fasting Recipes Connected to Calendar (/syntages/) =====
+    // ===== 5. Monastic Fasting Recipes Connected to Calendar + Personal Favorites (/syntages/) =====
     function initRecipesFastingBridge() {
         const app = qs('#recipesApp');
         const badgeEl = qs('#recipeTodayStatus');
@@ -410,16 +430,64 @@
         const cards = Array.from(document.querySelectorAll('.recipe-card'));
         if (!app || !cards.length) return;
 
+        const FAV_REC_KEY = 'athos-fav-recipes-v1';
+        const acc = window.AthosAccount;
+        const readFavs = () => {
+            const arr = acc ? acc.readKey(FAV_REC_KEY, []) : JSON.parse(localStorage.getItem(FAV_REC_KEY) || '[]');
+            return Array.isArray(arr) ? arr : [];
+        };
+        const writeFavs = (arr) => {
+            const clean = Array.from(new Set(arr)).slice(0, 30);
+            if (acc) acc.writeKey(FAV_REC_KEY, clean, 'follows');
+            else ctx.safeStorageSet(FAV_REC_KEY, JSON.stringify(clean));
+        };
+
         let activeCat = 'all';
         function applyFilter() {
-            let shown = 0;
+            const favSet = new Set(readFavs());
             cards.forEach((c) => {
                 const cats = (c.dataset.recipeTags || '').split(',');
-                const ok = activeCat === 'all' || cats.includes(activeCat);
+                const rid = c.dataset.saveId || '';
+                const ok = activeCat === 'all' || (activeCat === 'fav' ? favSet.has(rid) : cats.includes(activeCat));
                 c.hidden = !ok;
-                if (ok) shown++;
             });
             filterBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.recipeCat === activeCat)));
+        }
+
+        // Inject favorite toggle on every recipe card
+        cards.forEach((c) => {
+            const rid = c.dataset.saveId || '';
+            if (!rid || c.querySelector('.fav-recipe-btn')) return;
+            const btn = createEl('button', 'control-btn mini-save-btn fav-recipe-btn', '');
+            btn.type = 'button';
+            btn.style.marginTop = '0.45rem';
+            btn.style.marginRight = '0.4rem';
+            const syncBtn = () => {
+                const on = readFavs().includes(rid);
+                btn.textContent = on ? 'Αγαπημένη Συνταγή ★' : '+ Στις Αγαπημένες';
+                btn.setAttribute('aria-pressed', String(on));
+            };
+            syncBtn();
+            btn.addEventListener('click', () => {
+                const cur = readFavs();
+                const idx = cur.indexOf(rid);
+                if (idx >= 0) cur.splice(idx, 1);
+                else cur.unshift(rid);
+                writeFavs(cur);
+                syncBtn();
+                applyFilter();
+            });
+            c.append(btn);
+        });
+
+        const firstFilterBar = filterBtns[0]?.parentElement;
+        if (firstFilterBar && !firstFilterBar.querySelector('[data-recipe-cat="fav"]')) {
+            const favFilter = createEl('button', 'control-btn', 'Αγαπημένες ★');
+            favFilter.type = 'button';
+            favFilter.dataset.recipeCat = 'fav';
+            favFilter.setAttribute('aria-pressed', 'false');
+            firstFilterBar.append(favFilter);
+            filterBtns.push(favFilter);
         }
 
         filterBtns.forEach((b) => {
@@ -429,18 +497,19 @@
             });
         });
 
-        // Connect live to OCMA annual fasting table for today's suggested monastic filter
+        // Connect live to chosen/today date's day-of-week + seasonal fasting period
         if (badgeEl) {
-            const todayK = ctx.athensDateKey(new Date());
-            const dow = new Date(`${todayK}T12:00:00Z`).getUTCDay();
+            const targetK = ctx.getDate ? ctx.getDate() : ctx.athensDateKey(new Date());
+            const dow = new Date(`${targetK}T12:00:00Z`).getUTCDay();
             if (dow === 3 || dow === 5) {
-                badgeEl.textContent = 'Σήμερα (Τετάρτη/Παρασκευή): προτείνεται φίλτρο «Αλάδωτα / Ξηροφαγία» ανάλογα με το τυπικό της ημέρας.';
+                badgeEl.textContent = `Ημερομηνία (${ctx.formatGreekDate(targetK, false)}, Τετάρτη/Παρασκευή): προτείνεται φίλτρο «Αλάδωτα / Ξηροφαγία» βάσει κοινού τυπικού.`;
             } else if (dow === 6 || dow === 0) {
-                badgeEl.textContent = 'Σήμερα (Σάββατο/Κυριακή): συνήθως ισχύει κατάλυση οίνου & ελαίου (ή ιχθύος σε εορτές) — δείτε το Διπλό Ημερολόγιο.';
+                badgeEl.textContent = `Ημερομηνία (${ctx.formatGreekDate(targetK, false)}, Σάββατο/Κυριακή): συνήθως κατάλυση οίνου & ελαίου (ή ιχθύος σε εορτές) — ελέγξτε το Διπλό Ημερολόγιο.`;
             } else {
-                badgeEl.textContent = 'Ελέγξτε την ένδειξη ημέρας στο Διπλό Ημερολόγιο και επιλέξτε παρακάτω κατηγορία.';
+                badgeEl.textContent = `Ημερομηνία (${ctx.formatGreekDate(targetK, false)}): ελέγξτε την ένδειξη ημέρας στο Διπλό Ημερολόγιο και επιλέξτε παρακάτω κατηγορία.`;
             }
         }
+        window.addEventListener('athos:account-changed', () => applyFilter());
         applyFilter();
     }
 
