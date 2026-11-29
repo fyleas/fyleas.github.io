@@ -62,7 +62,7 @@
         { id: 'rec-8', title: 'Ρύζι με Μανιτάρια Αγιορείτικο (Μανιταροπίλαφο)', category: 'Κατάλυση οίνου & ελαίου · ~30′', tags: ['ladera'], ingredientsSummary: 'Ρύζι, φρέσκα μανιτάρια, κρεμμύδι, ελαιόλαδο, αλάτι.' },
         { id: 'rec-9', title: 'Πατάτες Λεμονάτες Φούρνου', category: 'Κατάλυση οίνου & ελαίου · ~50′', tags: ['ladera'], ingredientsSummary: 'Πατάτες, λεμόνια, ελαιόλαδο, ρίγανη, αλάτι.' },
         { id: 'rec-10', title: 'Σπανακόρυζο Μοναστηριακό', category: 'Κατάλυση οίνου & ελαίου · ~35′', tags: ['ladera'], ingredientsSummary: 'Φρέσκο σπανάκι, ρύζι, κρεμμύδι, ελαιόλαδο, λεμόνι.' },
-        { id: 'rec-11', title: 'Καλαμάρι / Χταπόδι με Ρύζι και Ντομάτα (Αλάδωτο)', category: 'Αλάδωτο / Μαλάκια · ~45′', tags: ['ladera', 'aladora'], ingredientsSummary: 'Καλαμάρια ή χταπόδι, ρύζι, ντομάτα, δάφνη.' },
+        { id: 'rec-11', title: 'Καλαμάρι / Χταπόδι με Ρύζι και Ντομάτα (Αλάδωτο)', category: 'Αλάδωτο / Μαλάκια · ~45′', tags: ['ladera', 'shellfish'], ingredientsSummary: 'Καλαμάρια ή χταπόδι, ρύζι, ντομάτα, δάφνη.' },
         { id: 'rec-12', title: 'Απλή Ωμή Σαλάτα Εποχής & Ελιές (Ξηροφαγία)', category: 'Αλάδωτο · ξηροφαγία · ~20′', tags: ['ladera', 'aladora'], ingredientsSummary: 'Λαχανικά εποχής, ντομάτα, ελιές, κρίθινο παξιμάδι.' }
     ];
 
@@ -633,10 +633,21 @@
             return RECIPE_META[rid] || { mins: 60, serv: 4, allergens: [], ings: [] };
         }
 
+        function getCardRecipeTags(c, meta) {
+            const rid = c.dataset.saveId || '';
+            const rec = RECIPES.find((r) => r.id === rid);
+            if (rec && Array.isArray(rec.tags)) return rec.tags;
+            const tags = (c.dataset.recipeTags || '').split(',').filter(Boolean);
+            if (meta?.allergens?.includes('shellfish')) {
+                return Array.from(new Set(tags.filter((t) => t !== 'aladora').concat('shellfish')));
+            }
+            return tags;
+        }
+
         function recipeFitsCurrentFast(c) {
             if (ignoreFastingMode || !currentFastInfo) return true;
-            const tags = (c.dataset.recipeTags || '').split(',');
-            if (currentFastInfo.noOil && !tags.includes('aladora')) return false;
+            const tags = getCardRecipeTags(c, cardRecipeMeta(c));
+            if (currentFastInfo.noOil && (!tags.includes('aladora') || tags.includes('shellfish'))) return false;
             if (!currentFastInfo.allowFish && tags.includes('fish')) return false;
             return true;
         }
@@ -645,9 +656,9 @@
             const favSet = new Set(readFavs());
             let shownCount = 0;
             cards.forEach((c) => {
-                const cats = (c.dataset.recipeTags || '').split(',');
                 const rid = c.dataset.saveId || '';
                 const meta = cardRecipeMeta(c);
+                const cats = getCardRecipeTags(c, meta);
                 const okCat = activeCat === 'all' || (activeCat === 'fav' ? favSet.has(rid) : cats.includes(activeCat));
                 const okTime = meta.mins <= maxPrepMins;
                 const okIngs = !selectedIngs.size || Array.from(selectedIngs).some((k) => meta.ings.some((ing) => ing.k === k));
@@ -679,67 +690,178 @@
 
         // ===== Weekly Fasting Guide (Idea #33) =====
         var GR_DAYS = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
+        var FAST_CLASS_MAP = {
+            strict: 'fast-strict',
+            xerophagia: 'fast-xero',
+            'wine-oil': 'fast-wine',
+            fish: 'fast-fish',
+            dairy: 'fast-dairy',
+            free: 'fast-free'
+        };
 
         function computeWeeklyFastingGuide(startDateKey) {
-            var todayDate = new Date(startDateKey + 'T12:00:00');
-            var yr = todayDate.getFullYear();
-            var pascha = ctx.orthodoxPaschaCivil(yr);
-            // If Pascha already passed, also compute next year's for Lent that spans years
-            var paschaNext = ctx.orthodoxPaschaCivil(yr + 1);
-
-            // Lent: Kathara Deftera (Pascha - 48) to Pascha - 1
-            var lentStart = ctx.shiftCivilKey(pascha, -48);
-            var lentEnd = ctx.shiftCivilKey(pascha, -1);
-            var lentStartNext = ctx.shiftCivilKey(paschaNext, -48);
-            var lentEndNext = ctx.shiftCivilKey(paschaNext, -1);
-
-            // Apostles Fast: Monday after All Saints (Pascha + 57) to June 28
-            var apostlesStart = ctx.shiftCivilKey(pascha, 57);
-            var apostlesEnd = yr + '-06-28';
-            var apostlesStartNext = ctx.shiftCivilKey(paschaNext, 57);
-            var apostlesEndNext = (yr + 1) + '-06-28';
-
-            // Dormition Fast: Aug 1 - Aug 14
-            var dormStart = yr + '-08-01';
-            var dormEnd = yr + '-08-14';
-
-            // Christmas Fast: Nov 15 - Dec 24
-            var xmasStart = yr + '-11-15';
-            var xmasEnd = yr + '-12-24';
+            var cal = ctx.getCal?.() === 'new' ? 'new' : 'old';
+            var paschaCache = {};
+            function getPaschaForYear(y) {
+                if (!paschaCache[y]) paschaCache[y] = ctx.orthodoxPaschaCivil(y);
+                return paschaCache[y];
+            }
 
             var result = [];
             for (var i = 0; i < 7; i++) {
                 var dk = ctx.shiftCivilKey(startDateKey, i);
-                var d = new Date(dk + 'T12:00:00');
-                var dow = d.getDay(); // 0=Sun
+                var dow = new Date(dk + 'T12:00:00Z').getUTCDay(); // 0=Sun..6=Sat
+                var isWeekend = dow === 0 || dow === 6;
+                var isWedFri = dow === 3 || dow === 5;
                 var dayName = GR_DAYS[dow];
 
-                var inLent = (dk >= lentStart && dk <= lentEnd) || (dk >= lentStartNext && dk <= lentEndNext);
-                var inApostles = (dk >= apostlesStart && dk <= apostlesEnd) || (dk >= apostlesStartNext && dk <= apostlesEndNext);
-                var inDormition = dk >= dormStart && dk <= dormEnd;
-                var inXmasFast = dk >= xmasStart && dk <= xmasEnd;
-                var inFastingPeriod = inLent || inApostles || inDormition || inXmasFast;
+                var dayYr = Number(dk.slice(0, 4));
+                var dayPascha = getPaschaForYear(dayYr);
+                var diff = ctx.diffCivilDays(dayPascha, dk);
 
-                var fastingLevel, fastingLabel, suggestedFoods;
+                var calKey = (cal === 'old' && typeof ctx.civilToJulianKey === 'function')
+                    ? ctx.civilToJulianKey(dk)
+                    : dk;
+                var mmdd = calKey.slice(5, 10);
 
-                if (inLent) {
-                    if (dow === 0 || dow === 6) {
-                        // Sat-Sun in Lent: wine & oil
+                var inHolyWeek = diff >= -6 && diff <= -1;
+                var inGreatLent = diff >= -48 && diff <= -8;
+                var inCheesefare = diff >= -55 && diff <= -49;
+                var isFastFreeWeek = (diff >= -70 && diff <= -64)
+                    || (diff >= 0 && diff <= 6)
+                    || (diff >= 50 && diff <= 56)
+                    || (mmdd >= '12-25' && mmdd <= '12-31')
+                    || (mmdd >= '01-01' && mmdd <= '01-04');
+
+                var apostlesStart = ctx.shiftCivilKey(dayPascha, 57);
+                var apostlesEnd = (cal === 'old' && typeof ctx.julianToCivilKey === 'function')
+                    ? ctx.julianToCivilKey(dayYr + '-06-28')
+                    : (dayYr + '-06-28');
+                var inApostles = dk >= apostlesStart && dk <= apostlesEnd;
+                var inDormition = mmdd >= '08-01' && mmdd <= '08-14';
+                var inXmasFast = mmdd >= '11-15' && mmdd <= '12-24';
+
+                var fastingLevel = 'free';
+                var fastingLabel = '';
+                var suggestedFoods = '';
+                var periodNote = '';
+                var typikonNote = '';
+
+                if (inHolyWeek) {
+                    periodNote = 'Μεγάλη Εβδομάδα';
+                    if (diff === -2 || diff === -1) {
+                        fastingLevel = 'strict';
+                        if (diff === -2 && mmdd === '03-25') {
+                            fastingLabel = 'Αυστηρή νηστεία (Μ. Παρασκευή & Ευαγγελισμός)';
+                            typikonNote = 'Η χαρά της Ενσαρκώσεως συναντά το πένθος του Σταυρού';
+                        } else if (diff === -2) {
+                            fastingLabel = 'Αυστηρή νηστεία (Μεγάλη Παρασκευή)';
+                        } else {
+                            fastingLabel = 'Αυστηρή νηστεία (Μεγάλο Σάββατο)';
+                        }
+                        suggestedFoods = 'Αλάδωτη ξηροφαγία / αποχή';
+                    } else {
+                        fastingLevel = 'xerophagia';
+                        fastingLabel = 'Ξηροφαγία';
+                        suggestedFoods = 'Ψωμί, ελιές, ξηροί καρποί';
+                    }
+                } else if (diff === -7) {
+                    fastingLevel = 'fish';
+                    fastingLabel = 'Κατάλυση ιχθύος (Κυριακή των Βαΐων)';
+                    suggestedFoods = 'Ψάρι, λαχανικά, ελαιόλαδο';
+                    periodNote = 'Μεγάλη Τεσσαρακοστή';
+                } else if (isFastFreeWeek) {
+                    fastingLevel = 'free';
+                    fastingLabel = athosMode
+                        ? 'Ελεύθερη κατάλυση (Άρτιος · άνευ κρέατος)'
+                        : 'Ελεύθερη κατάλυση (Άρτιος)';
+                    suggestedFoods = athosMode
+                        ? 'Ψάρι, αυγά, γαλακτοκομικά, ελαιόλαδο (χωρίς κρέας στο Άγιον Όρος)'
+                        : 'Ελεύθερη κατάλυση';
+                    if (diff >= -70 && diff <= -64) periodNote = 'Εβδομάδα Τελώνου & Φαρισαίου';
+                    else if (diff >= 0 && diff <= 6) periodNote = 'Διακαινήσιμος Εβδομάδα';
+                    else if (diff >= 50 && diff <= 56) periodNote = 'Εβδομάδα Αγίου Πνεύματος';
+                    else periodNote = 'Δωδεκαήμερο';
+                } else if (inCheesefare) {
+                    fastingLevel = 'dairy';
+                    fastingLabel = 'Κατάλυση γαλακτοκομικών, αυγών & ιχθύος (άνευ κρέατος)';
+                    suggestedFoods = 'Γαλακτοκομικά, αυγά, ψάρι, ελαιόλαδο (χωρίς κρέας)';
+                    periodNote = 'Εβδομάδα Τυρινής';
+                } else if (mmdd === '03-25') {
+                    fastingLevel = 'fish';
+                    fastingLabel = 'Κατάλυση ιχθύος (Ευαγγελισμός)';
+                    suggestedFoods = 'Ψάρι, λαχανικά, ελαιόλαδο';
+                    if (inGreatLent) periodNote = 'Μεγάλη Τεσσαρακοστή';
+                } else if (mmdd === '08-29' || mmdd === '09-14' || mmdd === '01-05') {
+                    periodNote = mmdd === '08-29'
+                        ? 'Αποτομή Τιμίας Κεφαλής Προδρόμου'
+                        : (mmdd === '09-14' ? 'Ύψωσις Τιμίου Σταυρού' : 'Παραμονή Θεοφανείων');
+                    if (isWeekend) {
                         fastingLevel = 'wine-oil';
                         fastingLabel = 'Οίνος και έλαιον';
                         suggestedFoods = 'Λαχανικά με ελαιόλαδο, όσπρια';
                     } else {
-                        // Mon-Fri in Lent: xerophagia
+                        fastingLevel = 'strict';
+                        fastingLabel = 'Αυστηρή νηστεία (Ξηροφαγία)';
+                        suggestedFoods = 'Αλάδωτη ξηροφαγία (ψωμί, ελιές, ξηροί καρποί)';
+                    }
+                } else if (inGreatLent) {
+                    periodNote = 'Μεγάλη Τεσσαρακοστή';
+                    if (isWeekend) {
+                        fastingLevel = 'wine-oil';
+                        fastingLabel = 'Οίνος και έλαιον';
+                        suggestedFoods = 'Λαχανικά με ελαιόλαδο, όσπρια';
+                    } else {
                         fastingLevel = 'xerophagia';
                         fastingLabel = 'Ξηροφαγία';
                         suggestedFoods = 'Ψωμί, ελιές, ξηροί καρποί';
                     }
                 } else if (inDormition) {
-                    if (dow === 0 || dow === 6) {
+                    periodNote = 'Νηστεία Δεκαπενταυγούστου';
+                    if (mmdd === '08-06') {
+                        fastingLevel = 'fish';
+                        fastingLabel = 'Κατάλυση ιχθύος (Μεταμόρφωση)';
+                        suggestedFoods = 'Ψάρι, λαχανικά, ελαιόλαδο';
+                    } else if (isWeekend) {
                         fastingLevel = 'wine-oil';
                         fastingLabel = 'Οίνος και έλαιον';
                         suggestedFoods = 'Λαχανικά με ελαιόλαδο, όσπρια';
-                    } else if (dow === 3 || dow === 5) {
+                    } else {
+                        fastingLevel = 'xerophagia';
+                        fastingLabel = 'Ξηροφαγία';
+                        suggestedFoods = 'Ψωμί, ελιές, ξηροί καρποί';
+                    }
+                } else if (inXmasFast) {
+                    periodNote = 'Νηστεία Χριστουγέννων';
+                    if (mmdd === '11-21') {
+                        fastingLevel = 'fish';
+                        fastingLabel = 'Κατάλυση ιχθύος (Εισόδια της Θεοτόκου)';
+                        suggestedFoods = 'Ψάρι, λαχανικά, ελαιόλαδο';
+                    } else if (mmdd === '12-24') {
+                        if (isWeekend) {
+                            fastingLevel = 'wine-oil';
+                            fastingLabel = 'Οίνος και έλαιον (Παραμονή Χριστουγέννων)';
+                            suggestedFoods = 'Λαχανικά με ελαιόλαδο, όσπρια';
+                        } else {
+                            fastingLevel = 'strict';
+                            fastingLabel = 'Αυστηρή νηστεία (Παραμονή Χριστουγέννων)';
+                            suggestedFoods = 'Αλάδωτη ξηροφαγία (ψωμί, ελιές, ξηροί καρποί)';
+                        }
+                    } else if (mmdd >= '12-20') {
+                        if (isWeekend) {
+                            fastingLevel = 'wine-oil';
+                            fastingLabel = 'Οίνος και έλαιον';
+                            suggestedFoods = 'Λαχανικά με ελαιόλαδο, όσπρια';
+                        } else {
+                            fastingLevel = 'xerophagia';
+                            fastingLabel = 'Ξηροφαγία';
+                            suggestedFoods = 'Ψωμί, ελιές, ξηροί καρποί';
+                        }
+                    } else if (isWeekend) {
+                        fastingLevel = 'fish';
+                        fastingLabel = 'Κατάλυση ιχθύος';
+                        suggestedFoods = 'Ψάρι, λαχανικά, ελαιόλαδο';
+                    } else if (isWedFri) {
                         fastingLevel = 'xerophagia';
                         fastingLabel = 'Ξηροφαγία';
                         suggestedFoods = 'Ψωμί, ελιές, ξηροί καρποί';
@@ -748,65 +870,37 @@
                         fastingLabel = 'Οίνος και έλαιον';
                         suggestedFoods = 'Λαχανικά με ελαιόλαδο, όσπρια';
                     }
-                } else if (inXmasFast || inApostles) {
-                    if (dow === 3 || dow === 5) {
+                } else if (inApostles) {
+                    periodNote = 'Νηστεία Αγίων Αποστόλων';
+                    if (isWedFri) {
                         fastingLevel = 'xerophagia';
                         fastingLabel = 'Ξηροφαγία';
                         suggestedFoods = 'Ψωμί, ελιές, ξηροί καρποί';
-                    } else if (dow === 0 || dow === 6) {
+                    } else if (isWeekend) {
                         fastingLevel = 'fish';
-                        fastingLabel = 'Ψάρι επιτρέπεται';
+                        fastingLabel = 'Κατάλυση ιχθύος';
                         suggestedFoods = 'Ψάρι, λαχανικά, ελαιόλαδο';
                     } else {
                         fastingLevel = 'wine-oil';
                         fastingLabel = 'Οίνος και έλαιον';
                         suggestedFoods = 'Λαχανικά με ελαιόλαδο, όσπρια';
                     }
-                } else if (dow === 3 || dow === 5) {
-                    // Wed/Fri outside fasting periods
+                } else if (isWedFri) {
                     fastingLevel = 'wine-oil';
                     fastingLabel = 'Νηστεία Τετάρτης/Παρασκευής';
                     suggestedFoods = 'Λαχανικά με ελαιόλαδο, όσπρια';
                 } else {
                     fastingLevel = 'free';
-                    fastingLabel = 'Ελεύθερη κατάλυση';
-                    suggestedFoods = 'Ελεύθερη κατάλυση';
+                    fastingLabel = athosMode
+                        ? 'Ελεύθερη κατάλυση (χωρίς κρέας στο Άγιον Όρος)'
+                        : 'Ελεύθερη κατάλυση';
+                    suggestedFoods = athosMode
+                        ? 'Ψάρι, αυγά, γαλακτοκομικά, ελαιόλαδο (χωρίς κρέας)'
+                        : 'Ελεύθερη κατάλυση';
                 }
 
-                var periodNote = '';
-                if (inLent) periodNote = 'Μεγάλη Τεσσαρακοστή';
-                else if (inDormition) periodNote = 'Νηστεία Δεκαπενταυγούστου';
-                else if (inXmasFast) periodNote = 'Νηστεία Χριστουγέννων';
-                else if (inApostles) periodNote = 'Νηστεία Αγίων Αποστόλων';
-
-                var mmdd = dk.slice(5, 10);
-                var dayYr = Number(dk.slice(0, 4));
-                var dayPascha = dayYr === yr ? pascha : ctx.orthodoxPaschaCivil(dayYr);
-                var diff = ctx.diffCivilDays(dayPascha, dk);
-                var inHolyWeek = diff >= -6 && diff <= -1;
-                var typikonNote = '';
-                var fastClass = fastingLevel === 'xerophagia'
-                    ? 'fast-xero'
-                    : (fastingLevel === 'fish' ? 'fast-fish' : (fastingLevel === 'wine-oil' ? 'fast-wine' : 'fast-free'));
-
-                if (mmdd === '03-25') {
-                    if (diff !== -2) {
-                        fastingLevel = 'fish';
-                        fastClass = 'fast-fish';
-                        fastingLabel = 'Κατάλυση ιχθύος (Ευαγγελισμός)';
-                        suggestedFoods = 'Ψάρι, λαχανικά, ελαιόλαδο';
-                    } else {
-                        fastingLevel = 'strict';
-                        fastClass = 'fast-strict';
-                        fastingLabel = 'Αυστηρή νηστεία (Μ. Παρασκευή & Ευαγγελισμός)';
-                        typikonNote = 'Η χαρά της Ενσαρκώσεως συναντά το πένθος του Σταυρού';
-                    }
-                } else if (mmdd === '08-06') {
-                    fastingLevel = 'fish';
-                    fastClass = 'fast-fish';
-                    fastingLabel = 'Κατάλυση ιχθύος (Μεταμόρφωση)';
-                    suggestedFoods = 'Ψάρι, λαχανικά, ελαιόλαδο';
-                } else if (fastClass === 'fast-xero' && !inHolyWeek) {
+                var fastClass = FAST_CLASS_MAP[fastingLevel] || 'fast-free';
+                if (fastClass === 'fast-xero' && !inHolyWeek && !typikonNote) {
                     typikonNote = 'Κατά το αγιορείτικο τυπικό ενδέχεται να ισχύουν αλάδωτα / θαλασσινά ασπόνδυλα ανάλογα με την πανήγυρη της μονής.';
                 }
 
@@ -872,7 +966,11 @@
             const card = createEl('div', 'planner-card');
             card.style.marginTop = '0.85rem';
 
-            const heading = createEl('h3', 'section-title', 'Πασχαλινή Ετοιμασία');
+            const heading = createEl(
+                'h3',
+                'section-title',
+                athosMode ? 'Πασχαλινή Ετοιμασία — Αγιορείτικο Τυπικό' : 'Πασχαλινή Ετοιμασία'
+            );
             heading.style.fontSize = '1.1rem';
             card.append(heading);
 
@@ -883,13 +981,35 @@
             sub.style.marginBottom = '0.55rem';
             card.append(sub);
 
-            const timeline = [
-                { diff: 3, when: 'Μ. Πέμπτη', task: 'Βαφή κόκκινων αυγών' },
-                { diff: 2, when: 'Μ. Παρασκευή', task: 'Ζύμωμα τσουρεκιού & αυστηρή νηστεία' },
-                { diff: 1, when: 'Μ. Σάββατο 18:00', task: 'Προετοιμασία μαγειρίτσας' },
-                { diff: 1, when: 'Μ. Σάββατο 23:30', task: 'Αναστάσιμη Ακολουθία' },
-                { diff: 0, when: 'Κυριακή 00:00', task: 'Χριστός Ανέστη' }
-            ];
+            if (athosMode) {
+                const athosNote = createEl(
+                    'p',
+                    'live-note',
+                    'Αγιορείτικο Τυπικό Πάσχα: Στο Άγιον Όρος δεν τρώγεται ποτέ κρέας (ούτε μαγειρίτσα). Η πασχάλια τράπεζα περιλαμβάνει κατάλυση ιχθύος, αυγών και γαλακτοκομικών.'
+                );
+                athosNote.style.marginBottom = '0.55rem';
+                card.append(athosNote);
+            } else {
+                const domesticLbl = createEl('p', 'muted-sub', 'Οικιακό / Ενοριακό Έθιμο (Εκτός Αγίου Όρους)');
+                domesticLbl.style.marginBottom = '0.45rem';
+                card.append(domesticLbl);
+            }
+
+            const timeline = athosMode
+                ? [
+                    { diff: 3, when: 'Μ. Πέμπτη', task: 'Βαφή κόκκινων αυγών' },
+                    { diff: 2, when: 'Μ. Παρασκευή', task: 'Αυστηρή νηστεία (πένθος Σταυρώσεως)' },
+                    { diff: 1, when: 'Μ. Σάββατο', task: 'Αυστηρή νηστεία έως την Αναστάσιμη Αγρυπνία' },
+                    { diff: 1, when: 'Μ. Σάββατο 23:30', task: 'Αναστάσιμη Ακολουθία' },
+                    { diff: 0, when: 'Κυριακή 00:00', task: 'Χριστός Ανέστη — Πασχάλια τράπεζα (ιχθύς, αυγά & γαλακτοκομικά, άνευ κρέατος)' }
+                ]
+                : [
+                    { diff: 3, when: 'Μ. Πέμπτη', task: 'Βαφή κόκκινων αυγών' },
+                    { diff: 2, when: 'Μ. Παρασκευή', task: 'Ζύμωμα τσουρεκιού & αυστηρή νηστεία' },
+                    { diff: 1, when: 'Μ. Σάββατο 18:00', task: 'Προετοιμασία μαγειρίτσας' },
+                    { diff: 1, when: 'Μ. Σάββατο 23:30', task: 'Αναστάσιμη Ακολουθία' },
+                    { diff: 0, when: 'Κυριακή 00:00', task: 'Χριστός Ανέστη' }
+                ];
 
             const list = createEl('div', 'reading-list');
             timeline.forEach((step) => {
@@ -1120,6 +1240,8 @@
                     levelBadge.style.color = '#27ae60';
                 } else if (day.fastingLevel === 'fish' || day.fastClass === 'fast-fish') {
                     levelBadge.style.color = '#2980b9';
+                } else if (day.fastingLevel === 'dairy' || day.fastClass === 'fast-dairy') {
+                    levelBadge.style.color = '#8e6b23';
                 }
 
                 var foodsSpan = createEl('span', 'muted-sub', day.suggestedFoods);
@@ -1172,11 +1294,13 @@
 
                     const dayGuide = fastingGuide.find((d) => d.dateKey === entry.date) || computeWeeklyFastingGuide(entry.date)[0];
                     if (dayGuide && rowCard) {
-                        const tags = (rowCard.dataset.recipeTags || '').split(',');
+                        const tags = getCardRecipeTags(rowCard, meta);
                         const hasFish = tags.includes('fish') || Boolean(meta?.allergens?.includes('fish'));
+                        const hasShellfish = tags.includes('shellfish') || Boolean(meta?.allergens?.includes('shellfish'));
                         let fastWarn = '';
-                        if (dayGuide.fastingLevel === 'xerophagia') {
+                        if (dayGuide.fastingLevel === 'xerophagia' || dayGuide.fastingLevel === 'strict') {
                             if (hasFish) fastWarn = `⚠ ${dayGuide.fastingLabel}: περιέχει ψάρι`;
+                            else if (hasShellfish) fastWarn = `⚠ ${dayGuide.fastingLabel}: περιέχει θαλασσινά/μαλάκια (μόνο σε κατάλυση οίνου/ελαίου)`;
                             else if (!tags.includes('aladora')) fastWarn = `⚠ ${dayGuide.fastingLabel}: δεν είναι αλάδωτη`;
                         } else if (dayGuide.fastingLevel === 'wine-oil' && hasFish) {
                             fastWarn = `⚠ ${dayGuide.fastingLabel}: δεν επιτρέπεται ψάρι`;
@@ -1876,7 +2000,7 @@
         function pickMatchingRecipes(fastInfo) {
             if (!fastInfo) return RECIPES.filter((r) => r.tags.includes('ladera')).slice(0, 4);
             if (fastInfo.noOil) {
-                return RECIPES.filter((r) => r.tags.includes('aladora')).slice(0, 4);
+                return RECIPES.filter((r) => r.tags.includes('aladora') && !r.tags.includes('shellfish')).slice(0, 4);
             }
             if (fastInfo.allowFish) {
                 const fish = RECIPES.filter((r) => r.tags.includes('fish'));

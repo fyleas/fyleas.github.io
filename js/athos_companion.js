@@ -109,38 +109,47 @@
         };
     }
 
-    /* ===== Helper: days until a given MM-DD ===== */
-    function daysUntilMmdd(mmdd) {
-        const now = new Date();
-        const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const yr = todayMid.getFullYear();
-        const parts = mmdd.split('-');
-        const target = new Date(yr, parseInt(parts[0], 10) - 1, parseInt(parts[1], 10));
-        if (target < todayMid) target.setFullYear(yr + 1);
-        return Math.ceil((target - todayMid) / 86400000);
+    /* ===== Helper: days until a given MM-DD (respects Athens TZ and optional 'old'/'new' calendar) ===== */
+    function daysUntilMmdd(mmdd, cal) {
+        const parts = String(mmdd || '').trim().split('-');
+        if (parts.length !== 2) return Infinity;
+        const mm = parts[0].padStart(2, '0');
+        const dd = parts[1].padStart(2, '0');
+        const todayKey = ctx.athensDateKey(new Date());
+        const yr = Number(todayKey.slice(0, 4));
+        if (!yr) return Infinity;
+
+        if (cal === 'old' && ctx.julianToCivilKey) {
+            let bestCivil = '';
+            for (const y of [yr - 1, yr, yr + 1]) {
+                const cand = ctx.julianToCivilKey(`${y}-${mm}-${dd}`);
+                if (cand && (!ctx.isValidDateKey || ctx.isValidDateKey(cand)) && cand >= todayKey) {
+                    if (!bestCivil || cand < bestCivil) bestCivil = cand;
+                }
+            }
+            return bestCivil ? ctx.diffCivilDays(todayKey, bestCivil) : Infinity;
+        }
+
+        let targetCivil = `${yr}-${mm}-${dd}`;
+        if (targetCivil < todayKey) targetCivil = `${yr + 1}-${mm}-${dd}`;
+        return ctx.diffCivilDays(todayKey, targetCivil);
     }
 
     /* ===== Feast-aware cards for today ===== */
     function buildTodayFeastCards() {
         const cards = [];
-        const eort = window.ATHOS_EORTOLOGIO;
         const rels = window.ATHOS_RELATIONSHIPS?.edges || [];
         const places = window.ATHOS_PLACES?.places || [];
-        if (!eort) return cards;
 
-        // Get today's MM-DD (civil/new and Julian/old)
+        // Get today's Julian/old MM-DD (Mount Athos monasteries follow the Julian calendar)
         const todayCivilKey = ctx.athensDateKey(new Date());
-        const mmddNew = todayCivilKey.slice(5, 10);
-        const mmddJulian = ctx.civilToJulianKey ? ctx.civilToJulianKey(todayCivilKey).slice(5, 10) : mmddNew;
-        const todayFeasts = eort.fixed?.[mmddNew] || [];
+        const mmddJulian = ctx.civilToJulianKey ? ctx.civilToJulianKey(todayCivilKey).slice(5, 10) : '';
 
-        // Check each feast against relationships
+        // Check each relationship directly against today's Julian feast date
         const seenPlaces = new Set();
-        todayFeasts.forEach(function (feastText) {
+        if (mmddJulian) {
             rels.forEach(function (edge) {
-                const matchesJulian = edge.feastJulian === mmddJulian;
-                const matchesNew = edge.feastNew === mmddNew;
-                if (matchesJulian || matchesNew) {
+                if (String(edge.feastJulian || '').trim() === mmddJulian) {
                     const place = places.find(function (p) { return p.id === edge.targetId; });
                     if (place && !seenPlaces.has(place.id)) {
                         seenPlaces.add(place.id);
@@ -158,14 +167,14 @@
                     }
                 }
             });
-        });
+        }
 
         // Check user's personal saint feast proximity
         const prof = window.AthosProfile?.readProfile?.();
         if (prof?.feasts && Array.isArray(prof.feasts)) {
             prof.feasts.forEach(function (f) {
                 if (!f.mmdd) return;
-                const dAway = daysUntilMmdd(f.mmdd);
+                const dAway = daysUntilMmdd(f.mmdd, f.cal);
                 if (dAway <= 7 && dAway > 0) {
                     cards.push({
                         type: 'personal-feast-countdown',
@@ -318,7 +327,6 @@
             const rels = getRelatedForPlace(pid);
             if (rels.length) {
                 const edge = rels[0];
-                const yr = Number((vm.browseDate || '').slice(0, 4)) || new Date().getFullYear();
                 let calUrl = `imerologio/index.html?calendar=old`;
                 const feastRaw = String(edge.feastJulian || '').trim();
                 const mDash = feastRaw.match(/^(\d{2})-(\d{2})$/);
@@ -327,9 +335,15 @@
                     const mm = mDash ? mDash[1] : mSlash[2].padStart(2, '0');
                     const dd = mDash ? mDash[2] : mSlash[1].padStart(2, '0');
                     const todayCivil = window.AthosContext.athensDateKey(new Date());
-                    let civ = window.AthosContext.julianToCivilKey(`${yr}-${mm}-${dd}`);
-                    if (civ && civ < todayCivil) civ = window.AthosContext.julianToCivilKey(`${yr + 1}-${mm}-${dd}`);
-                    if (civ && window.AthosContext.isValidDateKey?.(civ)) {
+                    const yr = Number(todayCivil.slice(0, 4)) || Number((vm.browseDate || '').slice(0, 4)) || new Date().getFullYear();
+                    let civ = '';
+                    for (const y of [yr - 1, yr, yr + 1]) {
+                        const cand = window.AthosContext.julianToCivilKey(`${y}-${mm}-${dd}`);
+                        if (cand && (!window.AthosContext.isValidDateKey || window.AthosContext.isValidDateKey(cand)) && cand >= todayCivil) {
+                            if (!civ || cand < civ) civ = cand;
+                        }
+                    }
+                    if (civ) {
                         calUrl = `imerologio/index.html?date=${civ}&calendar=old`;
                     }
                 }
@@ -343,18 +357,20 @@
         if (path.includes('/imerologio/') || path.includes('/synaxari/')) {
             var edges = getEdges();
             if (edges.length) {
-                var lookupMmdd = '';
-                var matchField = '';
-                if (vm.browseCal === 'old' && ctx.civilToJulianKey) {
-                    lookupMmdd = ctx.civilToJulianKey(vm.browseDate).slice(5, 10);
-                    matchField = 'feastJulian';
-                } else {
-                    lookupMmdd = String(vm.browseDate).slice(5, 10);
-                    matchField = 'feastNew';
-                }
+                var julMmdd = ctx.civilToJulianKey ? ctx.civilToJulianKey(vm.browseDate).slice(5, 10) : '';
+                var newMmdd = String(vm.browseDate || '').slice(5, 10);
                 edges.forEach(function (edge) {
-                    var fv = String(edge[matchField] || '').trim();
-                    if (fv === lookupMmdd) {
+                    var fJul = String(edge.feastJulian || '').trim();
+                    var fNew = String(edge.feastNew || '').trim();
+                    var matched = false;
+                    if (vm.browseCal === 'old') {
+                        matched = Boolean(julMmdd && fJul === julMmdd);
+                    } else if (vm.browseCal === 'new') {
+                        matched = Boolean(newMmdd && fNew === newMmdd);
+                    } else {
+                        matched = Boolean((julMmdd && fJul === julMmdd) || (newMmdd && fNew === newMmdd));
+                    }
+                    if (matched) {
                         var monId = edge.targetId || '';
                         var monName = edge.targetName || monId;
                         var monUrl = monId ? 'mones/' + monId + '/index.html' : 'mones/index.html';
@@ -583,12 +599,13 @@
 
     const PR_DEFAULT_TASKS = [
         { id: 'dates', text: 'Επιλογή ημερομηνιών', done: false, required: true },
-        { id: 'diamonitirio', text: 'Διαμονητήριο', done: false, required: true },
-        { id: 'confirm', text: 'Επιβεβαίωση φιλοξενίας', done: false, required: true },
         { id: 'monasteries', text: 'Επιλογή μονών', done: false, required: true },
+        { id: 'confirm', text: 'Επιβεβαίωση φιλοξενίας', done: false, required: true },
+        { id: 'diamonitirio', text: 'Διαμονητήριο (Γενικό ή Ειδικό)', done: false, required: true },
+        { id: 'id_doc', text: 'Ταυτότητα ή Διαβατήριο (για Διαμονητήριο)', done: false, required: true },
+        { id: 'transport', text: 'Μεταφορά / Εισιτήρια', done: false, required: true },
         { id: 'offline', text: 'Offline χάρτες και πληροφορίες', done: false, required: false },
-        { id: 'packing', text: 'Ετοιμασία αποσκευών', done: false, required: false },
-        { id: 'transport', text: 'Μεταφορά / Εισιτήρια', done: false, required: false }
+        { id: 'packing', text: 'Ετοιμασία αποσκευών', done: false, required: false }
     ];
 
     function prRead() {
@@ -747,10 +764,16 @@
             // Duration display
             if (data.departureDate && data.returnDate) {
                 const dur = ctx.diffCivilDays(data.departureDate, data.returnDate);
-                if (dur > 0) {
+                if (dur >= 0) {
                     const durP = createEl('p', 'live-note');
-                    durP.textContent = `${dur} ημέρ${dur === 1 ? 'α' : 'ες'} στο Άγιον Όρος`;
+                    durP.textContent = `${dur + 1} ημέρες (${dur} διανυκτερεύσεις) στο Άγιον Όρος`;
                     card.append(durP);
+                    if (dur > 3) {
+                        const warnP = createEl('p', 'live-note');
+                        warnP.style.color = '#b99a58';
+                        warnP.textContent = 'Το σύνηθες Γενικό Διαμονητήριο καλύπτει 4 ημέρες (3 διανυκτερεύσεις) — απαιτείται παράταση στις Καρυές.';
+                        card.append(warnP);
+                    }
                 }
             }
 

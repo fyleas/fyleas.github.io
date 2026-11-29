@@ -83,8 +83,8 @@
             if (h >= 8 && h < 12) return 'Τράπεζα & Διακονήματα';
             if (h >= 12 && h < 16) return 'Διακονήματα / Μεσημβρινή ησυχία';
             if (h >= 16 && h < 19) return 'Εσπερινός';
-            if (h >= 19 && h < 22) return 'Απόδειπνος';
-            return 'Απόδειπνος / Νυχτερινή ησυχία';
+            if (h >= 19 && h < 22) return 'Απόδειπνο';
+            return 'Απόδειπνο / Νυχτερινή ησυχία';
         } catch (e) {
             return 'Αγιορειτικός ρυθμός ημέρας';
         }
@@ -331,7 +331,7 @@
         }
 
         function enrichMonasteryPopup(placeId, lat, lon, existingContent) {
-            // 1. Patron Saint from ATHOS_RELATIONSHIPS
+            // 1. Patron Saint / Founder / Ascetic from ATHOS_RELATIONSHIPS
             var edges = (window.ATHOS_RELATIONSHIPS && window.ATHOS_RELATIONSHIPS.edges) || [];
             var matched = edges.filter(function (e) { return e.targetId === placeId; });
             if (matched.length) {
@@ -339,8 +339,21 @@
                     var line = createEl('div', 'muted-sub');
                     line.style.marginTop = '0.25rem';
                     var parts = [];
-                    if (edge.saintName) parts.push('\u03A0\u03BF\u03BB\u03B9\u03BF\u03CD\u03C7\u03BF\u03C2: ' + edge.saintName);
-                    if (edge.feastJulian) parts.push('\u0395\u03BF\u03C1\u03C4\u03AE: ' + edge.feastJulian + ' \u0399\u03BF\u03C5\u03BB.');
+                    var relLabel = edge.relation === 'patronOf' ? '\u03A0\u03BF\u03BB\u03B9\u03BF\u03CD\u03C7\u03BF\u03C2:'
+                        : edge.relation === 'founded' ? '\u039A\u03C4\u03AF\u03C4\u03C9\u03C1:'
+                        : edge.relation === 'abbotAt' ? '\u0397\u03B3\u03BF\u03CD\u03BC\u03B5\u03BD\u03BF\u03C2:'
+                        : edge.relation === 'livedAt' ? '\u0391\u03C3\u03BA\u03AE\u03C4\u03B5\u03C5\u03C3\u03B5:'
+                        : '\u03A3\u03C7\u03B5\u03C4. \u0386\u03B3\u03B9\u03BF\u03C2:';
+                    var targetNote = (edge.targetType && edge.targetType !== 'monastery' && edge.targetName)
+                        ? ' (' + edge.targetName + ')'
+                        : '';
+                    if (edge.saintName) parts.push(relLabel + ' ' + edge.saintName + targetNote);
+                    if (edge.feastJulian) {
+                        var fj = String(edge.feastJulian).trim();
+                        var fjMatch = fj.match(/^(\d{2})-(\d{2})$/);
+                        var fjLabel = fjMatch ? (fjMatch[2] + '/' + fjMatch[1]) : fj;
+                        parts.push('\u0395\u03BF\u03C1\u03C4\u03AE: ' + fjLabel + ' \u0399\u03BF\u03C5\u03BB.');
+                    }
                     if (parts.length) line.textContent = parts.join(' \u00B7 ');
                     if (line.textContent) existingContent.append(line);
                 });
@@ -1183,7 +1196,7 @@
             if (churchStatus) churchStatus.textContent = `Αναζήτηση Ορθοδόξων ναών εντός ${radM / 1000} χλμ (OpenStreetMap)…`;
             if (churchList) churchList.replaceChildren();
 
-            const query = `[out:json][timeout:18];nwr(around:${radM},${capLat.toFixed(4)},${capLon.toFixed(4)})["amenity"="place_of_worship"]["religion"="christian"]["denomination"="orthodox"];out center 30;`;
+            const query = `[out:json][timeout:18];nwr(around:${radM},${capLat.toFixed(4)},${capLon.toFixed(4)})["amenity"="place_of_worship"]["religion"="christian"]["denomination"~"^(orthodox|greek_orthodox)$"];out center 30;`;
             try {
                 const res = await fetch('https://overpass-api.de/api/interpreter', {
                     method: 'POST',
@@ -1215,15 +1228,20 @@
                     });
                 });
                 rows.sort((a, b) => a.dist - b.dist);
+                const shown = rows.slice(0, 20);
                 if (churchStatus) {
-                    churchStatus.textContent = rows.length
-                        ? `Βρέθηκαν ${rows.length} ορθόδοξοι ναοί από OpenStreetMap (ODbL — η κάλυψη ενδέχεται να είναι ελλιπής ανά περιοχή).`
-                        : 'Δεν καταγράφηκαν ορθόδοξοι ναοί (denomination=orthodox) σε αυτή την ακτίνα.';
+                    if (!rows.length) {
+                        churchStatus.textContent = 'Δεν καταγράφηκαν ορθόδοξοι ναοί (denomination=orthodox / greek_orthodox) σε αυτή την ακτίνα.';
+                    } else if (rows.length > shown.length) {
+                        churchStatus.textContent = `Βρέθηκαν ${rows.length} ορθόδοξοι ναοί από OpenStreetMap — εμφάνιση των ${shown.length} πλησιέστερων (ODbL — η κάλυψη ενδέχεται να είναι ελλιπής ανά περιοχή).`;
+                    } else {
+                        churchStatus.textContent = `Βρέθηκαν ${shown.length} ορθόδοξοι ναοί από OpenStreetMap (ODbL — η κάλυψη ενδέχεται να είναι ελλιπής ανά περιοχή).`;
+                    }
                 }
                 if (churchesLayer) churchesLayer.clearLayers();
                 const favIds = new Set(readFavChurches().map((f) => f.id));
 
-                rows.slice(0, 20).forEach((r) => {
+                shown.forEach((r) => {
                     if (churchesLayer && window.L) {
                         window.L.circleMarker([r.lat, r.lon], { radius: 6, color: '#fff', fillColor: '#b99a58', fillOpacity: 0.95 })
                             .addTo(churchesLayer)
@@ -1419,6 +1437,62 @@
             }
         });
 
+        function isCoordsInAthos(lat, lon) {
+            const z = classifyZone(lat, lon);
+            return z.id === 'athos' || z.id === 'port-dafni';
+        }
+
+        function isPlaceInAthos(place) {
+            if (!place) return false;
+            if (place.isOverpass) return isCoordsInAthos(place.lat, place.lon);
+            return place.zone === 'athos' || place.id === 'dafni';
+        }
+
+        function isSummitPlace(place) {
+            if (!place) return false;
+            return place.id === 'summit'
+                || place.id === 'athos-summit'
+                || (Number.isFinite(place.lat) && Number.isFinite(place.lon) && Math.abs(place.lat - 40.1572) < 0.01 && Math.abs(place.lon - 24.3264) < 0.01);
+        }
+
+        function getAccessAssessment(pos, place, roundTrip) {
+            const activeInAthos = isCoordsInAthos(pos.lat, pos.lon);
+            const targetInAthos = isPlaceInAthos(place);
+            const crossSea = activeInAthos !== targetInAthos;
+            const summit = isSummitPlace(place);
+
+            if (crossSea && summit) {
+                return {
+                    suppressWalk: true,
+                    minutes: null,
+                    note: 'Πρόσβαση διά θαλάσσης (πλοίο από Ουρανούπολη ή Ιερισσό · απαιτείται Διαμονητήριο) και ορειβατική ανάβαση στην Κορυφή (2.033 μ.) — δεν υπολογίζεται επίπεδος χρόνος πεζοπορίας.'
+                };
+            }
+            if (crossSea) {
+                return {
+                    suppressWalk: true,
+                    minutes: null,
+                    note: !activeInAthos && targetInAthos
+                        ? 'Πρόσβαση διά θαλάσσης (πλοίο από Ουρανούπολη ή Ιερισσό · απαιτείται Διαμονητήριο για είσοδο στο Άγιον Όρος).'
+                        : 'Πρόσβαση διά θαλάσσης (πλοίο προς Ουρανούπολη ή Ιερισσό).'
+                };
+            }
+            if (summit) {
+                return {
+                    suppressWalk: true,
+                    minutes: null,
+                    note: 'Ορειβατική ανάβαση στην Κορυφή (2.033 μ. · ~4–5 ώρες μετ’ επιστροφής από Παναγία ~1.500 μ.) — δεν υπολογίζεται επίπεδος χρόνος πεζοπορίας.'
+                };
+            }
+            const factor = roundTrip ? 2 : 1;
+            const minBase = roundTrip ? 10 : 5;
+            return {
+                suppressWalk: false,
+                minutes: Math.max(minBase, Math.round((place.dist / 4) * 1.5 * 60 * factor)),
+                note: ''
+            };
+        }
+
         // ===== ΑΝΙΧΝΕΥΤΗΣ ΠΡΟΣΚΥΝΗΜΑΤΙΚΩΝ ΕΥΚΑΙΡΙΩΝ =====
         function initOpportunityFinder() {
             const host = qs('#opportunityFinder');
@@ -1501,8 +1575,10 @@
                 const radiusKm = Number(radiusSel.value) || 10;
                 const now = new Date();
                 const dateKey = ctx.athensDateKey(now);
-                const mmdd = dateKey.slice(5);
-                const todayFeasts = (window.ATHOS_EORTOLOGIO?.fixed?.[mmdd] || []);
+                const julianKey = typeof ctx.civilToJulianKey === 'function' ? ctx.civilToJulianKey(dateKey) : dateKey;
+                const mmddNew = dateKey.slice(5, 10);
+                const mmddJulian = julianKey.slice(5, 10);
+                const todayAthosFeasts = (window.ATHOS_EORTOLOGIO?.fixed?.[mmddJulian] || []);
                 const edges = window.ATHOS_RELATIONSHIPS?.edges || [];
                 const prof = window.AthosProfile?.readProfile?.() || {};
                 const profFeasts = Array.isArray(prof.feasts) ? prof.feasts : [];
@@ -1521,7 +1597,7 @@
                 if (checkedInterests.has('osmChurches')) {
                     try {
                         const radM = Math.min(25000, radiusKm * 1000);
-                        const query = `[out:json][timeout:18];nwr(around:${radM},${activePos.lat.toFixed(4)},${activePos.lon.toFixed(4)})["amenity"="place_of_worship"]["religion"="christian"]["denomination"="orthodox"];out center 12;`;
+                        const query = `[out:json][timeout:18];nwr(around:${radM},${activePos.lat.toFixed(4)},${activePos.lon.toFixed(4)})["amenity"="place_of_worship"]["religion"="christian"]["denomination"~"^(orthodox|greek_orthodox)$"];out center 12;`;
                         const res = await fetch('https://overpass-api.de/api/interpreter', {
                             method: 'POST',
                             signal: oppAbort.signal,
@@ -1554,13 +1630,17 @@
 
                 nearbyPlaces.forEach(place => {
                     const relEdges = edges.filter(e => e.targetId === place.id || e.containerMonastery === place.id);
+                    const placeInAthos = isPlaceInAthos(place);
                     let hasFeastToday = false;
                     let feastName = '';
                     let saintEdge = null;
                     let isPersonalSaint = false;
 
                     relEdges.forEach(edge => {
-                        if (edge.feastNew === mmdd || edge.feastJulian === mmdd) {
+                        const matchesFeast = placeInAthos
+                            ? edge.feastJulian === mmddJulian
+                            : (edge.feastNew === mmddNew || edge.feastJulian === mmddJulian);
+                        if (matchesFeast) {
                             hasFeastToday = true;
                             feastName = edge.saintName || '';
                         }
@@ -1576,9 +1656,9 @@
                         if (!saintEdge) saintEdge = edge;
                     });
 
-                    // Check if any of today's feasts match place name loosely
+                    // Check if any of today's Mount Athos (Julian) feasts match place name loosely
                     if (!hasFeastToday && checkedInterests.has('feasts')) {
-                        todayFeasts.forEach(f => {
+                        todayAthosFeasts.forEach(f => {
                             if (place.name && f && place.name.toLowerCase().includes(f.toLowerCase().split(' ')[0])) {
                                 hasFeastToday = true;
                                 feastName = f;
@@ -1588,8 +1668,9 @@
 
                     if (!checkedInterests.has('monasteries') && !hasFeastToday && !isPersonalSaint) return;
 
-                    const roundTripMin = Math.max(10, Math.round((place.dist / 4) * 1.5 * 60 * 2));
-                    const fitsBudget = roundTripMin <= activeTimeBudget;
+                    const access = getAccessAssessment(activePos, place, true);
+                    const roundTripMin = access.minutes;
+                    const fitsBudget = roundTripMin !== null ? (roundTripMin <= activeTimeBudget) : false;
 
                     let score = 0;
                     if (hasFeastToday) score += 1000;
@@ -1597,7 +1678,7 @@
                     if (fitsBudget) score += 50;
                     score -= place.dist; // closer = higher
 
-                    results.push({ place, hasFeastToday, feastName, saintEdge, isPersonalSaint, fitsBudget, roundTripMin, score, isOverpass: false });
+                    results.push({ place, hasFeastToday, feastName, saintEdge, isPersonalSaint, fitsBudget, roundTripMin, access, score, isOverpass: false });
                 });
 
                 // Add Overpass churches (lower priority)
@@ -1605,9 +1686,10 @@
                     .sort((a, b) => a.dist - b.dist)
                     .slice(0, 4)
                     .forEach(ch => {
-                        const roundTripMin = Math.max(10, Math.round((ch.dist / 4) * 1.5 * 60 * 2));
-                        const fitsBudget = roundTripMin <= activeTimeBudget;
-                        results.push({ place: ch, hasFeastToday: false, feastName: '', saintEdge: null, isPersonalSaint: false, fitsBudget, roundTripMin, score: (fitsBudget ? 20 : 0) - ch.dist, isOverpass: true });
+                        const access = getAccessAssessment(activePos, ch, true);
+                        const roundTripMin = access.minutes;
+                        const fitsBudget = roundTripMin !== null ? (roundTripMin <= activeTimeBudget) : false;
+                        results.push({ place: ch, hasFeastToday: false, feastName: '', saintEdge: null, isPersonalSaint: false, fitsBudget, roundTripMin, access, score: (fitsBudget ? 20 : 0) - ch.dist, isOverpass: true });
                     });
 
                 // Sort: feast today first, then saint relation, then by distance
@@ -1621,7 +1703,7 @@
 
                 oppStatus.textContent = `Βρέθηκαν ${display.length} ευκαιρίες στην ακτίνα ${radiusKm} χλμ (ενδεικτικές αποστάσεις σε ευθεία γραμμή).`;
 
-                display.forEach(({ place, hasFeastToday, feastName, saintEdge, fitsBudget, roundTripMin, isOverpass }) => {
+                display.forEach(({ place, hasFeastToday, feastName, saintEdge, fitsBudget, roundTripMin, access, isOverpass }) => {
                     const card = createEl('article', 'hub-card');
                     const bearing = bearingLabel(place.brg);
                     card.append(createEl('span', 'hub-card-kicker', `${place.dist.toFixed(1)} χλμ · ${bearing} (ενδεικτικά, ευθεία)`));
@@ -1636,6 +1718,7 @@
                     if (saintEdge) {
                         const relLabel = saintEdge.relation === 'founded' ? 'Ίδρυσε'
                             : saintEdge.relation === 'livedAt' ? 'Έζησε εδώ'
+                            : saintEdge.relation === 'abbotAt' ? 'Ηγούμενος'
                             : saintEdge.relation === 'patronOf' ? 'Προστάτης'
                             : saintEdge.relation;
                         card.append(createEl('p', 'muted-sub', `Σύνδεση: ${saintEdge.saintName} — ${relLabel}`));
@@ -1643,9 +1726,13 @@
 
                     if (place.desc) card.append(createEl('p', '', place.desc));
 
-                    card.append(createEl('p', 'muted-sub', fitsBudget
-                        ? `Ενδεικτική πρόσβαση με επιστροφή: ~${roundTripMin} λ. (εντός διαθέσιμου χρόνου)`
-                        : `Ενδεικτική πρόσβαση με επιστροφή: ~${roundTripMin} λ. (υπερβαίνει τον επιλεγμένο χρόνο)`));
+                    if (access.suppressWalk) {
+                        card.append(createEl('p', 'muted-sub', access.note));
+                    } else {
+                        card.append(createEl('p', 'muted-sub', fitsBudget
+                            ? `Ενδεικτική πρόσβαση με επιστροφή: ~${roundTripMin} λ. (εντός διαθέσιμου χρόνου)`
+                            : `Ενδεικτική πρόσβαση με επιστροφή: ~${roundTripMin} λ. (υπερβαίνει τον επιλεγμένο χρόνο)`));
+                    }
 
                     const row = createEl('div', 'icon-toolbar');
                     const Ico = window.AthosIcons;
@@ -1699,7 +1786,10 @@
             function showNextPlace() {
                 const edges = window.ATHOS_RELATIONSHIPS?.edges || [];
                 const now = new Date();
-                const mmdd = ctx.athensDateKey(now).slice(5);
+                const dateKey = ctx.athensDateKey(now);
+                const julianKey = typeof ctx.civilToJulianKey === 'function' ? ctx.civilToJulianKey(dateKey) : dateKey;
+                const mmddNew = dateKey.slice(5, 10);
+                const mmddJulian = julianKey.slice(5, 10);
 
                 // Sort places by distance and find nearest unvisited
                 const sorted = placesData
@@ -1732,8 +1822,9 @@
                 const brg = place.brg;
                 const brgLbl = bearingLabel(brg);
 
-                // Estimate access time (walking 4km/h × 1.5 safety factor)
-                const estMinutes = Math.max(5, Math.round((dist / 4) * 1.5 * 60));
+                // Access assessment (suppresses flat walking estimates for sea crossings or 2.033m summit)
+                const access = getAccessAssessment(activePos, place, false);
+                const estMinutes = access.minutes;
 
                 // Remaining daylight
                 let daylightInfo = '';
@@ -1746,11 +1837,15 @@
                     daylightInfo = `Υπόλοιπο φωτός: ~${dHrs}ω ${dMin}λ`;
                 }
 
-                // Related saints
+                // Related saints (Mount Athos follows the Julian calendar)
                 const relEdges = edges.filter(e => e.targetId === place.id || e.containerMonastery === place.id);
+                const placeInAthos = isPlaceInAthos(place);
                 let feastToday = '';
                 relEdges.forEach(edge => {
-                    if (edge.feastNew === mmdd || edge.feastJulian === mmdd) {
+                    const matchesFeast = placeInAthos
+                        ? edge.feastJulian === mmddJulian
+                        : (edge.feastNew === mmddNew || edge.feastJulian === mmddJulian);
+                    if (matchesFeast) {
                         feastToday = edge.saintName || '';
                     }
                 });
@@ -1759,10 +1854,15 @@
                 const textParts = [`${place.name}.`];
                 if (place.desc) textParts.push(place.desc);
                 textParts.push(`Απόσταση: ${dist.toFixed(1)} χιλιόμετρα, κατεύθυνση ${brgLbl}.`);
-                textParts.push(`Εκτιμώμενος χρόνος πρόσβασης: περίπου ${estMinutes} λεπτά, ενδεικτικά.`);
+                if (access.suppressWalk) {
+                    textParts.push(access.note);
+                } else {
+                    textParts.push(`Εκτιμώμενος χρόνος πρόσβασης: περίπου ${estMinutes} λεπτά, ενδεικτικά.`);
+                }
                 relEdges.forEach(edge => {
                     const relLabel = edge.relation === 'founded' ? 'Ίδρυσε'
                         : edge.relation === 'livedAt' ? 'Έζησε εδώ'
+                        : edge.relation === 'abbotAt' ? 'Ηγούμενος'
                         : edge.relation === 'patronOf' ? 'Προστάτης'
                         : edge.relation;
                     textParts.push(`Σχετιζόμενος Άγιος: ${edge.saintName}, ${relLabel}.`);
@@ -1782,6 +1882,7 @@
                 relEdges.forEach(edge => {
                     const relLabel = edge.relation === 'founded' ? 'Ίδρυσε'
                         : edge.relation === 'livedAt' ? 'Έζησε εδώ'
+                        : edge.relation === 'abbotAt' ? 'Ηγούμενος'
                         : edge.relation === 'patronOf' ? 'Προστάτης'
                         : edge.relation;
                     card.append(createEl('p', 'muted-sub', `☦ ${edge.saintName} — ${relLabel}`));
@@ -1793,7 +1894,11 @@
                     card.append(fp);
                 }
 
-                card.append(createEl('p', 'muted-sub', `Εκτιμώμενος χρόνος πρόσβασης: ~${estMinutes} λεπτά (ενδεικτικά, ευθεία γραμμή)`));
+                if (access.suppressWalk) {
+                    card.append(createEl('p', 'muted-sub', access.note));
+                } else {
+                    card.append(createEl('p', 'muted-sub', `Εκτιμώμενος χρόνος πρόσβασης: ~${estMinutes} λεπτά (ενδεικτικά, ευθεία γραμμή)`));
+                }
 
                 if (daylightInfo) {
                     const dlP = createEl('p', 'muted-sub', daylightInfo);

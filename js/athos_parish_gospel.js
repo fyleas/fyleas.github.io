@@ -621,7 +621,7 @@
             if (parishOsmAbort) parishOsmAbort.abort();
             parishOsmAbort = new AbortController();
             if (churchStatus) churchStatus.textContent = `Αναζήτηση κοντινών Ορθοδόξων ναών από OpenStreetMap (${activePt.label})…`;
-            const q = `[out:json][timeout:18];nwr(around:10000,${activePt.lat.toFixed(4)},${activePt.lon.toFixed(4)})["amenity"="place_of_worship"]["religion"="christian"]["denomination"="orthodox"];out center 25;`;
+            const q = `[out:json][timeout:18];nwr(around:10000,${activePt.lat.toFixed(4)},${activePt.lon.toFixed(4)})["amenity"="place_of_worship"]["religion"="christian"]["denomination"~"^(orthodox|greek_orthodox)$"];out center 25;`;
             try {
                 const res = await fetch('https://overpass-api.de/api/interpreter', {
                     method: 'POST',
@@ -1078,11 +1078,18 @@
             qRef = (new URLSearchParams(window.location.search).get('q') || '').trim().slice(0, 120);
             if (qRef) {
                 const qNorm = qRef.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-                const isBeatitudes = /^(?=.*(?:ματθ|matt)).*(?:\b5\s*[:,.]\s*3(?!\d)|(?:^|[^a-zα-ω])ε[΄'’]?\s*,?\s*3(?!\d))/i.test(qNorm);
-                const isMatt11 = /^(?=.*(?:ματθ|matt)).*(?:\b11\s*[:,.]\s*28(?!\d)|(?:^|[^a-zα-ω])ια[΄'’]?\s*,?\s*28(?!\d))/i.test(qNorm);
-                const isJohn1 = /^(?=.*(?:ιωαν|john)).*(?:\b1\s*[:,.]\s*1(?!\d)|(?:^|[^a-zα-ω])α[΄'’]?\s*,?\s*1(?!\d))/i.test(qNorm);
-                const isJohn3 = /^(?=.*(?:ιωαν|john)).*(?:\b3\s*[:,.]\s*16(?!\d)|(?:^|[^a-zα-ω])γ[΄'’]?\s*,?\s*16(?!\d))/i.test(qNorm);
-                const isLuke18 = /^(?=.*(?:λουκ|luke)).*(?:\b18\s*[:,.]\s*13(?!\d)|(?:^|[^a-zα-ω])ιη[΄'’]?\s*,?\s*13(?!\d))/i.test(qNorm);
+                const qLower = qNorm.toLowerCase();
+                const isBeatitudes = qLower === 'beatitudes'
+                    || /μακαρισμ/i.test(qNorm)
+                    || /^(?=.*(?:ματθ|matt)).*(?:\b5\s*[:,.]\s*[34](?!\d)|(?:^|[^a-zα-ω])ε[΄'’ʹʹ]?\s*[,.:]?\s*[34](?!\d))/i.test(qNorm);
+                const isMatt11 = qLower === 'matt11'
+                    || /^(?=.*(?:ματθ|matt)).*(?:\b11\s*[:,.]\s*2[89](?!\d)|(?:^|[^a-zα-ω])ια[΄'’ʹʹ]?\s*[,.:]?\s*2[89](?!\d))/i.test(qNorm);
+                const isJohn1 = qLower === 'john1'
+                    || /^(?=.*(?:(?:^|[^a-zα-ω])ιω\.?(?=$|[^a-zα-ω])|ιωαν|john)).*(?:\b1\s*[:,.]\s*[13](?!\d)|(?:^|[^a-zα-ω])α[΄'’ʹʹ]?\s*[,.:]?\s*[13](?!\d))/i.test(qNorm);
+                const isJohn3 = qLower === 'john3'
+                    || /^(?=.*(?:(?:^|[^a-zα-ω])ιω\.?(?=$|[^a-zα-ω])|ιωαν|john)).*(?:\b3\s*[:,.]\s*1[67](?!\d)|(?:^|[^a-zα-ω])γ[΄'’ʹʹ]?\s*[,.:]?\s*1[67](?!\d))/i.test(qNorm);
+                const isLuke18 = qLower === 'luke18'
+                    || /^(?=.*(?:λουκ|λκ\.?(?=$|[^a-zα-ω])|luke)).*(?:\b18\s*[:,.]\s*13(?!\d)|(?:^|[^a-zα-ω])ιη[΄'’ʹʹ]?\s*[,.:]?\s*13(?!\d))/i.test(qNorm);
 
                 if (passageSel) {
                     if (isBeatitudes) passageSel.value = 'beatitudes';
@@ -1114,7 +1121,7 @@
                         if (ctx.getDate) dailyUrl.searchParams.set('date', ctx.getDate());
                         if (ctx.getCal) dailyUrl.searchParams.set('calendar', ctx.getCal() || 'new');
                         qBanner.append(
-                            document.createTextNode(`Η διαδραστική ανάλυση λέξη-προς-λέξη δεν είναι διαθέσιμη για «${qRef}». Προς το παρόν αναλύονται μόνο οι περικοπές Κατὰ Ἰωάννην Α΄, 1–5 και Κατὰ Ματθαῖον Ε΄, 3–6. Μπορείτε να μελετήσετε ένα από τα 2 διαθέσιμα αποσπάσματα παρακάτω ή να μεταβείτε στο πλήρες ανάγνωσμα ημέρας: `)
+                            document.createTextNode(`Η διαδραστική ανάλυση λέξη-προς-λέξη δεν είναι διαθέσιμη για «${qRef}». Προς το παρόν αναλύονται μόνο οι 5 περικοπές: Κατὰ Ἰωάννην Α΄, 1, 3α · Κατὰ Ματθαῖον Ε΄, 3–4 · Κατὰ Ἰωάννην Γ΄, 16–17 · Κατὰ Λουκᾶν ΙΗ΄, 13β · Κατὰ Ματθαῖον ΙΑ΄, 28–29. Μπορείτε να μελετήσετε ένα από τα 5 διαθέσιμα αποσπάσματα παρακάτω ή να μεταβείτε στο πλήρες ανάγνωσμα ημέρας: `)
                         );
                         const dailyA = createEl('a', '', 'Ημερήσια Αναγνώσματα →');
                         dailyA.href = dailyUrl.href;

@@ -62,7 +62,7 @@
         <nav class="breadcrumb" aria-label="Ιεραρχία σελίδας"><a href="../index.html">Αρχική</a> <span aria-hidden="true">/</span> <span>Το Προσκυνητάρι μου (Προσωπικός Χώρος)</span></nav>
         
     <section class="page-section"><div class="wrap" id="workspaceApp">
-        <header class="page-intro"><p class="hero-kicker">Προσωπικός Χώρος</p><h1>Το Προσκυνητάρι μου</h1><svg class="ornament-diamond" aria-hidden="true"><use href="#ornament-diamond"/></svg><p class="page-lead">Προσωπικό ψηφιακό προσκυνητάρι (λειτουργεί πλήρως τοπικά χωρίς εγγραφή, με προαιρετικό συγχρονισμό συσκευών μέσω Google / Firebase Spark).</p></header>
+        <header class="page-intro"><p class="hero-kicker">Προσωπικός Χώρος</p><h1>Το Προσκυνητάρι μου</h1><svg class="ornament-diamond" aria-hidden="true"><use href="#ornament-diamond"/></svg><p class="page-lead">Προσωπικό ψηφιακό προσκυνητάρι: οι προσωπικές λειτουργίες απαιτούν σύνδεση με Google και παραμένουν τοπικά στη συσκευή σας, εκτός αν ενεργοποιήσετε προαιρετικά τον συγχρονισμό cloud (οι ιδιωτικές σημειώσεις μένουν πάντα αυστηρά τοπικές).</p></header>
 
         <div class="planner-card" id="wsAuthCard">
             <h2 class="section-title" style="font-size:1.3rem">Λογαριασμός Google, Απομόνωση Δεδομένων &amp; Αυτόματος Συγχρονισμός</h2>
@@ -71,7 +71,7 @@
             <div class="live-note" id="wsMergePreview" hidden style="margin-top:0.45rem;color:var(--color-gold)"></div>
             <div class="hub-card" id="wsGuestMigrationBox" hidden style="margin-top:0.65rem"></div>
             <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.75rem">
-                <button type="button" class="btn-ecclesiastical" id="wsLoginBtn">Σύνδεση με Google (Προαιρετικά)</button>
+                <button type="button" class="btn-ecclesiastical" id="wsLoginBtn">Σύνδεση με Google (για προσωπικές λειτουργίες)</button>
                 <button type="button" class="control-btn" id="wsLogoutBtn" hidden>Αποσύνδεση</button>
                 <button type="button" class="control-btn" id="wsSyncNowBtn">Συγχρονισμός Τώρα</button>
                 <label class="news-source-chk"><input type="checkbox" id="wsSyncConsent"><span>Επιτρέπω αυτόματο συγχρονισμό των επιλεγμένων κατηγοριών μου στο Cloud Firestore (ανά λογαριασμό)</span></label>
@@ -83,7 +83,7 @@
         <div class="hub-grid" id="wsOverviewGrid" style="margin-top:1.35rem"></div>
 
         <div class="planner-card" id="wsProfileApp" style="margin-top:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Οι Προσωπικές μου Επιλογές (Όνομα, Πόλη, Προσωπική Εορτή &amp; Οδοιπορικό)</h2>
+            <h2 class="section-title" style="font-size:1.3rem">Οι Προσωπικές μου Επιλογές (Όνομα, Πόλη, Ονομαστική Εορτή &amp; Οδοιπορικό)</h2>
             <p class="live-note">Πλήρως προαιρετικά στοιχεία για προσωποποιημένο εορτολόγιο, τοπική ώρα και καιρό — αρκεί μόνο η πόλη, χωρίς οδό/αριθμό. Από προεπιλογή μένουν τοπικά.</p>
             <div class="bm-form-row" style="margin-top:0.65rem">
                 <div><label for="wsProfFirstName" class="muted-sub">Μικρό όνομα (προαιρετικό):</label><br><input type="text" id="wsProfFirstName" placeholder="π.χ. Γεώργιος, Δημήτρης" maxlength="32"></div>
@@ -342,7 +342,7 @@
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="follows" checked><span>Μονές &amp; Εορτές</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="collections" checked><span>Φάκελοι Συλλογών</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="calendar"><span>Προσωπικό Ημερολόγιο (χωρίς τοπικές σημειώσεις)</span></label>
-                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="profile"><span>Προφίλ (Όνομα, Πόλη &amp; Προσωπική Εορτή)</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="profile"><span>Προφίλ (Όνομα, Πόλη &amp; Ονομαστική Εορτή)</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="reading"><span>Θέση Ανάγνωσης</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="trips"><span>Ημερομηνίες Προσκυνήματος</span></label>
             </div>

@@ -45,24 +45,29 @@
     const SAINT_ALIASES = {
         γιωργοσ: 'γεωργιοσ', γεωργια: 'γεωργιοσ', george: 'γεωργιοσ', georgios: 'γεωργιοσ',
         δημητρησ: 'δημητριοσ', δημητρα: 'δημητριοσ', dimitris: 'δημητριοσ',
-        γιαννησ: 'ιωαννησ', ιωαννα: 'ιωαννησ', john: 'ιωαννησ',
+        γιαννησ: 'ιωαννου', ιωαννα: 'ιωαννου', john: 'ιωαννου',
         κωστασ: 'κωνσταντινοσ', κωνσταντινα: 'κωνσταντινοσ', costas: 'κωνσταντινοσ',
         νικοσ: 'νικολαοσ', νικολετα: 'νικολαοσ', nick: 'νικολαοσ', nicholas: 'νικολαοσ',
         βασιλησ: 'βασιλειοσ', βασιλικη: 'βασιλειοσ',
         αντωνησ: 'αντωνιοσ', αντωνια: 'αντωνιοσ',
         θανασησ: 'αθανασιοσ', αθανασια: 'αθανασιοσ',
-        σπυροσ: 'σπυριδων', παναγιωτησ: 'παναγια', παναγιωτα: 'παναγια', μαρια: 'θεοτοκου', maria: 'θεοτοκου',
-        χρηστοσ: 'χριστοσ', χριστινα: 'χριστινα', ελενη: 'ελενησ', κατερινα: 'αικατερινησ',
+        σπυροσ: 'σπυριδων', παναγιωτησ: 'θεοτοκου', παναγιωτα: 'θεοτοκου', μαρια: 'θεοτοκου', maria: 'θεοτοκου',
+        χρηστοσ: ['γεννησισ του κυριου', 'χριστουγενν'], χριστινα: 'χριστινα', ελενη: 'ελενησ', κατερινα: 'αικατερινησ',
         μιχαλησ: 'μιχαηλ', αγγελοσ: 'αρχιστρατηγων', παυλοσ: 'παυλου', πετροσ: 'πετρου'
     };
 
     function greekStems(nq) {
-        const mapped = SAINT_ALIASES[nq] || nq;
-        const stems = [nq, mapped];
-        [nq, mapped].forEach((w) => {
+        const aliasVal = SAINT_ALIASES[nq];
+        const hasAlias = Boolean(aliasVal);
+        const mappedList = Array.isArray(aliasVal) ? aliasVal : [aliasVal || nq];
+        const stems = [nq, ...mappedList];
+        const stemSources = hasAlias ? mappedList : [nq];
+        stemSources.forEach((w) => {
             if (w.length >= 5) {
-                if (w.endsWith('οσ') || w.endsWith('ου') || w.endsWith('ων')) stems.push(w.slice(0, -2));
-                else if (w.endsWith('ασ') || w.endsWith('ησ') || w.endsWith('α') || w.endsWith('η')) stems.push(w.slice(0, -1));
+                let st = '';
+                if (w.endsWith('οσ') || w.endsWith('ου') || w.endsWith('ων')) st = w.slice(0, -2);
+                else if (w.endsWith('ασ') || w.endsWith('ησ') || w.endsWith('α') || w.endsWith('η')) st = w.slice(0, -1);
+                if (st.length >= 4) stems.push(st);
             }
         });
         return Array.from(new Set(stems)).filter((s) => s.length >= 3);
@@ -1332,7 +1337,7 @@
         var wrap = section.querySelector('.wrap') || section;
         if (existingHost) existingHost.remove();
         Array.from(wrap.children).forEach(function (child) {
-            if (!child.hidden) {
+            if (!child.hidden && child.id !== 'homeSimpleBar') {
                 child.dataset.elderHidden = '1';
                 child.hidden = true;
             }

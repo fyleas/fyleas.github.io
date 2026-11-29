@@ -1,5 +1,5 @@
 """Deterministic production static site generator for fyleas.github.io.
-Builds all 49 canonical HTML pages plus sitemap.xml, robots.txt, llms.txt, llms-full.txt
+Builds all 78 canonical HTML pages plus sitemap.xml, robots.txt, llms.txt, llms-full.txt
 from data/site_data.json and js/media_data.js. Never modifies or deploys temp/.
 """
 from pathlib import Path
@@ -363,30 +363,41 @@ def chant_player_html(route):
     </div>'''
 
 
-def mobile_bottom_nav(route, group):
-    tabs = [
-        ('Σήμερα', 'index.html', 'today', ico_svg('sun', 20)),
-        ('Ημερολόγιο', 'imerologio/index.html', 'imerologio', ico_svg('calendar', 20)),
-        ('Άθως', 'mones/index.html', 'mones', ico_svg('landmark', 20)),
-        ('Βιβλιοθήκη', 'anagnostirio/index.html', 'anagnostirio', ico_svg('book-open', 20)),
-        ('Εγώ', 'proskynitari/index.html', 'proskynitari', ico_svg('user', 20)),
-    ]
+def mobile_bottom_nav(route, group, lang='el'):
+    tabs = (
+        [
+            ('Today', 'en/index.html', 'today', ico_svg('sun', 20)),
+            ('Calendar', 'en/calendar/index.html', 'imerologio', ico_svg('calendar', 20)),
+            ('Athos', 'en/monasteries/index.html', 'mones', ico_svg('landmark', 20)),
+            ('Guide', 'en/pilgrim-guide/index.html', 'anagnostirio', ico_svg('book-open', 20)),
+            ('Account', 'proskynitari/index.html', 'proskynitari', ico_svg('user', 20)),
+        ]
+        if lang == 'en'
+        else [
+            ('Σήμερα', 'index.html', 'today', ico_svg('sun', 20)),
+            ('Ημερολόγιο', 'imerologio/index.html', 'imerologio', ico_svg('calendar', 20)),
+            ('Άθως', 'mones/index.html', 'mones', ico_svg('landmark', 20)),
+            ('Βιβλιοθήκη', 'anagnostirio/index.html', 'anagnostirio', ico_svg('book-open', 20)),
+            ('Εγώ', 'proskynitari/index.html', 'proskynitari', ico_svg('user', 20)),
+        ]
+    )
     links = []
     for lbl, target, tid, icon in tabs:
         is_curr = (
-            (tid == 'today' and route == 'index.html')
-            or (tid == 'imerologio' and (route.startswith('imerologio/') or route.startswith('synaxari/') or route.startswith('akolouthies/')))
-            or (tid == 'mones' and (route.startswith('mones/') or route.startswith('topothesia/') or route.startswith('proskynima/') or route.startswith('odigos/')))
-            or (tid == 'anagnostirio' and (route.startswith('anagnostirio/') or route.startswith('vivliothiki/') or route.startswith('analogio/') or route.startswith('ymnologia/') or route.startswith('evangelio/')))
+            (tid == 'today' and route in ('index.html', 'en/index.html'))
+            or (tid == 'imerologio' and (route.startswith('imerologio/') or route.startswith('synaxari/') or route.startswith('akolouthies/') or route == 'en/calendar/index.html'))
+            or (tid == 'mones' and (route.startswith('mones/') or route.startswith('topothesia/') or route.startswith('proskynima/') or route.startswith('odigos/') or route == 'en/monasteries/index.html'))
+            or (tid == 'anagnostirio' and (route.startswith('anagnostirio/') or route.startswith('vivliothiki/') or route.startswith('analogio/') or route.startswith('ymnologia/') or route.startswith('evangelio/') or route == 'en/pilgrim-guide/index.html'))
             or (tid == 'proskynitari' and (route.startswith('proskynitari/') or group == 'proskynitari/index.html'))
         )
         curr_attr = ' aria-current="page"' if is_curr else ''
         links.append(f'<a href="{esc(rel(route, target))}" class="mobile-bottom-link"{curr_attr}>{icon}<span>{esc(lbl)}</span></a>')
-    return '<nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Κύρια πλοήγηση κινητού">' + ''.join(links) + '</nav>'
+    nav_label = 'Mobile primary navigation' if lang == 'en' else 'Κύρια πλοήγηση κινητού'
+    return f'<nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="{nav_label}">' + ''.join(links) + '</nav>'
 
 
-def breadcrumb_ld(route, title, parent=None):
-    elems = [{'@type': 'ListItem', 'position': 1, 'name': 'Αρχική', 'item': SITE_URL}]
+def breadcrumb_ld(route, title, parent=None, lang='el'):
+    elems = [{'@type': 'ListItem', 'position': 1, 'name': 'Home' if lang == 'en' else 'Αρχική', 'item': SITE_URL}]
     pos = 2
     if parent:
         elems.append({'@type': 'ListItem', 'position': pos, 'name': parent[1], 'item': canonical_url(parent[0])})
@@ -431,18 +442,33 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
             f'\n    <link rel="alternate" hreflang="x-default" href="{esc(canonical_url(el_r))}">'
         )
 
+    nav_items = (
+        [
+            ('Overview', 'en/index.html'),
+            ('Monasteries', 'en/monasteries/index.html'),
+            ('Pilgrim Guide', 'en/pilgrim-guide/index.html'),
+            ('Byzantine Time', 'en/byzantine-time/index.html'),
+            ('Paschalion', 'en/calendar/index.html'),
+            ('Privacy', 'en/privacy/index.html'),
+            ('Ελληνικά', 'index.html'),
+        ]
+        if lang == 'en'
+        else NAV_ITEMS
+    )
     nav_links = []
-    for label, target in NAV_ITEMS:
-        curr = ' aria-current="page"' if (route == target or group == target) else ''
+    for label, target in nav_items:
+        curr = ' aria-current="page"' if (route == target or (lang == 'el' and group == target)) else ''
         nav_links.append(f'<li><a href="{esc(rel(route, target))}"{curr}>{esc(label)}</a></li>')
 
     crumb_html = ''
     if route != 'index.html':
-        parts = [f'<a href="{esc(rel(route, "index.html"))}">Αρχική</a>']
+        home_lbl = 'Home' if lang == 'en' else 'Αρχική'
+        crumb_aria = 'Breadcrumb' if lang == 'en' else 'Ιεραρχία σελίδας'
+        parts = [f'<a href="{esc(rel(route, "index.html"))}">{home_lbl}</a>']
         if parent:
             parts.append(f'<a href="{esc(rel(route, parent[0]))}">{esc(parent[1])}</a>')
         parts.append(f'<span>{esc(title)}</span>')
-        crumb_html = '<nav class="breadcrumb" aria-label="Ιεραρχία σελίδας">' + ' <span aria-hidden="true">/</span> '.join(parts) + '</nav>'
+        crumb_html = f'<nav class="breadcrumb" aria-label="{crumb_aria}">' + ' <span aria-hidden="true">/</span> '.join(parts) + '</nav>'
 
     if extra_ld is not None:
         ld_json = json.dumps(extra_ld, ensure_ascii=False)
@@ -455,15 +481,33 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
                     'url': canon,
                     'name': full_title,
                     'description': description,
-                    'inLanguage': 'el',
+                    'inLanguage': lang,
                     'isPartOf': {'@id': SITE_URL + '#website'},
-                    'breadcrumb': breadcrumb_ld(route, title, parent),
+                    'breadcrumb': breadcrumb_ld(route, title, parent, lang=lang),
                 }
             ],
         }
         ld_json = json.dumps(ld_obj, ensure_ascii=False)
 
     player_html = chant_player_html(route) if include_player else ''
+    og_locale = 'en_US' if lang == 'en' else 'el_GR'
+    site_name = 'Agioritiko Proskynima' if lang == 'en' else 'Αγιορείτικο Προσκύνημα'
+    skip_txt = 'Skip to content' if lang == 'en' else 'Μετάβαση στο περιεχόμενο'
+    nav_aria = 'Main navigation' if lang == 'en' else 'Κύρια πλοήγηση'
+    brand_href = rel(route, 'en/index.html' if lang == 'en' else 'index.html')
+    ws_title = 'My Workspace (Greek)' if lang == 'en' else 'Το Προσκυνητάρι μου'
+    footer_brand = 'Agioritiko Proskynima — Mount Athos Pilgrimage Companion' if lang == 'en' else 'Αγιορείτικο Προσκύνημα — Προσκυνηματική Συντροφιά'
+    footer_contact = 'Contact &amp; information: ' if lang == 'en' else 'Για πληροφορίες &amp; επικοινωνία: '
+    g1_title = 'Daily Companion' if lang == 'en' else 'Η καθημερινότητά μου'
+    g2_title = 'Explore Mount Athos' if lang == 'en' else 'Γνωριμία με τον Άθωνα'
+    g3_title = 'Spiritual Study' if lang == 'en' else 'Πνευματική μελέτη'
+    lang_switch_target = rel(route, 'index.html' if lang == 'en' else 'en/index.html')
+    lang_switch_attr = 'el' if lang == 'en' else 'en'
+    lang_switch_label = 'Ελληνικά' if lang == 'en' else 'English'
+    privacy_target = rel(route, 'en/privacy/index.html' if lang == 'en' else 'aporrito/index.html')
+    privacy_lbl = 'Privacy' if lang == 'en' else 'Απόρρητο'
+    sources_lbl = 'Sources &amp; Reliability' if lang == 'en' else 'Πηγές Αξιοπιστίας'
+    contact_lbl = 'Contact' if lang == 'en' else 'Επικοινωνία'
 
     html_doc = f'''<!DOCTYPE html>
 <html lang="{esc(lang)}">
@@ -486,8 +530,8 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
     <meta name="theme-color" content="#17130f">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta property="og:type" content="website">
-    <meta property="og:locale" content="el_GR">
-    <meta property="og:site_name" content="Αγιορείτικο Προσκύνημα">
+    <meta property="og:locale" content="{og_locale}">
+    <meta property="og:site_name" content="{site_name}">
     <meta property="og:url" content="{esc(canon)}">
     <meta property="og:title" content="{esc(full_title)}">
     <meta property="og:description" content="{esc(description)}">
@@ -509,19 +553,19 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
     <link rel="stylesheet" href="{esc(rel(route, 'css/style.css'))}">
 </head>
 <body data-site-root="{esc(site_root_rel(route))}">
-    <a class="skip-link" href="#main">Μετάβαση στο περιεχόμενο</a>
+    <a class="skip-link" href="#main">{skip_txt}</a>
     {SPRITE}
-    <nav class="main-nav" id="mainNav" aria-label="Κύρια πλοήγηση">
+    <nav class="main-nav" id="mainNav" aria-label="{nav_aria}">
         <div class="nav-inner">
-            <a href="{esc(rel(route, 'index.html'))}" class="nav-logo nav-brand-wrap">
+            <a href="{esc(brand_href)}" class="nav-logo nav-brand-wrap">
                 <img src="{esc(rel(route, 'photos/hero_icon_cross.jpg'))}" alt="" width="38" height="38" class="nav-logo-img">
-                <span>Αγιορείτικο Προσκύνημα</span>
+                <span>{site_name}</span>
             </a>
             <ul class="nav-links" id="navLinks">
                 {''.join(nav_links)}
             </ul>
             <div class="nav-controls">
-                <a href="{esc(rel(route, 'proskynitari/index.html'))}" id="navWorkspaceLink" class="control-btn nav-workspace-btn" title="Το Προσκυνητάρι μου">{'Account' if lang == 'en' else 'Προσκυνητάρι'}</a>
+                <a href="{esc(rel(route, 'proskynitari/index.html'))}" id="navWorkspaceLink" class="control-btn nav-workspace-btn" title="{ws_title}">{'Account' if lang == 'en' else 'Προσκυνητάρι'}</a>
             </div>
         </div>
     </nav>
@@ -535,65 +579,65 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
             <div class="footer-brand-bar">
                 <img src="{esc(rel(route, 'photos/hero_icon_cross.jpg'))}" alt="" width="56" height="56" loading="lazy" class="footer-emblem">
                 <div>
-                    <p class="footer-text">Αγιορείτικο Προσκύνημα — Προσκυνηματική Συντροφιά</p>
-                    <p class="footer-contact">Για πληροφορίες &amp; επικοινωνία: <a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a></p>
+                    <p class="footer-text">{footer_brand}</p>
+                    <p class="footer-contact">{footer_contact}<a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a></p>
                 </div>
             </div>
             <div class="footer-groups">
-                <section class="footer-group" aria-label="Η καθημερινότητά μου">
-                    <h2 class="footer-group-title">Η καθημερινότητά μου</h2>
+                <section class="footer-group" aria-label="{g1_title}">
+                    <h2 class="footer-group-title">{g1_title}</h2>
                     <div class="footer-icon-grid">
-                        <a class="footer-tile" href="{esc(rel(route, 'imerologio/index.html'))}">{ico_svg('calendar', 20)}<span>Ημερολόγιο</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'synaxari/index.html'))}">{ico_svg('sun', 20)}<span>Συναξάρι</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'ora-athonos/index.html'))}">{ico_svg('clock', 20)}<span>Ώρα Άθωνα</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'imerologio/nisteies/index.html'))}">{ico_svg('circle-check', 20)}<span>Νηστειολόγιο</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'syntages/index.html'))}">{ico_svg('utensils', 20)}<span>Συνταγές</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'proskynitari/index.html'))}">{ico_svg('user', 20)}<span>Προσκυνητάρι</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'akolouthies/index.html'))}">{ico_svg('bell', 20)}<span>Ακολουθίες</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'kartes/index.html'))}">{ico_svg('share-2', 20)}<span>Κάρτες Ευχών</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'widgets/index.html'))}">{ico_svg('layout-grid', 20)}<span>Widgets</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'en/calendar/index.html' if lang == 'en' else 'imerologio/index.html'))}">{ico_svg('calendar', 20)}<span>{'Calendar' if lang == 'en' else 'Ημερολόγιο'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'synaxari/index.html'))}">{ico_svg('sun', 20)}<span>{'Synaxarion (EL)' if lang == 'en' else 'Συναξάρι'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'en/byzantine-time/index.html' if lang == 'en' else 'ora-athonos/index.html'))}">{ico_svg('clock', 20)}<span>{'Byzantine Time' if lang == 'en' else 'Ώρα Άθωνα'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'imerologio/nisteies/index.html'))}">{ico_svg('circle-check', 20)}<span>{'Fasting (EL)' if lang == 'en' else 'Νηστειολόγιο'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'syntages/index.html'))}">{ico_svg('utensils', 20)}<span>{'Recipes (EL)' if lang == 'en' else 'Συνταγές'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'proskynitari/index.html'))}">{ico_svg('user', 20)}<span>{'Workspace (EL)' if lang == 'en' else 'Προσκυνητάρι'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'akolouthies/index.html'))}">{ico_svg('bell', 20)}<span>{'Services (EL)' if lang == 'en' else 'Ακολουθίες'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'kartes/index.html'))}">{ico_svg('share-2', 20)}<span>{'Cards (EL)' if lang == 'en' else 'Κάρτες Ευχών'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'widgets/index.html'))}">{ico_svg('layout-grid', 20)}<span>{'Widgets'}</span></a>
                     </div>
                 </section>
-                <section class="footer-group" aria-label="Γνωριμία με τον Άθωνα">
-                    <h2 class="footer-group-title">Γνωριμία με τον Άθωνα</h2>
+                <section class="footer-group" aria-label="{g2_title}">
+                    <h2 class="footer-group-title">{g2_title}</h2>
                     <div class="footer-icon-grid">
-                        <a class="footer-tile" href="{esc(rel(route, 'index.html'))}">{ico_svg('landmark', 20)}<span>Αρχική</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'mones/index.html'))}">{ico_svg('landmark', 20)}<span>Ιερές Μονές</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'topothesia/index.html'))}">{ico_svg('map-pin', 20)}<span>Χάρτης</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'proskynima/index.html'))}">{ico_svg('compass', 20)}<span>Προσκύνημα</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'kairos/index.html'))}">{ico_svg('cloud-sun', 20)}<span>Καιρός</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'odoiporiko/index.html'))}">{ico_svg('film', 20)}<span>Οδοιπορικό</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'odigos/index.html'))}">{ico_svg('compass', 20)}<span>Οδηγός</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'perihgiseis/index.html'))}">{ico_svg('navigation', 20)}<span>Περιηγήσεις</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'agion-oros/index.html'))}">{ico_svg('book-open', 20)}<span>Άγιον Όρος</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'en/index.html' if lang == 'en' else 'index.html'))}">{ico_svg('landmark', 20)}<span>{'Home' if lang == 'en' else 'Αρχική'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'en/monasteries/index.html' if lang == 'en' else 'mones/index.html'))}">{ico_svg('landmark', 20)}<span>{'Monasteries' if lang == 'en' else 'Ιερές Μονές'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'topothesia/index.html'))}">{ico_svg('map-pin', 20)}<span>{'Map (EL)' if lang == 'en' else 'Χάρτης'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'proskynima/index.html'))}">{ico_svg('compass', 20)}<span>{'Planner (EL)' if lang == 'en' else 'Προσκύνημα'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'kairos/index.html'))}">{ico_svg('cloud-sun', 20)}<span>{'Weather (EL)' if lang == 'en' else 'Καιρός'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'odoiporiko/index.html'))}">{ico_svg('film', 20)}<span>{'Archive (EL)' if lang == 'en' else 'Οδοιπορικό'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'en/pilgrim-guide/index.html' if lang == 'en' else 'odigos/index.html'))}">{ico_svg('compass', 20)}<span>{'Pilgrim Guide' if lang == 'en' else 'Οδηγός'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'perihgiseis/index.html'))}">{ico_svg('navigation', 20)}<span>{'Tours (EL)' if lang == 'en' else 'Περιηγήσεις'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'agion-oros/index.html'))}">{ico_svg('book-open', 20)}<span>{'Mount Athos (EL)' if lang == 'en' else 'Άγιον Όρος'}</span></a>
                     </div>
                 </section>
-                <section class="footer-group" aria-label="Πνευματική μελέτη">
-                    <h2 class="footer-group-title">Πνευματική μελέτη</h2>
+                <section class="footer-group" aria-label="{g3_title}">
+                    <h2 class="footer-group-title">{g3_title}</h2>
                     <div class="footer-icon-grid">
-                        <a class="footer-tile" href="{esc(rel(route, 'evangelio/index.html'))}">{ico_svg('book-open', 20)}<span>Ευαγγέλιο</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'imerologio/anagnosmata/index.html'))}">{ico_svg('file-pen', 20)}<span>Αναγνώσματα</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'vivliothiki/index.html'))}">{ico_svg('landmark', 20)}<span>Βιβλιοθήκη</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'anagnostirio/index.html'))}">{ico_svg('bookmark', 20)}<span>Αναγνωστήριο</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'analogio/index.html'))}">{ico_svg('headphones', 20)}<span>Αναλόγιο</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'epikairotita/index.html'))}">{ico_svg('rss', 20)}<span>Επικαιρότητα</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'imerologio/kyklos/index.html'))}">{ico_svg('refresh-cw', 20)}<span>Κύκλος Έτους</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'pneumatikos-logos/index.html'))}">{ico_svg('heart', 20)}<span>Πνευμ. Λόγος</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'anazitisi/index.html'))}">{ico_svg('search', 20)}<span>Αναζήτηση</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'evangelio/index.html'))}">{ico_svg('book-open', 20)}<span>{'Gospel (EL)' if lang == 'en' else 'Ευαγγέλιο'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'imerologio/anagnosmata/index.html'))}">{ico_svg('file-pen', 20)}<span>{'Readings (EL)' if lang == 'en' else 'Αναγνώσματα'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'vivliothiki/index.html'))}">{ico_svg('landmark', 20)}<span>{'Library (EL)' if lang == 'en' else 'Βιβλιοθήκη'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'anagnostirio/index.html'))}">{ico_svg('bookmark', 20)}<span>{'Reader (EL)' if lang == 'en' else 'Αναγνωστήριο'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'analogio/index.html'))}">{ico_svg('headphones', 20)}<span>{'Chant Stand (EL)' if lang == 'en' else 'Αναλόγιο'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'epikairotita/index.html'))}">{ico_svg('rss', 20)}<span>{'News (EL)' if lang == 'en' else 'Επικαιρότητα'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'imerologio/kyklos/index.html'))}">{ico_svg('refresh-cw', 20)}<span>{'Year Cycle (EL)' if lang == 'en' else 'Κύκλος Έτους'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'pneumatikos-logos/index.html'))}">{ico_svg('heart', 20)}<span>{'Discourses (EL)' if lang == 'en' else 'Πνευμ. Λόγος'}</span></a>
+                        <a class="footer-tile" href="{esc(rel(route, 'anazitisi/index.html'))}">{ico_svg('search', 20)}<span>{'Search (EL)' if lang == 'en' else 'Αναζήτηση'}</span></a>
                     </div>
                 </section>
             </div>
             <div class="footer-utility-bar">
-                <a class="footer-util-link" href="{esc(rel(route, 'piges/index.html'))}">{ico_svg('check', 16)}<span>Πηγές Αξιοπιστίας</span></a>
-                <a class="footer-util-link" href="{esc(rel(route, 'aporrito/index.html'))}">{ico_svg('shield', 16)}<span>Απόρρητο</span></a>
-                <a class="footer-util-link" href="mailto:fyleas@yahoo.com">{ico_svg('mail', 16)}<span>Επικοινωνία</span></a>
+                <a class="footer-util-link" href="{esc(rel(route, 'piges/index.html'))}">{ico_svg('check', 16)}<span>{sources_lbl}</span></a>
+                <a class="footer-util-link" href="{esc(privacy_target)}">{ico_svg('shield', 16)}<span>{privacy_lbl}</span></a>
+                <a class="footer-util-link" href="mailto:fyleas@yahoo.com">{ico_svg('mail', 16)}<span>{contact_lbl}</span></a>
                 <a class="footer-util-link" href="{esc(rel(route, 'feed.xml'))}">{ico_svg('rss', 16)}<span>RSS</span></a>
                 <a class="footer-util-link" href="{esc(rel(route, 'sitemap.xml'))}">{ico_svg('list', 16)}<span>Sitemap</span></a>
-                <a class="footer-util-link" href="{esc(rel(route, 'en/index.html'))}" lang="en">{ico_svg('globe', 16)}<span>English</span></a>
+                <a class="footer-util-link" href="{esc(lang_switch_target)}" lang="{lang_switch_attr}">{ico_svg('globe', 16)}<span>{lang_switch_label}</span></a>
             </div>
         </div>
     </footer>
-    {mobile_bottom_nav(route, group)}
+    {mobile_bottom_nav(route, group, lang=lang)}
     {player_html}
     <script defer src="{esc(rel(route, 'js/athos_icons.js'))}"></script>
     <script defer src="{esc(rel(route, 'js/athos_account.js'))}"></script>
@@ -799,7 +843,7 @@ def build():
         ('Β΄', 'Το Περιβόλι της Παναγίας', 'Ιστορία, γεωγραφία και στατιστικά στοιχεία του Αγίου Όρους.', 'agion-oros/index.html', 'athos'),
         ('Γ΄', 'Ιερές Μονές και Σκήτες', 'Πλήρης κατάλογος των 20 κυρίαρχων Μονών και των 6 Σκητών με τηλέφωνα και email.', 'mones/index.html', 'monasteries'),
         ('Δ΄', 'Πνευματικός Λόγος', '14 πνευματικές αναρτήσεις, αθωνικά αποφθέγματα και προσευχές.', 'pneumatikos-logos/index.html', 'posts'),
-        ('Ε΄', 'Αγιορείτικο Οδοιπορικό', '577 φωτογραφίες, αγιογραφίες, χάρτες, 14 βίντεο και προτεινόμενα κανάλια.', 'odoiporiko/index.html', 'spiritual'),
+        ('Ε΄', 'Αγιορείτικο Οδοιπορικό', '577 τεκμήρια αρχείου (φωτογραφίες, αγιογραφίες & χάρτες), 14 βίντεο και προτεινόμενα κανάλια.', 'odoiporiko/index.html', 'spiritual'),
         ('ΣΤ΄', 'Οδηγός Προσκυνητή', 'Διαμονητήριο, πρόσβαση, φιλοξενία και συχνές ερωτήσεις.', 'odigos/index.html', 'access'),
         ('Ζ΄', 'Ψηφιακά βοηθήματα', 'Το Λαυριωτικό Εγκόλπιο για Android και λειτουργικοί σύνδεσμοι.', 'voithimata/index.html', 'apps'),
         ('Η΄', 'Βυζαντινή Υμνολογία', 'Ακρόαση του ψαλμού «Ἐξομολογεῖσθε τῷ Κυρίῳ».', 'ymnologia/index.html', 'ymnologia'),
@@ -1160,15 +1204,15 @@ def build():
     )
     mones_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Γ΄ · Ιερά Τάξις & Επικοινωνία', 'Ιερές Μονές και Σκήτες', 'Οι 20 κυρίαρχες Ιερές Μονές κατά Ιερά Τάξη και οι 6 Ιερές Σκήτες του Αγίου Όρους.')}
+        {page_intro('Γ΄ · Ιερά Τάξις & Επικοινωνία', 'Ιερές Μονές και Σκήτες', 'Οι 20 κυρίαρχες Ιερές Μονές κατά Ιερά Τάξη και 6 κυριότερες Ιερές Σκήτες (από τις 12 του Αγίου Όρους).')}
         <div class="hero-cta-row">
             <a href="{esc(rel(mones_route, 'mones/kyriarches/index.html'))}" class="btn-ecclesiastical secondary">20 Κυρίαρχες Μονές</a>
-            <a href="{esc(rel(mones_route, 'mones/skites/index.html'))}" class="btn-ecclesiastical secondary">6 Ιερές Σκήτες</a>
+            <a href="{esc(rel(mones_route, 'mones/skites/index.html'))}" class="btn-ecclesiastical secondary">6 Κυριότερες Σκήτες</a>
             <a href="{esc(rel(mones_route, 'proskynima/index.html'))}" class="btn-ecclesiastical secondary">Σχεδιαστής Προσκυνήματος</a>
         </div>
         <div class="planner-card" style="margin-bottom:1.5rem">
             <h2 class="section-title" style="font-size:1.25rem">Μονές που Ακολουθώ</h2>
-            <p class="live-note">Αποθηκεύονται αποκλειστικά στον browser σας με συγκεντρωμένες επαφές, νέα και φωτογραφίες.</p>
+            <p class="live-note">Απαιτείται σύνδεση με Google. Τα δεδομένα σας παραμένουν τοπικά στη συσκευή σας, εκτός αν ενεργοποιήσετε προαιρετικά τον συγχρονισμό cloud.</p>
             <div class="hub-grid" id="followedMonasteriesBox" style="margin-top:0.75rem"></div>
         </div>
         <div class="monastery-toolbar">
@@ -1210,7 +1254,7 @@ def build():
     write_page(
         sk_route,
         'Ιερές Σκήτες',
-        'Οι 6 Ιερές Σκήτες του Αγίου Όρους με τηλέφωνα και διευθύνσεις email επικοινωνίας.',
+        '6 κυριότερες Ιερές Σκήτες (από τις 12 του Αγίου Όρους) με τηλέφωνα και διευθύνσεις email επικοινωνίας.',
         f'<section class="page-section"><div class="wrap">{page_intro("Κατάλογος", "Ιερές Σκήτες")}<div class="skete-grid">'
         + ''.join(monastery_card_html(sk_route, s, f'mones/skiti-{i:02d}/index.html', inst_id=f'skiti-{i:02d}') for i, s in enumerate(DATA['sketes'], 1))
         + '</div></div></section>',
@@ -1248,7 +1292,7 @@ def build():
             <div class="detail-wrap">
                 {monastery_card_html(r, m, detail_route=r, show_detail_link=False, inst_id=f'moni-{i:02d}')}
                 <div class="planner-card qr-box" data-qr-host data-qr-url="{esc(canonical_url(r))}" data-qr-slug="moni-{i:02d}" style="margin-top:1rem"></div>
-                <p class="detail-note">Τα στοιχεία επικοινωνίας προέρχονται από τον κατάλογο της ιστοσελίδας. Επιβεβαιώστε τηλεφωνικά ή με email τη δυνατότητα φιλοξενίας αφού εκδώσετε το Διαμονητήριό σας.</p>
+                <p class="detail-note">Τα στοιχεία επικοινωνίας προέρχονται από τον κατάλογο της ιστοσελίδας. Επιβεβαιώστε έγκαιρα τηλεφωνικά ή με email τη δυνατότητα φιλοξενίας πριν από την άφιξή σας (και πριν από την αίτηση σε περίπτωση Ειδικού Διαμονητηρίου).</p>
                 <div class="hero-cta-row" style="margin-top:1.5rem">
                     <a href="{esc(rel(r, mones_route))}" class="btn-ecclesiastical secondary">Πλήρης κατάλογος Μονών</a>
                     <a href="{esc(rel(r, 'proskynima/index.html'))}" class="btn-ecclesiastical secondary">Σχεδιαστής Προσκυνήματος</a>
@@ -2137,7 +2181,7 @@ def build():
     )
     pr_body = f'''
     <section class="page-section"><div class="wrap" id="pilgrimPlanner">
-        {page_intro('Οδηγός Προσκυνητή', 'Προσωπικός Σχεδιαστής Προσκυνήματος & Μετακινήσεων', 'Οργανώστε τις ημερομηνίες, τις Μονές και τα πρακτικά βήματα προετοιμασίας τοπικά στον browser σας (χωρίς αποστολή δεδομένων σε server).')}
+        {page_intro('Οδηγός Προσκυνητή', 'Προσωπικός Σχεδιαστής Προσκυνήματος & Μετακινήσεων', 'Οργανώστε τις ημερομηνίες, τις Μονές και τα πρακτικά βήματα προετοιμασίας (απαιτείται σύνδεση με Google· τα στοιχεία μένουν τοπικά στη συσκευή σας, εκτός αν ενεργοποιήσετε προαιρετικά τον συγχρονισμό cloud, ενώ οι ιδιωτικές σημειώσεις μένουν αυστηρά τοπικές).')}
         <div class="planner-card">
             <div class="bm-form-row">
                 <div><label for="planArrival" class="muted-sub">Άφιξη</label><br><input type="date" id="planArrival" min="1925-01-01" max="2099-12-31"></div>
@@ -2212,7 +2256,7 @@ def build():
             <article class="hub-card">
                 <span class="hub-card-kicker">Ακτοπλοΐα</span>
                 <h3><a href="https://www.agioreitikes-grammes.com/" target="_blank" rel="noopener noreferrer">Αγιορείτικες Γραμμές</a></h3>
-                <p>Επίσημα δρομολόγια Ουρανούπολη – Δάφνη – Ιερισσός (επιβεβαιώνετε πάντα αυθημερόν). <a href="{esc(rel(pr_route, 'kairos/index.html'))}">Πρόγνωση καιρού →</a></p>
+                <p>Επίσημα δρομολόγια από Ουρανούπολη (δυτική ακτή / Δάφνη) και Ιερισσό (ανατολική ακτή) (επιβεβαιώνετε πάντα αυθημερόν). <a href="{esc(rel(pr_route, 'kairos/index.html'))}">Πρόγνωση καιρού →</a></p>
             </article>
             <article class="hub-card">
                 <span class="hub-card-kicker">Πεζοπορικές Διαδρομές &amp; GPX</span>
@@ -2226,7 +2270,7 @@ def build():
     write_page(
         pr_route,
         'Προσωπικός Σχεδιαστής Προσκυνήματος',
-        'Τοπικός σχεδιαστής επίσκεψης στο Άγιον Όρος: ημερομηνίες, Μονές, checklist Διαμονητηρίου, ακτοπλοΐα και μονοπάτια.',
+        'Προσωπικός σχεδιαστής επίσκεψης στο Άγιον Όρος (με σύνδεση Google, τοπική αποθήκευση & προαιρετικό συγχρονισμό cloud): ημερομηνίες, Μονές, checklist Διαμονητηρίου, ακτοπλοΐα και μονοπάτια.',
         pr_body,
         group=odigos_route,
         parent=(odigos_route, 'Οδηγός Προσκυνητή'),
@@ -2294,7 +2338,7 @@ def build():
     agn_route = 'anagnostirio/index.html'
     agn_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Προσωπικός Χώρος', 'Προσωπικό Πνευματικό Αναγνωστήριο', 'Αποθηκεύστε αγαπημένους Αγίους, περικοπές, Μονές ή το σημείο ανάγνωσής σας. Όλα τηρούνται αποκλειστικά στον browser σας.')}
+        {page_intro('Προσωπικός Χώρος', 'Προσωπικό Πνευματικό Αναγνωστήριο', 'Αποθηκεύστε αγαπημένους Αγίους, περικοπές, Μονές ή το σημείο ανάγνωσής σας (απαιτείται σύνδεση με Google· μένουν τοπικά στη συσκευή σας εκτός αν ενεργοποιήσετε προαιρετικά τον συγχρονισμό cloud, ενώ οι προσωπικές σημειώσεις μένουν αυστηρά τοπικές).')}
         <div class="bm-form">
             <h2 class="section-title" style="font-size:1.3rem">Η Προσωπική μου Βιβλιοθήκη</h2>
             <div class="bm-form-row">
@@ -2312,7 +2356,7 @@ def build():
                 </select>
                 <input type="url" id="bmUrl" placeholder="Προαιρετικός σύνδεσμος (https://... ή σχετική διαδρομή)">
                 <input type="text" id="bmNote" placeholder="Προαιρετική σημείωση ή στίχος...">
-                <button type="button" class="btn-ecclesiastical" id="bmAddBtn">Αποθήκευση τοπικά</button>
+                <button type="button" class="btn-ecclesiastical" id="bmAddBtn">Αποθήκευση στον λογαριασμό μου</button>
             </div>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.85rem">
                 <label class="sr-only" for="bmFilterCat">Φίλτρο κατηγορίας</label>
@@ -2338,7 +2382,7 @@ def build():
 
         <div class="planner-card" id="readingPathsBox" style="margin-top:1.75rem">
             <h2 class="section-title" style="font-size:1.35rem">Εκκλησιαστικές Διαδρομές Μελέτης (7, 15 &amp; 30 Ημερών)</h2>
-            <p class="live-note centered">Προαιρετικά προγράμματα μελέτης (χωρίς βαθμολογίες ή πιεστικούς δείκτες). Η πρόοδος ανάγνωσης τηρείται μόνο στον λογαριασμό/browser σας.</p>
+            <p class="live-note centered">Προαιρετικά προγράμματα μελέτης (χωρίς βαθμολογίες ή πιεστικούς δείκτες). Απαιτείται σύνδεση με Google· η πρόοδος μένει τοπικά στη συσκευή σας, εκτός αν ενεργοποιήσετε προαιρετικά τον συγχρονισμό cloud.</p>
             <div class="cal-toolbar" style="justify-content:center;margin-top:0.75rem">
                 <button type="button" class="control-btn" data-study-path="7d" aria-pressed="true">7 Ημέρες · Αγιορείτες Άγιοι</button>
                 <button type="button" class="control-btn" data-study-path="15d" aria-pressed="false">15 Ημέρες · Ευαγγέλιο 1904</button>
@@ -2351,7 +2395,7 @@ def build():
     write_page(
         agn_route,
         'Προσωπικό Πνευματικό Αναγνωστήριο',
-        'Προσωπικό αναγνωστήριο με τοπικούς σελιδοδείκτες Αγίων, αναγνωσμάτων, Μονών και εξαγωγή JSON.',
+        'Προσωπικό αναγνωστήριο (με σύνδεση Google, τοπική αποθήκευση & προαιρετικό συγχρονισμό cloud, αυστηρά τοπικές σημειώσεις) και εξαγωγή JSON.',
         agn_body,
         group=agn_route,
         extra_scripts=live_scripts(agn_route),
@@ -2416,7 +2460,7 @@ def build():
             </article>
             <article class="hub-card">
                 <span class="hub-card-kicker">Τοπικό Αρχείο μας</span>
-                <h2><a href="{esc(rel(viv_route, 'perihgiseis/index.html'))}">Κιβωτός, Χάρτες &amp; 577 Φωτογραφίες</a></h2>
+                <h2><a href="{esc(rel(viv_route, 'perihgiseis/index.html'))}">Κιβωτός &amp; 577 Τεκμήρια Αρχείου (Φωτογραφίες, Αγιογραφίες &amp; Χάρτες)</a></h2>
                 <p>Σύνδεση με τις ψηφιακές περιηγήσεις της Ιεράς Κοινότητας και το οδοιπορικό της συντροφιάς μας.</p>
                 <a class="hub-card-link" href="{esc(rel(viv_route, 'odoiporiko/index.html'))}">Εξερεύνηση →</a>
             </article>
@@ -2438,7 +2482,7 @@ def build():
         <div class="reading-card" style="max-width:900px;text-align:left">
             <ul class="chronicle-list">
                 <li><span>Εορτολόγιο, Αναγνώσματα &amp; Νηστεία</span><span class="chronicle-value">Τοπικό Ελληνικό Εορτολόγιο (ODbL-1.0), Orthocal &amp; OCMA (Παλαιό/Νέο)</span></li>
-                <li><span>Πατερικές Παραπομπές (Καινή Διαθήκη)</span><span class="chronicle-value">Πατερικό Αρχείο Κειμένων (BBAW, CC BY 4.0 · 3.036 παραπομπές)</span></li>
+                <li><span>Πατερικές Παραπομπές (Καινή Διαθήκη)</span><span class="chronicle-value">Πατερικό Αρχείο Κειμένων (BBAW, CC BY 4.0 · 13.550+ παραπομπές)</span></li>
                 <li><span>Ελληνικός Συναξαριστής Ημέρας</span><span class="chronicle-value">Μέγας Συναξαριστής (synaxarion.gr · απομονωμένο πλαίσιο)</span></li>
                 <li><span>Βυζαντινή &amp; Αγιορείτικη Ώρα</span><span class="chronicle-value">Αστρονομικοί υπολογισμοί SunCalc (40.1583°Β, 24.3267°Α)</span></li>
                 <li><span>Καιρός &amp; Θάλασσα Άθωνα</span><span class="chronicle-value">Μετεωρολογική &amp; Θαλάσσια Πρόγνωση Open-Meteo (CC BY 4.0)</span></li>
@@ -2471,7 +2515,7 @@ def build():
     an_route = 'anazitisi/index.html'
     an_body = f'''
     <section class="page-section"><div class="wrap" id="unifiedSearchApp">
-        {page_intro('Ενιαία Αναζήτηση', 'Αναζήτηση σε Όλο το Άγιον Όρος', 'Αναζητήστε Ιερές Μονές, Σκήτες, Άγιους & Εορτές, 577+ φωτογραφίες, αγιογραφίες, πνευματικούς λόγους, ειδήσεις και — προαιρετικά — επιστημονικούς καταλόγους.')}
+        {page_intro('Ενιαία Αναζήτηση', 'Αναζήτηση σε Όλο το Άγιον Όρος', 'Αναζητήστε Ιερές Μονές, Σκήτες, Άγιους & Εορτές, 577 τεκμήρια αρχείου (φωτογραφίες, αγιογραφίες & χάρτες), πνευματικούς λόγους, ειδήσεις και — προαιρετικά — επιστημονικούς καταλόγους.')}
         <div class="bm-form" style="max-width:920px;margin:0 auto 1.25rem">
             <div class="bm-form-row">
                 <label for="unifiedSearchInput" class="sr-only">Ενιαία αναζήτηση</label>
@@ -2495,7 +2539,7 @@ def build():
     write_page(
         an_route,
         'Ενιαία Αναζήτηση και Περιεχόμενα',
-        'Ενιαία μηχανή αναζήτησης του Αγιορείτικου Προσκυνήματος (Μονές, Σκήτες, Εορτές, 577 Φωτογραφίες, Νέα, Βιβλιογραφία).',
+        'Ενιαία μηχανή αναζήτησης του Αγιορείτικου Προσκυνήματος (Μονές, Σκήτες, Εορτές, 577 τεκμήρια αρχείου: φωτογραφίες, αγιογραφίες & χάρτες, Νέα, Βιβλιογραφία).',
         an_body,
         group=an_route,
         extra_scripts=live_scripts(an_route, with_news=True, with_search=True),
@@ -2595,7 +2639,7 @@ def build():
         ('ladera', 'Ρύζι με Μανιτάρια Αγιορείτικο (Μανιταροπίλαφο)', 'Κατάλυση οίνου & ελαίου · ~30′', 'Αρωματικό πιλάφι με φρέσκα μανιτάρια, κρεμμύδι, παρθένο ελαιόλαδο και θυμάρι.', 'Ρύζι, φρέσκα μανιτάρια, κρεμμύδι, ελαιόλαδο, αλάτι.'),
         ('ladera', 'Πατάτες Λεμονάτες Φούρνου', 'Κατάλυση οίνου & ελαίου · ~50′', 'Απλό, χορταστικό μοναστηριακό φαγητό φούρνου με λεμόνι, ρίγανη και ελαιόλαδο.', 'Πατάτες, λεμόνια, ελαιόλαδο, ρίγανη, αλάτι.'),
         ('ladera', 'Σπανακόρυζο Μοναστηριακό', 'Κατάλυση οίνου & ελαίου · ~35′', 'Φρέσκο σπανάκι με ρύζι, κρεμμυδάκι, άνηθο, λεμόνι και ελαιόλαδο.', 'Φρέσκο σπανάκι, ρύζι, κρεμμύδι, ελαιόλαδο, λεμόνι.'),
-        ('ladera,aladora', 'Καλαμάρι / Χταπόδι με Ρύζι και Ντομάτα (Αλάδωτο)', 'Αλάδωτο / Μαλάκια · ~45′', 'Θαλασσινό (μαλάκιο χωρίς αίμα κατά την εορταστική κατάλυση) σιγομαγειρεμένο με ντομάτα και ρύζι.', 'Καλαμάρια ή χταπόδι, ρύζι, ντομάτα, δάφνη.'),
+        ('ladera,shellfish', 'Καλαμάρι / Χταπόδι με Ρύζι και Ντομάτα (Αλάδωτο)', 'Αλάδωτο / Μαλάκια · ~45′', 'Θαλασσινό (μαλάκιο χωρίς αίμα κατά την εορταστική κατάλυση) σιγομαγειρεμένο με ντομάτα και ρύζι.', 'Καλαμάρια ή χταπόδι, ρύζι, ντομάτα, δάφνη.'),
         ('ladera,aladora', 'Απλή Ωμή Σαλάτα Εποχής & Ελιές (Ξηροφαγία)', 'Αλάδωτο · ξηροφαγία · ~20′', 'Άψητα πράσινα λαχανικά εποχής, ντομάτα, ελιές και κρίθινο παξιμάδι για ημέρες αυστηρής ξηροφαγίας.', 'Λαχανικά εποχής, ντομάτα, ελιές, κρίθινο παξιμάδι.'),
     ]
     rec_cards_html = ''.join(
@@ -2611,7 +2655,7 @@ def build():
     )
     syn_rec_body = f'''
     <section class="page-section"><div class="wrap" id="recipesApp">
-        {page_intro('Μοναστηριακή Τράπεζα', 'Αγιορείτικες Νηστίσιμες Συνταγές &amp; Σχεδιαστής Γευμάτων', 'Πραγματική σύνδεση με το ημερήσιο νηστειολόγιο (Orthocal / OCMA), φίλτρα υλικών/χρόνου/μερίδων, εβδομαδιαίο πρόγραμμα &amp; αυτόματη λίστα αγορών.')}
+        {page_intro('Μοναστηριακή Τράπεζα', 'Αγιορείτικες Νηστίσιμες Συνταγές & Σχεδιαστής Γευμάτων', 'Πραγματική σύνδεση με το ημερήσιο νηστειολόγιο (Orthocal / OCMA), φίλτρα υλικών/χρόνου/μερίδων, εβδομαδιαίο πρόγραμμα & αυτόματη λίστα αγορών.')}
         {shared_date_bar_html(syn_rec_route)}
         <p class="live-note centered" id="recipeTodayStatus" role="status"></p>
         <div class="cal-toolbar" style="justify-content:center;margin:0.85rem 0 1.25rem">
@@ -2640,14 +2684,14 @@ def build():
         <div class="hub-grid">
             <article class="hub-card">
                 <span class="hub-card-kicker">Directory</span>
-                <h2><a href="{esc(rel(en_home_route, 'en/monasteries/index.html'))}">20 Sovereign Monasteries &amp; 6 Sketes</a></h2>
-                <p>Complete contact directory (telephones and official email addresses) ranked by Sacred Order for hospitality reservations.</p>
-                <a class="hub-card-link" href="{esc(rel(en_home_route, 'en/monasteries/index.html'))}">View Directory →</a>
+                <h2><a href="{esc(rel(en_home_route, 'en/monasteries/index.html'))}">20 Sovereign Monasteries &amp; 6 Major Sketes</a></h2>
+                <p>Verified contact directory for the 20 Sovereign Monasteries (telephones and official email addresses) ranked by Sacred Order for hospitality reservations (with 6 Major Sketes in the full Greek directory).</p>
+                <a class="hub-card-link" href="{esc(rel(en_home_route, 'en/monasteries/index.html'))}">View 20 Monasteries →</a>
             </article>
             <article class="hub-card">
                 <span class="hub-card-kicker">Pilgrimage Preparation</span>
                 <h2><a href="{esc(rel(en_home_route, 'en/pilgrim-guide/index.html'))}">Mount Athos Pilgrim Permit (Diamonitirion)</a></h2>
-                <p>Entry permit steps, sea departures from Ouranoupoli and Ierissos, hospitality customs, and Avaton regulations.</p>
+                <p>General vs. Special Diamonitirion, permit pickup at Ouranoupoli or Ierissos, ferry routes, hospitality customs, and Avaton regulations.</p>
                 <a class="hub-card-link" href="{esc(rel(en_home_route, 'en/pilgrim-guide/index.html'))}">Read Guide →</a>
             </article>
             <article class="hub-card">
@@ -2657,10 +2701,10 @@ def build():
                 <a class="hub-card-link" href="{esc(rel(en_home_route, 'en/byzantine-time/index.html'))}">Open Live Clock →</a>
             </article>
             <article class="hub-card">
-                <span class="hub-card-kicker">Calendar &amp; Fasting</span>
-                <h2><a href="{esc(rel(en_home_route, 'en/calendar/index.html'))}">Old Julian &amp; New Calendar · Pascha</a></h2>
-                <p>Interactive Orthodox dual calendar comparison (1925–2099), Paschalion calculator, fasting colors, and .ics export.</p>
-                <a class="hub-card-link" href="{esc(rel(en_home_route, 'en/calendar/index.html'))}">Open Calendar Guide →</a>
+                <span class="hub-card-kicker">Calendar &amp; Paschalion</span>
+                <h2><a href="{esc(rel(en_home_route, 'en/calendar/index.html'))}">Paschalion Calculator &amp; Julian Calendar Guide</a></h2>
+                <p>Compute Orthodox Pascha &amp; movable feasts (1925–2099), compare Mount Athos Old Julian vs. New Church dates, and open the full Greek calendar.</p>
+                <a class="hub-card-link" href="{esc(rel(en_home_route, 'en/calendar/index.html'))}">Open Paschalion Calculator →</a>
             </article>
             <article class="hub-card">
                 <span class="hub-card-kicker">Privacy &amp; Data</span>
@@ -2699,10 +2743,10 @@ def build():
     en_mon_body = f'''
     <section class="page-section"><div class="wrap">
         {page_intro('English Directory', 'The 20 Sovereign Monasteries of Mount Athos', 'Ranked according to Athonite Sacred Order (Taxis), with verified guestmaster telephones and email addresses.')}
-        <p class="live-note centered" style="margin-bottom:1.25rem"><a href="{esc(rel(en_mon_route, 'mones/index.html'))}">Δείτε τον πλήρη ελληνικό κατάλογο &amp; Σκήτες →</a></p>
+        <p class="live-note centered" style="margin-bottom:1.25rem"><a href="{esc(rel(en_mon_route, 'mones/index.html'))}">View the full Greek directory (20 Sovereign Monasteries &amp; 6 Major Sketes) →</a></p>
         <div class="monastery-grid">{en_mon_cards}</div>
     </div></section>'''
-    write_page(en_mon_route, 'Mount Athos 20 Monasteries Contact Directory', 'Telephones and official emails of all 20 Sovereign Monasteries of Mount Athos ranked by Sacred Order.', en_mon_body, group=en_home_route, parent=(en_home_route, 'English Overview'), lang='en')
+    write_page(en_mon_route, '20 Sovereign Monasteries of Mount Athos — Contact Directory', 'Telephones and official emails of all 20 Sovereign Monasteries of Mount Athos ranked by Sacred Order.', en_mon_body, group=en_home_route, parent=(en_home_route, 'English Overview'), lang='en')
 
     en_guide_route = 'en/pilgrim-guide/index.html'
     en_guide_body = f'''
@@ -2710,18 +2754,19 @@ def build():
         {page_intro('Pilgrimage Info', 'Visiting Mount Athos: Diamonitirion & Hospitality', 'Essential steps before visiting the Holy Mountain of Athos.')}
         <div class="reading-card" style="text-align:left;max-width:860px">
             <ul class="chronicle-list">
-                <li><span>1. Entry Permit (Diamonitirion)</span><span class="chronicle-value">Mandatory via Pilgrims Office (Thessaloniki / Ouranoupoli)</span></li>
-                <li><span>2. Monastery Confirmation</span><span class="chronicle-value">Contact each monastery guesthouse (Archontariki) directly</span></li>
-                <li><span>3. Sea Access Only</span><span class="chronicle-value">Ferry departures from Ouranoupoli (west) or Ierissos (east)</span></li>
-                <li><span>4. Tradition &amp; Calendar</span><span class="chronicle-value">Julian (Old) Calendar &amp; Byzantine Timekeeping (Sunset = 12:00)</span></li>
+                <li><span>1. General vs. Special Diamonitirion</span><span class="chronicle-value">General Diamonitirion (4-day general stay via the Pilgrims Office) vs. Special Diamonitirion (arranged directly with a host monastery/skete before application and valid only for that host)</span></li>
+                <li><span>2. Permit Pickup</span><span class="chronicle-value">Collect in person at the Ouranoupoli Pilgrims Office (west-coast / Dafni boats) or the Ierissos Pilgrims Office (east-coast boats)</span></li>
+                <li><span>3. Monastery Confirmation</span><span class="chronicle-value">Confirm hospitality by phone or email with each monastery guesthouse (Archontariki) before arrival (and before applying for a Special Diamonitirion)</span></li>
+                <li><span>4. Sea Access Only</span><span class="chronicle-value">Ferry departures from Ouranoupoli (west coast / Dafni) and Ierissos (east coast)</span></li>
+                <li><span>5. Tradition &amp; Calendar</span><span class="chronicle-value">Julian (Old) Calendar &amp; Byzantine Timekeeping (Sunset = 12:00)</span></li>
             </ul>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:1.25rem">
-                <a href="{esc(rel(en_guide_route, 'en/monasteries/index.html'))}" class="btn-ecclesiastical">Monastery Directory</a>
-                <a href="{esc(rel(en_guide_route, 'odigos/index.html'))}" class="btn-ecclesiastical secondary">Ελληνικός Οδηγός Προσκυνητή</a>
+                <a href="{esc(rel(en_guide_route, 'en/monasteries/index.html'))}" class="btn-ecclesiastical">20 Monasteries Directory</a>
+                <a href="{esc(rel(en_guide_route, 'odigos/index.html'))}" class="btn-ecclesiastical secondary">Greek Pilgrim Guide (Οδηγός Προσκυνητή)</a>
             </div>
         </div>
     </div></section>'''
-    write_page(en_guide_route, 'Mount Athos Pilgrim Guide (Diamonitirion)', 'How to request a Mount Athos Diamonitirion permit, reach Ouranoupoli, and arrange monastery hospitality.', en_guide_body, group=en_home_route, parent=(en_home_route, 'English Overview'), lang='en')
+    write_page(en_guide_route, 'Mount Athos Pilgrim Guide (Diamonitirion)', 'General vs. Special Diamonitirion permit, pickup in Ouranoupoli or Ierissos, ferry routes, and monastery hospitality confirmation.', en_guide_body, group=en_home_route, parent=(en_home_route, 'English Overview'), lang='en')
 
     en_time_route = 'en/byzantine-time/index.html'
     en_time_body = f'''
@@ -2752,7 +2797,7 @@ def build():
     en_cal_route = 'en/calendar/index.html'
     en_cal_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Orthodox Liturgical Calendar', 'Old Julian (Mount Athos) & New Calendar Comparison', 'Interactive Orthodox Paschalion (1925–2099), 13-day Julian difference explanation, and direct access to the Greek dual calendar & fasting guide.')}
+        {page_intro('Orthodox Liturgical Calendar', 'Paschalion Calculator & Julian Calendar Guide', 'Compute Orthodox Pascha and movable feasts (1925–2099), view the St. George movable-feast rule, and open the full Greek dual calendar & daily readings.')}
         <div class="planner-card" id="paschaCalcBox">
             <h2 class="section-title" style="font-size:1.35rem">Orthodox Pascha &amp; Movable Feasts Calculator (1925–2099)</h2>
             <div class="cal-toolbar" style="justify-content:center;margin-top:0.75rem">
@@ -2766,11 +2811,11 @@ def build():
             <div class="hub-grid" id="paschaCalcGrid" style="margin-top:0.85rem"></div>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:1rem">
                 <a href="{esc(rel(en_cal_route, 'imerologio/index.html'))}" class="btn-ecclesiastical">Full Dual Calendar (Greek) →</a>
-                <a href="{esc(rel(en_cal_route, 'imerologio/anagnosmata/index.html'))}" class="btn-ecclesiastical secondary">Daily Readings &amp; Parable Lookup</a>
+                <a href="{esc(rel(en_cal_route, 'imerologio/anagnosmata/index.html'))}" class="btn-ecclesiastical secondary">Daily Readings &amp; Patristic Citations (Greek)</a>
             </div>
         </div>
     </div></section>'''
-    write_page(en_cal_route, 'Orthodox Dual Calendar & Pascha Calculator', 'Compare Mount Athos Old Julian and New Church calendars and compute Orthodox Pascha dates (1925–2099).', en_cal_body, group=en_home_route, parent=(en_home_route, 'English Overview'), extra_scripts=live_scripts(en_cal_route), lang='en')
+    write_page(en_cal_route, 'Paschalion Calculator & Julian Calendar Guide', 'Compute Orthodox Pascha and movable feast dates (1925–2099) and access the Mount Athos Old Julian and New Church dual calendar.', en_cal_body, group=en_home_route, parent=(en_home_route, 'English Overview'), extra_scripts=live_scripts(en_cal_route), lang='en')
 
     en_priv_route = 'en/privacy/index.html'
     en_priv_body = f'''
@@ -2826,7 +2871,7 @@ def build():
     wsp_route = 'proskynitari/index.html'
     wsp_body = f'''
     <section class="page-section"><div class="wrap" id="workspaceApp">
-        {page_intro('Προσωπικός Χώρος', 'Το Προσκυνητάρι μου', 'Προσωπικό ψηφιακό προσκυνητάρι (λειτουργεί πλήρως τοπικά χωρίς εγγραφή, με προαιρετικό συγχρονισμό συσκευών μέσω Google / Firebase Spark).')}
+        {page_intro('Προσωπικός Χώρος', 'Το Προσκυνητάρι μου', 'Προσωπικό ψηφιακό προσκυνητάρι: οι προσωπικές λειτουργίες απαιτούν σύνδεση με Google και παραμένουν τοπικά στη συσκευή σας, εκτός αν ενεργοποιήσετε προαιρετικά τον συγχρονισμό cloud (οι ιδιωτικές σημειώσεις μένουν πάντα αυστηρά τοπικές).')}
 
         <div class="planner-card" id="wsAuthCard">
             <h2 class="section-title" style="font-size:1.3rem">Λογαριασμός Google, Απομόνωση Δεδομένων &amp; Αυτόματος Συγχρονισμός</h2>
@@ -2835,7 +2880,7 @@ def build():
             <div class="live-note" id="wsMergePreview" hidden style="margin-top:0.45rem;color:var(--color-gold)"></div>
             <div class="hub-card" id="wsGuestMigrationBox" hidden style="margin-top:0.65rem"></div>
             <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.75rem">
-                <button type="button" class="btn-ecclesiastical" id="wsLoginBtn">Σύνδεση με Google (Προαιρετικά)</button>
+                <button type="button" class="btn-ecclesiastical" id="wsLoginBtn">Σύνδεση με Google (για προσωπικές λειτουργίες)</button>
                 <button type="button" class="control-btn" id="wsLogoutBtn" hidden>Αποσύνδεση</button>
                 <button type="button" class="control-btn" id="wsSyncNowBtn">Συγχρονισμός Τώρα</button>
                 <label class="news-source-chk"><input type="checkbox" id="wsSyncConsent"><span>Επιτρέπω αυτόματο συγχρονισμό των επιλεγμένων κατηγοριών μου στο Cloud Firestore (ανά λογαριασμό)</span></label>
@@ -2847,7 +2892,7 @@ def build():
         <div class="hub-grid" id="wsOverviewGrid" style="margin-top:1.35rem"></div>
 
         <div class="planner-card" id="wsProfileApp" style="margin-top:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Οι Προσωπικές μου Επιλογές (Όνομα, Πόλη, Προσωπική Εορτή &amp; Οδοιπορικό)</h2>
+            <h2 class="section-title" style="font-size:1.3rem">Οι Προσωπικές μου Επιλογές (Όνομα, Πόλη, Ονομαστική Εορτή &amp; Οδοιπορικό)</h2>
             <p class="live-note">Πλήρως προαιρετικά στοιχεία για προσωποποιημένο εορτολόγιο, τοπική ώρα και καιρό — αρκεί μόνο η πόλη, χωρίς οδό/αριθμό. Από προεπιλογή μένουν τοπικά.</p>
             <div class="bm-form-row" style="margin-top:0.65rem">
                 <div><label for="wsProfFirstName" class="muted-sub">Μικρό όνομα (προαιρετικό):</label><br><input type="text" id="wsProfFirstName" placeholder="π.χ. Γεώργιος, Δημήτρης" maxlength="32"></div>
@@ -3106,7 +3151,7 @@ def build():
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="follows" checked><span>Μονές &amp; Εορτές</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="collections" checked><span>Φάκελοι Συλλογών</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="calendar"><span>Προσωπικό Ημερολόγιο (χωρίς τοπικές σημειώσεις)</span></label>
-                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="profile"><span>Προφίλ (Όνομα, Πόλη &amp; Προσωπική Εορτή)</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="profile"><span>Προφίλ (Όνομα, Πόλη &amp; Ονομαστική Εορτή)</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="reading"><span>Θέση Ανάγνωσης</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="trips"><span>Ημερομηνίες Προσκυνήματος</span></label>
             </div>
@@ -3171,7 +3216,7 @@ def build():
 
         <div class="planner-card" style="margin-top:1.5rem">
             <h2 class="section-title" style="font-size:1.3rem">Διαδραστικός Χάρτης Αγίου Όρους &amp; Προσωπικές Σημάνσεις</h2>
-            <p class="live-note">Μονές Άθωνα (Πορφυρό), Θέλω να επισκεφθώ (Χρυσό), Έχω επισκεφθεί (Πράσινο) — μόνο τοπικά στον browser. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">&copy; OpenStreetMap</a>.</p>
+            <p class="live-note">Μονές Άθωνα (Πορφυρό), Θέλω να επισκεφθώ (Χρυσό), Έχω επισκεφθεί (Πράσινο) — απαιτείται σύνδεση με Google· μένουν τοπικά στη συσκευή σας (και οι ιδιωτικές σημειώσεις χάρτη παραμένουν αυστηρά τοπικές ακόμα και με συγχρονισμό cloud). <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">&copy; OpenStreetMap</a>.</p>
             <div id="athosLeafletMap" class="leaflet-map-box" role="region" aria-label="Διαδραστικός χάρτης Αγίου Όρους" style="margin-top:0.75rem"></div>
         </div>
 
@@ -3267,7 +3312,7 @@ def build():
     par_route = 'akolouthies/index.html'
     par_body = f'''
     <section class="page-section"><div class="wrap" id="parishApp">
-        {page_intro('Καθημερινή Λειτουργική Ζωή', 'Πού έχει Θεία Λειτουργία &amp; Ακολουθίες Σήμερα', 'Δημόσια προγράμματα ενοριών (.ics / RRULE), κοντινοί Ορθόδοξοι ναοί, δωρεάν εργαλείο ενορίας με QR &amp; επίσημος οδηγός ραδιοφωνικών/τηλεοπτικών μεταδόσεων.')}
+        {page_intro('Καθημερινή Λειτουργική Ζωή', 'Πού έχει Θεία Λειτουργία & Ακολουθίες Σήμερα', 'Δημόσια προγράμματα ενοριών (.ics / RRULE), κοντινοί Ορθόδοξοι ναοί, δωρεάν εργαλείο ενορίας με QR & επίσημος οδηγός ραδιοφωνικών/τηλεοπτικών μεταδόσεων.')}
         {shared_date_bar_html(par_route)}
         <div class="planner-card" style="margin-bottom:1.5rem">
             <h2 class="section-title" style="font-size:1.3rem">Εκκλησιαστικές Ακολουθίες &amp; Εισαγωγή Δημόσιου Προγράμματος (.ics)</h2>
@@ -3382,7 +3427,7 @@ def build():
 
         <div class="planner-card" style="margin-top:1.35rem">
             <h2 class="section-title" style="font-size:1.25rem">Το Προσωπικό μου Λεξιλόγιο Ευαγγελίου</h2>
-            <p class="live-note">Αποθηκεύεται τοπικά στον λογαριασμό σας &amp; στη Βιβλιοθήκη.</p>
+            <p class="live-note">Απαιτείται σύνδεση με Google· αποθηκεύεται τοπικά στη συσκευή σας (με προαιρετικό συγχρονισμό cloud μέσω Βιβλιοθήκης, ενώ οι προσωπικές σημειώσεις μένουν αυστηρά τοπικές).</p>
             <div id="gospelVocabList" style="margin-top:0.65rem"></div>
             <hr style="border:none;border-top:1px solid var(--color-border);margin:0.85rem 0">
             <p class="muted-sub">Επίσημες Ελληνορθόδοξες &amp; φιλολογικές πηγές: <a href="https://onlinechapel.goarch.org/biblegreek/" target="_blank" rel="noopener noreferrer">Πατριαρχικό Κείμενο 1904 (GOARCH / Οικ. Πατριαρχείο) ↗</a> · <a href="https://apostoliki-diakonia.gr/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία ↗</a> · <a href="https://pta.bbaw.de/en/project/data" target="_blank" rel="noopener noreferrer">Πατερικό Αρχείο (PTA) ↗</a> · <a href="https://greekwordnet.chs.harvard.edu/api" target="_blank" rel="noopener noreferrer">Ancient Greek WordNet ↗</a> · <a href="https://scaife.perseus.org/" target="_blank" rel="noopener noreferrer">Λεξικό LSJ (Perseids/Perseus) ↗</a>.</p>
@@ -3565,7 +3610,7 @@ Sitemap: https://fyleas.github.io/sitemap.xml
     # 14. LLMS.TXT
     llms_txt = '''# Αγιορείτικο Προσκύνημα — Προσκυνηματική Συντροφιά
 
-> Ελληνόφωνος πολυσέλιδος ιστότοπος αφιερωμένος στην ορθόδοξη προσκυνηματική συντροφιά «Αγιορείτικο Προσκύνημα» και στο Άγιον Όρος («Περιβόλι της Παναγίας»). Περιλαμβάνει 49 σελίδες με ιστορικές πληροφορίες, κατάλογο επικοινωνίας των 20 Ιερών Μονών και 6 Σκητών, πνευματικούς λόγους, 577+ φωτογραφίες, αγιογραφίες, χάρτες, βίντεο, βυζαντινή υμνολογία και οδηγό προσκυνητή.
+> Ελληνόφωνος πολυσέλιδος ιστότοπος αφιερωμένος στην ορθόδοξη προσκυνηματική συντροφιά «Αγιορείτικο Προσκύνημα» και στο Άγιον Όρος («Περιβόλι της Παναγίας»). Περιλαμβάνει 78 σελίδες με ιστορικές πληροφορίες, κατάλογο επικοινωνίας των 20 Ιερών Μονών και 6 Σκητών, πνευματικούς λόγους, 577 τεκμήρια αρχείου (φωτογραφίες, αγιογραφίες & χάρτες), βίντεο, βυζαντινή υμνολογία και οδηγό προσκυνητή.
 
 - Canonical URL: https://fyleas.github.io/
 - Γλώσσα / Language: Ελληνικά (`el`)

@@ -206,7 +206,7 @@
 
         if (prof.confirmedFeast) {
             const c = createEl('article', 'hub-card');
-            c.append(createEl('span', 'hub-card-kicker', 'Η Προσωπική μου Εορτή'));
+            c.append(createEl('span', 'hub-card-kicker', 'Η Ονομαστική μου Εορτή'));
             c.append(createEl('h3', '', prof.confirmedFeast.title));
             if (prof.confirmedFeast.mmdd && prof.confirmedFeast.cal) {
                 const nxt = computeNextFeastDate({ mmdd: prof.confirmedFeast.mmdd, cal: prof.confirmedFeast.cal });
@@ -420,24 +420,31 @@
             var diffFromPascha = ctx.diffCivilDays(pascha, todayK);
             var seasonLabel = '';
             var seasonContent = '';
-            var mmNew = Number(todayK.slice(5, 7));
-            var ddNew = Number(todayK.slice(8, 10));
+            var calDateKey = prefs.calendar === 'new' ? todayK : ctx.civilToJulianKey(todayK);
+            var mmCal = Number(calDateKey.slice(5, 7));
+            var ddCal = Number(calDateKey.slice(8, 10));
 
-            if (diffFromPascha >= -48 && diffFromPascha <= -1) {
+            if (diffFromPascha >= -48 && diffFromPascha <= -9) {
                 seasonLabel = 'Μεγάλη Τεσσαρακοστή';
-                seasonContent = 'Εσπέρα: Ευχή Αγίου Εφραίμ · Ημερήσιο Κάθισμα Ψαλτηρίου';
-            } else if (diffFromPascha >= 0 && diffFromPascha <= 49) {
+                seasonContent = 'Ευχή Αγίου Εφραίμ · Ημερήσιο Κάθισμα Ψαλτηρίου';
+            } else if (diffFromPascha >= -8 && diffFromPascha <= -1) {
+                seasonLabel = 'Αγία και Μεγάλη Εβδομάδα';
+                seasonContent = 'Ακολουθίες Μεγάλης Εβδομάδας · Αναγνώσματα ημέρας';
+            } else if (diffFromPascha >= 0 && diffFromPascha <= 38) {
                 seasonLabel = 'Πεντηκοστάριο';
-                seasonContent = 'Χριστός Ανέστη · Αναστάσιμο Ευαγγέλιο';
-            } else if ((mmNew === 11 && ddNew >= 15) || (mmNew === 12 && ddNew <= 24)) {
+                seasonContent = 'Χριστός Ανέστη · Αναγνώσματα ημέρας';
+            } else if (diffFromPascha >= 39 && diffFromPascha <= 49) {
+                seasonLabel = 'Περίοδος Αναλήψεως & Πεντηκοστής';
+                seasonContent = 'Πεντηκοστάριο · Αναγνώσματα ημέρας';
+            } else if ((mmCal === 11 && ddCal >= 15) || (mmCal === 12 && ddCal <= 24)) {
                 seasonLabel = 'Νηστεία Χριστουγέννων';
                 seasonContent = 'Άγιος ημέρας · Απόστολος & Ευαγγέλιο · Νηστεία';
-            } else if (mmNew === 8 && ddNew >= 1 && ddNew <= 14) {
+            } else if (mmCal === 8 && ddCal >= 1 && ddCal <= 14) {
                 seasonLabel = 'Νηστεία Δεκαπενταυγούστου';
                 seasonContent = 'Άγιος ημέρας · Απόστολος & Ευαγγέλιο · Νηστεία';
             } else {
                 seasonLabel = 'Τακτική Περίοδος';
-                seasonContent = 'Άγιος ημέρας · Απόστολος & Ευαγγέλιο · Νηστεία';
+                seasonContent = 'Άγιος ημέρας · Απόστολος & Ευαγγέλιο';
             }
 
             var morningCard = createEl('article', 'hub-card');
@@ -1353,7 +1360,7 @@
                 nameDayBox.replaceChildren();
                 if (prof.confirmedFeast) {
                     const c = createEl('div', 'hub-card');
-                    c.append(createEl('span', 'hub-card-kicker', 'Η Επιβεβαιωμένη Προσωπική μου Εορτή'));
+                    c.append(createEl('span', 'hub-card-kicker', 'Η Επιβεβαιωμένη Ονομαστική μου Εορτή'));
                     c.append(createEl('h3', '', prof.confirmedFeast.title));
                     const nextOcc = prof.confirmedFeast.mmdd
                         ? computeNextFeastDate({ mmdd: prof.confirmedFeast.mmdd, cal: prof.confirmedFeast.cal })
@@ -2384,7 +2391,7 @@
                 { id: '7d-3', title: '3η Ημ.: Άγιος Γρηγόριος ο Παλαμάς & Ησυχασμός', url: 'pneumatikos-logos/index.html', desc: 'Η θεολογία του ακτίστου Φωτός και της νοεράς προσευχής.' },
                 { id: '7d-4', title: '4η Ημ.: Όσιος Νικόδημος ο Αγιορείτης & Φιλοκαλία', url: 'vivliothiki/index.html', desc: 'Πατερικά κείμενα και αγιορείτικη παράδοση.' },
                 { id: '7d-5', title: '5η Ημ.: Όσιος Σιλουανός ο Αθωνίτης', url: 'mones/moni-19/index.html', desc: 'Ταπεινοφροσύνη και αγάπη προς όλους.' },
-                { id: '7d-6', title: '6η Ημ.: Άγιος Παΐσιος ο Αγιορείτης — Σκήτη Κουτλουμουσίου', url: 'mones/moni-06/index.html', desc: 'Η παρηγορία της προσευχής στον σύγχρονο κόσμο.' },
+                { id: '7d-6', title: '6η Ημ.: Όσιος Παΐσιος ο Αγιορείτης — Κελλί Παναγούδας (Ι.Μ. Κουτλουμουσίου)', url: 'mones/moni-06/index.html', desc: 'Η παρηγορία της προσευχής στον σύγχρονο κόσμο.' },
                 { id: '7d-7', title: '7η Ημ.: Ψαλμός ρλε΄ & Ιστορικός Άτλας Άθωνα', url: 'agion-oros/index.html', desc: 'Χρονολόγιο της Αθωνικής Πολιτείας έως σήμερα.' }
             ],
             '15d': [
@@ -2405,9 +2412,9 @@
                     desc: m.desc || 'Ιστορία, πανήγυρη και στοιχεία φιλοξενίας.'
                 })),
                 { id: '30d-21', title: 'Ημέρα 21: Σκήτη Αγίας Άννας', url: 'mones/skiti-01/index.html', desc: 'Η αρχαιότερη σκήτη του Αγίου Όρους.' },
-                { id: '30d-22', title: 'Ημέρα 22: Σκήτη Τιμίου Προδρόμου', url: 'mones/skiti-02/index.html', desc: 'Ασκητικό καθίδρυμα της περιοχής Μ. Λαύρας.' },
+                { id: '30d-22', title: 'Ημέρα 22: Σκήτη Τιμίου Προδρόμου', url: 'mones/skiti-05/index.html', desc: 'Ασκητικό καθίδρυμα της περιοχής Μ. Λαύρας.' },
                 { id: '30d-23', title: 'Ημέρα 23: Καυσοκαλύβια', url: 'mones/skiti-03/index.html', desc: 'Άκρα ησυχία στα νοτιοανατολικά του Άθωνα.' },
-                { id: '30d-24', title: 'Ημέρα 24: Νέα Σκήτη', url: 'mones/skiti-04/index.html', desc: 'Κοντά στην Ι.Μ. Αγίου Παύλου.' },
+                { id: '30d-24', title: 'Ημέρα 24: Νέα Σκήτη', url: 'mones/skiti-02/index.html', desc: 'Κοντά στην Ι.Μ. Αγίου Παύλου.' },
                 { id: '30d-25', title: 'Ημέρα 25: Βυζαντινή Ώρα & Ιβήρων', url: 'ora-athonos/index.html', desc: 'Αστρονομικό ωρολόγιο Αγίου Όρους.' },
                 { id: '30d-26', title: 'Ημέρα 26: Ψηφιακό Αναλόγιο (GOARCH)', url: 'analogio/index.html', desc: 'Βυζαντινοί ύμνοι και μουσικές παραδόσεις.' },
                 { id: '30d-27', title: 'Ημέρα 27: Πατερικό Αρχείο Κειμένων (PTA)', url: 'imerologio/anagnosmata/index.html', desc: 'Παραπομπές Πατέρων στα βιβλικά αναγνώσματα.' },
@@ -2446,7 +2453,7 @@
             const doneCount = steps.filter((s) => Boolean(doneMap[s.id])).length;
             const nextStep = steps.find((s) => !doneMap[s.id]);
             if (statusEl) {
-                statusEl.replaceChildren(`Έχετε επισημάνει ${doneCount} από ${steps.length} ενότητες (αποθήκευση τοπικά — χωρίς βαθμολογία). `);
+                statusEl.replaceChildren(`Έχετε επισημάνει ${doneCount} από ${steps.length} ενότητες (αποθήκευση στον λογαριασμό σας — χωρίς βαθμολογία). `);
                 if (nextStep) {
                     const nextA = createEl('a', 'hub-card-link', `Επόμενο βήμα: ${nextStep.title} →`);
                     nextA.href = relToRoot(nextStep.url);
@@ -2464,8 +2471,8 @@
                 }
                 reflEl.hidden = false;
                 reflEl.replaceChildren(
-                    createEl('div', 'feast-alert-title', `Πατερικός Στοχασμός — ${refl.father}`),
-                    createEl('div', 'feast-alert-sub', `«${refl.quote}»`)
+                    createEl('div', 'feast-alert-title', `Εμπνευσμένος στοχασμός κατά την παράδοση — ${refl.father}`),
+                    createEl('div', 'feast-alert-sub', refl.quote)
                 );
             } else if (reflEl) {
                 reflEl.hidden = true;
@@ -2550,38 +2557,38 @@
             const steps = [
                 {
                     id: 'gospel-interactive-john1',
-                    title: 'Διαδραστική Μελέτη (Πατριαρχικό 1904): Ιωάν. 1:1–5',
+                    title: 'Διαδραστική Μελέτη (Πατριαρχικό 1904): Ιωάν. 1:1, 3α',
                     topic: 'gospel',
                     est: minutes,
-                    url: 'evangelio/index.html?q=john1'
+                    url: `evangelio/index.html?q=${encodeURIComponent('Ιωάν. 1:1')}`
                 },
                 {
                     id: 'gospel-interactive-beatitudes',
-                    title: 'Διαδραστική Μελέτη (Πατριαρχικό 1904): Ματθ. 5:3–6',
+                    title: 'Διαδραστική Μελέτη (Πατριαρχικό 1904): Ματθ. 5:3–4',
                     topic: 'gospel',
                     est: minutes,
-                    url: 'evangelio/index.html?q=beatitudes'
+                    url: `evangelio/index.html?q=${encodeURIComponent('Ματθ. 5:3')}`
                 },
                 {
                     id: 'gospel-interactive-john3',
-                    title: 'Διαδραστική Μελέτη (Πατριαρχικό 1904): Ιωάν. 3:16–21',
+                    title: 'Διαδραστική Μελέτη (Πατριαρχικό 1904): Ιωάν. 3:16–17',
                     topic: 'gospel',
                     est: minutes,
-                    url: 'evangelio/index.html?q=john3'
+                    url: `evangelio/index.html?q=${encodeURIComponent('Ιωάν. 3:16')}`
                 },
                 {
                     id: 'gospel-interactive-luke18',
-                    title: 'Διαδραστική Μελέτη (Πατριαρχικό 1904): Λουκ. 18:10–14',
+                    title: 'Διαδραστική Μελέτη (Πατριαρχικό 1904): Λουκ. 18:13β',
                     topic: 'gospel',
                     est: minutes,
-                    url: 'evangelio/index.html?q=luke18'
+                    url: `evangelio/index.html?q=${encodeURIComponent('Λουκ. 18:13')}`
                 },
                 {
                     id: 'gospel-interactive-matt11',
-                    title: 'Διαδραστική Μελέτη (Πατριαρχικό 1904): Ματθ. 11:28–30',
+                    title: 'Διαδραστική Μελέτη (Πατριαρχικό 1904): Ματθ. 11:28–29',
                     topic: 'gospel',
                     est: minutes,
-                    url: 'evangelio/index.html?q=matt11'
+                    url: `evangelio/index.html?q=${encodeURIComponent('Ματθ. 11:28')}`
                 }
             ];
             const todayK = ctx.athensDateKey(new Date());

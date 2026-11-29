@@ -1326,7 +1326,7 @@
         { id: 'personal',     label: 'Προσωπικά γεγονότα',   color: '#3a7d5c', dotClass: 'layer-dot-personal' },
         { id: 'meals',        label: 'Γεύματα',              color: '#3b6ea5', dotClass: 'layer-dot-meal' },
         { id: 'trips',        label: 'Προσκυνήματα',         color: '#9e3942', dotClass: 'layer-dot-trip' },
-        { id: 'feasts',       label: 'Εορτές',               color: '#7d5ba6', dotClass: 'layer-dot-feast' },
+        { id: 'feasts',       label: 'Προετοιμασία εορτών',  color: '#7d5ba6', dotClass: 'layer-dot-feast' },
     ];
     const DEFAULT_LAYERS = {
         oldCalendar: true,

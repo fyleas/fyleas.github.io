@@ -201,12 +201,31 @@
         if (!eo) return [];
         const targetKey = calendarKind === 'old' ? civilToJulianKey(civilKey) : civilKey;
         const mmdd = targetKey.slice(5, 10);
+        const { y: civY } = parseKey(civilKey);
+        const { y: calY, m: calM, d: calD } = parseKey(targetKey);
+        const pascha = orthodoxPaschaCivil(civY);
+        const apr23Civil = calendarKind === 'old' ? julianToCivilKey(makeKey(calY, 4, 23)) : makeKey(calY, 4, 23);
+        const stGeorgeShifted = apr23Civil <= pascha;
+        const brightMonday = shiftCivilKey(pascha, 1);
+
         const list = [];
         if (paschaDistance !== undefined && eo.movable && Array.isArray(eo.movable[String(paschaDistance)])) {
             list.push(...eo.movable[String(paschaDistance)]);
         }
+        if (stGeorgeShifted && civilKey === brightMonday) {
+            list.push('Αγίου Γεωργίου του Μεγαλομάρτυρος και Τροπαιοφόρου (μετάθεση λόγω Πάσχα)');
+        }
         if (eo.fixed && Array.isArray(eo.fixed[mmdd])) {
-            list.push(...eo.fixed[mmdd]);
+            const fixedEntries = eo.fixed[mmdd].filter((entry) => {
+                if (mmdd === '04-23' && stGeorgeShifted && /Γεωργίου/.test(entry)) return false;
+                if (mmdd === '12-13' && entry === 'Κυριακή των Προπατόρων') return false;
+                return true;
+            });
+            list.push(...fixedEntries);
+        }
+        const isSunday = utcMidday(civilKey).getUTCDay() === 0;
+        if (isSunday && calM === 12 && calD >= 11 && calD <= 17) {
+            list.push('Κυριακή των Προπατόρων');
         }
         return [...new Set(list)];
     }
@@ -794,9 +813,9 @@
                 exceptionDesc: `Λαϊκοί: ${layTxt} · Μοναχοί (πηγή): ${monTxt}`,
                 abstentions: [],
                 abstentionsText: '',
-                noOil: layIdx >= 3 && layIdx <= 5,
-                allowFish: layIdx === 1,
-                noMeat: layIdx >= 1
+                noOil: layIdx >= 5,
+                allowFish: Number.isFinite(layIdx) && layIdx >= 1 && layIdx <= 3,
+                noMeat: layIdx >= 2
             };
         },
         getGreekEortologioEntries,
@@ -1318,12 +1337,48 @@
         if (el) el.setAttribute('transform', `rotate(${deg.toFixed(2)} 50 50)`);
     }
 
-    function getAthoniteTypikonPhase(hour) {
+    function getAthoniteTypikonPhase(hourOrNow, solarPair, civilKey) {
+        const now = hourOrNow instanceof Date ? hourOrNow : null;
+        const key = civilKey || (now ? athensDateKey(now) : '');
+        let isLentSalutationsFriday = false;
+        if (key && isValidDateKey(key)) {
+            const pascha = orthodoxPaschaCivil(parseKey(key).y);
+            const paschaDist = diffCivilDays(pascha, key);
+            isLentSalutationsFriday = [-44, -37, -30, -23, -16].includes(paschaDist);
+        }
+        const eveningComplineLabel = isLentSalutationsFriday ? 'Απόδειπνο & Χαιρετισμοί' : 'Απόδειπνο & Ησυχία';
+
+        const sunrise = solarPair?.today?.sunrise;
+        const sunset = solarPair?.today?.sunset;
+        if (now && sunrise instanceof Date && sunset instanceof Date && !Number.isNaN(sunrise.getTime()) && !Number.isNaN(sunset.getTime())) {
+            const nowMs = now.getTime();
+            const sunriseMs = sunrise.getTime();
+            const sunsetMs = sunset.getTime();
+            if (nowMs < sunriseMs) {
+                const hoursToSunrise = (sunriseMs - nowMs) / 3600000;
+                if (hoursToSunrise <= 3.5) return 'Σήμαντρο & Όρθρος';
+                return 'Νυκτερινή Προσευχή & Ανάπαυση';
+            }
+            if (nowMs < sunsetMs) {
+                const hoursAfterSunrise = (nowMs - sunriseMs) / 3600000;
+                const hoursToSunset = (sunsetMs - nowMs) / 3600000;
+                if (hoursAfterSunrise < 2.5) return 'Θεία Λειτουργία & Πρωινή Τράπεζα';
+                if (hoursToSunset <= 2.2) return 'Εσπερινός & Εσπερινή Τράπεζα';
+                return 'Διακονήματα & Ησυχία';
+            }
+            const hoursAfterSunset = (nowMs - sunsetMs) / 3600000;
+            if (hoursAfterSunset < 2.2) return eveningComplineLabel;
+            return 'Νυκτερινή Προσευχή & Ανάπαυση';
+        }
+
+        const hour = typeof hourOrNow === 'number'
+            ? hourOrNow
+            : parseInt(athensShortFmt.format(now || new Date()).split(':')[0], 10);
         if (hour >= 3 && hour <= 6) return 'Σήμαντρο & Όρθρος';
         if (hour >= 7 && hour <= 9) return 'Θεία Λειτουργία & Πρωινή Τράπεζα';
         if (hour >= 10 && hour <= 15) return 'Διακονήματα & Ησυχία';
         if (hour >= 16 && hour <= 18) return 'Εσπερινός & Εσπερινή Τράπεζα';
-        if (hour >= 19 && hour <= 21) return 'Απόδειπνο & Χαιρετισμοί';
+        if (hour >= 19 && hour <= 21) return eveningComplineLabel;
         return 'Νυκτερινή Προσευχή & Ανάπαυση';
     }
 
@@ -1333,23 +1388,28 @@
 
         setText('civilClock', athensClockFmt.format(now));
 
+        if (k !== lastClockKey) {
+            lastClockKey = k;
+            const oldK = civilToJulianKey(k);
+            setText('todayBanner', `${formatGreekDate(k, true)} · Παλαιό (Αγιορείτικο): ${formatGreekDate(oldK, false)}`);
+            solarCache = computeSolarPair(k);
+            if (typeof onDayChange === 'function') onDayChange(k);
+        }
+
         // #38 Contextual Typikon Clock (Διπλό Ρολόι Μοναστηριακής Ζωής)
         const clockRef = document.getElementById('byzClock') || document.getElementById('civilClock');
         const clockCard = clockRef ? (clockRef.closest('.clock-box, .hub-card, .card, article, section') || clockRef.parentElement) : null;
-        const athensHour = parseInt(athensShortFmt.format(now).split(':')[0], 10);
-        if (!Number.isNaN(athensHour)) {
-            const typikonText = `Τυπικό ώρας: ${getAthoniteTypikonPhase(athensHour)}`;
-            let typikonEl = document.getElementById('athosTypikonNow');
-            if (!typikonEl && clockCard) {
-                typikonEl = clockCard.querySelector('.athos-typikon-note');
-                if (!typikonEl) {
-                    typikonEl = createEl('p', 'live-note athos-typikon-note', '');
-                    clockCard.append(typikonEl);
-                }
+        const typikonText = `Τυπικό ώρας: ${getAthoniteTypikonPhase(now, solarCache, k)}`;
+        let typikonEl = document.getElementById('athosTypikonNow');
+        if (!typikonEl && clockCard) {
+            typikonEl = clockCard.querySelector('.athos-typikon-note');
+            if (!typikonEl) {
+                typikonEl = createEl('p', 'live-note athos-typikon-note', '');
+                clockCard.append(typikonEl);
             }
-            if (typikonEl && typikonEl.textContent !== typikonText) {
-                typikonEl.textContent = typikonText;
-            }
+        }
+        if (typikonEl && typikonEl.textContent !== typikonText) {
+            typikonEl.textContent = typikonText;
         }
 
         // #25 «Πρωί στον Άθωνα» (Orthros Low-Glare Mode)
@@ -1379,14 +1439,6 @@
                 } catch (_) {}
             });
             clockCard.append(orthrosBtn);
-        }
-
-        if (k !== lastClockKey) {
-            lastClockKey = k;
-            const oldK = civilToJulianKey(k);
-            setText('todayBanner', `${formatGreekDate(k, true)} · Παλαιό (Αγιορείτικο): ${formatGreekDate(oldK, false)}`);
-            solarCache = computeSolarPair(k);
-            if (typeof onDayChange === 'function') onDayChange(k);
         }
 
         if (!solarCache) return;
@@ -1420,7 +1472,7 @@
         const candidates = [];
 
         function addFixed(title, julianMonth, julianDay) {
-            for (const yr of [thisYear, thisYear + 1]) {
+            for (const yr of [thisYear - 1, thisYear, thisYear + 1]) {
                 const newCiv = makeKey(yr, julianMonth, julianDay);
                 const oldCiv = julianToCivilKey(makeKey(yr, julianMonth, julianDay));
                 candidates.push({ title, cal: 'Παλαιό (πολιτική ημ/νία)', civilKey: oldCiv });
@@ -2227,10 +2279,19 @@
         if (!list) return;
         const yr = parseKey(athensDateKey(new Date())).y;
         const pascha = orthodoxPaschaCivil(yr);
+        const apStart = shiftCivilKey(pascha, 57);
+        const apNewEnd = makeKey(yr, 6, 28);
+        const apOldEnd = julianToCivilKey(makeKey(yr, 6, 28));
+        const apNewText = apStart <= apNewEnd
+            ? `${formatGreekDate(apStart, false)} – 28 Ιουνίου ${yr} (Νέο)`
+            : 'Δεν τελείται (το Πάσχα έπεσε αργά) (Νέο)';
+        const apOldText = apStart <= apOldEnd
+            ? `${formatGreekDate(apStart, false)} – ${formatGreekDate(apOldEnd, false)} (Παλαιό, πολ. ημ/νία)`
+            : 'Δεν τελείται (το Πάσχα έπεσε αργά) (Παλαιό)';
         const periods = [
             { name: 'Μεγάλη Τεσσαρακοστή', range: `${formatGreekDate(shiftCivilKey(pascha, -48), false)} – ${formatGreekDate(shiftCivilKey(pascha, -9), false)}` },
             { name: 'Μεγάλη Εβδομάδα', range: `${formatGreekDate(shiftCivilKey(pascha, -6), false)} – ${formatGreekDate(shiftCivilKey(pascha, -1), false)}` },
-            { name: 'Νηστεία Αγίων Αποστόλων', range: `${formatGreekDate(shiftCivilKey(pascha, 57), false)} – 28 Ιουνίου ${yr} (Νέο) / 11 Ιουλίου ${yr} (Παλαιό)` },
+            { name: 'Νηστεία Αγίων Αποστόλων', range: `${apNewText} / ${apOldText}` },
             { name: 'Νηστεία Δεκαπενταυγούστου', range: `1–14 Αυγούστου ${yr} (Νέο) · 14–27 Αυγούστου ${yr} (Παλαιό, πολ. ημ/νία)` },
             { name: 'Νηστεία Χριστουγέννων', range: `15 Νοεμβρίου–24 Δεκεμβρίου (Νέο) · 28 Νοεμβρίου–6 Ιανουαρίου (Παλαιό, πολ. ημ/νία)` }
         ];
@@ -2375,7 +2436,7 @@
 
             if (photo) {
                 const cardPhoto = createEl('article', 'hub-card archive-photo-card');
-                cardPhoto.append(createEl('span', 'hub-card-kicker', 'Φωτογραφία Αρχείου · 577 Εικόνες'));
+                cardPhoto.append(createEl('span', 'hub-card-kicker', 'Τεκμήριο Αρχείου · 577 Τεκμήρια'));
                 const fig = document.createElement('figure');
                 fig.className = 'archive-thumb-wrap';
                 const img = document.createElement('img');
@@ -2385,7 +2446,7 @@
                 fig.append(img);
                 cardPhoto.append(fig);
                 cardPhoto.append(createEl('p', 'archive-caption', photo.caption));
-                const ctaPhoto = createEl('a', 'hub-card-link', 'Όλο το Οδοιπορικό (577 φωτογραφίες) →');
+                const ctaPhoto = createEl('a', 'hub-card-link', 'Όλο το Οδοιπορικό · 577 τεκμήρια αρχείου (φωτογραφίες, αγιογραφίες & χάρτες) →');
                 ctaPhoto.href = photo.href;
                 cardPhoto.append(ctaPhoto);
                 box.append(cardPhoto);
@@ -2436,9 +2497,10 @@
             const dormition = fixedStartEnd(yr, 8, 1, 8, 14, mode);
             const apEnd = mode === 'old' ? julianToCivilKey(makeKey(yr, 6, 28)) : makeKey(yr, 6, 28);
             const apStart = shiftCivilKey(pascha, 57);
-            const apostlesRange = apStart <= apEnd
-                ? { start: apStart, end: apEnd }
-                : { start: apStart, end: apStart };
+            const apOmitted = apStart > apEnd;
+            const apostlesRange = apOmitted
+                ? { start: null, end: null, rangeLabel: 'Δεν τελείται (το Πάσχα έπεσε αργά)' }
+                : { start: apStart, end: apEnd };
 
             const periods = [
                 {
@@ -2474,9 +2536,11 @@
                     cls: 'fast-fish',
                     start: apostlesRange.start,
                     end: apostlesRange.end,
-                    desc: apStart <= apEnd
+                    rangeLabel: apostlesRange.rangeLabel,
+                    linkDate: apOmitted ? makeKey(yr, 6, 29) : apostlesRange.start,
+                    desc: !apOmitted
                         ? 'Από τη Δευτέρα μετά των Αγίων Πάντων έως την παραμονή Πέτρου & Παύλου.'
-                        : 'Κατά το τρέχον έτος η περίοδος συμπίπτει με ή υπερβαίνει την 28η Ιουνίου.'
+                        : 'Κατά το τρέχον έτος το Πάσχα έπεσε αργά, οπότε η Δευτέρα μετά των Αγίων Πάντων έπεται της 28ης Ιουνίου και η νηστεία δεν τελείται στο Νέο ημερολόγιο.'
                 },
                 {
                     title: 'Νηστεία Δεκαπενταυγούστου (Κοιμήσεως)',
@@ -2503,17 +2567,19 @@
 
             grid.replaceChildren();
             periods.forEach((p) => {
-                const isNow = todayCivil >= p.start && todayCivil <= p.end;
+                const isNow = Boolean(p.start && p.end && todayCivil >= p.start && todayCivil <= p.end);
                 const card = createEl('article', `hub-card ${p.cls}` + (isNow ? ' is-selected' : ''));
                 card.append(createEl('span', 'hub-card-kicker', isNow ? 'ΤΡΕΧΟΥΣΑ ΠΕΡΙΟΔΟΣ ΣΗΜΕΡΑ' : (mode === 'old' ? 'Παλαιό · Πολιτική ημ/νία' : 'Νέο Ημερολόγιο')));
                 card.append(createEl('h3', '', p.title));
-                const rangeStr = p.start === p.end
-                    ? formatGreekDate(p.start, false)
-                    : `${formatGreekDate(p.start, false)} – ${formatGreekDate(p.end, false)}`;
+                const rangeStr = p.rangeLabel
+                    ? p.rangeLabel
+                    : (p.start === p.end
+                        ? formatGreekDate(p.start, false)
+                        : `${formatGreekDate(p.start, false)} – ${formatGreekDate(p.end, false)}`);
                 card.append(createEl('p', 'countdown-date', rangeStr));
                 card.append(createEl('p', '', p.desc));
                 const link = createEl('a', 'hub-card-link', 'Άνοιγμα στο Ημερολόγιο →');
-                link.href = `${calBaseHref}?date=${p.start}&calendar=${mode}`;
+                link.href = `${calBaseHref}?date=${p.linkDate || p.start || pascha}&calendar=${mode}`;
                 card.append(link);
                 grid.append(card);
             });
@@ -2918,14 +2984,31 @@
                 });
 
                 // — #32 Trail Provisions Advisor (Χρονολόγιο Νηστείας Διαδρομής) —
-                const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
                 let trailNote;
-                if (dow === 1 || dow === 3 || dow === 5) {
-                    trailNote = 'Νηστεία · ξηρά τροφή/ξηροί καρποί για το μονοπάτι';
-                } else if (dow === 2 || dow === 4) {
-                    trailNote = 'Κανονική αγιορείτικη τράπεζα';
+                if (ortho) {
+                    const ab = Array.isArray(ortho.fast_abstentions) ? ortho.fast_abstentions : [];
+                    const lvl = String(ortho.fast_level_desc || '').toLowerCase();
+                    const exc = String(ortho.fast_exception_desc || '').toLowerCase();
+                    if (ortho.fast_level === 0 || lvl.includes('no fast') || lvl.includes('fast free')) {
+                        trailNote = 'Κανονική αγιορείτικη τράπεζα (κατάλυση)';
+                    } else if (!ab.includes('fish') && (exc.includes('fish') || lvl.includes('fish'))) {
+                        trailNote = 'Κατάλυση ιχθύος, οίνου & ελαίου';
+                    } else if (!ab.includes('oil') && (exc.includes('wine and oil') || lvl.includes('wine and oil'))) {
+                        trailNote = 'Κατάλυση οίνου & ελαίου';
+                    } else if (ab.includes('oil') || lvl.includes('strict') || ortho.fast_level === 2 || ortho.fast_level === 1) {
+                        trailNote = 'Νηστεία · ξηρά τροφή/ξηροί καρποί για το μονοπάτι';
+                    } else {
+                        trailNote = 'Κατάλυση οίνου & ελαίου';
+                    }
                 } else {
-                    trailNote = 'Κατάλυση οίνου & ελαίου';
+                    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+                    if (dow === 1 || dow === 3 || dow === 5) {
+                        trailNote = 'Νηστεία · ξηρά τροφή/ξηροί καρποί για το μονοπάτι';
+                    } else if (dow === 2 || dow === 4) {
+                        trailNote = 'Κανονική αγιορείτικη τράπεζα';
+                    } else {
+                        trailNote = 'Κατάλυση οίνου & ελαίου';
+                    }
                 }
                 card.append(createEl('p', 'live-note', `Εφόδια διαδρομής: ${trailNote}`));
 
@@ -3402,12 +3485,28 @@
     async function renderMarineForecast() {
         const box = qs('#marineWeatherBox');
         if (!box) return;
-        const url = 'https://marine-api.open-meteo.com/v1/marine?latitude=40.18&longitude=24.10&hourly=wave_height,wave_period&timezone=Europe%2FAthens&forecast_days=2';
-        try {
-            const res = await getCachedJSON(url, null, (d) => Array.isArray(d?.hourly?.wave_height) && d.hourly.wave_height.length > 0, TTL_WEATHER);
-            const d = res.value;
-            box.replaceChildren();
-            box.append(createEl('p', 'muted-sub', `Μοντέλο υπεράκτιου σημείου Open-Meteo Marine (${Number(d.latitude).toFixed(2)}° Β, ${Number(d.longitude).toFixed(2)}° Α) · δεν αποτελεί μέτρηση λιμένα Ουρανούπολης/Δάφνης.`));
+        const MARINE_COASTS = [
+            { id: 'west', label: 'Δυτική ακτή (Ουρανούπολη–Δάφνη)', lat: 40.18, lon: 24.10 },
+            { id: 'east', label: 'Ανατολική ακτή (Ιερισσός–Ανατ. ακτή)', lat: 40.38, lon: 24.15 }
+        ];
+        const results = await Promise.allSettled(
+            MARINE_COASTS.map((c) => {
+                const url = `https://marine-api.open-meteo.com/v1/marine?latitude=${c.lat}&longitude=${c.lon}&hourly=wave_height,wave_period&timezone=Europe%2FAthens&forecast_days=2`;
+                return getCachedJSON(url, null, (d) => Array.isArray(d?.hourly?.wave_height) && d.hourly.wave_height.length > 0, TTL_WEATHER)
+                    .then((res) => ({ coast: c, data: res.value }));
+            })
+        );
+        const sections = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+        if (!sections.length) {
+            box.textContent = 'Η θαλάσσια πρόγνωση δεν είναι προσωρινά διαθέσιμη.';
+            return;
+        }
+        box.replaceChildren();
+        sections.forEach(({ coast, data: d }) => {
+            const sec = createEl('div', 'marine-coast-block');
+            sec.style.marginBottom = '0.9rem';
+            sec.append(createEl('h3', '', coast.label));
+            sec.append(createEl('p', 'muted-sub', `Μοντέλο υπεράκτιου σημείου Open-Meteo Marine (${Number(d.latitude).toFixed(2)}° Β, ${Number(d.longitude).toFixed(2)}° Α) · δεν αποτελεί μέτρηση λιμένα.`));
             const list = createEl('ul', 'chronicle-list');
             for (let i = 0; i < Math.min(36, d.hourly.time.length); i += 6) {
                 const li = document.createElement('li');
@@ -3417,10 +3516,9 @@
                 li.append(createEl('span', 'chronicle-value', `Κύμα ~${wh ?? '—'} μ. · Περίοδος ${wp ?? '—'} δευτ.`));
                 list.append(li);
             }
-            box.append(list);
-        } catch (e) {
-            box.textContent = 'Η θαλάσσια πρόγνωση δεν είναι προσωρινά διαθέσιμη.';
-        }
+            sec.append(list);
+            box.append(sec);
+        });
     }
 
     // ===== 11b. Weather-to-Pilgrimage Bridge (/kairos/) =====
@@ -3428,8 +3526,9 @@
         if (!qs('#kairosPilgrimBridge')) return;
 
         const BRIDGE_PORTS = [
-            { id: 'ouranoupoli', name: 'Ουρανούπολη', lat: 40.3261, lon: 23.9806 },
-            { id: 'dafni', name: 'Δάφνη', lat: 40.2144, lon: 24.2194 }
+            { id: 'ouranoupoli', name: 'Ουρανούπολη', coast: 'west', lat: 40.3261, lon: 23.9806 },
+            { id: 'dafni', name: 'Δάφνη', coast: 'west', lat: 40.2144, lon: 24.2194 },
+            { id: 'ierissos', name: 'Ιερισσός', coast: 'east', lat: 40.3992, lon: 23.8764 }
         ];
 
         function readPilgrimageDatesFallback(acc, startK, endK) {
@@ -3487,7 +3586,7 @@
                 statusEl.textContent = 'Συνδεθείτε με Google για να βλέπετε αυτόματα διασταύρωση 7ήμερου καιρού & ανέμων με τις προγραμματισμένες ημερομηνίες προσκυνήματος (AthosPersonalCalendar) και τις επιλεγμένες Μονές σας (AthosPlan).';
                 const guestCard = createEl('article', 'hub-card');
                 guestCard.append(createEl('h3', '', 'Προσωπικός Έλεγχος Προσκυνήματος'));
-                guestCard.append(createEl('p', 'muted-sub', 'Οι συνδεδεμένοι προσκυνητές βλέπουν εδώ τον καιρό Ουρανούπολης & Δάφνης ακριβώς για τις ημέρες του ταξιδιού τους.'));
+                guestCard.append(createEl('p', 'muted-sub', 'Οι συνδεδεμένοι προσκυνητές βλέπουν εδώ τον καιρό δυτικής (Ουρανούπολη–Δάφνη) & ανατολικής ακτής (Ιερισσός) ακριβώς για τις ημέρες του ταξιδιού τους.'));
                 const link = createEl('a', 'btn-ecclesiastical', 'Σύνδεση στο Προσκυνητάρι');
                 link.href = relToRoot('proskynitari/index.html');
                 link.style.marginTop = '0.5rem';
@@ -3531,26 +3630,31 @@
                 return;
             }
 
-            statusEl.textContent = 'Ανάκτηση 7ήμερης πρόγνωσης Ουρανούπολης & Δάφνης…';
+            statusEl.textContent = 'Ανάκτηση 7ήμερης πρόγνωσης δυτικής (Ουρανούπολη–Δάφνη) & ανατολικής ακτής (Ιερισσός)…';
             gridEl.replaceChildren();
 
             const portUrls = BRIDGE_PORTS.map((pt) =>
                 `${OPEN_METEO_URL}?latitude=${pt.lat}&longitude=${pt.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&timezone=Europe%2FAthens&forecast_days=7`
             );
-            const marineUrl = 'https://marine-api.open-meteo.com/v1/marine?latitude=40.18&longitude=24.10&daily=wave_height_max&timezone=Europe%2FAthens&forecast_days=7';
+            const westMarineUrl = 'https://marine-api.open-meteo.com/v1/marine?latitude=40.18&longitude=24.10&daily=wave_height_max&timezone=Europe%2FAthens&forecast_days=7';
+            const eastMarineUrl = 'https://marine-api.open-meteo.com/v1/marine?latitude=40.38&longitude=24.15&daily=wave_height_max&timezone=Europe%2FAthens&forecast_days=7';
 
-            const [ourRes, dafRes, marRes] = await Promise.allSettled([
+            const [ourRes, dafRes, ierRes, westMarRes, eastMarRes] = await Promise.allSettled([
                 getCachedJSON(portUrls[0], null, (d) => Array.isArray(d?.daily?.time) && d.daily.time.length > 0, TTL_WEATHER),
                 getCachedJSON(portUrls[1], null, (d) => Array.isArray(d?.daily?.time) && d.daily.time.length > 0, TTL_WEATHER),
-                getCachedJSON(marineUrl, null, (d) => Array.isArray(d?.daily?.time) && d.daily.time.length > 0, TTL_WEATHER)
+                getCachedJSON(portUrls[2], null, (d) => Array.isArray(d?.daily?.time) && d.daily.time.length > 0, TTL_WEATHER),
+                getCachedJSON(westMarineUrl, null, (d) => Array.isArray(d?.daily?.time) && d.daily.time.length > 0, TTL_WEATHER),
+                getCachedJSON(eastMarineUrl, null, (d) => Array.isArray(d?.daily?.time) && d.daily.time.length > 0, TTL_WEATHER)
             ]);
 
             const ourData = ourRes.status === 'fulfilled' ? ourRes.value?.value : null;
             const dafData = dafRes.status === 'fulfilled' ? dafRes.value?.value : null;
-            const marData = marRes.status === 'fulfilled' ? marRes.value?.value : null;
+            const ierData = ierRes.status === 'fulfilled' ? ierRes.value?.value : null;
+            const westMarData = westMarRes.status === 'fulfilled' ? westMarRes.value?.value : null;
+            const eastMarData = eastMarRes.status === 'fulfilled' ? eastMarRes.value?.value : null;
 
-            if (!ourData && !dafData) {
-                statusEl.textContent = 'Η 7ήμερη πρόγνωση Ουρανούπολης & Δάφνης δεν είναι προσωρινά διαθέσιμη.';
+            if (!ourData && !dafData && !ierData) {
+                statusEl.textContent = 'Η 7ήμερη πρόγνωση λιμένων (Ουρανούπολης, Δάφνης & Ιερισσού) δεν είναι προσωρινά διαθέσιμη.';
                 return;
             }
 
@@ -3562,15 +3666,20 @@
             if (byDate.size > 0) {
                 statusEl.textContent = `Βρέθηκαν ${targetDates.length} προγραμματισμένες ημέρες προσκυνήματος στις επόμενες 7 ημέρες${placeNames.length ? ` · Επιλεγμένες Μονές: ${placeNames.join(', ')}` : ''}.`;
             } else {
-                statusEl.textContent = `Επιλεγμένες Μονές (${placeNames.join(', ')}) — δεν υπάρχουν καταχωρημένες ημερομηνίες προσκυνήματος στο Ημερολόγιο. Προβάλλεται ενδεικτικά η 7ήμερη πρόγνωση λιμένων Ουρανούπολης & Δάφνης:`;
+                statusEl.textContent = `Επιλεγμένες Μονές (${placeNames.join(', ')}) — δεν υπάρχουν καταχωρημένες ημερομηνίες προσκυνήματος στο Ημερολόγιο. Προβάλλεται ενδεικτικά η 7ήμερη πρόγνωση δυτικής (Ουρανούπολη–Δάφνη) & ανατολικής ακτής (Ιερισσός):`;
             }
 
             const cards = targetDates.map((dk) => {
                 const u = extractDailyRow(ourData, dk);
                 const df = extractDailyRow(dafData, dk);
-                const marIdx = Array.isArray(marData?.daily?.time) ? marData.daily.time.indexOf(dk) : -1;
-                const waveMax = marIdx >= 0 ? marData.daily.wave_height_max?.[marIdx] : null;
-                const severe = isSevereWeather(u) || isSevereWeather(df);
+                const ier = extractDailyRow(ierData, dk);
+                const wMarIdx = Array.isArray(westMarData?.daily?.time) ? westMarData.daily.time.indexOf(dk) : -1;
+                const westWaveMax = wMarIdx >= 0 ? westMarData.daily.wave_height_max?.[wMarIdx] : null;
+                const eMarIdx = Array.isArray(eastMarData?.daily?.time) ? eastMarData.daily.time.indexOf(dk) : -1;
+                const eastWaveMax = eMarIdx >= 0 ? eastMarData.daily.wave_height_max?.[eMarIdx] : null;
+                const severeWest = isSevereWeather(u) || isSevereWeather(df);
+                const severeEast = isSevereWeather(ier);
+                const severe = severeWest || severeEast;
 
                 const card = createEl('article', 'hub-card');
                 card.append(createEl('h3', '', formatGreekDate(dk, true)));
@@ -3578,13 +3687,22 @@
                 if (titles?.length) {
                     card.append(createEl('p', 'muted-sub', titles.join(' · ')));
                 }
+                card.append(createEl('p', 'muted-sub', 'Δυτική ακτή (Ουρανούπολη–Δάφνη):'));
                 card.append(createEl('p', 'live-note', formatPortLine('Ουρανούπολη', u)));
                 card.append(createEl('p', 'live-note', formatPortLine('Δάφνη', df)));
-                if (waveMax !== null && waveMax !== undefined) {
-                    card.append(createEl('p', 'muted-sub', `Κύμα (υπεράκτιο Open-Meteo): έως ${waveMax} μ.`));
+                if (westWaveMax !== null && westWaveMax !== undefined) {
+                    card.append(createEl('p', 'muted-sub', `Κύμα δυτικής ακτής (Open-Meteo): έως ${westWaveMax} μ.`));
+                }
+                card.append(createEl('p', 'muted-sub', 'Ανατολική ακτή (Ιερισσός–Ανατ. ακτή):'));
+                card.append(createEl('p', 'live-note', formatPortLine('Ιερισσός', ier)));
+                if (eastWaveMax !== null && eastWaveMax !== undefined) {
+                    card.append(createEl('p', 'muted-sub', `Κύμα ανατολικής ακτής (Open-Meteo): έως ${eastWaveMax} μ.`));
                 }
                 if (severe) {
-                    const warn = createEl('p', 'live-note', 'Ενισχυμένοι άνεμοι/βροχόπτωση — ελέγξτε τις λιμενικές αρχές & Αγιορείτικες Γραμμές (η πρόγνωση καιρού δεν αποτελεί δελτίο πλόων)');
+                    const coastNote = severeWest && severeEast
+                        ? 'δυτική & ανατολική ακτή'
+                        : (severeWest ? 'δυτική ακτή (Ουρανούπολη–Δάφνη)' : 'ανατολική ακτή (Ιερισσός)');
+                    const warn = createEl('p', 'live-note', `Ενισχυμένοι άνεμοι/βροχόπτωση (${coastNote}) — ελέγξτε τις λιμενικές αρχές & Αγιορείτικες Γραμμές (η πρόγνωση καιρού δεν αποτελεί δελτίο πλόων)`);
                     warn.style.color = '#8b1e1e';
                     warn.style.fontWeight = '600';
                     card.append(warn);
@@ -3849,12 +3967,12 @@
         { id: 'pateron', title: 'Κυριακή Αγίων Πατέρων Α΄ Οικουμενικής Συνόδου', ref: 'Ιωάν. 17:1-13 (Αρχιερατική προσευχή)', refQ: 'Ιωάν. 17:1', keywords: 'αγιων πατερων οικουμενικη συνοδος ιν ωσιν εν ιωαν 17 1', movableOffset: 42 },
         { id: 'pentikosti', title: 'Κυριακή της Πεντηκοστής', ref: 'Ιωάν. 7:37-52, 8:12', refQ: 'Ιωάν. 7:37', keywords: 'πεντηκοστη αγιο πνευμα υδωρ ιωαν 7 37 πραξεις 2', movableOffset: 49 },
         { id: 'agion-panton', title: 'Κυριακή Αγίων Πάντων', ref: 'Ματθ. 10:32-38, 19:27-30', refQ: 'Ματθ. 10:32', keywords: 'αγιων παντων ομολογηση αρκη ματθ 10 32', movableOffset: 56 },
-        { id: 'kalos-samaritis', title: 'Παραβολή του Καλού Σαμαρείτη (Κυριακή Η΄ Λουκά)', ref: 'Λουκ. 10:25-37', refQ: 'Λουκ. 10:25', keywords: 'καλου σαμαρειτη σαμαρειτης πλησιον ελεος λουκ 10 25', fixedNew: '11-15', seasonNote: 'Συνήθως αναγιγνώσκεται Νοέμβριο (Κυριακή Η΄ Λουκά)' },
+        { id: 'kalos-samaritis', title: 'Παραβολή του Καλού Σαμαρείτη (Κυριακή Η΄ Λουκά)', ref: 'Λουκ. 10:25-37', refQ: 'Λουκ. 10:25', keywords: 'καλου σαμαρειτη σαμαρειτης πλησιον ελεος λουκ 10 25', sundayWindow: { m: 11, start: 12, end: 18 }, seasonNote: 'Αναγιγνώσκεται την Κυριακή μεταξύ 12 και 18 Νοεμβρίου κατά το εκάστοτε ημερολόγιο (Κυριακή Η΄ Λουκά).' },
         { id: 'gennisi', title: 'Γέννηση του Χριστού (Χριστούγεννα)', ref: 'Ματθ. 2:1-12', refQ: 'Ματθ. 2:1', keywords: 'χριστουγεννα γεννηση μαγοι βηθλεεμ αστηρ ματθ 2 1', fixedNew: '12-25', fixedOldSameJulian: true },
         { id: 'theofaneia', title: 'Άγια Θεοφάνεια (Βάπτιση του Κυρίου)', ref: 'Ματθ. 3:13-17 · Ιορδάνης', refQ: 'Ματθ. 3:13', keywords: 'θεοφανεια βαπτιση ιορδανης αγιασμος ματθ 3 13', fixedNew: '01-06', fixedOldSameJulian: true },
         { id: 'evangelismos', title: 'Ευαγγελισμός της Υπεραγίας Θεοτόκου', ref: 'Λουκ. 1:24-38', refQ: 'Λουκ. 1:24', keywords: 'ευαγγελισμος γαβριηλ χαιρε κεχαριτωμενη λουκ 1 24 λουκ 1 26', fixedNew: '03-25', fixedOldSameJulian: true },
         { id: 'koimisi', title: 'Κοίμηση της Υπεραγίας Θεοτόκου', ref: 'Λουκ. 10:38-42, 11:27-28', refQ: 'Λουκ. 10:38', keywords: 'κοιμηση θεοτοκου δεκαπενταυγουστος μαρθα μαρια λουκ 10 38', fixedNew: '08-15', fixedOldSameJulian: true },
-        { id: 'nicodemus-night', title: 'Ευαγγέλιο Ιωάν. 3:16 (Ούτω γαρ ηγάπησεν ο Θεός τον κόσμον)', ref: 'Ιωάν. 3:16 (Δευτέρα Διακαινησίμου / Ύψωση Τιμίου Σταυρού)', refQ: 'Ιωάν. 3:16', keywords: 'ιωαν 3 16 ιωαννην 3 16 κατα ιωαννην ουτω γαρ ηγαπησεν νικοδημος σταυρος υψωση', fixedNew: '09-14', fixedOldSameJulian: true, movableOffset: 1 }
+        { id: 'nicodemus-night', title: 'Ευαγγέλιο Ιωάν. 3:16 (Ούτω γαρ ηγάπησεν ο Θεός τον κόσμον)', ref: 'Ιωάν. 3:16-21 (Τρίτη της Διακαινησίμου Β΄ εβδομάδας / Τρίτη του Θωμά)', refQ: 'Ιωάν. 3:16', keywords: 'ιωαν 3 16 ιωαννην 3 16 κατα ιωαννην ουτω γαρ ηγαπησεν νικοδημος θωμα διακαινησιμου', movableOffset: 9, seasonNote: 'Ανάγνωσμα Τρίτης του Θωμά (Τρίτης Β΄ εβδομάδας από του Πάσχα)· συναφές ανάγνωσμα (Ιωάν. 3:13-17) τελείται και την Κυριακή προ της Υψώσεως.' }
     ];
 
     function normGreekText(s) {
@@ -3876,6 +3994,16 @@
             if (typeof item.movableOffset === 'number') {
                 civilNew = shiftCivilKey(pascha, item.movableOffset);
                 civilOld = civilNew; // Movable Paschalion is shared!
+            } else if (item.sundayWindow) {
+                const { m, start, end } = item.sundayWindow;
+                for (let d = start; d <= end; d++) {
+                    const k = makeKey(y, m, d);
+                    if (utcMidday(k).getUTCDay() === 0) { civilNew = k; break; }
+                }
+                for (let d = start; d <= end; d++) {
+                    const k = julianToCivilKey(makeKey(y, m, d));
+                    if (utcMidday(k).getUTCDay() === 0) { civilOld = k; break; }
+                }
             } else if (item.fixedNew) {
                 civilNew = `${y}-${item.fixedNew}`;
                 civilOld = item.fixedOldSameJulian ? julianToCivilKey(civilNew) : civilNew;
@@ -3932,7 +4060,7 @@
             const card = createEl('article', 'hub-card');
             card.append(createEl('span', 'hub-card-kicker', `Ιστορικός Υπολογισμός (1925–2099) · Χωρίς αποθήκευση · ${seasonTxt}`));
             card.append(createEl('h3', '', `${formatGreekDate(civilKey, true)}`));
-            card.append(createEl('p', 'countdown-date', `Παλαιό Ιουλιανό (Αγιορείτικο): ${formatGreekDate(oldKey, false)} (η Ελλάδα υιοθέτησε το Νέο το 1924)`));
+            card.append(createEl('p', 'countdown-date', `Παλαιό Ιουλιανό (Αγιορείτικο): ${formatGreekDate(oldKey, false)} (η Εκκλησία της Ελλάδος υιοθέτησε το Νέο το 1924)`));
             card.append(createEl('p', 'muted-sub', `Μνήμες (Νέο): ${eoNew.length ? eoNew.join(', ') : 'Δείτε το πλήρες Συναξάρι/Orthocal'} · (Παλαιό): ${eoOld.length ? eoOld.join(', ') : '—'}`));
 
             const statusLine = createEl('p', 'live-note', 'Έλεγχος νηστείας ημέρας (OCMA / Orthocal)…');
