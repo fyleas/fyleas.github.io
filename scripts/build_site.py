@@ -196,17 +196,20 @@ LAZY_SCRIPTS_FOR_PAGE = {
     'index.html': ['js/athos_hub.js', 'js/athos_growth.js', 'js/athos_workspace.js', 'js/athos_calendar.js', 'js/athos_companion.js'],
     'mones/': ['js/athos_hub.js', 'js/athos_companion.js'],
     'imerologio/eortes/': ['js/athos_calendar.js', 'js/athos_hub.js', 'js/athos_growth.js', 'js/athos_companion.js'],
+    'imerologio/nisteies/': ['js/athos_calendar.js', 'js/athos_growth.js', 'js/athos_hub.js', 'js/athos_companion.js'],
     'imerologio/': ['js/athos_calendar.js', 'js/athos_hub.js', 'js/athos_companion.js'],
     'proskynitari/': ['js/athos_workspace.js', 'js/athos_calendar.js', 'js/athos_hub.js', 'js/athos_companion.js'],
     'anagnostirio/': ['js/athos_workspace.js', 'js/athos_hub.js', 'js/athos_companion.js'],
     'syntages/': ['js/athos_growth.js', 'js/athos_companion.js'],
-    'topothesia/': ['js/athos_location.js', 'js/athos_companion.js'],
+    'topothesia/': ['js/athos_location.js', 'js/athos_calendar.js', 'js/athos_companion.js'],
     'kartes/': ['js/athos_growth.js', 'js/athos_companion.js'],
     'widgets/': ['js/athos_growth.js', 'js/athos_companion.js'],
     'en/calendar/': ['js/athos_hub.js', 'js/athos_growth.js', 'js/athos_companion.js'],
     'evangelio/': ['js/athos_parish_gospel.js', 'js/athos_companion.js'],
     'proskynima/': ['js/athos_companion.js', 'js/athos_hub.js'],
-    'akolouthies/': ['js/athos_parish_gospel.js', 'js/athos_companion.js'],
+    'akolouthies/': ['js/athos_parish_gospel.js', 'js/athos_calendar.js', 'js/athos_companion.js'],
+    'kairos/': ['js/athos_calendar.js', 'js/athos_hub.js', 'js/athos_companion.js'],
+    'analogio/': ['js/athos_analogion.js', 'js/athos_hub.js', 'js/athos_companion.js'],
 }
 DEFAULT_LAZY_SCRIPTS = ['js/athos_hub.js', 'js/athos_companion.js']
 
@@ -1677,7 +1680,7 @@ def build():
         nist_body,
         group=cal_route,
         parent=(cal_route, 'Εκκλησιαστικό Ημερολόγιο'),
-        extra_scripts=live_scripts(nist_route) + f'<script defer src="{esc(rel(nist_route, "js/athos_growth.js"))}"></script>',
+        extra_scripts=live_scripts(nist_route),
     )
 
     anagn_route = 'imerologio/anagnosmata/index.html'
@@ -2284,7 +2287,7 @@ def build():
         ana_body,
         group=ana_route,
         include_player=True,
-        extra_scripts=live_scripts(ana_route) + f'<script defer src="{esc(rel(ana_route, "data/relationships.js"))}"></script><script defer src="{esc(rel(ana_route, "js/athos_analogion.js"))}"></script>',
+        extra_scripts=live_scripts(ana_route),
     )
 
     agn_route = 'anagnostirio/index.html'
