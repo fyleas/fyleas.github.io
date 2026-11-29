@@ -76,12 +76,43 @@
         return map && typeof map === 'object' && !Array.isArray(map) ? map : {};
     }
 
+    let calAbort = null;
+    let calUnsubAccount = null;
+    let calObserver = null;
+    const calTimers = new Set();
+
+    function trackCalTimer(fn, ms) {
+        const id = setTimeout(() => {
+            calTimers.delete(id);
+            fn();
+        }, ms);
+        calTimers.add(id);
+        return id;
+    }
+
+    function cleanupCalendarModule() {
+        if (calAbort) {
+            calAbort.abort();
+            calAbort = null;
+        }
+        if (calUnsubAccount) {
+            try { calUnsubAccount(); } catch (e) {}
+            calUnsubAccount = null;
+        }
+        if (calObserver) {
+            try { calObserver.disconnect(); } catch (e) {}
+            calObserver = null;
+        }
+        calTimers.forEach((id) => clearTimeout(id));
+        calTimers.clear();
+    }
+
     function writeLocalNote(eventId, noteText) {
         const notes = readLocalNotes();
         const clean = String(noteText || '').trim().slice(0, 500);
         if (clean) notes[eventId] = clean;
         else delete notes[eventId];
-        acc.writeKey(NOTES_KEY, notes); // Intentionally NO dirtySlot — notes stay local-only!
+        return acc.writeKey(NOTES_KEY, notes); // Intentionally NO dirtySlot — notes stay local-only!
     }
 
     function recordEventTombstone(evId) {
@@ -143,16 +174,22 @@
     }
 
     function writeEvents(list) {
-        if (!acc.isSignedIn()) {
-            return { ok: false, error: 'login-required' };
+        if (!acc.requireAuth('calendar-write')) {
+            return { ok: false, error: 'Απαιτείται σύνδεση Google για αποθήκευση στο προσωπικό ημερολόγιο.' };
         }
         const clean = (Array.isArray(list) ? list : []).slice(0, 150);
         const res = acc.writeKey(EVENTS_KEY, clean, 'calendar');
+        if (!res || !res.ok) {
+            return { ok: false, error: res?.error || 'Αποτυχία αποθήκευσης καταχώρισης.' };
+        }
         window.dispatchEvent(new CustomEvent('athos:calendar-updated', { detail: clean }));
         return res;
     }
 
     function saveEvent(raw, localNoteText) {
+        if (!acc.requireAuth('calendar-write')) {
+            return { ok: false, error: 'Απαιτείται σύνδεση Google για αποθήκευση στο προσωπικό ημερολόγιο.' };
+        }
         const existingList = readRawEvents();
         const idx = raw.id ? existingList.findIndex((e) => e.id === raw.id) : -1;
         const clean = sanitizeEvent(raw, idx >= 0 ? existingList[idx].updatedRev : 0);
@@ -160,22 +197,31 @@
         if (idx >= 0) existingList[idx] = clean;
         else existingList.unshift(clean);
         const res = writeEvents(existingList);
+        if (!res || !res.ok) return { ...res, ok: false };
         if (localNoteText !== undefined) writeLocalNote(clean.id, localNoteText);
         return { ...res, event: clean };
     }
 
     function deleteSeries(evId) {
+        if (!acc.requireAuth('calendar-delete')) {
+            return { ok: false, error: 'Απαιτείται σύνδεση Google για διαγραφή καταχώρισης.' };
+        }
         const next = readRawEvents().filter((e) => e.id !== evId);
+        const res = writeEvents(next);
+        if (!res || !res.ok) return { ...res, ok: false };
         recordEventTombstone(evId);
         writeLocalNote(evId, '');
-        return writeEvents(next);
+        return res;
     }
 
     function deleteOccurrence(evId, civilDate) {
-        if (!isStrictlyValidCivilDate(civilDate)) return { ok: false };
+        if (!acc.requireAuth('calendar-delete')) {
+            return { ok: false, error: 'Απαιτείται σύνδεση Google για διαγραφή εμφάνισης.' };
+        }
+        if (!isStrictlyValidCivilDate(civilDate)) return { ok: false, error: 'Μη έγκυρη ημερομηνία.' };
         const list = readRawEvents();
         const idx = list.findIndex((e) => e.id === evId);
-        if (idx < 0) return { ok: false };
+        if (idx < 0) return { ok: false, error: 'Δεν βρέθηκε η καταχώριση.' };
         const ev = { ...list[idx] };
         if (ev.recurrence === 'none') return deleteSeries(evId);
         const ex = Array.isArray(ev.exceptions) ? [...ev.exceptions] : [];
@@ -187,10 +233,13 @@
     }
 
     function saveOccurrenceOverride(evId, occDate, patch) {
-        if (!isStrictlyValidCivilDate(occDate)) return { ok: false };
+        if (!acc.requireAuth('calendar-write')) {
+            return { ok: false, error: 'Απαιτείται σύνδεση Google για ενημέρωση εμφάνισης.' };
+        }
+        if (!isStrictlyValidCivilDate(occDate)) return { ok: false, error: 'Μη έγκυρη ημερομηνία.' };
         const list = readRawEvents();
         const idx = list.findIndex((e) => e.id === evId);
-        if (idx < 0) return { ok: false };
+        if (idx < 0) return { ok: false, error: 'Δεν βρέθηκε η καταχώριση.' };
         const ev = { ...list[idx], overrides: { ...(list[idx].overrides || {}) } };
         ev.overrides[occDate] = {
             title: String(patch.title || ev.title).trim().slice(0, 90),
@@ -319,7 +368,7 @@
     }
 
     // ===== Workspace Full Personal Calendar UI (/proskynitari/) =====
-    function initWorkspaceCalendarUI() {
+    function initWorkspaceCalendarUI(signal) {
         const app = qs('#wsPersonalCalApp');
         if (!app) return;
 
@@ -357,7 +406,10 @@
             }
             gate.hidden = false;
         }
-        acc.subscribe(() => renderCalGate());
+        if (calUnsubAccount) {
+            try { calUnsubAccount(); } catch (e) {}
+        }
+        calUnsubAccount = acc.subscribe(() => renderCalGate());
 
         let viewMode = 'month'; // month | week | agenda
         let anchorDate = ctx.athensDateKey(new Date());
@@ -451,7 +503,11 @@
                 const delOne = createEl('button', 'control-btn mini-save-btn', 'Διαγραφή ημέρας');
                 delOne.type = 'button';
                 delOne.addEventListener('click', () => {
-                    deleteOccurrence(occ.id, occ.occurrenceDate);
+                    const res = deleteOccurrence(occ.id, occ.occurrenceDate);
+                    if (!res || !res.ok) {
+                        if (statusEl) statusEl.textContent = res?.error || 'Αποτυχία διαγραφής εμφάνισης.';
+                        return;
+                    }
                     renderCalendar();
                 });
                 act.append(delOne);
@@ -459,7 +515,11 @@
             const delAll = createEl('button', 'control-btn mini-save-btn', occ.recurrence !== 'none' ? 'Διαγραφή σειράς' : 'Διαγραφή');
             delAll.type = 'button';
             delAll.addEventListener('click', () => {
-                deleteSeries(occ.id);
+                const res = deleteSeries(occ.id);
+                if (!res || !res.ok) {
+                    if (statusEl) statusEl.textContent = res?.error || 'Αποτυχία διαγραφής καταχώρισης.';
+                    return;
+                }
                 renderCalendar();
             });
             act.append(delAll);
@@ -593,7 +653,7 @@
                 viewMode = b.dataset.wsCalView;
                 document.querySelectorAll('[data-ws-cal-view]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
                 renderCalendar();
-            });
+            }, { signal });
         });
 
         qs('#wsCalPrevBtn')?.addEventListener('click', () => {
@@ -604,7 +664,7 @@
                 anchorDate = `${Math.max(1925, y)}-${pad2(m)}-01`;
             }
             renderCalendar();
-        });
+        }, { signal });
         qs('#wsCalNextBtn')?.addEventListener('click', () => {
             if (viewMode === 'week') anchorDate = ctx.shiftCivilKey(anchorDate, 7);
             else {
@@ -613,19 +673,19 @@
                 anchorDate = `${Math.min(2099, y)}-${pad2(m)}-01`;
             }
             renderCalendar();
-        });
+        }, { signal });
         qs('#wsCalTodayBtn')?.addEventListener('click', () => {
             anchorDate = ctx.athensDateKey(new Date());
             renderCalendar();
-        });
-        qs('#wsCalCatFilter')?.addEventListener('change', (e) => { catFilter = e.target.value || 'all'; renderCalendar(); });
-        qs('#wsCalSearch')?.addEventListener('input', (e) => { searchQuery = e.target.value || ''; renderCalendar(); });
-        qs('#wsCalIcsBtn')?.addEventListener('click', () => exportEventsToIcs());
-        qs('#wsCalPrintBtn')?.addEventListener('click', () => window.print());
+        }, { signal });
+        qs('#wsCalCatFilter')?.addEventListener('change', (e) => { catFilter = e.target.value || 'all'; renderCalendar(); }, { signal });
+        qs('#wsCalSearch')?.addEventListener('input', (e) => { searchQuery = e.target.value || ''; renderCalendar(); }, { signal });
+        qs('#wsCalIcsBtn')?.addEventListener('click', () => exportEventsToIcs(), { signal });
+        qs('#wsCalPrintBtn')?.addEventListener('click', () => window.print(), { signal });
 
         allDayCb?.addEventListener('change', () => {
             if (timeRow) timeRow.hidden = allDayCb.checked;
-        });
+        }, { signal });
 
         saveBtn?.addEventListener('click', () => {
             const payload = {
@@ -643,32 +703,32 @@
 
             if (editingId && scopeSel?.value === 'occurrence' && editingOccDate) {
                 const res = saveOccurrenceOverride(editingId, editingOccDate, payload);
-                if (!res.ok) {
-                    if (statusEl) statusEl.textContent = 'Αποτυχία ενημέρωσης εμφάνισης.';
+                if (!res || !res.ok) {
+                    if (statusEl) statusEl.textContent = res?.error || 'Αποτυχία ενημέρωσης εμφάνισης.';
                     return;
                 }
             } else {
                 const res = saveEvent(payload, noteIn?.value || '');
-                if (!res.ok) {
-                    if (statusEl) statusEl.textContent = res.error;
+                if (!res || !res.ok) {
+                    if (statusEl) statusEl.textContent = res?.error || 'Αποτυχία αποθήκευσης καταχώρισης.';
                     return;
                 }
             }
             setDefaultForm(payload.date);
             anchorDate = payload.date;
             renderCalendar();
-        });
+        }, { signal });
 
-        cancelEditBtn?.addEventListener('click', () => setDefaultForm(anchorDate));
+        cancelEditBtn?.addEventListener('click', () => setDefaultForm(anchorDate), { signal });
 
-        window.addEventListener('athos:calendar-updated', () => { if (acc.isSignedIn()) renderCalendar(); });
+        window.addEventListener('athos:calendar-updated', () => { if (acc.isSignedIn()) renderCalendar(); }, { signal });
 
         // Reset editor form on account change to prevent stale data from previous user
         window.addEventListener('athos:account-changed', () => {
             setDefaultForm(ctx.athensDateKey(new Date()));
             renderCalGate();
             if (acc.isSignedIn()) renderCalendar();
-        });
+        }, { signal });
 
         setDefaultForm(anchorDate);
         renderCalGate();
@@ -725,8 +785,14 @@
     }
 
     function writeFeastChecklists(data) {
-        acc.writeKey(FEAST_CL_KEY, data);
-        acc.markDirtySlot('personal');
+        if (!acc.requireAuth('feast-checklist')) {
+            return { ok: false, error: 'Απαιτείται σύνδεση Google για αποθήκευση λιστών εορτών.' };
+        }
+        const res = acc.writeKey(FEAST_CL_KEY, data, null);
+        if (!res || !res.ok) {
+            return { ok: false, error: res?.error || 'Αποτυχία αποθήκευσης λίστας εορτής.' };
+        }
+        return res;
     }
 
     function feastDaysRemaining(mmdd) {
@@ -804,17 +870,24 @@
         setTimeout(() => URL.revokeObjectURL(a.href), 1500);
     }
 
-    function initFeastOrganizer() {
+    function initFeastOrganizer(signal) {
         const app = qs('#feastOrganizerApp');
         if (!app) return;
 
         let checklists = readFeastChecklists();
-        if (feastAutoReset(checklists)) writeFeastChecklists(checklists);
+        if (acc.isSignedIn() && feastAutoReset(checklists)) writeFeastChecklists(checklists);
 
         let selectedFeast = null;
+        let feastStatusMsg = '';
 
         function save() {
-            writeFeastChecklists(checklists);
+            const res = writeFeastChecklists(checklists);
+            if (!res || !res.ok) {
+                feastStatusMsg = res?.error || 'Απαιτείται σύνδεση Google για αποθήκευση.';
+                return res || { ok: false };
+            }
+            feastStatusMsg = 'Αποθηκεύτηκε τοπικά στον browser του λογαριασμού σας.';
+            return res;
         }
 
         function render() {
@@ -824,16 +897,32 @@
             // --- Header ---
             const header = createEl('div', 'hero-cta-row');
             header.style.justifyContent = 'space-between';
-            header.style.marginBottom = '1rem';
+            header.style.marginBottom = '0.5rem';
             const title = createEl('h2', 'section-title', 'Οργανωτής Εορτών & Λίστα Ενεργειών');
             title.style.fontSize = '1.3rem';
             title.style.margin = '0';
             header.append(title);
             const addBtn = createEl('button', 'btn-ecclesiastical', '+ Νέα Εορτή');
             addBtn.type = 'button';
-            addBtn.addEventListener('click', () => { selectedFeast = '__new__'; render(); });
+            addBtn.addEventListener('click', () => {
+                if (!acc.requireAuth('feast-checklist')) {
+                    feastStatusMsg = 'Συνδεθείτε με Google για δημιουργία και αποθήκευση εορτών.';
+                    render();
+                    return;
+                }
+                selectedFeast = '__new__';
+                render();
+            });
             header.append(addBtn);
             app.append(header);
+
+            const localScopeNote = createEl(
+                'p',
+                'muted-sub',
+                feastStatusMsg || 'Οι λίστες προετοιμασίας εορτών αποθηκεύονται τοπικά στον browser του συνδεδεμένου λογαριασμού σας (δεν συγχρονίζονται στο cloud).'
+            );
+            localScopeNote.style.marginBottom = '0.85rem';
+            app.append(localScopeNote);
 
             // --- Upcoming Feasts Panel ---
             const feastIds = Object.keys(checklists);
@@ -939,8 +1028,10 @@
                 cb.checked = task.done;
                 cb.style.cssText = 'width:18px;height:18px;accent-color:#b99a58;cursor:pointer;flex-shrink:0';
                 cb.addEventListener('change', () => {
+                    const prev = checklists[fid].tasks[idx].done;
                     checklists[fid].tasks[idx].done = cb.checked;
-                    save();
+                    const res = save();
+                    if (!res.ok) checklists[fid].tasks[idx].done = prev;
                     render();
                 });
                 row.append(cb);
@@ -958,8 +1049,9 @@
                 delBtn.style.cssText = 'padding:0.15rem 0.4rem;font-size:0.85rem;color:#c0392b;min-width:auto';
                 delBtn.title = 'Διαγραφή ενέργειας';
                 delBtn.addEventListener('click', () => {
-                    checklists[fid].tasks.splice(idx, 1);
-                    save();
+                    const removed = checklists[fid].tasks.splice(idx, 1);
+                    const res = save();
+                    if (!res.ok) checklists[fid].tasks.splice(idx, 0, ...removed);
                     render();
                 });
                 row.append(delBtn);
@@ -983,7 +1075,8 @@
                 if (!text) return;
                 if (!checklists[fid].tasks) checklists[fid].tasks = [];
                 checklists[fid].tasks.push({ id: generateTaskId(), text, done: false });
-                save();
+                const res = save();
+                if (!res.ok) checklists[fid].tasks.pop();
                 render();
             };
             addTaskBtn.addEventListener('click', doAddTask);
@@ -1005,10 +1098,17 @@
             notesTa.maxLength = 500;
             let notesTimer = null;
             notesTa.addEventListener('input', () => {
-                clearTimeout(notesTimer);
-                notesTimer = setTimeout(() => {
+                if (notesTimer) {
+                    clearTimeout(notesTimer);
+                    calTimers.delete(notesTimer);
+                }
+                notesTimer = trackCalTimer(() => {
+                    notesTimer = null;
+                    if (!checklists[fid]) return;
+                    const prevNotes = checklists[fid].notes;
                     checklists[fid].notes = notesTa.value.trim();
-                    save();
+                    const res = save();
+                    if (!res.ok) checklists[fid].notes = prevNotes;
                 }, 600);
             });
             panel.append(notesTa);
@@ -1026,8 +1126,14 @@
             delFeastBtn.type = 'button';
             delFeastBtn.style.color = '#c0392b';
             delFeastBtn.addEventListener('click', () => {
+                const backup = checklists[fid];
                 delete checklists[fid];
-                save();
+                const res = save();
+                if (!res.ok) {
+                    checklists[fid] = backup;
+                    render();
+                    return;
+                }
                 selectedFeast = null;
                 render();
             });
@@ -1071,7 +1177,12 @@
                                 tasks: DEFAULT_TASKS.map((t) => ({ id: generateTaskId(), text: t, done: false })),
                                 notes: ''
                             };
-                            save();
+                            const res = save();
+                            if (!res.ok) {
+                                delete checklists[fid];
+                                render();
+                                return;
+                            }
                         }
                         selectedFeast = fid;
                         render();
@@ -1144,6 +1255,7 @@
                 const [mm, dd] = dateVal.split('-').map(Number);
                 if (mm < 1 || mm > 12 || dd < 1 || dd > 31) { statusMsg.textContent = 'Μη έγκυρη ημερομηνία.'; return; }
                 const fid = generateFeastId(name, dateVal);
+                const prev = checklists[fid];
                 checklists[fid] = {
                     name,
                     date: dateVal,
@@ -1151,7 +1263,13 @@
                     tasks: DEFAULT_TASKS.map((t) => ({ id: generateTaskId(), text: t, done: false })),
                     notes: ''
                 };
-                save();
+                const res = save();
+                if (!res.ok) {
+                    if (prev) checklists[fid] = prev;
+                    else delete checklists[fid];
+                    statusMsg.textContent = res.error || 'Απαιτείται σύνδεση Google για αποθήκευση.';
+                    return;
+                }
                 selectedFeast = fid;
                 render();
             });
@@ -1167,20 +1285,459 @@
 
         // Listen for account changes
         window.addEventListener('athos:account-changed', () => {
+            feastStatusMsg = '';
             checklists = readFeastChecklists();
-            if (feastAutoReset(checklists)) writeFeastChecklists(checklists);
+            if (acc.isSignedIn() && feastAutoReset(checklists)) writeFeastChecklists(checklists);
             selectedFeast = null;
             render();
-        });
+        }, { signal });
 
         render();
     }
 
-    window.addEventListener('athos:calendar-updated', renderHomePersonalCalWidget);
-    window.addEventListener('athos:account-changed', renderHomePersonalCalWidget);
+    /* ===== Calendar Layers: Unified data-layer toggle system for /imerologio/ ===== */
+    const LAYERS_PREF_KEY = 'athos-workspace-prefs-v1';
+    const LAYER_DEFS = [
+        { id: 'oldCalendar',  label: 'Παλαιό Ημερολόγιο',    color: '#b99a58', dotClass: 'layer-dot-feast' },
+        { id: 'newCalendar',  label: 'Νέο Ημερολόγιο',       color: '#b99a58', dotClass: 'layer-dot-feast' },
+        { id: 'personal',     label: 'Προσωπικά γεγονότα',   color: '#3a7d5c', dotClass: 'layer-dot-personal' },
+        { id: 'meals',        label: 'Γεύματα',              color: '#3b6ea5', dotClass: 'layer-dot-meal' },
+        { id: 'trips',        label: 'Προσκυνήματα',         color: '#9e3942', dotClass: 'layer-dot-trip' },
+        { id: 'feasts',       label: 'Εορτές',               color: '#7d5ba6', dotClass: 'layer-dot-feast' },
+    ];
+    const DEFAULT_LAYERS = {
+        oldCalendar: true,
+        newCalendar: false,
+        personal: true,
+        meals: true,
+        trips: true,
+        feasts: true
+    };
 
-    initWorkspaceCalendarUI();
-    initFeastOrganizer();
-    renderHomePersonalCalWidget();
-    window.dispatchEvent(new CustomEvent('athos:calendar-updated'));
+    function readLayerPrefs() {
+        const prefs = acc.readKey(LAYERS_PREF_KEY, {});
+        const saved = prefs && typeof prefs === 'object' && prefs.calendarLayers ? prefs.calendarLayers : {};
+        const merged = { ...DEFAULT_LAYERS };
+        Object.keys(merged).forEach(function (k) {
+            if (typeof saved[k] === 'boolean') merged[k] = saved[k];
+        });
+        return merged;
+    }
+
+    function saveLayerPrefs(layers) {
+        const prefs = acc.readKey(LAYERS_PREF_KEY, {});
+        const clean = prefs && typeof prefs === 'object' ? { ...prefs } : {};
+        clean.calendarLayers = layers;
+        return acc.writeKey(LAYERS_PREF_KEY, clean, 'preferences');
+    }
+
+    function getPersonalEventsForDate(dateKey) {
+        if (!isStrictlyValidCivilDate(dateKey)) return [];
+        return getOccurrencesInRange(dateKey, dateKey, {});
+    }
+
+    function getMealForDate(dateKey) {
+        const plan = acc.readKey('athos-meal-plan-v1', null);
+        if (!plan || typeof plan !== 'object') return null;
+        // athos_growth.js stores days: [{ date, recipeId, title }]
+        if (Array.isArray(plan.days)) {
+            const matches = plan.days.filter((d) => d && d.date === dateKey);
+            if (matches.length) return matches;
+        }
+        // Fallback object formats if present
+        if (plan[dateKey]) return plan[dateKey];
+        if (plan.meals && typeof plan.meals === 'object') return plan.meals[dateKey] || null;
+        return null;
+    }
+
+    function getTripForDate(dateKey) {
+        const trip = window.AthosPlan ? window.AthosPlan.getPlan() : acc.readKey('athos-pilgrimage-plan-v1', null);
+        if (!trip || typeof trip !== 'object') return null;
+        // Check itinerary items first
+        if (Array.isArray(trip.itinerary)) {
+            const item = trip.itinerary.find(function (d) { return d && d.date === dateKey; });
+            if (item) return { ...trip, activeItem: item };
+        }
+        if (Array.isArray(trip.days)) {
+            const day = trip.days.find(function (d) { return d && d.date === dateKey; });
+            if (day) return { ...trip, activeItem: day };
+        }
+        // Check AthosPlan arrival/departure or fallback startDate/endDate range
+        const start = trip.arrival || trip.startDate || trip.departureDate || '';
+        const end = trip.departure || trip.endDate || trip.returnDate || start;
+        if (start && end && dateKey >= start && dateKey <= end) return trip;
+        return null;
+    }
+
+    function getFeastPrepsForDate(dateKey) {
+        const checklists = readFeastChecklists();
+        if (!checklists || typeof checklists !== 'object') return [];
+        const results = [];
+        const today = new Date();
+        const y = today.getFullYear();
+        Object.keys(checklists).forEach(function (fid) {
+            var f = checklists[fid];
+            if (!f || !f.date) return;
+            var parts = f.date.split('-').map(Number);
+            if (parts.length < 2) return;
+            var mm = parts[0], dd = parts[1];
+            var advDays = f.advanceDays || 7;
+            // Build target date string for this year
+            var targetFull = y + '-' + pad2(mm) + '-' + pad2(dd);
+            // Check if dateKey is within the advance window
+            if (isStrictlyValidCivilDate(targetFull)) {
+                var windowStart = ctx.shiftCivilKey(targetFull, -advDays);
+                if (dateKey >= windowStart && dateKey <= targetFull) {
+                    results.push(f);
+                }
+            }
+            // Also check next year
+            var targetNext = (y + 1) + '-' + pad2(mm) + '-' + pad2(dd);
+            if (isStrictlyValidCivilDate(targetNext)) {
+                var windowStartNext = ctx.shiftCivilKey(targetNext, -advDays);
+                if (dateKey >= windowStartNext && dateKey <= targetNext) {
+                    results.push(f);
+                }
+            }
+        });
+        return results;
+    }
+
+    function getLayerDotsForDate(dateKey, layers) {
+        var dots = [];
+        if ((layers.oldCalendar || layers.newCalendar) && typeof window.EORTOLOGIO_GR !== 'undefined') {
+            dots.push({ color: '#b99a58', cls: 'layer-dot-feast' }); // always has saints
+        }
+        if (layers.personal) {
+            var evts = getPersonalEventsForDate(dateKey);
+            if (evts.length) dots.push({ color: '#3a7d5c', cls: 'layer-dot-personal' });
+        }
+        if (layers.meals) {
+            var meal = getMealForDate(dateKey);
+            if (meal) dots.push({ color: '#3b6ea5', cls: 'layer-dot-meal' });
+        }
+        if (layers.trips) {
+            var trip = getTripForDate(dateKey);
+            if (trip) dots.push({ color: '#9e3942', cls: 'layer-dot-trip' });
+        }
+        if (layers.feasts) {
+            var preps = getFeastPrepsForDate(dateKey);
+            if (preps.length) dots.push({ color: '#7d5ba6', cls: 'layer-dot-feastprep' });
+        }
+        return dots;
+    }
+
+    function renderLayerDayDetail(dateKey, layers, host) {
+        host.replaceChildren();
+        host.hidden = false;
+        var heading = createEl('h3', 'subsection-heading', ctx.formatGreekDate(dateKey, true));
+        heading.style.marginBottom = '0.75rem';
+        host.append(heading);
+
+        var anyContent = false;
+
+        // Saints (from calendars)
+        if (layers.oldCalendar || layers.newCalendar) {
+            var julKey = ctx.civilToJulianKey ? ctx.civilToJulianKey(dateKey) : dateKey;
+            if (layers.oldCalendar && typeof window.EORTOLOGIO_GR !== 'undefined') {
+                var sec = createEl('div', '');
+                sec.style.marginBottom = '0.65rem';
+                sec.append(createEl('span', 'hub-card-kicker', 'Παλαιό Ημερολόγιο (Ιουλιανό)'));
+                var oldCard = qs('#oldDayCard');
+                if (oldCard) {
+                    var saintsList = oldCard.querySelector('[data-day-saints]');
+                    if (saintsList && saintsList.children.length) {
+                        var cloned = saintsList.cloneNode(true);
+                        sec.append(cloned);
+                        anyContent = true;
+                    }
+                }
+                host.append(sec);
+            }
+            if (layers.newCalendar) {
+                var sec2 = createEl('div', '');
+                sec2.style.marginBottom = '0.65rem';
+                sec2.append(createEl('span', 'hub-card-kicker', 'Νέο Ημερολόγιο'));
+                var newCard = qs('#newDayCard');
+                if (newCard) {
+                    var saintsList2 = newCard.querySelector('[data-day-saints]');
+                    if (saintsList2 && saintsList2.children.length) {
+                        var cloned2 = saintsList2.cloneNode(true);
+                        sec2.append(cloned2);
+                        anyContent = true;
+                    }
+                }
+                host.append(sec2);
+            }
+        }
+
+        // Personal events
+        if (layers.personal) {
+            var evts = getPersonalEventsForDate(dateKey);
+            if (evts.length) {
+                var sec3 = createEl('div', '');
+                sec3.style.marginBottom = '0.65rem';
+                sec3.style.borderLeft = '3px solid #3a7d5c';
+                sec3.style.paddingLeft = '0.65rem';
+                sec3.append(createEl('span', 'hub-card-kicker', 'Προσωπικά γεγονότα (' + evts.length + ')'));
+                evts.forEach(function (occ) {
+                    var row = createEl('div', '');
+                    row.style.padding = '0.25rem 0';
+                    var time = occ.allDay ? 'Ολοήμερο' : (occ.startTime + '–' + occ.endTime);
+                    row.append(createEl('strong', '', occ.title));
+                    row.append(createEl('span', 'muted-sub', ' · ' + time + ' · ' + occ.categoryLabel));
+                    sec3.append(row);
+                });
+                host.append(sec3);
+                anyContent = true;
+            }
+        }
+
+        // Meals
+        if (layers.meals) {
+            var meal = getMealForDate(dateKey);
+            if (meal) {
+                var sec4 = createEl('div', '');
+                sec4.style.marginBottom = '0.65rem';
+                sec4.style.borderLeft = '3px solid #3b6ea5';
+                sec4.style.paddingLeft = '0.65rem';
+                sec4.append(createEl('span', 'hub-card-kicker', 'Γεύματα'));
+                var mealItems = Array.isArray(meal) ? meal : [meal];
+                mealItems.forEach(function (mItem) {
+                    var mealText = typeof mItem === 'string'
+                        ? mItem
+                        : (mItem.title || mItem.description || mItem.name || mItem.recipeId || '');
+                    if (mealText) sec4.append(createEl('p', '', mealText));
+                });
+                host.append(sec4);
+                anyContent = true;
+            }
+        }
+
+        // Trip
+        if (layers.trips) {
+            var trip = getTripForDate(dateKey);
+            if (trip) {
+                var sec5 = createEl('div', '');
+                sec5.style.marginBottom = '0.65rem';
+                sec5.style.borderLeft = '3px solid #9e3942';
+                sec5.style.paddingLeft = '0.65rem';
+                sec5.append(createEl('span', 'hub-card-kicker', 'Προσκύνημα'));
+                var activeItem = trip.activeItem;
+                var places = window.ATHOS_PLACES?.places || [];
+                var monNames = [];
+                if (Array.isArray(trip.monis) && trip.monis.length) {
+                    monNames = trip.monis;
+                } else if (Array.isArray(trip.placeIds) && trip.placeIds.length) {
+                    monNames = trip.placeIds.map(function (pid) {
+                        var found = places.find(function (pl) { return pl.id === pid; });
+                        return found ? found.name : pid;
+                    });
+                }
+                var tripLabel = activeItem
+                    ? (activeItem.title || activeItem.name || activeItem.placeName || activeItem.placeId || 'Στάση προσκυνήματος')
+                    : (trip.title || trip.name || trip.monastery || trip.location || 'Ημέρα προσκυνήματος');
+                sec5.append(createEl('p', '', typeof tripLabel === 'string' ? tripLabel : 'Ημέρα προσκυνήματος'));
+                if (monNames.length) {
+                    sec5.append(createEl('p', 'muted-sub', 'Μονές: ' + monNames.slice(0, 5).join(', ') + (monNames.length > 5 ? '…' : '')));
+                }
+                if (activeItem?.notes || trip.notes) {
+                    sec5.append(createEl('p', 'muted-sub', activeItem?.notes || trip.notes));
+                }
+                host.append(sec5);
+                anyContent = true;
+            }
+        }
+
+        // Feast preparations
+        if (layers.feasts) {
+            var preps = getFeastPrepsForDate(dateKey);
+            if (preps.length) {
+                var sec6 = createEl('div', '');
+                sec6.style.marginBottom = '0.65rem';
+                sec6.style.borderLeft = '3px solid #7d5ba6';
+                sec6.style.paddingLeft = '0.65rem';
+                sec6.append(createEl('span', 'hub-card-kicker', 'Προετοιμασία εορτών'));
+                preps.forEach(function (f) {
+                    var row = createEl('div', '');
+                    row.style.padding = '0.25rem 0';
+                    var remaining = feastDaysRemaining(f.date);
+                    row.append(createEl('strong', '', f.name));
+                    row.append(createEl('span', 'muted-sub', ' · σε ' + remaining + ' ημέρ' + (remaining === 1 ? 'α' : 'ες')));
+                    if (Array.isArray(f.tasks)) {
+                        var done = f.tasks.filter(function (t) { return t.done; }).length;
+                        row.append(createEl('span', 'muted-sub', ' · ' + done + '/' + f.tasks.length + ' ενέργειες'));
+                    }
+                    sec6.append(row);
+                });
+                host.append(sec6);
+                anyContent = true;
+            }
+        }
+
+        if (!anyContent) {
+            host.append(createEl('p', 'live-note', 'Δεν υπάρχουν δεδομένα για τα ενεργά επίπεδα σε αυτή την ημερομηνία.'));
+        }
+    }
+
+    function initCalendarLayers(signal) {
+        var panel = qs('#calendarLayersPanel');
+        if (!panel) return;
+        panel.replaceChildren();
+
+        var layers = readLayerPrefs();
+        var selectedDate = ctx.athensDateKey(new Date());
+
+        // Build toggle bar
+        var bar = createEl('div', 'cal-toolbar');
+        bar.style.marginBottom = '0.65rem';
+        bar.setAttribute('role', 'group');
+        bar.setAttribute('aria-label', 'Επίπεδα ημερολογίου');
+
+        var heading = createEl('h2', 'section-title', 'Επίπεδα Ημερολογίου');
+        heading.style.fontSize = '1.2rem';
+        heading.style.marginBottom = '0.5rem';
+        panel.append(heading);
+
+        LAYER_DEFS.forEach(function (def) {
+            var label = createEl('label', 'layer-toggle-label');
+            label.style.cssText = 'display:inline-flex;align-items:center;gap:0.35rem;padding:0.3rem 0.6rem;cursor:pointer;border-radius:4px;border:1px solid #333;margin:0.15rem';
+
+            var cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = layers[def.id];
+            cb.style.cssText = 'accent-color:' + def.color + ';width:16px;height:16px;cursor:pointer';
+            cb.setAttribute('aria-label', def.label);
+
+            var dot = createEl('span', '');
+            dot.style.cssText = 'width:10px;height:10px;border-radius:50%;background:' + def.color + ';display:inline-block;flex-shrink:0';
+
+            var text = createEl('span', '', def.label);
+            text.style.fontSize = '0.85rem';
+
+            label.append(cb, dot, text);
+            bar.append(label);
+
+            cb.addEventListener('change', function () {
+                layers[def.id] = cb.checked;
+                saveLayerPrefs(layers);
+                refreshLayerDots();
+                refreshDayDetail();
+            });
+        });
+        panel.append(bar);
+
+        // Legend
+        var legend = createEl('div', '');
+        legend.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.65rem;margin-bottom:0.75rem;font-size:0.82rem;color:#aaa';
+        var legendItems = [
+            { color: '#b99a58', label: 'Εκκλησιαστική εορτή' },
+            { color: '#3a7d5c', label: 'Προσωπικό γεγονός' },
+            { color: '#3b6ea5', label: 'Γεύμα' },
+            { color: '#9e3942', label: 'Προσκύνημα' },
+            { color: '#7d5ba6', label: 'Προετοιμασία εορτής' },
+        ];
+        legendItems.forEach(function (li) {
+            var item = createEl('span', '');
+            item.style.cssText = 'display:inline-flex;align-items:center;gap:0.25rem';
+            var d = createEl('span', '');
+            d.style.cssText = 'width:8px;height:8px;border-radius:50%;background:' + li.color;
+            item.append(d, document.createTextNode(li.label));
+            legend.append(item);
+        });
+        panel.append(legend);
+
+        // Day detail host
+        var detailHost = createEl('div', 'hub-card');
+        detailHost.id = 'calLayerDayDetail';
+        detailHost.style.cssText = 'margin-top:0.75rem;padding:1rem';
+        detailHost.hidden = true;
+        panel.append(detailHost);
+
+        function refreshLayerDots() {
+            var grid = qs('#monthGrid');
+            if (!grid) return;
+            grid.querySelectorAll('.cal-cell[data-date]').forEach(function (cell) {
+                var dk = cell.dataset.date;
+                // Remove old layer dot wrapper rows and dots
+                cell.querySelectorAll('.layer-dots-row, .layer-dot').forEach(function (d) { d.remove(); });
+                var dots = getLayerDotsForDate(dk, layers);
+                if (dots.length) {
+                    var dotsRow = createEl('div', 'layer-dots-row');
+                    dotsRow.style.cssText = 'display:flex;gap:2px;justify-content:center;margin-top:2px';
+                    dots.forEach(function (dot) {
+                        var el = createEl('span', 'layer-dot');
+                        el.style.cssText = 'width:6px;height:6px;border-radius:50%;background:' + dot.color;
+                        dotsRow.append(el);
+                    });
+                    cell.append(dotsRow);
+                }
+            });
+        }
+
+        function refreshDayDetail() {
+            renderLayerDayDetail(selectedDate, layers, detailHost);
+        }
+
+        // Listen for calendar grid clicks to update layer detail
+        document.addEventListener('click', function (e) {
+            var cell = e.target.closest('.cal-cell[data-date]');
+            if (!cell) return;
+            selectedDate = cell.dataset.date;
+            refreshDayDetail();
+        }, { signal });
+
+        // Re-apply dots when the calendar month changes
+        if (calObserver) {
+            try { calObserver.disconnect(); } catch (e) {}
+            calObserver = null;
+        }
+        var observer = new MutationObserver(function () {
+            trackCalTimer(refreshLayerDots, 120);
+        });
+        var gridEl = qs('#monthGrid');
+        if (gridEl) {
+            observer.observe(gridEl, { childList: true });
+            calObserver = observer;
+        }
+
+        // Also refresh when personal data changes
+        window.addEventListener('athos:calendar-updated', function () {
+            refreshLayerDots();
+            refreshDayDetail();
+        }, { signal });
+        window.addEventListener('athos:account-changed', function () {
+            layers = readLayerPrefs();
+            refreshLayerDots();
+            refreshDayDetail();
+        }, { signal });
+
+        // Initial render
+        trackCalTimer(function () {
+            refreshLayerDots();
+            refreshDayDetail();
+        }, 300);
+    }
+
+    function mountCalendarModule() {
+        cleanupCalendarModule();
+        calAbort = new AbortController();
+        const signal = calAbort.signal;
+
+        window.addEventListener('athos:calendar-updated', renderHomePersonalCalWidget, { signal });
+        window.addEventListener('athos:account-changed', renderHomePersonalCalWidget, { signal });
+
+        initWorkspaceCalendarUI(signal);
+        initFeastOrganizer(signal);
+        initCalendarLayers(signal);
+        renderHomePersonalCalWidget();
+    }
+
+    mountCalendarModule();
+    if (window.AthosPageNav) {
+        window.AthosPageNav.onMount('calendar', mountCalendarModule);
+        window.AthosPageNav.onUnmount('calendar', cleanupCalendarModule);
+    } else {
+        (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['calendar', mountCalendarModule]);
+    }
 })();

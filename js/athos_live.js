@@ -649,10 +649,15 @@
     }
 
     function removeExactLibraryItem(id, civilDate, calendar) {
+        if (window.AthosAccount && !window.AthosAccount.requireAuth('remove-bookmark')) {
+            return { ok: false, error: 'login-required', removed: false };
+        }
         const cid = canonicalLibId(id);
         const list = readLibraryItems();
         const next = list.filter((x) => !(canonicalLibId(x.id) === cid && (x.civilDate || '') === (civilDate || '') && (x.calendar || '') === (calendar || '')));
         if (next.length === list.length) return { ok: true, removed: false };
+        const res = libWrite(LIB_V2_KEY, next, 'bookmarks');
+        if (!res.ok) return { ...res, removed: false };
         if (window.AthosAccount) {
             const t = window.AthosAccount.readKey('athos-ws-tombstones-v1', {});
             const clean = t && typeof t === 'object' ? { ...t } : {};
@@ -663,9 +668,8 @@
             clean.bookmarkIds = bmIds.slice(0, 80);
             window.AthosAccount.writeKey('athos-ws-tombstones-v1', clean);
         }
-        const res = libWrite(LIB_V2_KEY, next, 'bookmarks');
-        if (res.ok) window.dispatchEvent(new CustomEvent('athos:library-updated'));
-        return { ok: res.ok, removed: true };
+        window.dispatchEvent(new CustomEvent('athos:library-updated'));
+        return { ok: true, removed: true };
     }
 
     function isInLibrary(id, civilDate, calendar) {
@@ -806,7 +810,24 @@
         remove: removeExactLibraryItem,
         makeSaveBtn,
         clear: () => {
+            if (window.AthosAccount && !window.AthosAccount.requireAuth('clear-library')) {
+                return { ok: false, error: 'login-required' };
+            }
+            const cur = readLibraryItems();
             if (window.AthosAccount) {
+                if (cur.length) {
+                    const t = window.AthosAccount.readKey('athos-ws-tombstones-v1', {});
+                    const clean = t && typeof t === 'object' ? { ...t } : {};
+                    const bmIds = Array.isArray(clean.bookmarkIds) ? [...clean.bookmarkIds] : [];
+                    cur.forEach((it) => {
+                        if (!it?.id) return;
+                        const cid = canonicalLibId(it.id);
+                        const compSig = `${cid}|${it.civilDate || ''}|${it.calendar || ''}`;
+                        [compSig, cid].forEach((sig) => { if (!bmIds.includes(sig)) bmIds.unshift(sig); });
+                    });
+                    clean.bookmarkIds = bmIds.slice(0, 80);
+                    window.AthosAccount.writeKey('athos-ws-tombstones-v1', clean);
+                }
                 window.AthosAccount.removeKey(LIB_V2_KEY);
                 window.AthosAccount.removeKey(LIB_V1_KEY);
                 window.AthosAccount.markDirtySlot('bookmarks');
@@ -814,23 +835,48 @@
                 try { localStorage.removeItem(LIB_V2_KEY); localStorage.removeItem(LIB_V1_KEY); } catch (e) {}
             }
             window.dispatchEvent(new CustomEvent('athos:library-updated'));
+            return { ok: true };
         },
         removeAt: (idx) => {
+            if (window.AthosAccount && !window.AthosAccount.requireAuth('remove-bookmark')) {
+                return { ok: false, error: 'login-required' };
+            }
             const arr = readLibraryItems();
             const removed = arr.splice(idx, 1)[0];
+            if (!removed) return { ok: true, removed: false };
+            const r = libWrite(LIB_V2_KEY, arr, 'bookmarks');
+            if (!r.ok) return r;
             if (removed?.id && window.AthosAccount) {
                 const t = window.AthosAccount.readKey('athos-ws-tombstones-v1', {});
                 const clean = t && typeof t === 'object' ? { ...t } : {};
                 const bmIds = Array.isArray(clean.bookmarkIds) ? clean.bookmarkIds : [];
-                if (!bmIds.includes(removed.id)) bmIds.unshift(removed.id);
+                const cid = canonicalLibId(removed.id);
+                const compSig = `${cid}|${removed.civilDate || ''}|${removed.calendar || ''}`;
+                [compSig, cid].forEach((sig) => { if (!bmIds.includes(sig)) bmIds.unshift(sig); });
+                if (cid !== removed.id && !bmIds.includes(removed.id)) bmIds.unshift(removed.id);
                 clean.bookmarkIds = bmIds.slice(0, 80);
                 window.AthosAccount.writeKey('athos-ws-tombstones-v1', clean);
             }
-            const r = libWrite(LIB_V2_KEY, arr, 'bookmarks');
             window.dispatchEvent(new CustomEvent('athos:library-updated'));
             return r;
         }
     };
+
+    // ===== Λειτουργικός Δρομολογητής — Feast cross-reference helper =====
+    function findFeastsForDateAndPlaces(civilKey, placeIds) {
+        var edges = (window.ATHOS_RELATIONSHIPS && window.ATHOS_RELATIONSHIPS.edges) || [];
+        if (!edges.length || !civilKey || !Array.isArray(placeIds) || !placeIds.length) return [];
+        var julianKey = civilToJulianKey(civilKey);
+        if (!julianKey) return [];
+        var julianMD = julianKey.slice(5); // "MM-DD"
+        var idSet = new Set(placeIds);
+        return edges.filter(function (e) {
+            if (e.feastJulian !== julianMD) return false;
+            if (idSet.has(e.targetId)) return true;
+            if (e.containerMonastery && idSet.has(e.containerMonastery)) return true;
+            return false;
+        });
+    }
 
     // ===== Unified Pilgrimage Plan Contract (AthosPlan · athos-pilgrimage-plan-v1) =====
     const PLAN_KEY = 'athos-pilgrimage-plan-v1';
@@ -896,13 +942,16 @@
         }
     }
 
-    function writePlan(next, silent) {
+    function writePlan(next, opts) {
+        const isObj = opts && typeof opts === 'object';
+        const silent = isObj ? Boolean(opts.silent || opts.silentSync) : Boolean(opts);
+        const skipDirty = isObj ? Boolean(opts.skipDirty || opts.silentSync) : false;
         if (window.AthosAccount && !window.AthosAccount.requireAuth('save-plan')) {
             return { ok: false, error: 'login-required', plan: normalizePlanObject(next) };
         }
         const clean = normalizePlanObject(next);
         const res = window.AthosAccount
-            ? window.AthosAccount.writeKey(PLAN_KEY, clean, 'trips')
+            ? window.AthosAccount.writeKey(PLAN_KEY, clean, skipDirty ? undefined : 'trips')
             : safeStorageSet(PLAN_KEY, JSON.stringify(clean));
         if (res.ok && !silent) {
             window.dispatchEvent(new CustomEvent('athos:plan-updated', { detail: clean }));
@@ -912,7 +961,7 @@
 
     window.AthosPlan = {
         getPlan: readPlan,
-        setPlan: (next, silent) => writePlan(next, silent),
+        setPlan: (next, opts) => writePlan(next, opts),
         resolvePlace: resolvePlaceRecord,
         hasPlace: (idOrName) => {
             const pl = resolvePlaceRecord(idOrName);
@@ -961,6 +1010,9 @@
             return out;
         },
         clear: () => {
+            if (window.AthosAccount && !window.AthosAccount.requireAuth('clear-plan')) {
+                return { ok: false, error: 'login-required', plan: readPlan() };
+            }
             if (window.AthosAccount) {
                 window.AthosAccount.removeKey(PLAN_KEY);
                 window.AthosAccount.markDirtySlot('trips');
@@ -970,7 +1022,7 @@
             }
             const empty = normalizePlanObject(null);
             window.dispatchEvent(new CustomEvent('athos:plan-updated', { detail: empty }));
-            return empty;
+            return { ok: true, plan: empty };
         },
         subscribe: (fn) => {
             const handler = (ev) => fn(ev.detail || readPlan());
@@ -1199,8 +1251,9 @@
                 calBtn.addEventListener('click', () => {
                     const on = isAdded();
                     if (on && window.AthosPersonalCalendar.deleteSeries) {
-                        window.AthosPersonalCalendar.deleteSeries(calEvId);
-                        calStatus.textContent = 'Αφαιρέθηκε από το προσωπικό ημερολόγιο.';
+                        const res = window.AthosPersonalCalendar.deleteSeries(calEvId);
+                        if (res?.ok) calStatus.textContent = 'Αφαιρέθηκε από το προσωπικό ημερολόγιο.';
+                        else if (res?.error) calStatus.textContent = res.error === 'login-required' ? 'Απαιτείται σύνδεση με Google.' : res.error;
                     } else {
                         const res = window.AthosPersonalCalendar.saveEvent({
                             id: calEvId,
@@ -1265,11 +1318,68 @@
         if (el) el.setAttribute('transform', `rotate(${deg.toFixed(2)} 50 50)`);
     }
 
+    function getAthoniteTypikonPhase(hour) {
+        if (hour >= 3 && hour <= 6) return 'Σήμαντρο & Όρθρος';
+        if (hour >= 7 && hour <= 9) return 'Θεία Λειτουργία & Πρωινή Τράπεζα';
+        if (hour >= 10 && hour <= 15) return 'Διακονήματα & Ησυχία';
+        if (hour >= 16 && hour <= 18) return 'Εσπερινός & Εσπερινή Τράπεζα';
+        if (hour >= 19 && hour <= 21) return 'Απόδειπνο & Χαιρετισμοί';
+        return 'Νυκτερινή Προσευχή & Ανάπαυση';
+    }
+
     function tickClocks(onDayChange) {
         const now = new Date();
         const k = athensDateKey(now);
 
         setText('civilClock', athensClockFmt.format(now));
+
+        // #38 Contextual Typikon Clock (Διπλό Ρολόι Μοναστηριακής Ζωής)
+        const clockRef = document.getElementById('byzClock') || document.getElementById('civilClock');
+        const clockCard = clockRef ? (clockRef.closest('.clock-box, .hub-card, .card, article, section') || clockRef.parentElement) : null;
+        const athensHour = parseInt(athensShortFmt.format(now).split(':')[0], 10);
+        if (!Number.isNaN(athensHour)) {
+            const typikonText = `Τυπικό ώρας: ${getAthoniteTypikonPhase(athensHour)}`;
+            let typikonEl = document.getElementById('athosTypikonNow');
+            if (!typikonEl && clockCard) {
+                typikonEl = clockCard.querySelector('.athos-typikon-note');
+                if (!typikonEl) {
+                    typikonEl = createEl('p', 'live-note athos-typikon-note', '');
+                    clockCard.append(typikonEl);
+                }
+            }
+            if (typikonEl && typikonEl.textContent !== typikonText) {
+                typikonEl.textContent = typikonText;
+            }
+        }
+
+        // #25 «Πρωί στον Άθωνα» (Orthros Low-Glare Mode)
+        if (clockCard && !clockCard.querySelector('#orthrosDimBtn')) {
+            let isDim = document.documentElement.classList.contains('orthros-dim-mode');
+            try {
+                if (!isDim && sessionStorage.getItem('athos-orthros-dim') === '1') {
+                    document.documentElement.classList.add('orthros-dim-mode');
+                    isDim = true;
+                }
+            } catch (_) {}
+            const orthrosBtn = createEl(
+                'button',
+                'control-btn mini-save-btn orthros-dim-btn',
+                isDim ? 'Λειτουργία Όρθρου: Ενεργή' : 'Λειτουργία Όρθρου (Χαμηλός Φωτισμός)'
+            );
+            orthrosBtn.id = 'orthrosDimBtn';
+            orthrosBtn.type = 'button';
+            orthrosBtn.setAttribute('aria-pressed', isDim ? 'true' : 'false');
+            orthrosBtn.addEventListener('click', () => {
+                const active = document.documentElement.classList.toggle('orthros-dim-mode');
+                orthrosBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                orthrosBtn.textContent = active ? 'Λειτουργία Όρθρου: Ενεργή' : 'Λειτουργία Όρθρου';
+                try {
+                    if (active) sessionStorage.setItem('athos-orthros-dim', '1');
+                    else sessionStorage.removeItem('athos-orthros-dim');
+                } catch (_) {}
+            });
+            clockCard.append(orthrosBtn);
+        }
 
         if (k !== lastClockKey) {
             lastClockKey = k;
@@ -2553,7 +2663,10 @@
                     : createEl('button', 'control-btn mini-save-btn', 'Αφαίρεση');
                 remBtn.type = 'button';
                 remBtn.addEventListener('click', () => {
-                    window.AthosPlan.removePlace(pl.id);
+                    const res = window.AthosPlan.removePlace(pl.id);
+                    if (res && !res.ok && summaryEl) {
+                        summaryEl.textContent = res.error === 'login-required' ? 'Απαιτείται σύνδεση με Google για αποθήκευση.' : (res.error || 'Αποτυχία ενημέρωσης σχεδίου.');
+                    }
                 });
                 row.append(remBtn);
                 card.append(row);
@@ -2605,8 +2718,13 @@
             const state = buildState();
             if (persist !== false) {
                 const res = window.AthosPlan.setPlan(state);
-                if (!res.ok && summaryEl) {
-                    summaryEl.textContent = res.error;
+                if (!res.ok) {
+                    applyStateToCheckboxes(readPlan());
+                    if (summaryEl) {
+                        summaryEl.textContent = res.error === 'login-required'
+                            ? 'Απαιτείται σύνδεση με Google για αποθήκευση του σχεδίου.'
+                            : (res.error || 'Αποτυχία αποθήκευσης σχεδίου.');
+                    }
                     return;
                 }
             }
@@ -2765,6 +2883,33 @@
                     if (eoFallback.length) card.append(createEl('p', 'fast-main', eoFallback[0]));
                     else card.append(createEl('p', 'muted-sub', 'Ημερήσιο εορτολόγιο Παλαιού ημερολογίου (μη διαθέσιμο).'));
                 }
+
+                // — Λειτουργικός Δρομολογητής: feast cross-reference —
+                var feastMatches = findFeastsForDateAndPlaces(cKey, curPlan.placeIds || []);
+                feastMatches.forEach(function (edge) {
+                    var monaName = edge.targetName || edge.targetId;
+                    var alert = createEl('p', 'feast-panegyri-alert', '\u2726 \u03A0\u03B1\u03BD\u03B7\u03B3\u03CD\u03C1\u03B9 ' + edge.saintName + ' \u2014 ' + monaName);
+                    alert.style.background = 'linear-gradient(90deg, #fff8e1 60%, #ffe082)';
+                    alert.style.borderLeft = '4px solid #ffc107';
+                    alert.style.padding = '6px 10px';
+                    alert.style.marginTop = '6px';
+                    alert.style.borderRadius = '4px';
+                    alert.style.fontWeight = '600';
+                    card.append(alert);
+                });
+
+                // — #32 Trail Provisions Advisor (Χρονολόγιο Νηστείας Διαδρομής) —
+                const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+                let trailNote;
+                if (dow === 1 || dow === 3 || dow === 5) {
+                    trailNote = 'Νηστεία · ξηρά τροφή/ξηροί καρποί για το μονοπάτι';
+                } else if (dow === 2 || dow === 4) {
+                    trailNote = 'Κανονική αγιορείτικη τράπεζα';
+                } else {
+                    trailNote = 'Κατάλυση οίνου & ελαίου';
+                }
+                card.append(createEl('p', 'live-note', `Εφόδια διαδρομής: ${trailNote}`));
+
                 frag.append(card);
             }
             box.replaceChildren(frag);
@@ -2870,15 +3015,23 @@
         });
 
         qs('#planClearBtn')?.addEventListener('click', () => {
+            const res = window.AthosPlan.clear();
+            if (res && res.ok === false) {
+                if (summaryEl) summaryEl.textContent = res.error === 'login-required' ? 'Απαιτείται σύνδεση με Google για εκκαθάριση σχεδίου.' : (res.error || 'Αποτυχία εκκαθάρισης.');
+                return;
+            }
             checks.forEach((c) => { c.checked = false; });
             monChecks.forEach((c) => { c.checked = false; });
             if (arrival) arrival.value = '';
             if (departure) departure.value = '';
-            window.AthosPlan.clear();
             if (summaryEl) summaryEl.textContent = 'Καθαρίστηκαν τα τοπικά αποθηκευμένα στοιχεία. Επιλέξτε νέες ημερομηνίες όταν θέλετε να αποθηκεύσετε νέο σχέδιο.';
         });
 
         qs('#planResetBtn')?.addEventListener('click', () => {
+            if (window.AthosAccount && !window.AthosAccount.requireAuth('save-plan')) {
+                if (summaryEl) summaryEl.textContent = 'Απαιτείται σύνδεση με Google για αποθήκευση του σχεδίου.';
+                return;
+            }
             checks.forEach((c) => { c.checked = false; });
             monChecks.forEach((c) => { c.checked = false; });
             if (arrival) arrival.value = athensDateKey(new Date());
@@ -2953,12 +3106,20 @@
                 const applyBtn = createEl('button', 'btn-ecclesiastical', 'Εφαρμογή στο Πρόγραμμά μου');
                 applyBtn.type = 'button';
                 applyBtn.addEventListener('click', () => {
-                    window.AthosPlan.setPlan({
+                    const res = window.AthosPlan.setPlan({
                         arrival: arrK || buildState().arrival,
                         departure: depK || buildState().departure,
                         placeIds: validIds.map((p) => p.id),
                         checks: Array.isArray(raw.checks) ? raw.checks.filter((c) => typeof c === 'string') : buildState().checks
                     });
+                    if (!res || !res.ok) {
+                        if (shareStatusEl) {
+                            shareStatusEl.textContent = res?.error === 'login-required'
+                                ? 'Απαιτείται σύνδεση με Google για αποθήκευση του σχεδίου.'
+                                : (res?.error || 'Αποτυχία αποθήκευσης σχεδίου.');
+                        }
+                        return;
+                    }
                     sharePreviewHost.replaceChildren();
                     if (shareStatusEl) shareStatusEl.textContent = `Εισήχθη το κοινό πρόγραμμα (${validIds.length} στάσεις) στον δικό σας τοπικό χώρο.`;
                 });
@@ -3046,7 +3207,11 @@
                 const del = createEl('button', 'control-btn', 'Διαγραφή');
                 del.type = 'button';
                 del.addEventListener('click', () => {
-                    window.AthosLibrary.remove(it.id, it.civilDate || '', it.calendar || '');
+                    const res = window.AthosLibrary.remove(it.id, it.civilDate || '', it.calendar || '');
+                    if (res && !res.ok) {
+                        if (statusEl) statusEl.textContent = res.error === 'login-required' ? 'Απαιτείται σύνδεση με Google για διαγραφή.' : (res.error || 'Αποτυχία διαγραφής.');
+                        return;
+                    }
                     renderList();
                 });
                 actions.append(del);
@@ -3111,7 +3276,11 @@
         });
 
         qs('#bmClearBtn')?.addEventListener('click', () => {
-            window.AthosLibrary.clear();
+            const res = window.AthosLibrary.clear();
+            if (res && res.ok === false) {
+                if (statusEl) statusEl.textContent = res.error === 'login-required' ? 'Απαιτείται σύνδεση με Google για εκκαθάριση.' : (res.error || 'Αποτυχία εκκαθάρισης.');
+                return;
+            }
             renderList();
         });
 
@@ -3232,6 +3401,194 @@
         } catch (e) {
             box.textContent = 'Η θαλάσσια πρόγνωση δεν είναι προσωρινά διαθέσιμη.';
         }
+    }
+
+    // ===== 11b. Weather-to-Pilgrimage Bridge (/kairos/) =====
+    function initKairosPilgrimBridge() {
+        if (!qs('#kairosPilgrimBridge')) return;
+
+        const BRIDGE_PORTS = [
+            { id: 'ouranoupoli', name: 'Ουρανούπολη', lat: 40.3261, lon: 23.9806 },
+            { id: 'dafni', name: 'Δάφνη', lat: 40.2144, lon: 24.2194 }
+        ];
+
+        function readPilgrimageDatesFallback(acc, startK, endK) {
+            const raw = acc?.readKey?.('athos-personal-events-v1', []);
+            if (!Array.isArray(raw)) return [];
+            const out = [];
+            raw.forEach((ev) => {
+                if (!ev || ev.category !== 'pilgrimage' || !isValidDateKey(ev.date)) return;
+                const evEnd = isValidDateKey(ev.endDate) && ev.endDate >= ev.date ? ev.endDate : ev.date;
+                for (let d = 0; d <= 6; d++) {
+                    const ck = shiftCivilKey(startK, d);
+                    if (ck > endK) break;
+                    if (ck >= ev.date && ck <= evEnd) {
+                        out.push({ occurrenceDate: ck, title: ev.title || 'Προσκύνημα' });
+                    }
+                }
+            });
+            return out;
+        }
+
+        function extractDailyRow(forecast, dateKey) {
+            const times = forecast?.daily?.time;
+            if (!Array.isArray(times)) return null;
+            const idx = times.indexOf(dateKey);
+            if (idx < 0) return null;
+            return {
+                tMin: forecast.daily.temperature_2m_min?.[idx],
+                tMax: forecast.daily.temperature_2m_max?.[idx],
+                rainMm: forecast.daily.precipitation_sum?.[idx],
+                windMax: forecast.daily.wind_speed_10m_max?.[idx]
+            };
+        }
+
+        function isSevereWeather(row) {
+            if (!row) return false;
+            return (Number(row.windMax) >= 35) || (Number(row.rainMm) >= 10);
+        }
+
+        function formatPortLine(label, row) {
+            if (!row) return `${label}: Μη διαθέσιμη πρόγνωση`;
+            const tMin = row.tMin ?? '—';
+            const tMax = row.tMax ?? '—';
+            const rain = row.rainMm ?? '—';
+            const wind = row.windMax ?? '—';
+            return `${label}: ${tMin}° / ${tMax}°C · Βροχή ${rain} mm · Άνεμος έως ${wind} km/h`;
+        }
+
+        async function renderBridge() {
+            const statusEl = qs('#kairosBridgeStatus');
+            const gridEl = qs('#kairosBridgeGrid');
+            if (!statusEl || !gridEl) return;
+
+            const acc = window.AthosAccount;
+            if (!acc?.isSignedIn?.()) {
+                statusEl.textContent = 'Συνδεθείτε με Google για να βλέπετε αυτόματα διασταύρωση 7ήμερου καιρού & ανέμων με τις προγραμματισμένες ημερομηνίες προσκυνήματος (AthosPersonalCalendar) και τις επιλεγμένες Μονές σας (AthosPlan).';
+                const guestCard = createEl('article', 'hub-card');
+                guestCard.append(createEl('h3', '', 'Προσωπικός Έλεγχος Προσκυνήματος'));
+                guestCard.append(createEl('p', 'muted-sub', 'Οι συνδεδεμένοι προσκυνητές βλέπουν εδώ τον καιρό Ουρανούπολης & Δάφνης ακριβώς για τις ημέρες του ταξιδιού τους.'));
+                const link = createEl('a', 'btn-ecclesiastical', 'Σύνδεση στο Προσκυνητάρι');
+                link.href = relToRoot('proskynitari/index.html');
+                link.style.marginTop = '0.5rem';
+                guestCard.append(link);
+                gridEl.replaceChildren(guestCard);
+                return;
+            }
+
+            const todayK = athensDateKey(new Date());
+            const plus6K = shiftCivilKey(todayK, 6);
+            const occs = window.AthosPersonalCalendar?.getOccurrencesInRange
+                ? (window.AthosPersonalCalendar.getOccurrencesInRange(todayK, plus6K, { category: 'pilgrimage' }) || [])
+                : readPilgrimageDatesFallback(acc, todayK, plus6K);
+            const plannedPlaces = window.AthosPlan?.getSelectedPlaces?.() || [];
+
+            const byDate = new Map();
+            occs.forEach((ev) => {
+                const dk = ev.occurrenceDate || ev.date;
+                if (!dk || dk < todayK || dk > plus6K) return;
+                if (!byDate.has(dk)) byDate.set(dk, []);
+                const title = String(ev.title || 'Προσκύνημα').trim();
+                const list = byDate.get(dk);
+                if (!list.includes(title)) list.push(title);
+            });
+
+            if (byDate.size === 0 && plannedPlaces.length === 0) {
+                statusEl.textContent = 'Δεν βρέθηκαν προγραμματισμένες επισκέψεις προσκυνήματος ή επιλεγμένες Μονές για τις επόμενες 7 ημέρες.';
+                const planCard = createEl('article', 'hub-card');
+                planCard.append(createEl('h3', '', 'Προσθήκη Προσκυνήματος'));
+                planCard.append(createEl('p', 'muted-sub', 'Ορίστε ημερομηνίες στο Προσωπικό Ημερολόγιο (κατηγορία «Προσκύνημα») ή επιλέξτε Μονές στον Σχεδιασμό Προσκυνήματος.'));
+                const row = createEl('div', 'cal-toolbar');
+                row.style.justifyContent = 'flex-start';
+                row.style.marginTop = '0.5rem';
+                const calLink = createEl('a', 'control-btn', 'Προσωπικό Ημερολόγιο');
+                calLink.href = relToRoot('imerologio/index.html');
+                const tripLink = createEl('a', 'control-btn', 'Σχεδιασμός Προσκυνήματος');
+                tripLink.href = relToRoot('proskynima/index.html');
+                row.append(calLink, tripLink);
+                planCard.append(row);
+                gridEl.replaceChildren(planCard);
+                return;
+            }
+
+            statusEl.textContent = 'Ανάκτηση 7ήμερης πρόγνωσης Ουρανούπολης & Δάφνης…';
+            gridEl.replaceChildren();
+
+            const portUrls = BRIDGE_PORTS.map((pt) =>
+                `${OPEN_METEO_URL}?latitude=${pt.lat}&longitude=${pt.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&timezone=Europe%2FAthens&forecast_days=7`
+            );
+            const marineUrl = 'https://marine-api.open-meteo.com/v1/marine?latitude=40.18&longitude=24.10&daily=wave_height_max&timezone=Europe%2FAthens&forecast_days=7';
+
+            const [ourRes, dafRes, marRes] = await Promise.allSettled([
+                getCachedJSON(portUrls[0], null, (d) => Array.isArray(d?.daily?.time) && d.daily.time.length > 0, TTL_WEATHER),
+                getCachedJSON(portUrls[1], null, (d) => Array.isArray(d?.daily?.time) && d.daily.time.length > 0, TTL_WEATHER),
+                getCachedJSON(marineUrl, null, (d) => Array.isArray(d?.daily?.time) && d.daily.time.length > 0, TTL_WEATHER)
+            ]);
+
+            const ourData = ourRes.status === 'fulfilled' ? ourRes.value?.value : null;
+            const dafData = dafRes.status === 'fulfilled' ? dafRes.value?.value : null;
+            const marData = marRes.status === 'fulfilled' ? marRes.value?.value : null;
+
+            if (!ourData && !dafData) {
+                statusEl.textContent = 'Η 7ήμερη πρόγνωση Ουρανούπολης & Δάφνης δεν είναι προσωρινά διαθέσιμη.';
+                return;
+            }
+
+            const placeNames = plannedPlaces.map((p) => p.name).filter(Boolean);
+            const targetDates = byDate.size > 0
+                ? Array.from(byDate.keys()).sort()
+                : Array.from({ length: 7 }, (_, i) => shiftCivilKey(todayK, i));
+
+            if (byDate.size > 0) {
+                statusEl.textContent = `Βρέθηκαν ${targetDates.length} προγραμματισμένες ημέρες προσκυνήματος στις επόμενες 7 ημέρες${placeNames.length ? ` · Επιλεγμένες Μονές: ${placeNames.join(', ')}` : ''}.`;
+            } else {
+                statusEl.textContent = `Επιλεγμένες Μονές (${placeNames.join(', ')}) — δεν υπάρχουν καταχωρημένες ημερομηνίες προσκυνήματος στο Ημερολόγιο. Προβάλλεται ενδεικτικά η 7ήμερη πρόγνωση λιμένων Ουρανούπολης & Δάφνης:`;
+            }
+
+            const cards = targetDates.map((dk) => {
+                const u = extractDailyRow(ourData, dk);
+                const df = extractDailyRow(dafData, dk);
+                const marIdx = Array.isArray(marData?.daily?.time) ? marData.daily.time.indexOf(dk) : -1;
+                const waveMax = marIdx >= 0 ? marData.daily.wave_height_max?.[marIdx] : null;
+                const severe = isSevereWeather(u) || isSevereWeather(df);
+
+                const card = createEl('article', 'hub-card');
+                card.append(createEl('h3', '', formatGreekDate(dk, true)));
+                const titles = byDate.get(dk);
+                if (titles?.length) {
+                    card.append(createEl('p', 'muted-sub', titles.join(' · ')));
+                }
+                card.append(createEl('p', 'live-note', formatPortLine('Ουρανούπολη', u)));
+                card.append(createEl('p', 'live-note', formatPortLine('Δάφνη', df)));
+                if (waveMax !== null && waveMax !== undefined) {
+                    card.append(createEl('p', 'muted-sub', `Κύμα (υπεράκτιο Open-Meteo): έως ${waveMax} μ.`));
+                }
+                if (severe) {
+                    const warn = createEl('p', 'live-note', 'Ενισχυμένοι άνεμοι/βροχόπτωση — ελέγξτε τις λιμενικές αρχές & Αγιορείτικες Γραμμές (η πρόγνωση καιρού δεν αποτελεί δελτίο πλόων)');
+                    warn.style.color = '#8b1e1e';
+                    warn.style.fontWeight = '600';
+                    card.append(warn);
+                }
+                if (placeNames.length && byDate.size > 0) {
+                    card.append(createEl('p', 'muted-sub', `Μονές πλάνου: ${placeNames.join(', ')}`));
+                }
+                return card;
+            });
+
+            gridEl.replaceChildren(...cards);
+        }
+
+        if (!document.body.dataset.kairosBridgeAccBound) {
+            document.body.dataset.kairosBridgeAccBound = '1';
+            window.addEventListener('athos:account-changed', () => {
+                if (qs('#kairosPilgrimBridge')) renderBridge();
+            });
+            window.addEventListener('athos:plan-updated', () => {
+                if (qs('#kairosPilgrimBridge')) renderBridge();
+            });
+        }
+
+        renderBridge();
     }
 
     // ===== 12. Interactive Generic Monastery Schematic (/agion-oros/) & Knowledge Graph Atlas =====
@@ -3634,15 +3991,17 @@
                     const addCal = createEl('button', 'control-btn', '+ Στο Ημερολόγιό μου');
                     addCal.type = 'button';
                     addCal.addEventListener('click', () => {
-                        window.AthosPersonalCalendar.saveEvent({
+                        const res = window.AthosPersonalCalendar.saveEvent({
                             title: it.title,
                             date: it.civilOld,
                             category: 'feast',
                             allDay: true,
                             color: '#b99a58'
                         });
-                        addCal.textContent = 'Προστέθηκε ✓';
-                        addCal.disabled = true;
+                        if (res?.ok) {
+                            addCal.textContent = 'Προστέθηκε ✓';
+                            addCal.disabled = true;
+                        }
                     });
                     row.append(addCal);
                 }
@@ -3809,6 +4168,7 @@
         initKioskDisplay();
         initPigesFreshness();
         if (qs('#marineWeatherBox')) renderMarineForecast();
+        if (qs('#kairosPilgrimBridge')) initKairosPilgrimBridge();
         initInteractiveGuides();
         if (qs('#archiveSpotlight')) initArchiveHighlight();
         if (qs('#cycleGrid')) initLiturgicalCycle();

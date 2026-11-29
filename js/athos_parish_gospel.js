@@ -194,8 +194,22 @@
         return occs.sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
     }
 
+    let parishGospelAbort = null;
+    let parishCtxUnsub = null;
+
+    function unmountParishGospel() {
+        if (parishGospelAbort) {
+            parishGospelAbort.abort();
+            parishGospelAbort = null;
+        }
+        if (typeof parishCtxUnsub === 'function') {
+            try { parishCtxUnsub(); } catch (e) {}
+            parishCtxUnsub = null;
+        }
+    }
+
     // ===== 1. «Πού έχει Ακολουθία Σήμερα;», Παραρτήματα Ενοριών & Οδηγός Μεταδόσεων (/akolouthies/) =====
-    function initParishServicesFinder() {
+    function initParishServicesFinder(signal) {
         const app = qs('#parishApp');
         if (!app) return;
 
@@ -219,6 +233,9 @@
         const churchStatus = qs('#parishOsmStatus');
         const churchList = qs('#parishOsmResults');
         const gpsBtn = qs('#parishGpsBtn');
+        const timeFromIn = qs('#parishTimeFrom');
+        const timeToIn = qs('#parishTimeTo');
+        const feastMatchOnlyIn = qs('#parishFeastMatchOnly');
 
         let activeRange = 'today';
         let activeType = 'all';
@@ -234,8 +251,8 @@
         };
         const writeFeeds = (arr) => {
             const clean = Array.isArray(arr) ? arr.slice(0, 12) : [];
-            if (acc) acc.writeKey(PARISH_FEEDS_KEY, clean);
-            else ctx.safeStorageSet(PARISH_FEEDS_KEY, JSON.stringify(clean));
+            if (acc) return acc.writeKey(PARISH_FEEDS_KEY, clean);
+            return ctx.safeStorageSet(PARISH_FEEDS_KEY, JSON.stringify(clean));
         };
 
         function inferServiceKind(summary) {
@@ -248,12 +265,84 @@
             return 'other';
         }
 
+        const FEAST_STOP_WORDS = new Set([
+            'αγιος', 'αγιου', 'αγια', 'αγιας', 'αγιων', 'οσιος', 'οσιου', 'οσιας', 'οσιων',
+            'μαρτυς', 'μαρτυρος', 'μαρτυρων', 'ιερομαρτυρος', 'οσιομαρτυρος',
+            'αποστολος', 'αποστολου', 'προφητης', 'προφητου', 'ιερος', 'ιερου',
+            'ναος', 'ναου', 'μονη', 'μονης', 'εορτη', 'μνημη', 'μεγας', 'μεγαλου', 'μεγαλης',
+            'κυριου', 'θεου', 'πατρος', 'ημων'
+        ]);
+
+        function normalizeGr(s) {
+            return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        }
+
+        function extractFeastTokens(text) {
+            return normalizeGr(text)
+                .split(/[^a-zα-ω0-9]+/i)
+                .filter((t) => t.length >= 4 && !FEAST_STOP_WORDS.has(t));
+        }
+
+        function tokensMatchText(tokens, normalizedTarget) {
+            if (!tokens.length || !normalizedTarget) return false;
+            return tokens.some((tok) => {
+                const stem = tok.length >= 6 ? tok.slice(0, tok.length - 2) : tok;
+                return stem.length >= 4 && normalizedTarget.includes(stem);
+            });
+        }
+
+        function matchFeastForOccurrence(occ, todayK, personalFeasts) {
+            const occText = normalizeGr(`${occ.summary || ''} ${occ.location || ''} ${occ.parishName || ''}`);
+            const occYear = occ.date.slice(0, 4);
+            const occMmdd = occ.date.slice(5);
+
+            for (const f of personalFeasts) {
+                if (!f) continue;
+                if (f.mmdd) {
+                    const fCivil = (f.cal === 'old' && ctx.julianToCivilKey)
+                        ? ctx.julianToCivilKey(`${occYear}-${f.mmdd}`)
+                        : `${occYear}-${f.mmdd}`;
+                    if (fCivil === occ.date || f.mmdd === occMmdd) {
+                        return { matched: true, label: f.title || 'Προσωπική εορτή' };
+                    }
+                }
+                if (f.title && tokensMatchText(extractFeastTokens(f.title), occText)) {
+                    return { matched: true, label: f.title };
+                }
+            }
+
+            const fixed = window.ATHOS_EORTOLOGIO?.fixed || {};
+            const candidateFeasts = [
+                ...(Array.isArray(fixed[occMmdd]) ? fixed[occMmdd] : []),
+                ...(todayK && todayK.slice(5) !== occMmdd && Array.isArray(fixed[todayK.slice(5)]) ? fixed[todayK.slice(5)] : [])
+            ];
+            for (const feastTitle of candidateFeasts) {
+                if (tokensMatchText(extractFeastTokens(feastTitle), occText)) {
+                    return { matched: true, label: feastTitle };
+                }
+            }
+            return { matched: false, label: '' };
+        }
+
+        function matchesTimeWindow(occ, fromTime, toTime) {
+            if (!occ.time) return true; // all-day events are not filtered out by time window
+            const from = fromTime || '00:00';
+            const to = toTime || '23:59';
+            if (from <= to) return occ.time >= from && occ.time <= to;
+            return occ.time >= from || occ.time <= to;
+        }
+
         function renderSchedules() {
             if (!scheduleList) return;
             const feeds = readFeeds();
             const todayK = ctx.getDate ? ctx.getDate() : ctx.athensDateKey(new Date());
             const rStart = activeRange === 'tomorrow' ? ctx.shiftCivilKey(todayK, 1) : todayK;
             const rEnd = activeRange === 'week' ? ctx.shiftCivilKey(todayK, 6) : rStart;
+            const fromTime = timeFromIn?.value || '00:00';
+            const toTime = timeToIn?.value || '23:59';
+            const feastOnly = Boolean(feastMatchOnlyIn?.checked);
+            const rawPersonalFeasts = acc ? acc.readKey('athos-personal-feasts-v1', []) : [];
+            const personalFeasts = Array.isArray(rawPersonalFeasts) ? rawPersonalFeasts : [];
 
             let occs = [];
             feeds.forEach((f) => {
@@ -263,6 +352,11 @@
 
             if (activeType !== 'all') {
                 occs = occs.filter((o) => inferServiceKind(o.summary) === activeType);
+            }
+            occs = occs.filter((o) => matchesTimeWindow(o, fromTime, toTime));
+            occs = occs.map((o) => ({ ...o, feastMatch: matchFeastForOccurrence(o, todayK, personalFeasts) }));
+            if (feastOnly) {
+                occs = occs.filter((o) => o.feastMatch.matched);
             }
             occs.sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
 
@@ -283,7 +377,14 @@
                 scheduleCount.textContent = `Επιβεβαιωμένες ακολουθίες από εισαγόμενα προγράμματα (${feeds.length} ενορίες): ${occs.length} καταχωρίσεις (${rStart} – ${rEnd}).`;
             }
             if (!occs.length) {
-                scheduleList.append(createEl('p', 'live-note', 'Δεν βρέθηκαν ακολουθίες στα εισαγόμενα προγράμματα για τα επιλεγμένα φίλτρα.'));
+                const reasons = [];
+                if (fromTime !== '00:00' || toTime !== '23:59') reasons.push(`χρονικό παράθυρο ${fromTime}–${toTime}`);
+                if (feastOnly) reasons.push('συσχέτιση με σημερινή / προσωπική εορτή');
+                if (activeType !== 'all') reasons.push('επιλεγμένο είδος ακολουθίας');
+                const reasonText = reasons.length
+                    ? `Δεν βρέθηκαν ακολουθίες στα εισαγόμενα προγράμματα για τα ενεργά φίλτρα (${reasons.join(', ')}) στο διάστημα ${rStart} – ${rEnd}.`
+                    : `Δεν βρέθηκαν ακολουθίες στα εισαγόμενα προγράμματα για το διάστημα ${rStart} – ${rEnd}.`;
+                scheduleList.append(createEl('p', 'live-note', reasonText));
                 return;
             }
 
@@ -293,6 +394,9 @@
                 const h3 = createEl('h3', '', o.cancelled ? `[ΑΚΥΡΩΜΕΝΗ] ${o.summary}` : o.summary);
                 if (o.cancelled) h3.style.color = '#d98c8c';
                 card.append(h3);
+                if (o.feastMatch?.matched) {
+                    card.append(createEl('p', 'fast-main', `Συμπίπτει με εορτή${o.feastMatch.label ? `: ${o.feastMatch.label}` : ''}`));
+                }
                 if (o.location) card.append(createEl('p', 'muted-sub', `Τόπος: ${o.location} (Ζώνη: ${o.tz})`));
                 if (o.description) card.append(createEl('p', 'live-note', o.description));
 
@@ -305,10 +409,14 @@
                 row.append(readA);
 
                 const addCal = Ico
-                    ? Ico.makeControl({ icon: 'calendar-plus', label: `Προσθήκη ακολουθίας στο Προσωπικό Ημερολόγιο: ${o.summary}`, tooltip: 'Στο Προσωπικό Ημερολόγιο', labeled: true, shortLabel: 'Στο Ημερολόγιό μου' })
-                    : createEl('button', 'control-btn', 'Στο Ημερολόγιό μου');
+                    ? Ico.makeControl({ icon: 'calendar-plus', label: `Αποθήκευση στο Ημερολόγιό μου: ${o.summary}`, tooltip: 'Αποθήκευση στο Ημερολόγιό μου', labeled: true, shortLabel: 'Αποθήκευση στο Ημερολόγιό μου' })
+                    : createEl('button', 'control-btn', 'Αποθήκευση στο Ημερολόγιό μου');
                 addCal.addEventListener('click', () => {
-                    if (!window.AthosPersonalCalendar) return;
+                    if (acc && typeof acc.requireAuth === 'function' && !acc.requireAuth()) return;
+                    if (!window.AthosPersonalCalendar?.saveEvent) {
+                        if (Ico) Ico.setCardStatus(addCal, 'Μη διαθέσιμο Προσωπικό Ημερολόγιο');
+                        return;
+                    }
                     const r = window.AthosPersonalCalendar.saveEvent({
                         title: `${o.summary} (${o.parishName})`,
                         date: o.date,
@@ -340,9 +448,19 @@
                 if (!parsed.baseEvents.length) throw new Error('empty');
                 const cur = readFeeds().filter((x) => x.parishName !== label);
                 cur.unshift({ parishName: label, area: areaSel?.value || 'local', icsText: txt, importedAt: new Date().toISOString() });
-                writeFeeds(cur);
-                if (icsImportStatus) icsImportStatus.textContent = `Εισήχθησαν ${parsed.baseEvents.length} ακολουθίες/κανόνες RRULE για «${label}» (τοπικά).`;
-                renderSchedules();
+                const res = writeFeeds(cur);
+                if (res?.ok === false) {
+                    if (res.error === 'login-required') acc?.requireAuth?.();
+                    if (icsImportStatus) {
+                        icsImportStatus.textContent = res.error === 'login-required'
+                            ? 'Συνδεθείτε με Google για αποθήκευση προγραμμάτων.'
+                            : (res.error || 'Αδυναμία αποθήκευσης προγράμματος ενορίας.');
+                    }
+                    renderSchedules();
+                } else {
+                    if (icsImportStatus) icsImportStatus.textContent = `Εισήχθησαν ${parsed.baseEvents.length} ακολουθίες/κανόνες RRULE για «${label}» (τοπικά).`;
+                    renderSchedules();
+                }
             } catch (err) {
                 if (icsImportStatus) icsImportStatus.textContent = 'Δεν βρέθηκαν έγκυρα VEVENT στο αρχείο .ics.';
             }
@@ -350,7 +468,16 @@
         });
 
         qs('#parishClearFeedsBtn')?.addEventListener('click', () => {
-            writeFeeds([]);
+            const res = writeFeeds([]);
+            if (res?.ok === false) {
+                if (res.error === 'login-required') acc?.requireAuth?.();
+                if (icsImportStatus) {
+                    icsImportStatus.textContent = res.error === 'login-required'
+                        ? 'Συνδεθείτε με Google για διαχείριση προγραμμάτων.'
+                        : (res.error || 'Αδυναμία καθαρισμού προγραμμάτων.');
+                }
+                return;
+            }
             if (icsImportStatus) icsImportStatus.textContent = 'Καθαρίστηκαν τα εισαγόμενα προγράμματα ενοριών.';
             renderSchedules();
         });
@@ -394,7 +521,16 @@
 
             const cur = readFeeds().filter((x) => x.parishName !== pName);
             cur.unshift({ parishName: pName, area: areaSel?.value || 'custom', icsText: ics, importedAt: new Date().toISOString() });
-            writeFeeds(cur);
+            const res = writeFeeds(cur);
+            if (res?.ok === false) {
+                if (res.error === 'login-required') acc?.requireAuth?.();
+                if (pBuilderStatus) {
+                    pBuilderStatus.textContent = res.error === 'login-required'
+                        ? 'Συνδεθείτε με Google για αποθήκευση προγράμματος.'
+                        : (res.error || 'Αδυναμία αποθήκευσης προγράμματος.');
+                }
+                return;
+            }
             renderSchedules();
 
             const blob = new Blob([ics + '\r\n'], { type: 'text/calendar;charset=utf-8' });
@@ -469,18 +605,27 @@
             );
         });
 
+        let parishOsmAbort = null;
+        signal?.addEventListener('abort', () => {
+            if (parishOsmAbort) parishOsmAbort.abort();
+        }, { once: true });
+
         churchSearchBtn?.addEventListener('click', async () => {
             if (!churchList) return;
             const p = PRESET_AREAS[areaSel?.value] || userPos;
             const activePt = userPos.label === 'Θέση GPS συσκευής' ? userPos : p;
+            if (parishOsmAbort) parishOsmAbort.abort();
+            parishOsmAbort = new AbortController();
             if (churchStatus) churchStatus.textContent = `Αναζήτηση κοντινών Ορθοδόξων ναών από OpenStreetMap (${activePt.label})…`;
             const q = `[out:json][timeout:18];nwr(around:10000,${activePt.lat.toFixed(4)},${activePt.lon.toFixed(4)})["amenity"="place_of_worship"]["religion"="christian"]["denomination"="orthodox"];out center 25;`;
             try {
                 const res = await fetch('https://overpass-api.de/api/interpreter', {
                     method: 'POST',
+                    signal: parishOsmAbort.signal,
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
                     body: 'data=' + encodeURIComponent(q)
                 });
+                if (signal?.aborted) return;
                 if (!res.ok) throw new Error('overpass');
                 const d = await res.json();
                 const rows = (d.elements || []).map((el) => {
@@ -519,6 +664,7 @@
                     churchList.append(card);
                 });
             } catch (err) {
+                if (err?.name === 'AbortError') return;
                 if (churchStatus) churchStatus.textContent = 'Το Overpass API δεν είναι προσωρινά διαθέσιμο — χρησιμοποιήστε τους επίσημους συνδέσμους ενοριών.';
             }
         });
@@ -537,19 +683,25 @@
             typeBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
             renderSchedules();
         }));
-        ctx.subscribe?.(renderSchedules);
+        timeFromIn?.addEventListener('change', renderSchedules);
+        timeToIn?.addEventListener('change', renderSchedules);
+        feastMatchOnlyIn?.addEventListener('change', renderSchedules);
+        parishCtxUnsub = ctx.subscribe?.(renderSchedules) || null;
         renderSchedules();
     }
 
     // ===== 2. Clickable Original Greek Gospel Study (/evangelio/) — Patriarchal 1904 Text =====
-    function initInteractiveGospel() {
+    function initInteractiveGospel(signal) {
         const app = qs('#gospelInteractiveApp');
         if (!app) return;
 
         const VOCAB_KEY = 'athos-gospel-vocab-v1';
         const PASSAGES = {
             john1: {
-                ref: 'Κατὰ Ἰωάννην Α΄, 1–5 (Πατριαρχικό Κείμενο 1904)',
+                ref: 'Κατὰ Ἰωάννην Α΄, 1, 3α — Επιλεγμένο απόσπασμα Προλόγου (Πατριαρχικό Κείμενο 1904)',
+                scopeNote: 'Εύρος διαδραστικής ανάλυσης: στίχος 1 και στίχος 3α (δεν περιλαμβάνονται ο στ. 2 και οι στ. 3β–5).',
+                fullUrl: 'https://onlinechapel.goarch.org/biblegreek/',
+                fullLabel: 'Πλήρες Α΄ Κεφάλαιο (GOARCH / Πατριαρχικό Κείμενο 1904) ↗',
                 tokens: [
                     { w: 'Ἐν', l: 'ἐν', p: 'Πρόθεση', g: '+ Δοτική · δηλώνει κατάσταση / σφαίρα', m: 'Μέσα σε, εντός (χωρίς χρονική έναρξη· προαιώνια συνύπαρξη)', refs: 'Γεν. Α΄,1 · Πρβλ. Ιω. ΙΖ΄,5' },
                     { w: 'ἀρχῇ', l: 'ἀρχή, -ῆς (ἡ)', p: 'Ουσιαστικό θηλυκό', g: 'Δοτική ενικού', m: 'Πηγή, αρχή κάθε κτίσεως, προαιώνια ύπαρξη προ του χρόνου', refs: 'Γεν. Α΄,1 · Α΄ Ιω. Α΄,1' },
@@ -575,7 +727,10 @@
                 ]
             },
             beatitudes: {
-                ref: 'Κατὰ Ματθαῖον Ε΄, 3–6 (Πατριαρχικό Κείμενο 1904)',
+                ref: 'Κατὰ Ματθαῖον Ε΄, 3–4 — Πρώτοι δύο Μακαρισμοί (Πατριαρχικό Κείμενο 1904)',
+                scopeNote: 'Εύρος διαδραστικής ανάλυσης: στίχοι 3–4 (πρώτοι δύο Μακαρισμοί· δεν περιλαμβάνονται οι στ. 5–6).',
+                fullUrl: 'https://onlinechapel.goarch.org/biblegreek/',
+                fullLabel: 'Πλήρες Ε΄ Κεφάλαιο (GOARCH / Πατριαρχικό Κείμενο 1904) ↗',
                 tokens: [
                     { w: 'Μακάριοι', l: 'μακάριος, -α, -ον', p: 'Επίθετο', g: 'Ονομαστική πληθυντικού αρσενικού', m: 'Ευλογημένοι, αληθινά ευτυχείς εν Θεώ', refs: 'Ψαλμ. Α΄,1 · Λουκ. ΣΤ΄,20' },
                     { w: 'οἱ', l: 'ὁ, ἡ, τό', p: 'Άρθρο', g: 'Ονομαστική πληθ. αρσ.', m: 'Εκείνοι που', refs: 'Ματθ. Ε΄,3' },
@@ -596,6 +751,118 @@
                     { w: 'αὐτοὶ', l: 'αὐτός', p: 'Αντωνυμία', g: 'Ονομαστική πληθ.', m: 'Αυτοί (εμφατικά)', refs: 'Ματθ. Ε΄,4' },
                     { w: 'παρακληθήσονται.', l: 'παρακαλέω', p: 'Ρήμα', g: 'Μέλλοντας παθητικός, γ΄ πληθυντικό', m: 'Θα παρηγορηθούν από τον Θεό («θεϊκό παθητικό»)', refs: 'Ησ. ΞΑ΄,2 · Ιω. ΙΔ΄,16' }
                 ]
+            },
+            john3: {
+                ref: 'Κατὰ Ἰωάννην Γ΄, 16–17 (Πατριαρχικό Κείμενο 1904)',
+                scopeNote: 'Εύρος διαδραστικής ανάλυσης: στίχοι 16–17 (διάλογος Κυρίου και Νικοδήμου).',
+                fullUrl: 'https://onlinechapel.goarch.org/biblegreek/',
+                fullLabel: 'Πλήρες Γ΄ Κεφάλαιο (GOARCH / Πατριαρχικό Κείμενο 1904) ↗',
+                tokens: [
+                    { w: 'Οὕτω', l: 'οὕτως', p: 'Επίρρημα τροπικό', g: 'Τροπικό επίρρημα', m: 'Τόσο πολύ, κατά τέτοιον τρόπο', refs: 'Ιω. Γ΄,16' },
+                    { w: 'γὰρ', l: 'γάρ', p: 'Σύνδεσμος αιτιολογικός', g: 'Επεξηγηματικός/αιτιολογικός', m: 'Διότι, πράγματι', refs: 'Ιω. Γ΄,16' },
+                    { w: 'ἠγάπησεν', l: 'ἀγαπάω', p: 'Ρήμα', g: 'Αόριστος α΄ οριστικής, γ΄ ενικό', m: 'Αγάπησε έμπρακτα και θυσιαστικά (απόλυτη κίνηση αγάπης του Πατρός)', refs: 'Α΄ Ιω. Δ΄,9–10 · Ρωμ. Ε΄,8' },
+                    { w: 'ὁ', l: 'ὁ, ἡ, τό', p: 'Οριστικό άρθρο', g: 'Ονομαστική ενικού αρσενικού', m: 'Ο', refs: 'Ιω. Γ΄,16' },
+                    { w: 'Θεὸς', l: 'Θεός, -οῦ (ὁ)', p: 'Ουσιαστικό αρσενικό', g: 'Ονομαστική ενικού', m: 'Ο Θεός Πατήρ', refs: 'Ιω. Α΄,1 · Γ΄,16' },
+                    { w: 'τὸν', l: 'ὁ, ἡ, τό', p: 'Οριστικό άρθρο', g: 'Αιτιατική ενικού αρσενικού', m: 'Τον', refs: 'Ιω. Γ΄,16' },
+                    { w: 'κόσμον,', l: 'κόσμος, -ου (ὁ)', p: 'Ουσιαστικό αρσενικό', g: 'Αιτιατική ενικού', m: 'Τον κόσμο, την πεπτωκυία ανθρωπότητα και κτίση', refs: 'Ιω. Α΄,10 · ΙΒ΄,47' },
+                    { w: 'ὥστε', l: 'ὥστε', p: 'Σύνδεσμος συμπερασματικός', g: 'Αποτελεσματικός', m: 'Ώστε, σε σημείο που', refs: 'Ιω. Γ΄,16' },
+                    { w: 'τὸν', l: 'ὁ, ἡ, τό', p: 'Οριστικό άρθρο', g: 'Αιτιατική ενικού αρσενικού', m: 'Τον', refs: 'Ιω. Γ΄,16' },
+                    { w: 'Υἱὸν', l: 'υἱός, -οῦ (ὁ)', p: 'Ουσιαστικό αρσενικό', g: 'Αιτιατική ενικού', m: 'Τον Υιό Του (τον Κύριο Ιησού Χριστό)', refs: 'Ιω. Α΄,14, 18' },
+                    { w: 'αὐτοῦ', l: 'αὐτός, -ή, -ό', p: 'Αντωνυμία', g: 'Γενική κτητική ενικού', m: 'Του (του Θεού Πατρός)', refs: 'Ιω. Γ΄,16' },
+                    { w: 'τὸν', l: 'ὁ, ἡ, τό', p: 'Οριστικό άρθρο', g: 'Αιτιατική ενικού αρσενικού', m: 'Τον', refs: 'Ιω. Γ΄,16' },
+                    { w: 'μονογενῆ', l: 'μονογενής, -ές', p: 'Επίθετο', g: 'Αιτιατική ενικού αρσενικού', m: 'Μονογενή, μοναδικό κατά τη θεία φύση εκ του Πατρός', refs: 'Ιω. Α΄,14, 18 · Α΄ Ιω. Δ΄,9' },
+                    { w: 'ἔδωκεν,', l: 'δίδωμι', p: 'Ρήμα', g: 'Αόριστος α΄ οριστικής, γ΄ ενικό', m: 'Έδωσε, παρέδωσε εις σταυρική θυσία υπέρ της ζωής του κόσμου', refs: 'Ρωμ. Η΄,32 · Γαλ. Α΄,4' },
+                    { w: 'ἵνα', l: 'ἵνα', p: 'Σύνδεσμος τελικός', g: 'Τελικός (+ υποτακτική)', m: 'Για να, με σκοπό να', refs: 'Ιω. Γ΄,16' },
+                    { w: 'πᾶς', l: 'πᾶς, πᾶσα, πᾶν', p: 'Επιθετική αντωνυμία', g: 'Ονομαστική ενικού αρσενικού', m: 'Καθένας, όποιος', refs: 'Ιω. ΣΤ΄,40' },
+                    { w: 'ὁ', l: 'ὁ, ἡ, τό', p: 'Άρθρο', g: 'Ονομαστική ενικού αρσενικού', m: 'Εκείνος που', refs: 'Ιω. Γ΄,16' },
+                    { w: 'πιστεύων', l: 'πιστεύω', p: 'Μετοχή ενεστώτα', g: 'Ονομαστική ενικού αρσενικού', m: 'Ο πιστεύων διαρκώς (ζωντανή εμπιστοσύνη καρδίας)', refs: 'Ιω. Γ΄,36 · Ε΄,24' },
+                    { w: 'εἰς', l: 'εἰς', p: 'Πρόθεση', g: '+ Αιτιατική', m: 'Προς, μέσα σε (προσωπική ένωση πίστεως με τον Χριστό)', refs: 'Ιω. ΙΔ΄,1' },
+                    { w: 'αὐτὸν', l: 'αὐτός, -ή, -ό', p: 'Αντωνυμία', g: 'Αιτιατική ενικού αρσενικού', m: 'Αυτόν (τον Υιό)', refs: 'Ιω. Γ΄,16' },
+                    { w: 'μὴ', l: 'μή', p: 'Αρνητικό μόριο', g: 'Άρνηση υποτακτικής', m: 'Να μην', refs: 'Ιω. Γ΄,16' },
+                    { w: 'ἀπόληται,', l: 'ἀπόλλυμι', p: 'Ρήμα μέσο', g: 'Αόριστος β΄ υποτακτικής, γ΄ ενικό', m: 'Χαθεί αιωνίως, αποκοπεί από τη ζωή του Θεού', refs: 'Ιω. Ι΄,28' },
+                    { w: 'ἀλλ’', l: 'ἀλλά', p: 'Σύνδεσμος αντιθετικός', g: 'Ισχυρά αντίθεση', m: 'Αλλά', refs: 'Ιω. Γ΄,16' },
+                    { w: 'ἔχῃ', l: 'ἔχω', p: 'Ρήμα', g: 'Ενεστώτας υποτακτικής, γ΄ ενικό', m: 'Να έχει διαρκώς (παρούσα και αιώνια μέθεξη)', refs: 'Ιω. Ε΄,24 · ΙΖ΄,3' },
+                    { w: 'ζωὴν', l: 'ζωή, -ῆς (ἡ)', p: 'Ουσιαστικό θηλυκό', g: 'Αιτιατική ενικού', m: 'Ζωή, τη θεία και άφθαρτη ζωή', refs: 'Ιω. Α΄,4 · ΙΔ΄,6' },
+                    { w: 'αἰώνιον.', l: 'αἰώνιος, -ον', p: 'Επίθετο δικατάληκτο', g: 'Αιτιατική ενικού θηλυκού', m: 'Αιώνια (όχι απλώς ατελεύτητη, αλλά ζωή της Βασιλείας του Θεού)', refs: 'Ιω. ΙΖ΄,3' },
+                    { w: 'οὐ', l: 'οὐ', p: 'Αρνητικό μόριο', g: 'Άρνηση οριστικής', m: 'Δεν', refs: 'Ιω. Γ΄,17' },
+                    { w: 'γὰρ', l: 'γάρ', p: 'Σύνδεσμος αιτιολογικός', g: 'Αιτιολογικός', m: 'Διότι', refs: 'Ιω. Γ΄,17' },
+                    { w: 'ἀπέστειλεν', l: 'ἀποστέλλω', p: 'Ρήμα', g: 'Αόριστος α΄ οριστικής, γ΄ ενικό', m: 'Απέστειλε με ιερή αποστολή', refs: 'Α΄ Ιω. Δ΄,14' },
+                    { w: 'ὁ', l: 'ὁ, ἡ, τό', p: 'Άρθρο', g: 'Ονομαστική ενικού αρσενικού', m: 'Ο', refs: 'Ιω. Γ΄,17' },
+                    { w: 'Θεὸς', l: 'Θεός, -οῦ (ὁ)', p: 'Ουσιαστικό αρσενικό', g: 'Ονομαστική ενικού', m: 'Ο Θεός', refs: 'Ιω. Γ΄,17' },
+                    { w: 'τὸν', l: 'ὁ, ἡ, τό', p: 'Άρθρο', g: 'Αιτιατική ενικού αρσενικού', m: 'Τον', refs: 'Ιω. Γ΄,17' },
+                    { w: 'Υἱὸν', l: 'υἱός, -οῦ (ὁ)', p: 'Ουσιαστικό αρσενικό', g: 'Αιτιατική ενικού', m: 'Υιό', refs: 'Ιω. Γ΄,17' },
+                    { w: 'αὐτοῦ', l: 'αὐτός, -ή, -ό', p: 'Αντωνυμία', g: 'Γενική ενικού', m: 'Του', refs: 'Ιω. Γ΄,17' },
+                    { w: 'εἰς', l: 'εἰς', p: 'Πρόθεση', g: '+ Αιτιατική', m: 'Μέσα στον', refs: 'Ιω. Γ΄,17' },
+                    { w: 'τὸν', l: 'ὁ, ἡ, τό', p: 'Άρθρο', g: 'Αιτιατική ενικού αρσενικού', m: 'Τον', refs: 'Ιω. Γ΄,17' },
+                    { w: 'κόσμον', l: 'κόσμος, -ου (ὁ)', p: 'Ουσιαστικό αρσενικό', g: 'Αιτιατική ενικού', m: 'Κόσμο', refs: 'Ιω. Γ΄,17' },
+                    { w: 'ἵνα', l: 'ἵνα', p: 'Σύνδεσμος τελικός', g: 'Τελικός', m: 'Για να', refs: 'Ιω. Γ΄,17' },
+                    { w: 'κρίνῃ', l: 'κρίνω', p: 'Ρήμα', g: 'Αόριστος α΄ υποτακτικής, γ΄ ενικό', m: 'Καταδικάσει, κρίνει καταδικαστικά', refs: 'Ιω. ΙΒ΄,47' },
+                    { w: 'τὸν', l: 'ὁ, ἡ, τό', p: 'Άρθρο', g: 'Αιτιατική ενικού αρσενικού', m: 'Τον', refs: 'Ιω. Γ΄,17' },
+                    { w: 'κόσμον,', l: 'κόσμος, -ου (ὁ)', p: 'Ουσιαστικό αρσενικό', g: 'Αιτιατική ενικού', m: 'Κόσμο', refs: 'Ιω. Γ΄,17' },
+                    { w: 'ἀλλ’', l: 'ἀλλά', p: 'Σύνδεσμος αντιθετικός', g: 'Αντιθετικός', m: 'Αλλά', refs: 'Ιω. Γ΄,17' },
+                    { w: 'ἵνα', l: 'ἵνα', p: 'Σύνδεσμος τελικός', g: 'Τελικός', m: 'Για να', refs: 'Ιω. Γ΄,17' },
+                    { w: 'σωθῇ', l: 'σῴζω', p: 'Ρήμα παθητικό', g: 'Αόριστος α΄ υποτακτικής παθητικής, γ΄ ενικό', m: 'Σωθεί, θεραπευθεί και λυτρωθεί', refs: 'Ιω. Ι΄,9 · Α΄ Τιμ. Β΄,4' },
+                    { w: 'ὁ', l: 'ὁ, ἡ, τό', p: 'Άρθρο', g: 'Ονομαστική ενικού αρσενικού', m: 'Ο', refs: 'Ιω. Γ΄,17' },
+                    { w: 'κόσμος', l: 'κόσμος, -ου (ὁ)', p: 'Ουσιαστικό αρσενικό', g: 'Ονομαστική ενικού', m: 'Κόσμος', refs: 'Ιω. Γ΄,17' },
+                    { w: 'δι’', l: 'διά', p: 'Πρόθεση', g: '+ Γενική', m: 'Δια μέσου', refs: 'Ιω. Α΄,3 · Γ΄,17' },
+                    { w: 'αὐτοῦ.', l: 'αὐτός, -ή, -ό', p: 'Αντωνυμία', g: 'Γενική ενικού αρσενικού', m: 'Αυτού (του Υιού)', refs: 'Ιω. Γ΄,17' }
+                ]
+            },
+            luke18: {
+                ref: 'Κατὰ Λουκᾶν ΙΗ΄, 13 (Προσευχὴ Τελώνου)',
+                scopeNote: 'Εύρος διαδραστικής ανάλυσης: στίχος 13β (η ταπεινή προσευχή του Τελώνου).',
+                fullUrl: 'https://onlinechapel.goarch.org/biblegreek/',
+                fullLabel: 'Πλήρες ΙΗ΄ Κεφάλαιο (GOARCH / Πατριαρχικό Κείμενο 1904) ↗',
+                tokens: [
+                    { w: 'Ὁ', l: 'ὁ, ἡ, τό', p: 'Οριστικό άρθρο', g: 'Ονομαστική ενικού αρσενικού (αντί κλητικής)', m: 'Ο (σημιτική χρήση ονομαστικής σε επίκληση)', refs: 'Λουκ. ΙΗ΄,13' },
+                    { w: 'Θεός,', l: 'Θεός, -οῦ (ὁ)', p: 'Ουσιαστικό αρσενικό', g: 'Ονομαστική ενικού (σε λειτουργία κλητικής)', m: 'Θεέ μου, Κύριε (επίκληση ελέους)', refs: 'Ψαλμ. Ν΄,3 · Λουκ. ΙΗ΄,13' },
+                    { w: 'ἱλάσθητί', l: 'ἱλάσκομαι', p: 'Ρήμα αποθετικό', g: 'Αόριστος α΄ προστακτικής παθητικής, β΄ ενικό', m: 'Συγχώρησε, δείξε ιλασμό και ευσπλαχνία (εκ του ἱλαστήριον)', refs: 'Ψαλμ. ΚΔ΄,11 · Εβρ. Β΄,17' },
+                    { w: 'μοι', l: 'ἐγώ', p: 'Προσωπική αντωνυμία', g: 'Δοτική ενικού (εγκλιτική)', m: 'Σε εμένα', refs: 'Λουκ. ΙΗ΄,13' },
+                    { w: 'τῷ', l: 'ὁ, ἡ, τό', p: 'Οριστικό άρθρο', g: 'Δοτική ενικού αρσενικού', m: 'Τον (κατ’ εξοχήν)', refs: 'Λουκ. ΙΗ΄,13' },
+                    { w: 'ἁμαρτωλῷ.', l: 'ἁμαρτωλός, -όν', p: 'Επίθετο (ουσιαστικοποιημένο)', g: 'Δοτική ενικού αρσενικού', m: 'Τον αμαρτωλό (με το άρθρο «τῷ» δηλώνεται βαθιά αυτογνωσία: «εγώ ο αμαρτωλός»)', refs: 'Α΄ Τιμ. Α΄,15 · Λουκ. Ε΄,8' }
+                ]
+            },
+            matt11: {
+                ref: 'Κατὰ Ματθαῖον ΙΑ΄, 28–29 (Πατριαρχικό Κείμενο 1904)',
+                scopeNote: 'Εύρος διαδραστικής ανάλυσης: στίχοι 28–29 (πρόσκληση του Κυρίου προς τους κοπιώντες).',
+                fullUrl: 'https://onlinechapel.goarch.org/biblegreek/',
+                fullLabel: 'Πλήρες ΙΑ΄ Κεφάλαιο (GOARCH / Πατριαρχικό Κείμενο 1904) ↗',
+                tokens: [
+                    { w: 'Δεῦτε', l: 'δεῦτε', p: 'Επίρρημα (προτρεπτικό)', g: 'Πληθυντικός προτροπής', m: 'Ελάτε, προσέλθετε', refs: 'Ματθ. Δ΄,19 · ΚΕ΄,34' },
+                    { w: 'πρός', l: 'πρός', p: 'Πρόθεση', g: '+ Αιτιατική', m: 'Κοντά σε, προς', refs: 'Ματθ. ΙΑ΄,28' },
+                    { w: 'με', l: 'ἐγώ', p: 'Προσωπική αντωνυμία', g: 'Αιτιατική ενικού (εγκλιτική)', m: 'Εμένα (τον Χριστό)', refs: 'Ιω. Ζ΄,37' },
+                    { w: 'πάντες', l: 'πᾶς, πᾶσα, πᾶν', p: 'Επιθετική αντωνυμία', g: 'Κλητική / Ονομαστική πληθ. αρσ.', m: 'Όλοι ανεξαιρέτως', refs: 'Ματθ. ΙΑ΄,28' },
+                    { w: 'οἱ', l: 'ὁ, ἡ, τό', p: 'Άρθρο', g: 'Ονομαστική πληθ. αρσ.', m: 'Όσοι', refs: 'Ματθ. ΙΑ΄,28' },
+                    { w: 'κοπιῶντες', l: 'κοπιάω', p: 'Μετοχή ενεστώτα', g: 'Ονομαστική πληθ. αρσ.', m: 'Κουράζεστε και μοχθείτε (ενεργητικός κόπος της ζωής και του Νόμου)', refs: 'Ψαλμ. ΠΘ΄,10' },
+                    { w: 'καὶ', l: 'καί', p: 'Σύνδεσμος', g: 'Συμπλεκτικός', m: 'Και', refs: 'Ματθ. ΙΑ΄,28' },
+                    { w: 'πεφορτισμένοι,', l: 'φορτίζω', p: 'Μετοχή παρακειμένου παθητικού', g: 'Ονομαστική πληθ. αρσ.', m: 'Είστε φορτωμένοι με βάρη (αμαρτίες, μέριμνες, νομικά φορτία)', refs: 'Λουκ. ΙΑ΄,46 · Ψαλμ. ΛΖ΄,5' },
+                    { w: 'κἀγὼ', l: 'καί + ἐγώ', p: 'Κράση (σύνδεσμος + αντωνυμία)', g: 'Ονομαστική ενικού', m: 'Και εγώ (εμφατικά)', refs: 'Ματθ. ΙΑ΄,28' },
+                    { w: 'ἀναπαύσω', l: 'ἀναπαύω', p: 'Ρήμα', g: 'Μέλλοντας οριστικής, α΄ ενικό', m: 'Θα αναπαύσω, θα χαρίσω ειρήνη και ανάπαυση ψυχής', refs: 'Ιερ. ΣΤ΄,16 · Εβρ. Δ΄,9' },
+                    { w: 'ὑμᾶς.', l: 'σύ', p: 'Προσωπική αντωνυμία', g: 'Αιτιατική πληθυντικού', m: 'Εσάς', refs: 'Ματθ. ΙΑ΄,28' },
+                    { w: 'ἄρατε', l: 'αἴρω', p: 'Ρήμα', g: 'Αόριστος α΄ προστακτικής, β΄ πληθυντικό', m: 'Σηκώστε, αναλάβετε με προθυμία', refs: 'Ματθ. ΙΣΤ΄,24' },
+                    { w: 'τὸν', l: 'ὁ, ἡ, τό', p: 'Άρθρο', g: 'Αιτιατική ενικού αρσενικού', m: 'Τον', refs: 'Ματθ. ΙΑ΄,29' },
+                    { w: 'ζυγόν', l: 'ζυγός, -οῦ (ὁ)', p: 'Ουσιαστικό αρσενικό', g: 'Αιτιατική ενικού', m: 'Τον ζυγό (τη μαθητεία, υπακοή και το θέλημα του Χριστού)', refs: 'Σειρ. ΝΑ΄,26' },
+                    { w: 'μου', l: 'ἐγώ', p: 'Αντωνυμία', g: 'Γενική κτητική ενικού', m: 'Μου (τον δικό Μου)', refs: 'Ματθ. ΙΑ΄,29' },
+                    { w: 'ἐφ’', l: 'ἐπί', p: 'Πρόθεση', g: '+ Αιτιατική', m: 'Επάνω σε', refs: 'Ματθ. ΙΑ΄,29' },
+                    { w: 'ὑμᾶς', l: 'σύ', p: 'Αντωνυμία', g: 'Αιτιατική πληθυντικού', m: 'Εσάς', refs: 'Ματθ. ΙΑ΄,29' },
+                    { w: 'καὶ', l: 'καί', p: 'Σύνδεσμος', g: 'Συμπλεκτικός', m: 'Και', refs: 'Ματθ. ΙΑ΄,29' },
+                    { w: 'μάθετε', l: 'μανθάνω', p: 'Ρήμα', g: 'Αόριστος β΄ προστακτικής, β΄ πληθυντικό', m: 'Μάθετε, γίνετε μαθητές', refs: 'Φιλιπ. Β΄,5' },
+                    { w: 'ἀπ’', l: 'ἀπό', p: 'Πρόθεση', g: '+ Γενική', m: 'Από', refs: 'Ματθ. ΙΑ΄,29' },
+                    { w: 'ἐμοῦ,', l: 'ἐγώ', p: 'Αντωνυμία', g: 'Γενική ενικού (ορθότονη)', m: 'Εμένα (ως διδάσκαλο και υπόδειγμα)', refs: 'Ιω. ΙΓ΄,15' },
+                    { w: 'ὅτι', l: 'ὅτι', p: 'Σύνδεσμος αιτιολογικός', g: 'Αιτιολογικός', m: 'Διότι', refs: 'Ματθ. ΙΑ΄,29' },
+                    { w: 'πρᾷός', l: 'πρᾷος, -εῖα, -ον', p: 'Επίθετο', g: 'Ονομαστική ενικού αρσενικού', m: 'Πράος, γαλήνιος, ανεξίκακος και γεμάτος αγάπη', refs: 'Ματθ. Ε΄,5 · ΚΑ΄,5' },
+                    { w: 'εἰμι', l: 'εἰμί', p: 'Ρήμα', g: 'Ενεστώτας οριστικής, α΄ ενικό', m: 'Είμαι', refs: 'Ματθ. ΙΑ΄,29' },
+                    { w: 'καὶ', l: 'καί', p: 'Σύνδεσμος', g: 'Συμπλεκτικός', m: 'Και', refs: 'Ματθ. ΙΑ΄,29' },
+                    { w: 'ταπεινὸς', l: 'ταπεινός, -ή, -όν', p: 'Επίθετο', g: 'Ονομαστική ενικού αρσενικού', m: 'Ταπεινός (θεία κένωση και καταδεκτική αγάπη)', refs: 'Φιλιπ. Β΄,8' },
+                    { w: 'τῇ', l: 'ὁ, ἡ, τό', p: 'Άρθρο', g: 'Δοτική ενικού θηλυκού', m: 'Κατά την', refs: 'Ματθ. ΙΑ΄,29' },
+                    { w: 'καρδίᾳ,', l: 'καρδία, -ας (ἡ)', p: 'Ουσιαστικό θηλυκό', g: 'Δοτική ενικού (της αναφοράς)', m: 'Καρδιά, στο βάθος της υπάρξεως', refs: 'Ματθ. Ε΄,8' },
+                    { w: 'καὶ', l: 'καί', p: 'Σύνδεσμος', g: 'Συμπλεκτικός', m: 'Και', refs: 'Ματθ. ΙΑ΄,29' },
+                    { w: 'εὑρήσετε', l: 'εὑρίσκω', p: 'Ρήμα', g: 'Μέλλοντας οριστικής, β΄ πληθυντικό', m: 'Θα βρείτε', refs: 'Ιερ. ΣΤ΄,16' },
+                    { w: 'ἀνάπαυσιν', l: 'ἀνάπαυσις, -εως (ἡ)', p: 'Ουσιαστικό θηλυκό', g: 'Αιτιατική ενικού', m: 'Ανάπαυση, ειρήνευση και ανακούφιση', refs: 'Ιερ. ΣΤ΄,16' },
+                    { w: 'ταῖς', l: 'ὁ, ἡ, τό', p: 'Άρθρο', g: 'Δοτική πληθυντικού θηλυκού', m: 'Στις', refs: 'Ματθ. ΙΑ΄,29' },
+                    { w: 'ψυχαῖς', l: 'ψυχή, -ῆς (ἡ)', p: 'Ουσιαστικό θηλυκό', g: 'Δοτική πληθυντικού', m: 'Ψυχές', refs: 'Ματθ. ΙΑ΄,29' },
+                    { w: 'ὑμῶν.', l: 'σύ', p: 'Αντωνυμία', g: 'Γενική κτητική πληθυντικού', m: 'Σας', refs: 'Ματθ. ΙΑ΄,29' }
+                ]
             }
         };
 
@@ -604,6 +871,17 @@
         const inspector = qs('#gospelWordInspector');
         const vocabHost = qs('#gospelVocabList');
         let activeTok = null;
+
+        if (passageSel) {
+            Object.keys(PASSAGES).forEach((k) => {
+                if (!Array.from(passageSel.options).some((opt) => opt.value === k)) {
+                    const opt = document.createElement('option');
+                    opt.value = k;
+                    opt.textContent = PASSAGES[k].ref;
+                    passageSel.append(opt);
+                }
+            });
+        }
 
         const readVocab = () => {
             try {
@@ -619,12 +897,34 @@
             else ctx.safeStorageSet(VOCAB_KEY, JSON.stringify(clean));
         };
 
+        function syncVocabMarkers() {
+            if (!textBox) return;
+            const saved = readVocab();
+            textBox.querySelectorAll('.gospel-word-btn').forEach((b) => {
+                const lemma = b.dataset.lemma || '';
+                const word = (b.dataset.word || b.textContent || '').replace(/[.,;·]/g, '');
+                const isKnown = Boolean(lemma && saved.some((x) => x.lemma === lemma));
+                b.classList.toggle('is-vocab-known', isKnown);
+                if (isKnown) {
+                    b.title = 'Γνωστή λέξη από το λεξιλόγιό σας';
+                    b.setAttribute('aria-label', `${word} (Γνωστή λέξη από το λεξιλόγιό σας)`);
+                } else {
+                    b.removeAttribute('title');
+                    b.removeAttribute('aria-label');
+                }
+            });
+        }
+
         function renderVocab() {
-            if (!vocabHost) return;
+            if (!vocabHost) {
+                syncVocabMarkers();
+                return;
+            }
             const list = readVocab();
             vocabHost.replaceChildren();
             if (!list.length) {
                 vocabHost.append(createEl('p', 'live-note', 'Το προσωπικό σας λεξιλόγιο είναι άδειο. Πατήστε οποιαδήποτε λέξη του Ευαγγελίου για ανάλυση και αποθήκευση.'));
+                syncVocabMarkers();
                 return;
             }
             const grid = createEl('div', 'reading-list');
@@ -641,6 +941,7 @@
                 revBtn.type = 'button';
                 revBtn.setAttribute('aria-pressed', String(Boolean(v.known)));
                 revBtn.addEventListener('click', () => {
+                    if (acc && typeof acc.requireAuth === 'function' && !acc.requireAuth()) return;
                     const cur = readVocab();
                     const hit = cur.find((x) => (x.norm || x.lemma) === (v.norm || v.lemma));
                     if (hit) hit.known = !hit.known;
@@ -649,6 +950,7 @@
                 });
                 const rem = Ico ? Ico.makeControl({ icon: 'x', label: `Αφαίρεση: ${v.lemma}`, tooltip: 'Αφαίρεση' }) : createEl('button', 'control-btn mini-save-btn', 'Αφαίρεση');
                 rem.addEventListener('click', () => {
+                    if (acc && typeof acc.requireAuth === 'function' && !acc.requireAuth()) return;
                     const cur = readVocab().filter((x) => (x.norm || x.lemma) !== (v.norm || v.lemma));
                     writeVocab(cur);
                     renderVocab();
@@ -658,22 +960,27 @@
                 grid.append(row);
             });
             vocabHost.append(grid);
+            syncVocabMarkers();
         }
 
         function fillWordPanel(hostEl, tok) {
             hostEl.replaceChildren();
-            hostEl.append(createEl('span', 'hub-card-kicker', `${tok.p} · Πατριαρχικό Κείμενο 1904`));
+            hostEl.append(createEl('span', 'hub-card-kicker', 'Πατριαρχικό Κείμενο 1904 · Γλωσσική & Ερμηνευτική Ανάλυση'));
             hostEl.append(createEl('h3', '', `${tok.w.replace(/[.,;·]/g, '')}  —  Λήμμα: ${tok.l}`));
-            hostEl.append(createEl('p', 'fast-main', `Γραμματική μορφή: ${tok.g}`));
-            hostEl.append(createEl('p', '', `Λεξικογραφική σημασία: ${tok.m}`));
-            if (tok.refs) hostEl.append(createEl('p', 'muted-sub', `Σχετικές αναφορές: ${tok.refs}`));
+            hostEl.append(createEl('p', 'fast-main', `Γραμματική ανάλυση: ${tok.p} · ${tok.g} · Λήμμα: ${tok.l}`));
+            hostEl.append(createEl('p', '', `Λεξικογραφική / Ερμηνευτική σημείωση: ${tok.m}`));
+            if (tok.refs) hostEl.append(createEl('p', 'muted-sub', `Παράλληλες αναφορές: ${tok.refs}`));
 
             const bar = createEl('div', 'icon-toolbar');
             const already = readVocab().some((x) => x.lemma === tok.l);
+            if (already) {
+                hostEl.append(createEl('p', 'live-note', 'Αποθηκευμένη στο προσωπικό σας λεξιλόγιο'));
+            }
             const saveV = Ico
                 ? Ico.makeControl({ icon: already ? 'bookmark-check' : 'bookmark', label: `Αποθήκευση λήμματος στο λεξιλόγιό μου: ${tok.l}`, tooltip: already ? 'Στο λεξιλόγιό σας' : 'Αποθήκευση στο λεξιλόγιο', pressed: already, labeled: true, shortLabel: already ? 'Στο Λεξιλόγιο' : 'Αποθήκευση Λέξης' })
                 : createEl('button', 'control-btn', already ? 'Στο Λεξιλόγιο' : 'Αποθήκευση');
             saveV.addEventListener('click', () => {
+                if (acc && typeof acc.requireAuth === 'function' && !acc.requireAuth()) return;
                 const cur = readVocab();
                 if (!cur.some((x) => x.lemma === tok.l)) {
                     cur.unshift({ lemma: tok.l, word: tok.w, grammar: tok.g, gloss: tok.m });
@@ -692,17 +999,49 @@
             hostEl.append(bar);
         }
 
+        let qUnmatched = false;
+        let qRef = '';
+
         function renderPassage() {
             if (!textBox) return;
             const key = passageSel?.value || 'john1';
             const data = PASSAGES[key] || PASSAGES.john1;
             const hdr = qs('#gospelPassageHeader');
-            if (hdr) hdr.textContent = data.ref;
+            if (hdr) {
+                hdr.textContent = qUnmatched
+                    ? `Διαθέσιμο δείγμα: ${data.ref}`
+                    : data.ref;
+            }
+            let scopeEl = qs('#gospelScopeNote');
+            if (!scopeEl && hdr && hdr.parentElement) {
+                scopeEl = createEl('p', 'live-note');
+                scopeEl.id = 'gospelScopeNote';
+                hdr.insertAdjacentElement('afterend', scopeEl);
+            }
+            if (scopeEl) {
+                scopeEl.replaceChildren();
+                scopeEl.append(document.createTextNode(`${data.scopeNote} `));
+                const fullLink = createEl('a', '', data.fullLabel || 'Πλήρες Πατριαρχικό Κείμενο 1904 (GOARCH) ↗');
+                fullLink.href = data.fullUrl || 'https://onlinechapel.goarch.org/biblegreek/';
+                fullLink.target = '_blank';
+                fullLink.rel = 'noopener noreferrer';
+                const dailyLink = createEl('a', '', 'Ημερήσια Αναγνώσματα');
+                dailyLink.href = relToRoot('imerologio/anagnosmata/index.html');
+                scopeEl.append(fullLink, ' · ', dailyLink);
+            }
             textBox.replaceChildren();
+            const savedVocab = readVocab();
             data.tokens.forEach((tok, idx) => {
                 const b = createEl('button', 'gospel-word-btn', tok.w);
                 b.type = 'button';
+                b.dataset.lemma = tok.l;
+                b.dataset.word = tok.w;
                 b.setAttribute('aria-pressed', activeTok === idx ? 'true' : 'false');
+                if (savedVocab.some((x) => x.lemma === tok.l)) {
+                    b.classList.add('is-vocab-known');
+                    b.title = 'Γνωστή λέξη από το λεξιλόγιό σας';
+                    b.setAttribute('aria-label', `${tok.w.replace(/[.,;·]/g, '')} (Γνωστή λέξη από το λεξιλόγιό σας)`);
+                }
                 b.addEventListener('click', () => {
                     activeTok = idx;
                     textBox.querySelectorAll('.gospel-word-btn').forEach((x, j) => x.setAttribute('aria-pressed', String(j === idx)));
@@ -719,41 +1058,57 @@
             if (inspector && data.tokens.length) fillWordPanel(inspector, data.tokens[4] || data.tokens[0]);
         }
 
-        const qParam = new URLSearchParams(window.location.search).get('q');
-        if (qParam && passageSel) {
-            const ql = qParam.toLowerCase();
-            if (ql.includes('λουκ') || ql.includes('luke') || ql.includes('15:11')) passageSel.value = 'luke15';
-            else if (ql.includes('ματθ') || ql.includes('matt') || ql.includes('5:3')) passageSel.value = 'beatitudes';
-            else if (ql.includes('ιωάν') || ql.includes('john') || ql.includes('1:1')) passageSel.value = 'john1';
-            const hdr = qs('#gospelPassageHeader');
-            if (hdr && hdr.parentElement && !qs('#gospelQueryNote')) {
-                const qNote = createEl('p', 'live-note', `Ζητηθείσα περικοπή: «${qParam.slice(0, 60)}» · Διαθέσιμες αναλύσεις Πατριαρχικού Κειμένου 1904:`);
-                qNote.id = 'gospelQueryNote';
-                hdr.parentElement.insertBefore(qNote, hdr);
-            }
-        }
-
-        if (passageSel && window.location.search) {
-            const qRef = (new URLSearchParams(window.location.search).get('q') || '').trim();
+        if (window.location.search) {
+            qRef = (new URLSearchParams(window.location.search).get('q') || '').trim().slice(0, 120);
             if (qRef) {
-                if (/Ματθ.*\b5[:.]/.test(qRef)) passageSel.value = 'beatitudes';
-                else if (/Ιω[άα]ν.*\b1[:.]/.test(qRef)) passageSel.value = 'john1';
-                let qNote = qs('#gospelQueryBanner');
-                if (!qNote && passageSel.parentElement) {
-                    qNote = createEl('p', 'live-note', '');
-                    qNote.id = 'gospelQueryBanner';
-                    passageSel.parentElement.parentElement?.insertAdjacentElement('afterend', qNote);
+                const qNorm = qRef.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const isBeatitudes = /^(?=.*(?:ματθ|matt)).*(?:\b5\s*[:,.]\s*3(?!\d)|(?:^|[^a-zα-ω])ε[΄'’]?\s*,?\s*3(?!\d))/i.test(qNorm);
+                const isMatt11 = /^(?=.*(?:ματθ|matt)).*(?:\b11\s*[:,.]\s*28(?!\d)|(?:^|[^a-zα-ω])ια[΄'’]?\s*,?\s*28(?!\d))/i.test(qNorm);
+                const isJohn1 = /^(?=.*(?:ιωαν|john)).*(?:\b1\s*[:,.]\s*1(?!\d)|(?:^|[^a-zα-ω])α[΄'’]?\s*,?\s*1(?!\d))/i.test(qNorm);
+                const isJohn3 = /^(?=.*(?:ιωαν|john)).*(?:\b3\s*[:,.]\s*16(?!\d)|(?:^|[^a-zα-ω])γ[΄'’]?\s*,?\s*16(?!\d))/i.test(qNorm);
+                const isLuke18 = /^(?=.*(?:λουκ|luke)).*(?:\b18\s*[:,.]\s*13(?!\d)|(?:^|[^a-zα-ω])ιη[΄'’]?\s*,?\s*13(?!\d))/i.test(qNorm);
+
+                if (passageSel) {
+                    if (isBeatitudes) passageSel.value = 'beatitudes';
+                    else if (isMatt11) passageSel.value = 'matt11';
+                    else if (isJohn3) passageSel.value = 'john3';
+                    else if (isJohn1) passageSel.value = 'john1';
+                    else if (isLuke18) passageSel.value = 'luke18';
                 }
-                if (qNote) {
-                    const matched = (/Ματθ.*\b5[:.]/.test(qRef) || /Ιω[άα]ν.*\b1[:.]/.test(qRef));
-                    qNote.textContent = matched
-                        ? `Επιλεγμένη περικοπή αναφοράς: ${qRef}`
-                        : `Ζητήθηκε η περικοπή «${qRef}». Προς το παρόν διατίθενται λέξη-προς-λέξη οι κεντρικές ενότητες (Ιωάν. 1:1–5 και Ματθ. 5:3–6) — για το πλήρες ανάγνωσμα ημέρας μεταβείτε στα Ημερήσια Αναγνώσματα.`;
+                qUnmatched = !isBeatitudes && !isMatt11 && !isJohn1 && !isJohn3 && !isLuke18;
+
+                let qBanner = qs('#gospelQueryBanner');
+                if (!qBanner) {
+                    qBanner = createEl('p', 'live-note', '');
+                    qBanner.id = 'gospelQueryBanner';
+                    const toolbarParent = passageSel?.parentElement?.parentElement;
+                    const hdrEl = qs('#gospelPassageHeader');
+                    if (toolbarParent) {
+                        toolbarParent.insertAdjacentElement('afterend', qBanner);
+                    } else if (hdrEl?.parentElement) {
+                        hdrEl.parentElement.insertBefore(qBanner, hdrEl);
+                    }
+                }
+                if (qBanner) {
+                    qBanner.replaceChildren();
+                    if (!qUnmatched) {
+                        qBanner.textContent = `Επιλεγμένη περικοπή αναφοράς: ${qRef}`;
+                    } else {
+                        const dailyUrl = new URL(relToRoot('imerologio/anagnosmata/index.html'), window.location.href);
+                        if (ctx.getDate) dailyUrl.searchParams.set('date', ctx.getDate());
+                        if (ctx.getCal) dailyUrl.searchParams.set('calendar', ctx.getCal() || 'new');
+                        qBanner.append(
+                            document.createTextNode(`Η διαδραστική ανάλυση λέξη-προς-λέξη δεν είναι διαθέσιμη για «${qRef}». Προς το παρόν αναλύονται μόνο οι περικοπές Κατὰ Ἰωάννην Α΄, 1–5 και Κατὰ Ματθαῖον Ε΄, 3–6. Μπορείτε να μελετήσετε ένα από τα 2 διαθέσιμα αποσπάσματα παρακάτω ή να μεταβείτε στο πλήρες ανάγνωσμα ημέρας: `)
+                        );
+                        const dailyA = createEl('a', '', 'Ημερήσια Αναγνώσματα →');
+                        dailyA.href = dailyUrl.href;
+                        qBanner.append(dailyA);
+                    }
                 }
             }
         }
-        passageSel?.addEventListener('change', () => { activeTok = null; renderPassage(); });
-        window.addEventListener('athos:account-changed', renderVocab);
+        passageSel?.addEventListener('change', () => { qUnmatched = false; activeTok = null; renderPassage(); });
+        window.addEventListener('athos:account-changed', renderVocab, { signal });
         renderPassage();
         renderVocab();
     }
@@ -769,10 +1124,10 @@
                 label: '10ος αιώνας',
                 title: 'Η οργάνωση της Αθωνικής Κοινοβιακής Πολιτείας (10ος αι.)',
                 events: [
-                    { yr: '963 μ.Χ.', exact: true, title: 'Ίδρυση Ι.Μ. Μεγίστης Λαύρας υπό Οσίου Αθανασίου', moni: 'mones/moni-01/index.html', desc: 'Το αρχαιότερο και πρώτο στην Ιερά Τάξη κοινοβιακό καθίδρυμα του Άθωνα.' },
-                    { yr: '972 μ.Χ.', exact: true, title: 'Τυπικό του Ιωάννη Τσιμισκή (Τράγος)', moni: 'agion-oros/index.html', desc: 'Πρώτος καταστατικός χάρτης της Αθωνικής Πολιτείας στις Καρυές.' },
-                    { yr: '~972 μ.Χ.', exact: false, title: 'Ίδρυση Ι.Μ. Βατοπεδίου (2η στην Ιερά Τάξη)', moni: 'mones/moni-02/index.html', desc: 'Προσεγγιστική χρονολόγηση βάσει της αγιορείτικης παράδοσης.' },
-                    { yr: '~980 μ.Χ.', exact: false, title: 'Ίδρυση Ι.Μ. Ιβήρων (3η στην Ιερά Τάξη)', moni: 'mones/moni-03/index.html', desc: 'Γεωργιανή και βυζαντινή κτιτορική παράδοση (Όσιος Ιωάννης & Ευθύμιος).' }
+                    { yr: '963 μ.Χ.', exact: true, title: 'Ίδρυση Ι.Μ. Μεγίστης Λαύρας υπό Οσίου Αθανασίου', moni: 'mones/moni-01/index.html', linkLabel: 'Σελίδα Ι.Μ. Μεγίστης Λαύρας →', desc: 'Το αρχαιότερο και πρώτο στην Ιερά Τάξη κοινοβιακό καθίδρυμα του Άθωνα.' },
+                    { yr: '972 μ.Χ.', exact: true, title: 'Τυπικό του Ιωάννη Τσιμισκή (Τράγος)', moni: 'piges/index.html', linkLabel: 'Πηγές & Ιστορικά Τεκμήρια →', desc: 'Πρώτος καταστατικός χάρτης της Αθωνικής Πολιτείας στις Καρυές.' },
+                    { yr: '~972 μ.Χ.', exact: false, title: 'Ίδρυση Ι.Μ. Βατοπεδίου (2η στην Ιερά Τάξη)', moni: 'mones/moni-02/index.html', linkLabel: 'Σελίδα Ι.Μ. Βατοπεδίου →', desc: 'Προσεγγιστική χρονολόγηση βάσει της αγιορείτικης παράδοσης.' },
+                    { yr: '~980 μ.Χ.', exact: false, title: 'Ίδρυση Ι.Μ. Ιβήρων (3η στην Ιερά Τάξη)', moni: 'mones/moni-03/index.html', linkLabel: 'Σελίδα Ι.Μ. Ιβήρων →', desc: 'Γεωργιανή και βυζαντινή κτιτορική παράδοση (Όσιος Ιωάννης & Ευθύμιος).' }
                 ]
             },
             {
@@ -780,8 +1135,8 @@
                 label: '11ος–12ος αι.',
                 title: 'Διακλάδωση & Παν-Ορθόδοξη Ακτινοβολία (11ος–12ος αι.)',
                 events: [
-                    { yr: '1045 μ.Χ.', exact: true, title: 'Τυπικό Κωνσταντίνου Θ΄ Μονομάχου', moni: 'agion-oros/index.html', desc: 'Θεσμική εδραίωση του Άβατου και της διοίκησης του Αγίου Όρους.' },
-                    { yr: '1198 μ.Χ.', exact: true, title: 'Ίδρυση Ι.Μ. Χιλανδαρίου (4η στην Ιερά Τάξη)', moni: 'mones/moni-04/index.html', desc: 'Κτίτορες Άγιος Σάββας και Όσιος Συμεών (Σερβικό μοναστήρι).' }
+                    { yr: '1045 μ.Χ.', exact: true, title: 'Τυπικό Κωνσταντίνου Θ΄ Μονομάχου', moni: 'piges/index.html', linkLabel: 'Πηγές & Ιστορικά Τεκμήρια →', desc: 'Θεσμική εδραίωση του Άβατου και της διοίκησης του Αγίου Όρους.' },
+                    { yr: '1198 μ.Χ.', exact: true, title: 'Ίδρυση Ι.Μ. Χιλανδαρίου (4η στην Ιερά Τάξη)', moni: 'mones/moni-04/index.html', linkLabel: 'Σελίδα Ι.Μ. Χιλανδαρίου →', desc: 'Κτίτορες Άγιος Σάββας και Όσιος Συμεών (Σερβικό μοναστήρι).' }
                 ]
             },
             {
@@ -789,9 +1144,9 @@
                 label: '14ος αιώνας',
                 title: 'Ησυχαστική Αναγέννηση & Νέες Ιδρύσεις (14ος αι.)',
                 events: [
-                    { yr: '1363 μ.Χ.', exact: true, title: 'Ίδρυση Ι.Μ. Παντοκράτορος (7η στην Ιερά Τάξη)', moni: 'mones/moni-07/index.html', desc: 'Κτιτορικό έργο των αδελφών Αλεξίου & Ιωάννη στη ΒΑ ακτή.' },
-                    { yr: '1375 μ.Χ.', exact: true, title: 'Ίδρυση Ι.Μ. Διονυσίου (5η στην Ιερά Τάξη)', moni: 'mones/moni-05/index.html', desc: 'Κτισμένη σε απόκρημνο βράχο υπό Οσίου Διονυσίου.' },
-                    { yr: '~1363 μ.Χ.', exact: false, title: 'Εδραίωση Ι.Μ. Κουτλουμουσίου (6η στην Ιερά Τάξη)', moni: 'mones/moni-06/index.html', desc: 'Πλησίον των Καρυών (προσεγγιστική χρονολόγηση).' }
+                    { yr: '1363 μ.Χ.', exact: true, title: 'Ίδρυση Ι.Μ. Παντοκράτορος (7η στην Ιερά Τάξη)', moni: 'mones/moni-07/index.html', linkLabel: 'Σελίδα Ι.Μ. Παντοκράτορος →', desc: 'Κτιτορικό έργο των αδελφών Αλεξίου & Ιωάννη στη ΒΑ ακτή.' },
+                    { yr: '1375 μ.Χ.', exact: true, title: 'Ίδρυση Ι.Μ. Διονυσίου (5η στην Ιερά Τάξη)', moni: 'mones/moni-05/index.html', linkLabel: 'Σελίδα Ι.Μ. Διονυσίου →', desc: 'Κτισμένη σε απόκρημνο βράχο υπό Οσίου Διονυσίου.' },
+                    { yr: '~1363 μ.Χ.', exact: false, title: 'Εδραίωση Ι.Μ. Κουτλουμουσίου (6η στην Ιερά Τάξη)', moni: 'mones/moni-06/index.html', linkLabel: 'Σελίδα Ι.Μ. Κουτλουμουσίου →', desc: 'Πλησίον των Καρυών (προσεγγιστική χρονολόγηση).' }
                 ]
             },
             {
@@ -799,21 +1154,24 @@
                 label: '20ός αι.–Σήμερα',
                 title: 'Αρχειακές Φωτογραφίες, Χάρτες & Ψηφιακές Περιηγήσεις',
                 events: [
-                    { yr: '1903–1960', exact: false, title: 'Ιστορικό Φωτογραφικό Αρχείο & Χάρτες', moni: 'odoiporiko/xartes/index.html', desc: 'Τεκμήρια από τα προσκυνήματα, 7 χάρτες της Αθωνικής Πολιτείας & Ερήμου.' },
-                    { yr: 'Σύγχρονη', exact: false, title: 'Επίσημες Ψηφιακές Περιηγήσεις Κιβωτού & Βατοπαιδίου', moni: 'perihgiseis/index.html', desc: 'Άμεση διασύνδεση με τις επίσημες διαδικτυακές ψηφιακές περιηγήσεις.' }
+                    { yr: '1903–1960', exact: false, title: 'Ιστορικό Φωτογραφικό Αρχείο & Χάρτες', moni: 'odoiporiko/xartes/index.html', linkLabel: 'Άνοιγμα Χαρτών & Αρχείου →', desc: 'Τεκμήρια από τα προσκυνήματα, 7 χάρτες της Αθωνικής Πολιτείας & Ερήμου.' },
+                    { yr: 'Σύγχρονη', exact: false, title: 'Επίσημες Ψηφιακές Περιηγήσεις Κιβωτού & Βατοπαιδίου', moni: 'perihgiseis/index.html', linkLabel: 'Άνοιγμα Ψηφιακών Περιηγήσεων →', desc: 'Άμεση διασύνδεση με τις επίσημες διαδικτυακές ψηφιακές περιηγήσεις.' }
                 ]
             }
         ];
 
         const bar = createEl('div', 'cal-toolbar');
         bar.style.justifyContent = 'flex-start';
+        const periodHeading = createEl('h3', 'subsection-heading', '');
+        periodHeading.style.marginTop = '0.75rem';
         const bodyHost = createEl('div', 'hub-grid');
-        bodyHost.style.marginTop = '0.85rem';
+        bodyHost.style.marginTop = '0.65rem';
         let activeId = PERIODS[0].id;
 
         function renderPeriod() {
             const p = PERIODS.find((x) => x.id === activeId) || PERIODS[0];
             bar.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.histPeriod === activeId)));
+            periodHeading.textContent = p.title;
             bodyHost.replaceChildren();
             p.events.forEach((ev) => {
                 const c = createEl('article', 'hub-card');
@@ -821,7 +1179,7 @@
                 const h3 = createEl('h3', '', ev.title);
                 c.append(h3);
                 c.append(createEl('p', 'muted-sub', ev.desc));
-                const link = createEl('a', 'hub-card-link', 'Σχετικό τεκμήριο / σελίδα →');
+                const link = createEl('a', 'hub-card-link', ev.linkLabel || 'Περισσότερα →');
                 link.href = relToRoot(ev.moni);
                 c.append(link);
                 bodyHost.append(c);
@@ -835,16 +1193,23 @@
             b.addEventListener('click', () => { activeId = p.id; renderPeriod(); });
             bar.append(b);
         });
-        host.replaceChildren(bar, bodyHost);
+        host.replaceChildren(bar, periodHeading, bodyHost);
         renderPeriod();
     }
 
     function mountParishGospel() {
-        initParishServicesFinder();
-        initInteractiveGospel();
+        unmountParishGospel();
+        parishGospelAbort = new AbortController();
+        initParishServicesFinder(parishGospelAbort.signal);
+        initInteractiveGospel(parishGospelAbort.signal);
         initHistoricalAtlas();
     }
     mountParishGospel();
-    if (window.AthosPageNav) window.AthosPageNav.onMount('parish-gospel', mountParishGospel);
-    else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['parish-gospel', mountParishGospel]);
+    if (window.AthosPageNav) {
+        window.AthosPageNav.onMount('parish-gospel', mountParishGospel);
+        window.AthosPageNav.onUnmount('parish-gospel', unmountParishGospel);
+    } else {
+        (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['parish-gospel', mountParishGospel]);
+        (window.__ATHOS_UNMOUNTS = window.__ATHOS_UNMOUNTS || []).push(['parish-gospel', unmountParishGospel]);
+    }
 })();

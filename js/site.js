@@ -60,6 +60,7 @@
     }
 
     const bgMusic = qs('#bgMusic');
+    let authPromptTimer = null;
 
     function resetFacade(slot) {
         const isFile = window.location.protocol === 'file:';
@@ -128,7 +129,39 @@
         slot.replaceChildren(iframe);
     }
 
+    let siteFeatureAbort = null;
+
+    function unmountSitePageFeatures() {
+        if (siteFeatureAbort) {
+            siteFeatureAbort.abort();
+            siteFeatureAbort = null;
+        }
+        document.querySelectorAll('dialog.athos-bottom-sheet').forEach((d) => {
+            try { if (d.open) d.close(); } catch (e) {}
+            d.remove();
+        });
+        document.querySelectorAll('dialog[open]').forEach((d) => {
+            try { d.close(); } catch (e) {}
+        });
+        if (authPromptTimer) {
+            clearTimeout(authPromptTimer);
+            authPromptTimer = null;
+        }
+        const authPrompt = document.getElementById('athosAuthPrompt');
+        if (authPrompt) authPrompt.remove();
+        document.querySelectorAll('[data-site-mounted]').forEach((el) => {
+            delete el.dataset.siteMounted;
+        });
+        document.querySelectorAll('[data-site-media-bound]').forEach((el) => {
+            delete el.dataset.siteMediaBound;
+        });
+    }
+
     function mountSitePageFeatures() {
+        if (siteFeatureAbort) siteFeatureAbort.abort();
+        siteFeatureAbort = new AbortController();
+        const sig = siteFeatureAbort.signal;
+
         const filterInput = qs('#filterInput');
         const filterCount = qs('#filterCount');
         if (filterInput && !filterInput.dataset.siteMounted) {
@@ -149,7 +182,7 @@
                         : 'Δεν βρέθηκαν αποτελέσματα.';
                 }
             }
-            filterInput.addEventListener('input', runFilter);
+            filterInput.addEventListener('input', runFilter, { signal: sig });
             runFilter();
         }
 
@@ -167,8 +200,8 @@
                 viewCompactBtn.setAttribute('aria-pressed', compact ? 'true' : 'false');
                 viewCompactBtn.classList.toggle('is-active', compact);
             }
-            viewCardsBtn.addEventListener('click', () => setCompact(false));
-            viewCompactBtn.addEventListener('click', () => setCompact(true));
+            viewCardsBtn.addEventListener('click', () => setCompact(false), { signal: sig });
+            viewCompactBtn.addEventListener('click', () => setCompact(true), { signal: sig });
         }
 
         const galleryDataEl = qs('#galleryData');
@@ -278,25 +311,25 @@
                 filtered = allItems.filter((it) => normalizeGreek(it.name).includes(q));
                 page = 0;
                 renderPage();
-            });
-            prevBtn?.addEventListener('click', () => { page--; renderPage(); if (prevBtn.disabled && nextBtn) nextBtn.focus(); });
-            nextBtn?.addEventListener('click', () => { page++; renderPage(); if (nextBtn.disabled && prevBtn) prevBtn.focus(); });
+            }, { signal: sig });
+            prevBtn?.addEventListener('click', () => { page--; renderPage(); if (prevBtn.disabled && nextBtn) nextBtn.focus(); }, { signal: sig });
+            nextBtn?.addEventListener('click', () => { page++; renderPage(); if (nextBtn.disabled && prevBtn) prevBtn.focus(); }, { signal: sig });
             if (dialog) {
-                closeBtn?.addEventListener('click', () => dialog.close());
-                zoomBtn?.addEventListener('click', () => setZoom(!zoomed));
-                photoEl?.addEventListener('click', () => { if (zoomed) setZoom(false); });
-                prevPhotoBtn?.addEventListener('click', () => movePhoto(-1));
-                nextPhotoBtn?.addEventListener('click', () => movePhoto(1));
-                dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+                closeBtn?.addEventListener('click', () => dialog.close(), { signal: sig });
+                zoomBtn?.addEventListener('click', () => setZoom(!zoomed), { signal: sig });
+                photoEl?.addEventListener('click', () => { if (zoomed) setZoom(false); }, { signal: sig });
+                prevPhotoBtn?.addEventListener('click', () => movePhoto(-1), { signal: sig });
+                nextPhotoBtn?.addEventListener('click', () => movePhoto(1), { signal: sig });
+                dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); }, { signal: sig });
                 dialog.addEventListener('close', () => {
                     setZoom(false);
                     if (photoEl) photoEl.removeAttribute('src');
                     if (opener && typeof opener.focus === 'function') opener.focus();
-                });
+                }, { signal: sig });
                 dialog.addEventListener('keydown', (e) => {
                     if (e.key === 'ArrowLeft') { e.preventDefault(); movePhoto(-1); }
                     if (e.key === 'ArrowRight') { e.preventDefault(); movePhoto(1); }
-                });
+                }, { signal: sig });
             }
             renderPage();
         }
@@ -317,7 +350,7 @@
             media.addEventListener('play', () => {
                 stopOtherEmbeds(null);
                 pauseAllMediaExcept(media);
-            });
+            }, { signal: sig });
         });
     }
 
@@ -469,7 +502,10 @@
             dlg.append(head, body);
             document.body.append(dlg);
 
+            let closed = false;
             function closeSheet() {
+                if (closed) return;
+                closed = true;
                 if (dlg.open) dlg.close();
                 dlg.remove();
                 if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
@@ -481,6 +517,7 @@
                 e.preventDefault();
                 closeSheet();
             });
+            dlg.addEventListener('close', closeSheet);
             dlg.addEventListener('click', (e) => {
                 if (e.target === dlg) closeSheet();
             });
@@ -510,15 +547,30 @@
 
     // ===== 9. Persistent Audio & Soft Navigation (PJAX) Across All Site Pages =====
     const mounts = new Map();
+    const unmounts = new Map();
+
+    function runAllUnmounts() {
+        unmounts.forEach((fn) => {
+            try { fn(); } catch (e) { console.error('[AthosPageNav unmount]', e); }
+        });
+    }
     if (Array.isArray(window.__ATHOS_MOUNTS)) {
         window.__ATHOS_MOUNTS.forEach(([id, fn]) => {
             if (id && typeof fn === 'function') mounts.set(id, fn);
         });
         window.__ATHOS_MOUNTS.length = 0;
     }
+    if (Array.isArray(window.__ATHOS_UNMOUNTS)) {
+        window.__ATHOS_UNMOUNTS.forEach(([id, fn]) => {
+            if (id && typeof fn === 'function') unmounts.set(id, fn);
+        });
+        window.__ATHOS_UNMOUNTS.length = 0;
+    }
     mounts.set('site-features', mountSitePageFeatures);
+    unmounts.set('site-features', unmountSitePageFeatures);
 
     const loadedScriptPaths = new Set();
+    const inFlightScripts = new Map();
     document.querySelectorAll('script[src]').forEach((sc) => {
         try { loadedScriptPaths.add(new URL(sc.src, window.location.href).pathname); } catch (e) {}
     });
@@ -529,22 +581,47 @@
         });
     }
 
-    function loadScriptSequentially(absUrl) {
-        return new Promise((resolve) => {
+    function loadScriptSequentially(absUrl, attempt = 0) {
+        let path = '';
+        try {
+            path = new URL(absUrl, window.location.href).pathname;
+        } catch (e) {
+            return Promise.resolve(false);
+        }
+        if (loadedScriptPaths.has(path)) return Promise.resolve(true);
+        if (inFlightScripts.has(path)) return inFlightScripts.get(path);
+
+        const p = new Promise((resolve) => {
+            let s = null;
+            const fail = () => {
+                inFlightScripts.delete(path);
+                if (s && s.parentNode) s.remove();
+                if (attempt < 1) {
+                    setTimeout(() => {
+                        loadScriptSequentially(absUrl, attempt + 1).then(resolve);
+                    }, 200);
+                } else {
+                    resolve(false);
+                }
+            };
             try {
-                const path = new URL(absUrl, window.location.href).pathname;
-                if (loadedScriptPaths.has(path)) { resolve(true); return; }
-                loadedScriptPaths.add(path);
-                const s = document.createElement('script');
+                s = document.createElement('script');
                 s.src = absUrl;
                 s.async = false;
-                s.onload = () => resolve(true);
-                s.onerror = () => resolve(false);
+                s.onload = () => {
+                    inFlightScripts.delete(path);
+                    loadedScriptPaths.add(path);
+                    resolve(true);
+                };
+                s.onerror = fail;
                 document.body.appendChild(s);
             } catch (e) {
-                resolve(false);
+                fail();
             }
         });
+
+        inFlightScripts.set(path, p);
+        return p;
     }
 
     // Restore collapse / volume smoothly on cold reload (audio continues uninterrupted on soft nav)
@@ -562,8 +639,21 @@
     } catch (e) {}
 
     let navInFlight = null;
+    let activeNavToken = 0;
+
+    function focusElementSafely(el) {
+        if (!el || typeof el.focus !== 'function') return;
+        if (!el.hasAttribute('tabindex') && el.tabIndex < 0) {
+            el.setAttribute('tabindex', '-1');
+            el.addEventListener('blur', () => {
+                if (el.getAttribute('tabindex') === '-1') el.removeAttribute('tabindex');
+            }, { once: true });
+        }
+        try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+    }
 
     async function navigateSoft(targetHref, pushHistory) {
+        const myToken = ++activeNavToken;
         if (window.location.protocol === 'file:' || !('DOMParser' in window)) {
             window.location.href = targetHref;
             return;
@@ -578,8 +668,10 @@
 
         try {
             const res = await fetch(resolved.href, { signal: navInFlight.signal, headers: { 'X-Athos-Nav': '1' } });
+            if (myToken !== activeNavToken) return;
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const html = await res.text();
+            if (myToken !== activeNavToken) return;
             const nextDoc = new DOMParser().parseFromString(html, 'text/html');
             const nextMain = nextDoc.querySelector('#main');
             const curMain = qs('#main');
@@ -589,6 +681,8 @@
             }
 
             // Close temporary dialogs/menus/kiosk before swap (never touch #bgMusic / #chantPlayer!)
+            window.dispatchEvent(new CustomEvent('athos:before-nav', { detail: { from: window.location.pathname } }));
+            runAllUnmounts();
             document.querySelectorAll('dialog[open]').forEach((d) => { try { d.close(); } catch (e) {} });
             document.body.classList.remove('athos-kiosk-mode', 'athos-daily-printing', 'athos-daily-print-public');
             closeMenu(false);
@@ -639,24 +733,47 @@
                 curBot.replaceWith(document.importNode(nextBot, true));
             }
 
+            // Sync inline page data scripts (e.g. #galleryData on /odoiporiko/*, #archiveSpotlightData on /)
+            document.querySelectorAll('script[type="application/json"][id]').forEach((el) => el.remove());
+            nextDoc.querySelectorAll('script[type="application/json"][id]').forEach((el) => {
+                document.body.appendChild(document.importNode(el, true));
+            });
+
+            if (bgMusic) updateChantUI(!bgMusic.paused);
+
             // Load any scripts needed by the target page that aren't loaded yet
             const newScripts = Array.from(nextDoc.querySelectorAll('script[src]'))
                 .map((s) => new URL(s.getAttribute('src'), resolved.href).href);
             for (const srcUrl of newScripts) {
-                await loadScriptSequentially(srcUrl);
+                const ok = await loadScriptSequentially(srcUrl);
+                if (myToken !== activeNavToken) return;
+                if (!ok) {
+                    console.warn('[AthosPageNav] Script failed:', srcUrl);
+                    if (navigator.onLine !== false) {
+                        window.location.href = resolved.href;
+                        return;
+                    }
+                }
             }
 
             runAllMounts();
 
+            let targetEl = null;
             if (resolved.hash) {
-                const targetEl = document.getElementById(decodeURIComponent(resolved.hash.slice(1)));
-                if (targetEl) targetEl.scrollIntoView({ behavior: 'auto' });
-                else window.scrollTo(0, 0);
+                try {
+                    targetEl = document.getElementById(decodeURIComponent(resolved.hash.slice(1)));
+                } catch (e) {}
+            }
+            if (targetEl) {
+                targetEl.scrollIntoView({ behavior: 'auto' });
+                focusElementSafely(targetEl);
             } else {
                 window.scrollTo(0, 0);
+                focusElementSafely(qs('#main'));
             }
         } catch (err) {
             if (err && err.name === 'AbortError') return;
+            if (myToken !== activeNavToken) return;
             window.location.href = resolved.href;
         }
     }
@@ -690,12 +807,12 @@
 
     window.AthosPageNav = {
         onMount: (id, fn) => { if (id && typeof fn === 'function') mounts.set(id, fn); },
+        onUnmount: (id, fn) => { if (id && typeof fn === 'function') unmounts.set(id, fn); },
         mountAll: runAllMounts,
         navigateTo: (url) => navigateSoft(url, true)
     };
 
     // ===== Global Auth-Required Prompt (triggered by AthosAccount.requireAuth) =====
-    let authPromptTimer = null;
     window.addEventListener('athos:auth-required', (e) => {
         // Avoid duplicate prompts
         if (authPromptTimer) return;

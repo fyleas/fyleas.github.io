@@ -75,6 +75,21 @@
         }
     }
 
+    function getAthosMonasticActivity(dateObj) {
+        try {
+            const hStr = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Athens', hour: 'numeric', hour12: false }).format(dateObj);
+            const h = (parseInt(hStr, 10) || 0) % 24;
+            if (h >= 3 && h < 8) return 'Όρθρος / Θεία Λειτουργία';
+            if (h >= 8 && h < 12) return 'Τράπεζα & Διακονήματα';
+            if (h >= 12 && h < 16) return 'Διακονήματα / Μεσημβρινή ησυχία';
+            if (h >= 16 && h < 19) return 'Εσπερινός';
+            if (h >= 19 && h < 22) return 'Απόδειπνος';
+            return 'Απόδειπνος / Νυχτερινή ησυχία';
+        } catch (e) {
+            return 'Αγιορειτικός ρυθμός ημέρας';
+        }
+    }
+
     // ===== 2. QR SVG Rendering & Print / Download ([data-qr-host]) =====
     function initQrHosts() {
         if (!window.AthosQR) return;
@@ -110,10 +125,20 @@
         });
     }
 
+    let locUnmountFns = [];
+
+    function unmountLocation() {
+        while (locUnmountFns.length) {
+            const fn = locUnmountFns.pop();
+            try { fn(); } catch (e) {}
+        }
+    }
+
     // ===== 3. Interactive Location, Safe Leaflet Map, Nearby Churches, Compass & GPX (/topothesia/) =====
     function initLocationPlatform() {
         const app = qs('#locationApp');
         if (!app) return;
+        const locAbort = new AbortController();
 
         const MY_MAP_KEY = 'athos-my-map-v1';
         const MY_MAP_NOTES_KEY = 'athos-my-map-notes-v1';
@@ -277,6 +302,84 @@
             return wrap;
         }
 
+        function enrichMonasteryPopup(placeId, lat, lon, existingContent) {
+            // 1. Patron Saint from ATHOS_RELATIONSHIPS
+            var edges = (window.ATHOS_RELATIONSHIPS && window.ATHOS_RELATIONSHIPS.edges) || [];
+            var matched = edges.filter(function (e) { return e.targetId === placeId; });
+            if (matched.length) {
+                matched.forEach(function (edge) {
+                    var line = createEl('div', 'muted-sub');
+                    line.style.marginTop = '0.25rem';
+                    var parts = [];
+                    if (edge.saintName) parts.push('\u03A0\u03BF\u03BB\u03B9\u03BF\u03CD\u03C7\u03BF\u03C2: ' + edge.saintName);
+                    if (edge.feastJulian) parts.push('\u0395\u03BF\u03C1\u03C4\u03AE: ' + edge.feastJulian + ' \u0399\u03BF\u03C5\u03BB.');
+                    if (parts.length) line.textContent = parts.join(' \u00B7 ');
+                    if (line.textContent) existingContent.append(line);
+                });
+            }
+
+            // 2. Sunrise/Sunset from SunCalc
+            if (window.SunCalc) {
+                var now = new Date();
+                var times = window.SunCalc.getTimes(now, lat, lon);
+                var srOk = times.sunrise instanceof Date && !Number.isNaN(times.sunrise.getTime());
+                var ssOk = times.sunset instanceof Date && !Number.isNaN(times.sunset.getTime());
+                if (srOk && ssOk) {
+                    var fmt = new Intl.DateTimeFormat('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit' });
+                    var daylightMin = Math.round((times.sunset.getTime() - times.sunrise.getTime()) / 60000);
+                    var dH = Math.floor(daylightMin / 60);
+                    var dM = daylightMin % 60;
+                    var sunLine = createEl('div', 'muted-sub');
+                    sunLine.style.marginTop = '0.15rem';
+                    sunLine.textContent = '\u0391\u03BD\u03B1\u03C4\u03BF\u03BB\u03AE: ' + fmt.format(times.sunrise) + ' \u00B7 \u0394\u03CD\u03C3\u03B7: ' + fmt.format(times.sunset) + ' \u00B7 \u03A6\u03C9\u03C2: ' + dH + '\u03C9 ' + dM + '\'';
+                    existingContent.append(sunLine);
+                }
+            }
+
+            // 3. Visited/Want status badge
+            var myMap = readMyMapState();
+            var isVisited = myMap.visited.indexOf(placeId) >= 0;
+            var isWant = myMap.want.indexOf(placeId) >= 0;
+            if (isVisited || isWant) {
+                var badge = createEl('span', '');
+                badge.style.display = 'inline-block';
+                badge.style.marginTop = '0.25rem';
+                badge.style.padding = '0.1rem 0.4rem';
+                badge.style.borderRadius = '0.25rem';
+                badge.style.fontSize = '0.78rem';
+                badge.style.fontWeight = '600';
+                if (isVisited) {
+                    badge.style.background = '#5cb85c';
+                    badge.style.color = '#fff';
+                    badge.textContent = '\u0395\u03C0\u03B9\u03C3\u03BA\u03AD\u03C6\u03B8\u03B7\u03BA\u03B1';
+                } else {
+                    badge.style.background = '#e0ca92';
+                    badge.style.color = '#17130f';
+                    badge.textContent = '\u0398\u03AD\u03BB\u03C9 \u03BD\u03B1 \u03B5\u03C0\u03B9\u03C3\u03BA\u03B5\u03C6\u03B8\u03CE';
+                }
+                existingContent.append(badge);
+            }
+
+            // 4. Summit Challenge Calculator (#10)
+            var isSummit = placeId === 'summit'
+                || placeId === 'athos-summit'
+                || (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat - 40.1572) < 0.01 && Math.abs(lon - 24.3264) < 0.01)
+                || (existingContent && existingContent.textContent && existingContent.textContent.indexOf('\u039A\u03BF\u03C1\u03C5\u03C6\u03AE') >= 0);
+            if (isSummit) {
+                var summitAlert = createEl('div', 'feast-alert');
+                summitAlert.style.marginTop = '0.35rem';
+                var summitTitle = createEl('div', 'feast-alert-title', '\u03A5\u03C8\u03CC\u03BC\u03B5\u03C4\u03C1\u03BF: 2.033 \u03BC. \u00B7 \u0391\u03BD\u03AC\u03B2\u03B1\u03C3\u03B7 \u03B1\u03C0\u03CC \u03A0\u03B1\u03BD\u03B1\u03B3\u03AF\u03B1 (~1.500 \u03BC.): ~4\u20135 \u03CE\u03C1\u03B5\u03C2 \u03BC\u03B5\u03C4\' \u03B5\u03C0\u03B9\u03C3\u03C4\u03C1\u03BF\u03C6\u03AE\u03C2');
+                var summitSub = createEl('div', 'feast-alert-sub', '\u03A0\u03C1\u03BF\u03B5\u03B9\u03B4\u03BF\u03C0\u03BF\u03AF\u03B7\u03C3\u03B7: \u0395\u03BB\u03AD\u03B3\u03BE\u03C4\u03B5 \u03AC\u03BD\u03B5\u03BC\u03BF \u03BA\u03B1\u03B9 \u03B8\u03B5\u03C1\u03BC\u03BF\u03BA\u03C1\u03B1\u03C3\u03AF\u03B1 \u03BA\u03BF\u03C1\u03C5\u03C6\u03AE\u03C2 \u03C0\u03C1\u03B9\u03BD \u03C4\u03B7\u03BD \u03B1\u03BD\u03AC\u03B2\u03B1\u03C3\u03B7 ');
+                var kairosLink = createEl('a', '', '\u03A0\u03C1\u03CC\u03B3\u03BD\u03C9\u03C3\u03B7 \u039A\u03B1\u03B9\u03C1\u03BF\u03CD \u2192');
+                kairosLink.href = relToRoot('kairos/index.html');
+                summitSub.append(kairosLink);
+                summitAlert.append(summitTitle, summitSub);
+                existingContent.append(summitAlert);
+            }
+
+            return existingContent;
+        }
+
         function buildChurchPopupEl(r) {
             const wrap = createEl('div');
             const st = document.createElement('strong');
@@ -315,8 +418,9 @@
 
         async function drawPlaceMarkers() {
             const mapDiv = qs('#athosLeafletMap');
-            if (!mapDiv) return;
+            if (!mapDiv || locAbort.signal.aborted) return;
             const ok = await ensureLeaflet();
+            if (locAbort.signal.aborted || !qs('#athosLeafletMap')) return;
             if (!ok || !window.L) {
                 mapDiv.textContent = 'Ο διαδραστικός χάρτης Leaflet δεν φορτώθηκε (εκτός σύνδεσης) — χρησιμοποιήστε τον προσβάσιμο κατάλογο σημείων παρακάτω.';
                 return;
@@ -361,7 +465,9 @@
                     fillColor: color,
                     fillOpacity: 0.92
                 });
-                m.bindPopup(buildPlacePopupEl(pl, isPlanned));
+                var popupEl = buildPlacePopupEl(pl, isPlanned);
+                enrichMonasteryPopup(pl.id, pl.lat, pl.lon, popupEl);
+                m.bindPopup(popupEl);
                 m.addTo(markersLayer);
                 if (isFocused) m.openPopup();
             });
@@ -396,6 +502,91 @@
                 userAccCircle = null;
             }
             if (shouldCenter) mapObj.setView([activePos.lat, activePos.lon], Math.max(11, mapObj.getZoom()));
+        }
+
+        // ===== Sunset Countdown Banner (Idea #8) =====
+        var sunsetBannerEl = null;
+        var sunsetBannerTimer = null;
+
+        function updateSunsetBanner() {
+            if (!window.SunCalc) return;
+            // Only show if user position is from GPS
+            if (activePos.source !== 'gps') {
+                removeSunsetBanner();
+                return;
+            }
+            var mapDiv = qs('#athosLeafletMap');
+            if (!mapDiv) {
+                removeSunsetBanner();
+                return;
+            }
+
+            var now = new Date();
+            var times = window.SunCalc.getTimes(now, activePos.lat, activePos.lon);
+            var ssOk = times.sunset instanceof Date && !Number.isNaN(times.sunset.getTime());
+            var srOk = times.sunrise instanceof Date && !Number.isNaN(times.sunrise.getTime());
+
+            if (!ssOk) {
+                removeSunsetBanner();
+                return;
+            }
+
+            var remMs = times.sunset.getTime() - now.getTime();
+            var remMin = Math.round(remMs / 60000);
+
+            if (remMin <= 0) {
+                // After sunset: show "night" message
+                ensureSunsetBanner(mapDiv);
+                sunsetBannerEl.style.background = 'rgba(23,19,15,0.88)';
+                sunsetBannerEl.style.color = '#e0ca92';
+                sunsetBannerEl.textContent = '\u0394\u03CD\u03C3\u03B7 \u03AE\u03BB\u03B9\u03BF\u03C5 \u03C0\u03B1\u03C1\u03AE\u03BB\u03B8\u03B5 \u2014 \u03BD\u03C5\u03C7\u03C4\u03B5\u03C1\u03B9\u03BD\u03AD\u03C2 \u03C3\u03C5\u03BD\u03B8\u03AE\u03BA\u03B5\u03C2';
+                return;
+            }
+
+            var rH = Math.floor(remMin / 60);
+            var rM = remMin % 60;
+            var fmt = new Intl.DateTimeFormat('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit' });
+
+            ensureSunsetBanner(mapDiv);
+            if (remMin <= 60) {
+                sunsetBannerEl.style.background = 'rgba(158,57,66,0.92)';
+                sunsetBannerEl.style.color = '#fff';
+            } else {
+                sunsetBannerEl.style.background = 'rgba(212,179,108,0.92)';
+                sunsetBannerEl.style.color = '#17130f';
+            }
+            var timeStr = rH > 0 ? (rH + '\u03C9 ' + rM + '\u0027') : (rM + ' \u03BB\u03B5\u03C0\u03C4\u03AC');
+            sunsetBannerEl.textContent = '\u0394\u03CD\u03C3\u03B7: ' + fmt.format(times.sunset) + ' \u00B7 \u03A5\u03C0\u03CC\u03BB\u03BF\u03B9\u03C0\u03BF \u03C6\u03C9\u03C4\u03CC\u03C2: ' + timeStr;
+        }
+
+        function ensureSunsetBanner(mapDiv) {
+            if (sunsetBannerEl) return;
+            sunsetBannerEl = createEl('div', '');
+            sunsetBannerEl.id = 'sunsetCountdownBanner';
+            sunsetBannerEl.setAttribute('role', 'status');
+            sunsetBannerEl.setAttribute('aria-live', 'polite');
+            sunsetBannerEl.style.cssText = 'position:absolute;top:0.5rem;left:50%;transform:translateX(-50%);z-index:1000;padding:0.35rem 1rem;border-radius:0.5rem;font-size:0.85rem;font-weight:600;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,0.25);white-space:nowrap;';
+            // Insert into map container so it floats over the map
+            var container = mapDiv.parentElement || mapDiv;
+            container.style.position = container.style.position || 'relative';
+            container.append(sunsetBannerEl);
+        }
+
+        function removeSunsetBanner() {
+            if (sunsetBannerEl) {
+                sunsetBannerEl.remove();
+                sunsetBannerEl = null;
+            }
+            if (sunsetBannerTimer) {
+                clearInterval(sunsetBannerTimer);
+                sunsetBannerTimer = null;
+            }
+        }
+
+        function startSunsetBannerUpdates() {
+            updateSunsetBanner();
+            if (sunsetBannerTimer) clearInterval(sunsetBannerTimer);
+            sunsetBannerTimer = setInterval(updateSunsetBanner, 60000); // update every minute
         }
 
         function ensureMapFilterBar() {
@@ -436,12 +627,34 @@
 
                 // Accurate World Clock Comparison vs Athos (Europe/Athens + Byzantine)
                 const now = new Date();
+                const isDiaspora = activeTz !== 'Europe/Athens' || zone.id === 'abroad';
                 try {
                     const localStr = new Intl.DateTimeFormat('el-GR', { timeZone: activeTz, hour: '2-digit', minute: '2-digit', weekday: 'short', day: 'numeric', month: 'short' }).format(now);
                     const athosStr = new Intl.DateTimeFormat('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit' }).format(now);
                     const diffHrs = (tzOffsetMinutes(activeTz, now) - tzOffsetMinutes('Europe/Athens', now)) / 60;
                     const diffLabel = diffHrs === 0 ? 'Ίδια ζώνη ώρας με Άθωνα' : `Διαφορά με Άθωνα: ${diffHrs > 0 ? `+${diffHrs}` : diffHrs} ώρες`;
-                    contextBox.append(createEl('p', 'fast-main', `Τοπική ώρα (${activePos.label}): ${localStr} · Ώρα Άθωνα: ${athosStr} (${diffLabel})`));
+
+                    if (isDiaspora) {
+                        const bridgeBox = createEl('div', 'live-note diaspora-bridge-note');
+                        bridgeBox.append(createEl('span', 'hub-card-kicker', 'Γέφυρα Διασποράς'));
+                        bridgeBox.append(createEl('p', 'fast-main', `Τοπική ώρα (${activePos.label}): ${localStr} · Άγιον Όρος (Europe/Athens): ${athosStr} (${diffLabel})`));
+                        bridgeBox.append(createEl('p', 'muted-sub', `Τρέχων αγιορειτικός ρυθμός: ${getAthosMonasticActivity(now)}`));
+
+                        const arrival = window.AthosPlan?.getPlan()?.arrival;
+                        if (arrival && ctx.isValidDateKey?.(arrival) && ctx.diffCivilDays) {
+                            const todayAthens = ctx.athensDateKey(now);
+                            const daysLeft = ctx.diffCivilDays(todayAthens, arrival);
+                            let countdownTxt = '';
+                            if (daysLeft > 1) countdownTxt = `Απομένουν ${daysLeft} ημέρες έως την άφιξη (${ctx.formatGreekDate(arrival, false)}).`;
+                            else if (daysLeft === 1) countdownTxt = `Απομένει 1 ημέρα έως την άφιξη (${ctx.formatGreekDate(arrival, false)}).`;
+                            else if (daysLeft === 0) countdownTxt = `Ημέρα άφιξης σήμερα (${ctx.formatGreekDate(arrival, false)}).`;
+                            else countdownTxt = `Προγραμματισμένη άφιξη: ${ctx.formatGreekDate(arrival, false)}.`;
+                            bridgeBox.append(createEl('p', 'muted-sub', countdownTxt));
+                        }
+                        contextBox.append(bridgeBox);
+                    } else {
+                        contextBox.append(createEl('p', 'fast-main', `Τοπική ώρα (${activePos.label}): ${localStr} · Ώρα Άθωνα: ${athosStr} (${diffLabel})`));
+                    }
                 } catch (e) {}
 
                 if (window.SunCalc) {
@@ -547,6 +760,146 @@
                 }
             }
 
+            // Pilgrim Rendezvous QR Share & Overlap Checker (#26)
+            (function renderRendezvousCard() {
+                if (!window.AthosPlan) return;
+                let rdvParam = '';
+                try {
+                    rdvParam = new URLSearchParams(window.location.search).get('rendezvous') || '';
+                } catch (e) {}
+                if (!window.AthosQR && !rdvParam) return;
+
+                let rdvBox = qs('#locRendezvousBox');
+                if (!rdvBox) {
+                    rdvBox = createEl('section', 'hub-card');
+                    rdvBox.id = 'locRendezvousBox';
+                    rdvBox.style.marginTop = '0.75rem';
+                    if (planBox && planBox.parentNode) {
+                        planBox.parentNode.insertBefore(rdvBox, planBox.nextSibling);
+                    } else {
+                        app.prepend(rdvBox);
+                    }
+                }
+                rdvBox.replaceChildren();
+                rdvBox.append(createEl('span', 'hub-card-kicker', 'Συνάντηση Συνοδοιπόρων (QR)'));
+
+                const myPlan = window.AthosPlan.getPlan() || { arrival: '', departure: '', placeIds: [] };
+
+                if (rdvParam) {
+                    let peer = null;
+                    try {
+                        const trimmed = String(rdvParam).trim();
+                        if (trimmed.startsWith('{')) {
+                            peer = JSON.parse(trimmed);
+                        } else {
+                            const b64 = trimmed.replace(/-/g, '+').replace(/_/g, '/');
+                            const padded = b64 + '==='.slice((b64.length + 3) % 4);
+                            peer = JSON.parse(decodeURIComponent(escape(atob(padded))));
+                        }
+                    } catch (e) {
+                        peer = null;
+                    }
+
+                    const cmpWrap = createEl('div', 'live-note');
+                    cmpWrap.style.marginBottom = '0.5rem';
+                    if (!peer || typeof peer !== 'object') {
+                        cmpWrap.append(createEl('p', 'muted-sub', 'Ο σύνδεσμος συνάντησης (?rendezvous=) δεν είναι έγκυρος.'));
+                    } else {
+                        const myIds = new Set(Array.isArray(myPlan.placeIds) ? myPlan.placeIds : []);
+                        const peerIds = Array.isArray(peer.p) ? peer.p : [];
+                        const seen = new Set();
+                        const sharedNames = [];
+                        peerIds.forEach((id) => {
+                            if (myIds.has(id) && !seen.has(id)) {
+                                seen.add(id);
+                                const hit = placesData.find((pl) => pl.id === id);
+                                sharedNames.push(hit ? hit.name : id);
+                            }
+                        });
+                        cmpWrap.append(createEl(
+                            'p',
+                            'fast-main',
+                            `Κοινές Μονές: ${sharedNames.length ? sharedNames.join(', ') : 'Καμία κοινή στάση'}`
+                        ));
+
+                        const myA = typeof myPlan.arrival === 'string' ? myPlan.arrival : '';
+                        const myD = (typeof myPlan.departure === 'string' && myPlan.departure) ? myPlan.departure : myA;
+                        const peerA = typeof peer.a === 'string' ? peer.a : '';
+                        const peerD = (typeof peer.d === 'string' && peer.d) ? peer.d : peerA;
+                        let dateOverlapTxt = 'Δεν έχουν οριστεί ημερομηνίες και στα δύο προγράμματα';
+                        if (myA && peerA) {
+                            const oStart = myA > peerA ? myA : peerA;
+                            const oEnd = myD < peerD ? myD : peerD;
+                            if (oStart <= oEnd) {
+                                dateOverlapTxt = oStart === oEnd
+                                    ? ctx.formatGreekDate(oStart, false)
+                                    : `${ctx.formatGreekDate(oStart, false)} – ${ctx.formatGreekDate(oEnd, false)}`;
+                            } else {
+                                dateOverlapTxt = 'Χωρίς σύμπτωση ημερομηνιών';
+                            }
+                        }
+                        cmpWrap.append(createEl('p', 'muted-sub', `Κοινές Ημερομηνίες: ${dateOverlapTxt}`));
+                    }
+                    rdvBox.append(cmpWrap);
+                }
+
+                if (window.AthosQR) {
+                    const details = createEl('details');
+                    if (rdvBox.dataset.qrOpen === '1') details.open = true;
+                    details.addEventListener('toggle', () => {
+                        rdvBox.dataset.qrOpen = details.open ? '1' : '0';
+                    });
+                    const summary = createEl('summary', '', 'Κοινοποίηση Διαδρομής (QR)');
+                    summary.style.cursor = 'pointer';
+                    summary.style.fontWeight = '600';
+                    const body = createEl('div');
+                    body.style.marginTop = '0.5rem';
+
+                    const shareBtn = createEl('button', 'control-btn mini-save-btn', 'Κοινοποίηση Διαδρομής (QR)');
+                    shareBtn.type = 'button';
+                    const qrOut = createEl('div');
+                    qrOut.style.marginTop = '0.5rem';
+
+                    shareBtn.addEventListener('click', () => {
+                        const cur = window.AthosPlan.getPlan() || { arrival: '', departure: '', placeIds: [] };
+                        const payload = {
+                            a: cur.arrival || '',
+                            d: cur.departure || '',
+                            p: Array.isArray(cur.placeIds) ? cur.placeIds : []
+                        };
+                        let encoded = '';
+                        try {
+                            encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))))
+                                .replace(/\+/g, '-')
+                                .replace(/\//g, '_')
+                                .replace(/=+$/, '');
+                        } catch (e) {
+                            encoded = JSON.stringify(payload);
+                        }
+                        const sharePath = relToRoot(`topothesia/index.html?rendezvous=${encodeURIComponent(encoded)}`);
+                        let shareUrl = sharePath;
+                        try {
+                            const u = new URL(sharePath, window.location.href);
+                            shareUrl = (u.hostname === '127.0.0.1' || u.hostname === 'localhost')
+                                ? `https://fyleas.github.io${u.pathname}${u.search}`
+                                : u.href;
+                        } catch (e) {}
+
+                        const svg = window.AthosQR.createSvg(shareUrl, 160);
+                        const wrap = createEl('div', 'qr-card-inner');
+                        const linkEl = createEl('a', 'muted-sub', shareUrl);
+                        linkEl.href = shareUrl;
+                        linkEl.style.wordBreak = 'break-all';
+                        wrap.append(svg, linkEl);
+                        qrOut.replaceChildren(wrap);
+                    });
+
+                    body.append(shareBtn, qrOut);
+                    details.append(summary, body);
+                    rdvBox.append(details);
+                }
+            })();
+
             if (nearbyList) {
                 const myMap = readMyMapState();
                 const mapNotes = readMapNotes();
@@ -627,6 +980,7 @@
         function updateLocationView(shouldCenterMap) {
             renderLocationSummaryOnly(shouldCenterMap !== false);
             drawPlaceMarkers();
+            startSunsetBannerUpdates();
         }
 
         function updateCompass(deviceHeadingDeg, isAbsolute) {
@@ -650,8 +1004,8 @@
             compassSel.value = focusedPlaceId || 'summit';
             compassSel.addEventListener('change', () => updateCompass());
         }
-        window.AthosPlan?.subscribe(() => updateLocationView(false));
-        window.addEventListener('athos:account-changed', () => updateLocationView(false));
+        const planUnsub = window.AthosPlan?.subscribe(() => updateLocationView(false)) || null;
+        window.addEventListener('athos:account-changed', () => updateLocationView(false), { signal: locAbort.signal });
 
         regionSel?.addEventListener('change', () => {
             const hit = PRESETS[regionSel.value];
@@ -758,7 +1112,8 @@
         window.addEventListener('pagehide', () => {
             stopWalkingSession();
             stopCompass();
-        });
+            removeSunsetBanner();
+        }, { signal: locAbort.signal });
 
         // Single Named Compass Listener Toggle (no duplicate listeners)
         compassSensorBtn?.addEventListener('click', async () => {
@@ -1034,14 +1389,485 @@
             }
         });
 
+        // ===== ΑΝΙΧΝΕΥΤΗΣ ΠΡΟΣΚΥΝΗΜΑΤΙΚΩΝ ΕΥΚΑΙΡΙΩΝ =====
+        function initOpportunityFinder() {
+            const host = qs('#opportunityFinder');
+            if (!host) return;
+            const oppToolbar = qs('#oppToolbar');
+            const oppResults = qs('#oppResults');
+            const oppStatus = qs('#oppStatus');
+            if (!oppToolbar) return;
+
+            let oppAbort = null;
+            locUnmountFns.push(() => {
+                if (oppAbort) {
+                    oppAbort.abort();
+                    oppAbort = null;
+                }
+            });
+
+            // Radius select
+            const radiusSel = createEl('select', 'cal-select');
+            radiusSel.id = 'oppRadiusSel';
+            radiusSel.setAttribute('aria-label', 'Ακτίνα αναζήτησης');
+            [['5', '5 χλμ'], ['10', '10 χλμ'], ['20', '20 χλμ'], ['30', '30 χλμ'], ['100', '100 χλμ']].forEach(([v, t]) => {
+                const opt = new Option(t, v);
+                if (v === '10') opt.selected = true;
+                radiusSel.append(opt);
+            });
+            oppToolbar.append(radiusSel);
+
+            // Time budget buttons
+            let activeTimeBudget = 180; // default 3h in minutes
+            const timeBudgets = [['60', '1 ώρα'], ['180', '3 ώρες'], ['300', 'Μισή ημέρα'], ['540', 'Ολόκληρη']];
+            const budgetBtns = [];
+            timeBudgets.forEach(([min, lbl]) => {
+                const btn = createEl('button', 'control-btn', lbl);
+                btn.type = 'button';
+                btn.setAttribute('aria-pressed', min === '180' ? 'true' : 'false');
+                btn.addEventListener('click', () => {
+                    activeTimeBudget = Number(min);
+                    budgetBtns.forEach(b => b.setAttribute('aria-pressed', 'false'));
+                    btn.setAttribute('aria-pressed', 'true');
+                });
+                budgetBtns.push(btn);
+                oppToolbar.append(btn);
+            });
+
+            // Interest checkboxes
+            const interests = [
+                ['feasts', 'Εορτές'],
+                ['monasteries', 'Μονές & Σκήτες'],
+                ['osmChurches', 'Ορθόδοξοι Ναοί (OSM)'],
+                ['mySaint', 'Σχετικά με τον Άγιό μου']
+            ];
+            const checkedInterests = new Set(['feasts', 'monasteries', 'osmChurches', 'mySaint']);
+            interests.forEach(([key, lbl]) => {
+                const label = createEl('label', 'news-source-chk');
+                const chk = document.createElement('input');
+                chk.type = 'checkbox';
+                chk.checked = true;
+                chk.addEventListener('change', () => {
+                    if (chk.checked) checkedInterests.add(key);
+                    else checkedInterests.delete(key);
+                });
+                label.append(chk, document.createTextNode(' ' + lbl));
+                oppToolbar.append(label);
+            });
+
+            // Search button
+            const searchBtn = createEl('button', 'btn-ecclesiastical', 'Αναζήτηση Ευκαιριών');
+            searchBtn.type = 'button';
+            oppToolbar.append(searchBtn);
+
+            searchBtn.addEventListener('click', async () => {
+                if (!oppResults || !oppStatus) return;
+                oppResults.replaceChildren();
+                oppStatus.textContent = 'Αναζήτηση ευκαιριών…';
+
+                if (oppAbort) oppAbort.abort();
+                oppAbort = new AbortController();
+
+                const radiusKm = Number(radiusSel.value) || 10;
+                const now = new Date();
+                const dateKey = ctx.athensDateKey(now);
+                const mmdd = dateKey.slice(5);
+                const todayFeasts = (window.ATHOS_EORTOLOGIO?.fixed?.[mmdd] || []);
+                const edges = window.ATHOS_RELATIONSHIPS?.edges || [];
+                const prof = window.AthosProfile?.readProfile?.() || {};
+                const profFeasts = Array.isArray(prof.feasts) ? prof.feasts : [];
+
+                // Find places within radius
+                const nearbyPlaces = placesData
+                    .map(place => {
+                        const dist = haversineKm(activePos.lat, activePos.lon, place.lat, place.lon);
+                        const brg = bearingDeg(activePos.lat, activePos.lon, place.lat, place.lon);
+                        return { ...place, dist, brg };
+                    })
+                    .filter(p => p.dist <= radiusKm);
+
+                // Optional Overpass query for nearby Orthodox churches
+                let overpassChurches = [];
+                if (checkedInterests.has('osmChurches')) {
+                    try {
+                        const radM = Math.min(25000, radiusKm * 1000);
+                        const query = `[out:json][timeout:18];nwr(around:${radM},${activePos.lat.toFixed(4)},${activePos.lon.toFixed(4)})["amenity"="place_of_worship"]["religion"="christian"]["denomination"="orthodox"];out center 12;`;
+                        const res = await fetch('https://overpass-api.de/api/interpreter', {
+                            method: 'POST',
+                            signal: oppAbort.signal,
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                            body: 'data=' + encodeURIComponent(query)
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            const seen = new Set();
+                            (data.elements || []).forEach(el => {
+                                const lat = el.lat ?? el.center?.lat;
+                                const lon = el.lon ?? el.center?.lon;
+                                if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+                                const name = el.tags?.['name:el'] || el.tags?.name || 'Ορθόδοξος Ναός';
+                                const dk = `${name.toLowerCase()}|${lat.toFixed(3)}|${lon.toFixed(3)}`;
+                                if (seen.has(dk)) return;
+                                seen.add(dk);
+                                const dist = haversineKm(activePos.lat, activePos.lon, lat, lon);
+                                const brg = bearingDeg(activePos.lat, activePos.lon, lat, lon);
+                                overpassChurches.push({ id: `osm-${el.type}-${el.id}`, name, lat, lon, dist, brg, desc: '', kind: 'church', isOverpass: true });
+                            });
+                        }
+                    } catch (err) {
+                        if (err?.name === 'AbortError') return;
+                    }
+                }
+
+                // Build combined results
+                const results = [];
+
+                nearbyPlaces.forEach(place => {
+                    const relEdges = edges.filter(e => e.targetId === place.id || e.containerMonastery === place.id);
+                    let hasFeastToday = false;
+                    let feastName = '';
+                    let saintEdge = null;
+                    let isPersonalSaint = false;
+
+                    relEdges.forEach(edge => {
+                        if (edge.feastNew === mmdd || edge.feastJulian === mmdd) {
+                            hasFeastToday = true;
+                            feastName = edge.saintName || '';
+                        }
+                        if (checkedInterests.has('mySaint')) {
+                            const sName = (edge.saintName || '').toLowerCase();
+                            if (prof.firstName && sName.includes(prof.firstName.toLowerCase())) {
+                                isPersonalSaint = true;
+                            }
+                            if (profFeasts.some(pf => pf && sName.includes(String(pf).toLowerCase()))) {
+                                isPersonalSaint = true;
+                            }
+                        }
+                        if (!saintEdge) saintEdge = edge;
+                    });
+
+                    // Check if any of today's feasts match place name loosely
+                    if (!hasFeastToday && checkedInterests.has('feasts')) {
+                        todayFeasts.forEach(f => {
+                            if (place.name && f && place.name.toLowerCase().includes(f.toLowerCase().split(' ')[0])) {
+                                hasFeastToday = true;
+                                feastName = f;
+                            }
+                        });
+                    }
+
+                    if (!checkedInterests.has('monasteries') && !hasFeastToday && !isPersonalSaint) return;
+
+                    const roundTripMin = Math.max(10, Math.round((place.dist / 4) * 1.5 * 60 * 2));
+                    const fitsBudget = roundTripMin <= activeTimeBudget;
+
+                    let score = 0;
+                    if (hasFeastToday) score += 1000;
+                    if (isPersonalSaint || saintEdge) score += 200;
+                    if (fitsBudget) score += 50;
+                    score -= place.dist; // closer = higher
+
+                    results.push({ place, hasFeastToday, feastName, saintEdge, isPersonalSaint, fitsBudget, roundTripMin, score, isOverpass: false });
+                });
+
+                // Add Overpass churches (lower priority)
+                overpassChurches
+                    .sort((a, b) => a.dist - b.dist)
+                    .slice(0, 4)
+                    .forEach(ch => {
+                        const roundTripMin = Math.max(10, Math.round((ch.dist / 4) * 1.5 * 60 * 2));
+                        const fitsBudget = roundTripMin <= activeTimeBudget;
+                        results.push({ place: ch, hasFeastToday: false, feastName: '', saintEdge: null, isPersonalSaint: false, fitsBudget, roundTripMin, score: (fitsBudget ? 20 : 0) - ch.dist, isOverpass: true });
+                    });
+
+                // Sort: feast today first, then saint relation, then by distance
+                results.sort((a, b) => b.score - a.score);
+                const display = results.slice(0, 8);
+
+                if (!display.length) {
+                    oppStatus.textContent = 'Δεν βρέθηκαν σημεία ενδιαφέροντος στην επιλεγμένη ακτίνα.';
+                    return;
+                }
+
+                oppStatus.textContent = `Βρέθηκαν ${display.length} ευκαιρίες στην ακτίνα ${radiusKm} χλμ (ενδεικτικές αποστάσεις σε ευθεία γραμμή).`;
+
+                display.forEach(({ place, hasFeastToday, feastName, saintEdge, fitsBudget, roundTripMin, isOverpass }) => {
+                    const card = createEl('article', 'hub-card');
+                    const bearing = bearingLabel(place.brg);
+                    card.append(createEl('span', 'hub-card-kicker', `${place.dist.toFixed(1)} χλμ · ${bearing} (ενδεικτικά, ευθεία)`));
+                    card.append(createEl('h3', '', place.name));
+
+                    if (hasFeastToday && feastName) {
+                        const fp = createEl('p', 'live-note', `Μνήμη/Εορτή: ${feastName}`);
+                        fp.style.color = 'var(--color-gold)';
+                        card.append(fp);
+                    }
+
+                    if (saintEdge) {
+                        const relLabel = saintEdge.relation === 'founded' ? 'Ίδρυσε'
+                            : saintEdge.relation === 'livedAt' ? 'Έζησε εδώ'
+                            : saintEdge.relation === 'patronOf' ? 'Προστάτης'
+                            : saintEdge.relation;
+                        card.append(createEl('p', 'muted-sub', `Σύνδεση: ${saintEdge.saintName} — ${relLabel}`));
+                    }
+
+                    if (place.desc) card.append(createEl('p', '', place.desc));
+
+                    card.append(createEl('p', 'muted-sub', fitsBudget
+                        ? `Ενδεικτική πρόσβαση με επιστροφή: ~${roundTripMin} λ. (εντός διαθέσιμου χρόνου)`
+                        : `Ενδεικτική πρόσβαση με επιστροφή: ~${roundTripMin} λ. (υπερβαίνει τον επιλεγμένο χρόνο)`));
+
+                    const row = createEl('div', 'icon-toolbar');
+                    const Ico = window.AthosIcons;
+
+                    // Google Maps link
+                    const gMaps = Ico
+                        ? Ico.makeControl({ href: mapsDirUrl(place.lat, place.lon), external: true, icon: 'navigation', label: `Οδηγίες μετάβασης: ${place.name}`, tooltip: 'Οδηγίες (Maps)' })
+                        : createEl('a', 'control-btn mini-save-btn', 'Google Maps');
+                    if (!Ico) { gMaps.href = mapsDirUrl(place.lat, place.lon); gMaps.target = '_blank'; gMaps.rel = 'noopener noreferrer'; }
+                    row.append(gMaps);
+
+                    // Schedule button
+                    if (!isOverpass) {
+                        const schedBtn = createEl('button', 'control-btn mini-save-btn', 'Προγραμματισμός');
+                        schedBtn.type = 'button';
+                        schedBtn.addEventListener('click', () => {
+                            if (acc && !acc.requireAuth()) return;
+                            if (window.AthosPersonalCalendar?.saveEvent) {
+                                window.AthosPersonalCalendar.saveEvent({
+                                    title: 'Επίσκεψη: ' + place.name,
+                                    date: ctx.athensDateKey(new Date()),
+                                    category: 'pilgrimage',
+                                    allDay: true
+                                });
+                                schedBtn.textContent = '✓ Προγραμματίστηκε';
+                                schedBtn.disabled = true;
+                            }
+                        });
+                        row.append(schedBtn);
+                    }
+
+                    card.append(row);
+                    oppResults.append(card);
+                });
+            });
+        }
+        initOpportunityFinder();
+
+        // ===== ΓΕΩΓΡΑΦΙΚΟΣ ΞΕΝΑΓΟΣ =====
+        function initGeoGuide() {
+            const guideBtn = qs('#geoGuideBtn');
+            const ttsBtn = qs('#geoGuideTtsBtn');
+            const nextBtn = qs('#geoGuideNextBtn');
+            const guideContent = qs('#geoGuideContent');
+            if (!guideBtn || !guideContent) return;
+
+            const guideSeen = new Set();
+            let currentGuideText = '';
+            let ttsActive = false;
+
+            function showNextPlace() {
+                const edges = window.ATHOS_RELATIONSHIPS?.edges || [];
+                const now = new Date();
+                const mmdd = ctx.athensDateKey(now).slice(5);
+
+                // Sort places by distance and find nearest unvisited
+                const sorted = placesData
+                    .map(p => ({
+                        ...p,
+                        dist: haversineKm(activePos.lat, activePos.lon, p.lat, p.lon),
+                        brg: bearingDeg(activePos.lat, activePos.lon, p.lat, p.lon)
+                    }))
+                    .sort((a, b) => a.dist - b.dist);
+
+                const place = sorted.find(p => !guideSeen.has(p.id));
+                if (!place) {
+                    guideContent.replaceChildren();
+                    const doneP = createEl('p', 'live-note', 'Εξερευνήσατε όλα τα καταγεγραμμένα σημεία!');
+                    const resetBtn = createEl('button', 'control-btn', 'Επανεκκίνηση Ξενάγησης');
+                    resetBtn.type = 'button';
+                    resetBtn.addEventListener('click', () => {
+                        guideSeen.clear();
+                        showNextPlace();
+                    });
+                    guideContent.append(doneP, resetBtn);
+                    if (nextBtn) nextBtn.hidden = true;
+                    return;
+                }
+
+                guideSeen.add(place.id);
+
+                // Distance and bearing
+                const dist = place.dist;
+                const brg = place.brg;
+                const brgLbl = bearingLabel(brg);
+
+                // Estimate access time (walking 4km/h × 1.5 safety factor)
+                const estMinutes = Math.max(5, Math.round((dist / 4) * 1.5 * 60));
+
+                // Remaining daylight
+                let daylightInfo = '';
+                let daylightMinutes = null;
+                const sunTimes = window.SunCalc?.getTimes?.(now, activePos.lat, activePos.lon);
+                if (sunTimes?.sunset instanceof Date && !Number.isNaN(sunTimes.sunset.getTime())) {
+                    daylightMinutes = Math.max(0, Math.round((sunTimes.sunset.getTime() - now.getTime()) / 60000));
+                    const dHrs = Math.floor(daylightMinutes / 60);
+                    const dMin = daylightMinutes % 60;
+                    daylightInfo = `Υπόλοιπο φωτός: ~${dHrs}ω ${dMin}λ`;
+                }
+
+                // Related saints
+                const relEdges = edges.filter(e => e.targetId === place.id || e.containerMonastery === place.id);
+                let feastToday = '';
+                relEdges.forEach(edge => {
+                    if (edge.feastNew === mmdd || edge.feastJulian === mmdd) {
+                        feastToday = edge.saintName || '';
+                    }
+                });
+
+                // Build TTS text
+                const textParts = [`${place.name}.`];
+                if (place.desc) textParts.push(place.desc);
+                textParts.push(`Απόσταση: ${dist.toFixed(1)} χιλιόμετρα, κατεύθυνση ${brgLbl}.`);
+                textParts.push(`Εκτιμώμενος χρόνος πρόσβασης: περίπου ${estMinutes} λεπτά, ενδεικτικά.`);
+                relEdges.forEach(edge => {
+                    const relLabel = edge.relation === 'founded' ? 'Ίδρυσε'
+                        : edge.relation === 'livedAt' ? 'Έζησε εδώ'
+                        : edge.relation === 'patronOf' ? 'Προστάτης'
+                        : edge.relation;
+                    textParts.push(`Σχετιζόμενος Άγιος: ${edge.saintName}, ${relLabel}.`);
+                });
+                if (feastToday) textParts.push(`Σήμερα εορτάζει: ${feastToday}.`);
+                if (daylightInfo) textParts.push(daylightInfo + '.');
+                currentGuideText = textParts.join(' ');
+
+                // Build card
+                guideContent.replaceChildren();
+                const card = createEl('article', 'hub-card');
+                card.append(createEl('span', 'hub-card-kicker', `${dist.toFixed(1)} χλμ · ${brgLbl} (ενδεικτικά, ευθεία γραμμή)`));
+                card.append(createEl('h3', '', place.name));
+                if (place.desc) card.append(createEl('p', '', place.desc));
+
+                // Related saints
+                relEdges.forEach(edge => {
+                    const relLabel = edge.relation === 'founded' ? 'Ίδρυσε'
+                        : edge.relation === 'livedAt' ? 'Έζησε εδώ'
+                        : edge.relation === 'patronOf' ? 'Προστάτης'
+                        : edge.relation;
+                    card.append(createEl('p', 'muted-sub', `☦ ${edge.saintName} — ${relLabel}`));
+                });
+
+                if (feastToday) {
+                    const fp = createEl('p', 'live-note', `Μνήμη/Εορτή: ${feastToday}`);
+                    fp.style.color = 'var(--color-gold)';
+                    card.append(fp);
+                }
+
+                card.append(createEl('p', 'muted-sub', `Εκτιμώμενος χρόνος πρόσβασης: ~${estMinutes} λεπτά (ενδεικτικά, ευθεία γραμμή)`));
+
+                if (daylightInfo) {
+                    const dlP = createEl('p', 'muted-sub', daylightInfo);
+                    if (daylightMinutes !== null && daylightMinutes < 120) {
+                        dlP.style.color = 'var(--color-gold)';
+                        dlP.textContent += ' ⚠ Περιορισμένο φως — σχεδιάστε αναλόγως.';
+                    }
+                    card.append(dlP);
+                }
+
+                // Links: place detail page + Google Maps
+                const row = createEl('div', 'icon-toolbar');
+                if (place.url) {
+                    const infoLink = createEl('a', 'control-btn mini-save-btn', 'Πληροφορίες');
+                    infoLink.href = relToRoot(place.url);
+                    row.append(infoLink);
+                }
+                const Ico = window.AthosIcons;
+                const gMaps = Ico
+                    ? Ico.makeControl({ href: mapsDirUrl(place.lat, place.lon), external: true, icon: 'navigation', label: `Οδηγίες μετάβασης: ${place.name}`, tooltip: 'Οδηγίες (Maps)' })
+                    : createEl('a', 'control-btn mini-save-btn', 'Google Maps');
+                if (!Ico) { gMaps.href = mapsDirUrl(place.lat, place.lon); gMaps.target = '_blank'; gMaps.rel = 'noopener noreferrer'; }
+                row.append(gMaps);
+                card.append(row);
+
+                guideContent.append(card);
+
+                // Unhide TTS and Next buttons
+                if (ttsBtn) ttsBtn.hidden = false;
+                if (nextBtn) nextBtn.hidden = false;
+            }
+
+            guideBtn.addEventListener('click', showNextPlace);
+            if (nextBtn) nextBtn.addEventListener('click', showNextPlace);
+
+            // TTS toggle
+            if (ttsBtn) {
+                ttsBtn.addEventListener('click', () => {
+                    if (!window.speechSynthesis) return;
+                    if (ttsActive || window.speechSynthesis.speaking) {
+                        window.speechSynthesis.cancel();
+                        ttsActive = false;
+                        ttsBtn.textContent = 'Ανάγνωση Ξενάγησης 🔊';
+                        return;
+                    }
+                    if (currentGuideText) {
+                        const utter = new SpeechSynthesisUtterance(currentGuideText);
+                        utter.lang = 'el-GR';
+                        utter.onend = () => {
+                            ttsActive = false;
+                            ttsBtn.textContent = 'Ανάγνωση Ξενάγησης 🔊';
+                        };
+                        ttsActive = true;
+                        window.speechSynthesis.speak(utter);
+                        ttsBtn.textContent = 'Διακοπή 🔇';
+                    }
+                });
+            }
+        }
+        initGeoGuide();
+
+        locUnmountFns.push(() => {
+            locAbort.abort();
+            if (typeof planUnsub === 'function') {
+                try { planUnsub(); } catch (e) {}
+            }
+            stopWalkingSession();
+            stopCompass();
+            removeSunsetBanner();
+            Object.keys(extAbort).forEach((k) => {
+                if (extAbort[k]) {
+                    extAbort[k].abort();
+                    extAbort[k] = null;
+                }
+            });
+            if (window.speechSynthesis?.speaking) {
+                try { window.speechSynthesis.cancel(); } catch (e) {}
+            }
+            if (mapObj) {
+                try { mapObj.remove(); } catch (e) {}
+                mapObj = null;
+                markersLayer = null;
+                planLayer = null;
+                churchesLayer = null;
+                gpxLayer = null;
+                userMarker = null;
+                userAccCircle = null;
+            }
+        });
+
         updateLocationView(true);
     }
 
     function mountLocation() {
+        unmountLocation();
         initQrHosts();
         initLocationPlatform();
     }
     mountLocation();
-    if (window.AthosPageNav) window.AthosPageNav.onMount('location', mountLocation);
-    else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['location', mountLocation]);
+    if (window.AthosPageNav) {
+        window.AthosPageNav.onMount('location', mountLocation);
+        window.AthosPageNav.onUnmount('location', unmountLocation);
+    } else {
+        (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['location', mountLocation]);
+        (window.__ATHOS_UNMOUNTS = window.__ATHOS_UNMOUNTS || []).push(['location', unmountLocation]);
+    }
 })();

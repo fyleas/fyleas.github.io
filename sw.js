@@ -1,6 +1,6 @@
 /* Service Worker for Αγιορείτικο Προσκύνημα (GitHub Pages Root) */
 const SHELL_PREFIX = 'athos-shell-';
-const SHELL_CACHE = 'athos-shell-v4';
+const SHELL_CACHE = 'athos-shell-v5';
 const PACK_CACHE = 'athos-pilgrim-pack-v1';
 
 const PRECACHE_URLS = [
@@ -24,6 +24,7 @@ const PRECACHE_URLS = [
     './data/eortologio-gr.js',
     './data/athos_places.js',
     './data/monasteries.json',
+    './data/relationships.js',
     './data/relationships.json',
     './data/sources.json',
     './imerologio/index.html',
@@ -31,6 +32,7 @@ const PRECACHE_URLS = [
     './imerologio/nisteies/index.html',
     './mones/index.html',
     './proskynima/index.html',
+    './syntages/index.html',
     './proskynitari/index.html',
     './topothesia/index.html',
     './akolouthies/index.html',
@@ -107,7 +109,6 @@ self.addEventListener('fetch', (event) => {
 
     if (NO_CACHE_HOSTS.has(url.hostname)) return;
     if (url.origin !== self.location.origin) return;
-    if (url.pathname.endsWith('/firebase-auth-test.html')) return;
 
     // Navigation requests: network-first, preserving query/directory routes, honest 503 fallback if uncached
     if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
@@ -170,7 +171,6 @@ self.addEventListener('message', (event) => {
             try {
                 const parsed = new URL(raw, self.location.origin);
                 if (parsed.origin !== self.location.origin) continue;
-                if (parsed.pathname.endsWith('/firebase-auth-test.html')) continue;
                 const href = parsed.href;
                 if (!seen.has(href)) { seen.add(href); cleanUrls.push(href); }
             } catch (e) {}

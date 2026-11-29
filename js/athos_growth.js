@@ -8,6 +8,25 @@
 
     const qs = (sel) => document.querySelector(sel);
 
+    let growthAbort = null;
+    let growthCtxUnsub = null;
+    let growthFastAbort = null;
+
+    function cleanupGrowth() {
+        if (growthAbort) {
+            growthAbort.abort();
+            growthAbort = null;
+        }
+        if (growthCtxUnsub) {
+            try { growthCtxUnsub(); } catch (e) {}
+            growthCtxUnsub = null;
+        }
+        if (growthFastAbort) {
+            try { growthFastAbort.abort(); } catch (e) {}
+            growthFastAbort = null;
+        }
+    }
+
     function createEl(tag, cls, text) {
         const el = document.createElement(tag);
         if (cls) el.className = cls;
@@ -27,6 +46,21 @@
     function relToRoot(path) {
         return (document.body?.dataset.siteRoot || './') + path.replace(/^\/+/, '');
     }
+
+    const RECIPES = [
+        { id: 'rec-1', title: 'Φασολάδα Αλάδωτη Μεγάλης Τεσσαρακοστής', category: 'Αλάδωτο · ξηροφαγία · ~55′', tags: ['ladera', 'aladora'], ingredientsSummary: 'Φασόλια μέτρια, κρεμμύδι ψιλοκομμένο, σέλινο, καρότο, ντομάτα, δάφνη, αλάτι, πιπέρι.' },
+        { id: 'rec-2', title: 'Μοναστηριακά Ρεβίθια Φούρνου (Γάστρα)', category: 'Κατάλυση οίνου & ελαίου · ~90′', tags: ['ladera'], ingredientsSummary: 'Ρεβίθια, ελαιόλαδο, 2 κρεμμύδια, λεμόνι, δάφνη, δενδρολίβανο.' },
+        { id: 'rec-3', title: 'Ταχινόσουπα Αγιορείτικη', category: 'Αλάδωτο · Τονωτικό · ~25′', tags: ['ladera', 'aladora'], ingredientsSummary: 'Ταχίνι, λεμόνι, κριθαράκι ή ρύζι, αλάτι.' },
+        { id: 'rec-4', title: 'Μπακαλιάρος Πλακί Αγιορείτικος (Ευαγγελισμός / Βαΐων)', category: 'Κατάλυση ιχθύος · ~60′', tags: ['fish'], ingredientsSummary: 'Μπακαλιάρος, πατάτες, ντομάτες, σκόρδο, μαϊντανός, ελαιόλαδο.' },
+        { id: 'rec-5', title: 'Αγιορείτικη Ψαρόσουπα Μοναστηριακή', category: 'Κατάλυση ιχθύος · ~50′', tags: ['fish'], ingredientsSummary: 'Φρέσκα ψάρια, πατάτες, καρότα, σέλινο, λεμόνι, ελαιόλαδο.' },
+        { id: 'rec-6', title: 'Χαλβάς Αγιορείτικος με Ταχίνι & Μέλι', category: 'Νηστίσιμα γλυκά · ~30′', tags: ['sweets', 'aladora'], ingredientsSummary: 'Χοντρό σιμιγδάλι, ταχίνι, μέλι ή πετιμέζι, καρύδια, κανέλα.' },
+        { id: 'rec-7', title: 'Φακές Μοναστηριακές Αλάδωτες', category: 'Αλάδωτο · ξηροφαγία · ~40′', tags: ['ladera', 'aladora'], ingredientsSummary: 'Φακές, κρεμμύδι ξερό, ντομάτα τριμμένη, δάφνη, ρίγανη.' },
+        { id: 'rec-8', title: 'Ρύζι με Μανιτάρια Αγιορείτικο (Μανιταροπίλαφο)', category: 'Κατάλυση οίνου & ελαίου · ~30′', tags: ['ladera'], ingredientsSummary: 'Ρύζι, φρέσκα μανιτάρια, κρεμμύδι, ελαιόλαδο, αλάτι.' },
+        { id: 'rec-9', title: 'Πατάτες Λεμονάτες Φούρνου', category: 'Κατάλυση οίνου & ελαίου · ~50′', tags: ['ladera'], ingredientsSummary: 'Πατάτες, λεμόνια, ελαιόλαδο, ρίγανη, αλάτι.' },
+        { id: 'rec-10', title: 'Σπανακόρυζο Μοναστηριακό', category: 'Κατάλυση οίνου & ελαίου · ~35′', tags: ['ladera'], ingredientsSummary: 'Φρέσκο σπανάκι, ρύζι, κρεμμύδι, ελαιόλαδο, λεμόνι.' },
+        { id: 'rec-11', title: 'Καλαμάρι / Χταπόδι με Ρύζι και Ντομάτα (Αλάδωτο)', category: 'Αλάδωτο / Μαλάκια · ~45′', tags: ['ladera', 'aladora'], ingredientsSummary: 'Καλαμάρια ή χταπόδι, ρύζι, ντομάτα, δάφνη.' },
+        { id: 'rec-12', title: 'Απλή Ωμή Σαλάτα Εποχής & Ελιές (Ξηροφαγία)', category: 'Αλάδωτο · ξηροφαγία · ~20′', tags: ['ladera', 'aladora'], ingredientsSummary: 'Λαχανικά εποχής, ντομάτα, ελιές, κρίθινο παξιμάδι.' }
+    ];
 
     // ===== 1. Home Quick Nameday Box + Seasonal Ecclesiastical Spotlight =====
     function initHomeDiscovery() {
@@ -199,7 +233,7 @@
     }
 
     // ===== 3. HTML5 Canvas Greeting & Feast Card Generator (/kartes/) =====
-    function initCardGenerator() {
+    function initCardGenerator(signal) {
         const box = qs('#cardGenApp');
         const canvas = qs('#shareCardCanvas');
         const titleIn = qs('#cgTitle');
@@ -334,7 +368,48 @@
             rowHost.append(useFeastBtn);
         }
         syncFeastPrefillBtn();
-        window.addEventListener('athos:account-changed', syncFeastPrefillBtn);
+        window.addEventListener('athos:account-changed', syncFeastPrefillBtn, { signal });
+
+        // #19 Pilgrimage-Infused Cards: quick-fill from visited monasteries in athos-my-map-v1
+        function syncPilgrimageCards() {
+            qs('#cgPilgrimageRow')?.remove();
+            if (!window.AthosAccount?.isSignedIn?.()) return;
+            const mapState = window.AthosAccount.readKey('athos-my-map-v1', null);
+            const visitedIds = Array.isArray(mapState?.visited) ? mapState.visited : [];
+            const places = window.ATHOS_PLACES?.places || [];
+            const visitedMonasteries = visitedIds
+                .map((id) => places.find((p) => p.id === id))
+                .filter(Boolean)
+                .slice(0, 3);
+            if (!visitedMonasteries.length) return;
+
+            const pilgRow = createEl('div', 'cal-toolbar');
+            pilgRow.id = 'cgPilgrimageRow';
+            pilgRow.style.justifyContent = 'flex-start';
+            pilgRow.style.margin = '0.45rem 0 0';
+            pilgRow.append(createEl('span', 'live-note', 'Ευχές από προσκύνημα:'));
+
+            visitedMonasteries.forEach((mon) => {
+                const monName = mon.name;
+                const btn = createEl('button', 'control-btn mini-save-btn', monName);
+                btn.type = 'button';
+                btn.addEventListener('click', () => {
+                    if (subIn) subIn.value = `Ευχές από το προσκύνημα στην ${monName}`;
+                    drawCard();
+                });
+                pilgRow.append(btn);
+            });
+
+            const statusNode = qs('#cgStatus');
+            const formHost = statusNode?.parentElement || qs('#cgDownloadBtn')?.parentElement?.parentElement || box;
+            if (statusNode && statusNode.parentElement === formHost) {
+                formHost.insertBefore(pilgRow, statusNode);
+            } else {
+                formHost.append(pilgRow);
+            }
+        }
+        syncPilgrimageCards();
+        window.addEventListener('athos:account-changed', syncPilgrimageCards);
 
         if (!subIn.value) {
             const tk = ctx.athensDateKey(new Date());
@@ -423,7 +498,7 @@
     }
 
     // ===== 5. Monastic Fasting Recipes Connected to Live Orthocal/OCMA + Weekly Meal Planner (/syntages/) =====
-    function initRecipesFastingBridge() {
+    function initRecipesFastingBridge(signal) {
         const app = qs('#recipesApp');
         const badgeEl = qs('#recipeTodayStatus');
         const filterBtns = Array.from(document.querySelectorAll('[data-recipe-cat]'));
@@ -465,10 +540,11 @@
             return Array.isArray(arr) ? arr : [];
         };
         const writeFavs = (arr) => {
-            if (acc && !acc.requireAuth('save-recipe')) return;
+            if (acc && !acc.requireAuth('save-recipe')) return { ok: false, error: 'login-required' };
             const clean = Array.from(new Set(arr)).slice(0, 30);
-            if (acc) acc.writeKey(FAV_REC_KEY, clean, 'follows');
-            else ctx.safeStorageSet(FAV_REC_KEY, JSON.stringify(clean));
+            if (acc) return acc.writeKey(FAV_REC_KEY, clean, 'follows');
+            ctx.safeStorageSet(FAV_REC_KEY, JSON.stringify(clean));
+            return { ok: true };
         };
 
         const getMealStartDate = () => {
@@ -485,7 +561,7 @@
             return rawDays.slice(0, 7).map((entry) => {
                 if (!entry || !entry.recipeId) return null;
                 let isoDate = ctx.isValidDateKey?.(entry.date) ? entry.date : '';
-                if (!isoDate && Number.isInteger(Number(entry.dayIndex))) {
+                if (!isoDate && entry.dayIndex !== undefined && entry.dayIndex !== null && Number.isInteger(Number(entry.dayIndex))) {
                     isoDate = ctx.shiftCivilKey(baseStartK, Math.max(0, Math.min(6, Number(entry.dayIndex))));
                 }
                 if (!isoDate || seenDates.has(isoDate)) return null;
@@ -499,28 +575,35 @@
         };
         const readMealPlan = () => {
             const raw = acc ? acc.readKey(MEAL_PLAN_KEY, null) : JSON.parse(localStorage.getItem(MEAL_PLAN_KEY) || 'null');
+            const needsAnchorConfirm = Boolean(
+                raw && typeof raw === 'object' && Array.isArray(raw.days)
+                && raw.days.some((d) => d && !d.date)
+                && !ctx.isValidDateKey?.(raw.planStartDate)
+            );
             // Use stored planStartDate as anchor; fall back to today, NOT ctx.getDate()
             const baseStartK = (raw && ctx.isValidDateKey?.(raw?.planStartDate)) ? raw.planStartDate : ctx.athensDateKey(new Date());
             return raw && typeof raw === 'object' && Array.isArray(raw.days)
                 ? {
                     servings: Number(raw.servings) || 4,
                     planStartDate: baseStartK,
+                    needsAnchorConfirm,
                     days: normalizeMealDays(raw.days, baseStartK),
                     checkedItems: Array.isArray(raw.checkedItems) ? raw.checkedItems.map((s) => String(s).slice(0, 80)).slice(0, 80) : []
                 }
-                : { servings: 4, planStartDate: baseStartK, days: [], checkedItems: [] };
+                : { servings: 4, planStartDate: baseStartK, needsAnchorConfirm: false, days: [], checkedItems: [] };
         };
         const writeMealPlan = (mp) => {
-            if (acc && !acc.requireAuth('save-meal-plan')) return;
-            const startK = getMealStartDate();
+            if (acc && !acc.requireAuth('save-meal-plan')) return { ok: false, error: 'login-required' };
+            const startK = ctx.isValidDateKey?.(mp.planStartDate) ? mp.planStartDate : getMealStartDate();
             const clean = {
                 servings: Math.max(1, Math.min(10, Number(mp.servings) || 4)),
-                planStartDate: ctx.isValidDateKey?.(mp.planStartDate) ? mp.planStartDate : startK,
-                days: normalizeMealDays(mp.days || [], ctx.isValidDateKey?.(mp.planStartDate) ? mp.planStartDate : startK),
+                planStartDate: startK,
+                days: normalizeMealDays(mp.days || [], startK),
                 checkedItems: Array.isArray(mp.checkedItems) ? Array.from(new Set(mp.checkedItems.map((s) => String(s).slice(0, 80)))).slice(0, 80) : []
             };
-            if (acc) acc.writeKey(MEAL_PLAN_KEY, clean, 'follows');
-            else ctx.safeStorageSet(MEAL_PLAN_KEY, JSON.stringify(clean));
+            if (acc) return acc.writeKey(MEAL_PLAN_KEY, clean, 'follows');
+            ctx.safeStorageSet(MEAL_PLAN_KEY, JSON.stringify(clean));
+            return { ok: true };
         };
 
         let activeCat = 'all';
@@ -529,7 +612,17 @@
         let maxPrepMins = 120;
         let currentFastInfo = null;
         let ignoreFastingMode = false;
+        let athosMode = Boolean(window.AthosPlan?.getPlan?.()?.arrival);
         let plannerTargetDate = getMealStartDate();
+
+        const MEAT_PATTERN = /(κρεασ|αρνι|κοτοπουλο|μοσχαρι|\bmeat\b)/i;
+        function isMeatRecipe(c, meta) {
+            const rawTags = c.dataset.recipeTags || '';
+            const title = c.dataset.saveTitle || c.querySelector('h2, h3')?.textContent || '';
+            const ingNames = (meta?.ings || []).map((ing) => ing.n || '').join(' ');
+            const hay = normalizeEl(`${rawTags} ${title} ${ingNames}`);
+            return MEAT_PATTERN.test(hay);
+        }
 
         function cardRecipeMeta(c) {
             const rid = c.dataset.saveId || '';
@@ -556,7 +649,8 @@
                 const okIngs = !selectedIngs.size || Array.from(selectedIngs).some((k) => meta.ings.some((ing) => ing.k === k));
                 const okExcl = !excludedAllergens.size || !meta.allergens.some((al) => excludedAllergens.has(al));
                 const okFast = activeCat !== 'all' || recipeFitsCurrentFast(c);
-                const visible = okCat && okTime && okIngs && okExcl && okFast;
+                const okAthos = !athosMode || !isMeatRecipe(c, meta);
+                const visible = okCat && okTime && okIngs && okExcl && okFast && okAthos;
                 c.hidden = !visible;
                 if (visible) shownCount++;
             });
@@ -577,6 +671,242 @@
             plannerHost.style.marginBottom = '1.35rem';
             const grid = app.querySelector('.hub-grid');
             if (grid) app.insertBefore(plannerHost, grid);
+        }
+
+        // ===== Weekly Fasting Guide (Idea #33) =====
+        var GR_DAYS = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
+
+        function computeWeeklyFastingGuide(startDateKey) {
+            var todayDate = new Date(startDateKey + 'T12:00:00');
+            var yr = todayDate.getFullYear();
+            var pascha = ctx.orthodoxPaschaCivil(yr);
+            // If Pascha already passed, also compute next year's for Lent that spans years
+            var paschaNext = ctx.orthodoxPaschaCivil(yr + 1);
+
+            // Lent: Kathara Deftera (Pascha - 48) to Pascha - 1
+            var lentStart = ctx.shiftCivilKey(pascha, -48);
+            var lentEnd = ctx.shiftCivilKey(pascha, -1);
+            var lentStartNext = ctx.shiftCivilKey(paschaNext, -48);
+            var lentEndNext = ctx.shiftCivilKey(paschaNext, -1);
+
+            // Apostles Fast: Monday after All Saints (Pascha + 57) to June 28
+            var apostlesStart = ctx.shiftCivilKey(pascha, 57);
+            var apostlesEnd = yr + '-06-28';
+            var apostlesStartNext = ctx.shiftCivilKey(paschaNext, 57);
+            var apostlesEndNext = (yr + 1) + '-06-28';
+
+            // Dormition Fast: Aug 1 - Aug 14
+            var dormStart = yr + '-08-01';
+            var dormEnd = yr + '-08-14';
+
+            // Christmas Fast: Nov 15 - Dec 24
+            var xmasStart = yr + '-11-15';
+            var xmasEnd = yr + '-12-24';
+
+            var result = [];
+            for (var i = 0; i < 7; i++) {
+                var dk = ctx.shiftCivilKey(startDateKey, i);
+                var d = new Date(dk + 'T12:00:00');
+                var dow = d.getDay(); // 0=Sun
+                var dayName = GR_DAYS[dow];
+
+                var inLent = (dk >= lentStart && dk <= lentEnd) || (dk >= lentStartNext && dk <= lentEndNext);
+                var inApostles = (dk >= apostlesStart && dk <= apostlesEnd) || (dk >= apostlesStartNext && dk <= apostlesEndNext);
+                var inDormition = dk >= dormStart && dk <= dormEnd;
+                var inXmasFast = dk >= xmasStart && dk <= xmasEnd;
+                var inFastingPeriod = inLent || inApostles || inDormition || inXmasFast;
+
+                var fastingLevel, fastingLabel, suggestedFoods;
+
+                if (inLent) {
+                    if (dow === 0 || dow === 6) {
+                        // Sat-Sun in Lent: wine & oil
+                        fastingLevel = 'wine-oil';
+                        fastingLabel = 'Οίνος και έλαιον';
+                        suggestedFoods = 'Λαχανικά με ελαιόλαδο, όσπρια';
+                    } else {
+                        // Mon-Fri in Lent: xerophagia
+                        fastingLevel = 'xerophagia';
+                        fastingLabel = 'Ξηροφαγία';
+                        suggestedFoods = 'Ψωμί, ελιές, ξηροί καρποί';
+                    }
+                } else if (inDormition) {
+                    if (dow === 0 || dow === 6) {
+                        fastingLevel = 'wine-oil';
+                        fastingLabel = 'Οίνος και έλαιον';
+                        suggestedFoods = 'Λαχανικά με ελαιόλαδο, όσπρια';
+                    } else if (dow === 3 || dow === 5) {
+                        fastingLevel = 'xerophagia';
+                        fastingLabel = 'Ξηροφαγία';
+                        suggestedFoods = 'Ψωμί, ελιές, ξηροί καρποί';
+                    } else {
+                        fastingLevel = 'wine-oil';
+                        fastingLabel = 'Οίνος και έλαιον';
+                        suggestedFoods = 'Λαχανικά με ελαιόλαδο, όσπρια';
+                    }
+                } else if (inXmasFast || inApostles) {
+                    if (dow === 3 || dow === 5) {
+                        fastingLevel = 'xerophagia';
+                        fastingLabel = 'Ξηροφαγία';
+                        suggestedFoods = 'Ψωμί, ελιές, ξηροί καρποί';
+                    } else if (dow === 0 || dow === 6) {
+                        fastingLevel = 'fish';
+                        fastingLabel = 'Ψάρι επιτρέπεται';
+                        suggestedFoods = 'Ψάρι, λαχανικά, ελαιόλαδο';
+                    } else {
+                        fastingLevel = 'wine-oil';
+                        fastingLabel = 'Οίνος και έλαιον';
+                        suggestedFoods = 'Λαχανικά με ελαιόλαδο, όσπρια';
+                    }
+                } else if (dow === 3 || dow === 5) {
+                    // Wed/Fri outside fasting periods
+                    fastingLevel = 'wine-oil';
+                    fastingLabel = 'Νηστεία Τετάρτης/Παρασκευής';
+                    suggestedFoods = 'Λαχανικά με ελαιόλαδο, όσπρια';
+                } else {
+                    fastingLevel = 'free';
+                    fastingLabel = 'Ελεύθερη κατάλυση';
+                    suggestedFoods = 'Ελεύθερη κατάλυση';
+                }
+
+                var periodNote = '';
+                if (inLent) periodNote = 'Μεγάλη Τεσσαρακοστή';
+                else if (inDormition) periodNote = 'Νηστεία Δεκαπενταυγούστου';
+                else if (inXmasFast) periodNote = 'Νηστεία Χριστουγέννων';
+                else if (inApostles) periodNote = 'Νηστεία Αγίων Αποστόλων';
+
+                var mmdd = dk.slice(5, 10);
+                var dayYr = Number(dk.slice(0, 4));
+                var dayPascha = dayYr === yr ? pascha : ctx.orthodoxPaschaCivil(dayYr);
+                var diff = ctx.diffCivilDays(dayPascha, dk);
+                var inHolyWeek = diff >= -6 && diff <= -1;
+                var typikonNote = '';
+                var fastClass = fastingLevel === 'xerophagia'
+                    ? 'fast-xero'
+                    : (fastingLevel === 'fish' ? 'fast-fish' : (fastingLevel === 'wine-oil' ? 'fast-wine' : 'fast-free'));
+
+                if (mmdd === '03-25') {
+                    if (diff !== -2) {
+                        fastingLevel = 'fish';
+                        fastClass = 'fast-fish';
+                        fastingLabel = 'Κατάλυση ιχθύος (Ευαγγελισμός)';
+                        suggestedFoods = 'Ψάρι, λαχανικά, ελαιόλαδο';
+                    } else {
+                        fastingLevel = 'strict';
+                        fastClass = 'fast-strict';
+                        fastingLabel = 'Αυστηρή νηστεία (Μ. Παρασκευή & Ευαγγελισμός)';
+                        typikonNote = 'Η χαρά της Ενσαρκώσεως συναντά το πένθος του Σταυρού';
+                    }
+                } else if (mmdd === '08-06') {
+                    fastingLevel = 'fish';
+                    fastClass = 'fast-fish';
+                    fastingLabel = 'Κατάλυση ιχθύος (Μεταμόρφωση)';
+                    suggestedFoods = 'Ψάρι, λαχανικά, ελαιόλαδο';
+                } else if (fastClass === 'fast-xero' && !inHolyWeek) {
+                    typikonNote = 'Κατά το αγιορείτικο τυπικό ενδέχεται να ισχύουν αλάδωτα / θαλασσινά ασπόνδυλα ανάλογα με την πανήγυρη της μονής.';
+                }
+
+                result.push({
+                    dateKey: dk,
+                    dayName: dayName,
+                    fastingLevel: fastingLevel,
+                    fastClass: fastClass,
+                    fastingLabel: fastingLabel,
+                    suggestedFoods: suggestedFoods,
+                    periodNote: periodNote,
+                    typikonNote: typikonNote
+                });
+            }
+            return result;
+        }
+
+        // ===== Cheese-fare Week Countdown (Idea #11) =====
+        function computeCheesfareCountdown(todayKey) {
+            var yr = Number(todayKey.slice(0, 4));
+            var pascha = ctx.orthodoxPaschaCivil(yr);
+            // Also check next year's Pascha in case current year's already passed
+            var paschaNext = ctx.orthodoxPaschaCivil(yr + 1);
+
+            function checkForPascha(p) {
+                // Cheese-fare week: Pascha - 55 (Sunday of Cheese-fare start) to Pascha - 49 (Sunday of Cheese-fare / Tyrofagou)
+                var cheeseStart = ctx.shiftCivilKey(p, -55);
+                var cheeseEnd = ctx.shiftCivilKey(p, -49);
+                var katharaDeftera = ctx.shiftCivilKey(p, -48);
+                if (todayKey >= cheeseStart && todayKey <= cheeseEnd) {
+                    var daysLeft = ctx.diffCivilDays(todayKey, katharaDeftera);
+                    return 'Τελευταία εβδομάδα γαλακτοκομικών \u2014 Καθαρά Δευτέρα σε ' + daysLeft + ' ημέρες';
+                }
+                return null;
+            }
+
+            return checkForPascha(pascha) || checkForPascha(paschaNext) || null;
+        }
+
+        // ===== Paschal Feast Builder / Holy Week Prep Guide (#40) =====
+        function renderPaschalPrepGuide(hostEl, dateKey) {
+            if (!hostEl) return;
+            const todayK = ctx.athensDateKey(new Date());
+            const checkKeys = dateKey && dateKey !== todayK ? [dateKey, todayK] : [todayK];
+
+            let matchedPascha = null;
+            let matchedDiff = null;
+            for (const dk of checkKeys) {
+                const yr = Number(dk.slice(0, 4));
+                for (const pYr of [yr, yr + 1]) {
+                    const pKey = ctx.orthodoxPaschaCivil(pYr);
+                    const diff = ctx.diffCivilDays(dk, pKey);
+                    if (diff >= 0 && diff <= 7) {
+                        matchedPascha = pKey;
+                        matchedDiff = diff;
+                        break;
+                    }
+                }
+                if (matchedPascha) break;
+            }
+            if (!matchedPascha) return;
+
+            const card = createEl('div', 'planner-card');
+            card.style.marginTop = '0.85rem';
+
+            const heading = createEl('h3', 'section-title', 'Πασχαλινή Ετοιμασία');
+            heading.style.fontSize = '1.1rem';
+            card.append(heading);
+
+            const countdownTxt = matchedDiff === 0
+                ? 'Σήμερα Άγιο Πάσχα — Χριστός Ανέστη!'
+                : `Άγιο Πάσχα: ${ctx.formatGreekDate(matchedPascha, true)} (σε ${matchedDiff} ${matchedDiff === 1 ? 'ημέρα' : 'ημέρες'})`;
+            const sub = createEl('p', 'fast-main', countdownTxt);
+            sub.style.marginBottom = '0.55rem';
+            card.append(sub);
+
+            const timeline = [
+                { diff: 3, when: 'Μ. Πέμπτη', task: 'Βαφή κόκκινων αυγών' },
+                { diff: 2, when: 'Μ. Παρασκευή', task: 'Ζύμωμα τσουρεκιού & αυστηρή νηστεία' },
+                { diff: 1, when: 'Μ. Σάββατο 18:00', task: 'Προετοιμασία μαγειρίτσας' },
+                { diff: 1, when: 'Μ. Σάββατο 23:30', task: 'Αναστάσιμη Ακολουθία' },
+                { diff: 0, when: 'Κυριακή 00:00', task: 'Χριστός Ανέστη' }
+            ];
+
+            const list = createEl('div', 'reading-list');
+            timeline.forEach((step) => {
+                const row = createEl('div', 'reading-item');
+                row.style.flexWrap = 'wrap';
+                row.style.gap = '0.4rem';
+                const isTodayStep = step.diff === matchedDiff;
+                const whenEl = createEl('strong', '', step.when);
+                whenEl.style.minWidth = '10.5rem';
+                const taskEl = createEl('span', isTodayStep ? 'fast-main' : 'muted-sub', step.task);
+                taskEl.style.flex = '1';
+                row.append(whenEl, taskEl);
+                if (isTodayStep) {
+                    const badge = createEl('span', 'hub-card-kicker', 'Σήμερα');
+                    row.append(badge);
+                }
+                list.append(row);
+            });
+            card.append(list);
+
+            hostEl.append(card);
         }
 
         function renderMealPlannerUI() {
@@ -612,7 +942,11 @@
             servSel.addEventListener('change', () => {
                 const cur = readMealPlan();
                 cur.servings = Number(servSel.value) || 4;
-                writeMealPlan(cur);
+                const res = writeMealPlan(cur);
+                if (!res?.ok) {
+                    servSel.value = String(mp.servings);
+                    return;
+                }
                 renderMealPlannerUI();
             });
             servLbl.append(servSel);
@@ -640,7 +974,23 @@
             });
             fastModeLbl.append(fastModeCb, createEl('span', '', 'Εμφάνιση όλων (ανεξάρτητα από τη νηστεία ημέρας)'));
 
-            controls.append(timeLbl, servLbl, dayTargetSel, fastModeLbl);
+            const athosModeLbl = createEl('label', 'news-source-chk');
+            const athosModeCb = document.createElement('input');
+            athosModeCb.type = 'checkbox';
+            athosModeCb.checked = athosMode;
+            athosModeCb.addEventListener('change', () => {
+                athosMode = athosModeCb.checked;
+                renderMealPlannerUI();
+                applyFilter();
+            });
+            athosModeLbl.append(athosModeCb, createEl('span', '', 'Αθωνίτικη Τράπεζα (2 γεύματα/ημ., χωρίς κρέας)'));
+
+            controls.append(timeLbl, servLbl, dayTargetSel, fastModeLbl, athosModeLbl);
+
+            const athosSummaryEl = athosMode
+                ? createEl('p', 'live-note', 'Αθωνίτικο Τυπικό Τράπεζας: 2 γεύματα ημερησίως (μετά τον Όρθρο & μετά τον Εσπερινό) — χωρίς κρέας.')
+                : null;
+            if (athosSummaryEl) athosSummaryEl.style.marginTop = '0.45rem';
 
             // Ingredients chips
             const ingTitle = createEl('p', 'muted-sub', 'Διαθέσιμα υλικά (επιλέξτε όσα έχετε):');
@@ -685,7 +1035,117 @@
             filterCountEl.id = 'recipeFilterStatus';
             filterCountEl.style.marginTop = '0.45rem';
 
-            plannerHost.append(h, note, controls, ingTitle, ingBar, exclBar, allergyWarn, filterCountEl);
+            plannerHost.append(h, note, controls);
+            if (athosSummaryEl) plannerHost.append(athosSummaryEl);
+            plannerHost.append(ingTitle, ingBar, exclBar, allergyWarn, filterCountEl);
+
+            if (mp.needsAnchorConfirm) {
+                const anchorPrompt = createEl('div', 'monastery-contact');
+                anchorPrompt.style.marginTop = '0.85rem';
+                anchorPrompt.style.borderLeft = '4px solid #b99a58';
+                anchorPrompt.append(createEl('h3', 'subsection-heading', 'Επιβεβαίωση Ημερομηνίας Έναρξης Παλαιού Προγράμματος'));
+                anchorPrompt.append(createEl('p', 'live-note', 'Εντοπίστηκε παλαιότερο πρόγραμμα γευμάτων χωρίς ημερομηνία έναρξης. Επιλέξτε ή επιβεβαιώστε την ημερομηνία έναρξης (Ημέρα 1) ώστε οι ημέρες να μην μετακινούνται αυτόματα:'));
+                const anchorRow = createEl('div', 'cal-toolbar');
+                anchorRow.style.justifyContent = 'flex-start';
+                anchorRow.style.marginTop = '0.45rem';
+                const anchorIn = document.createElement('input');
+                anchorIn.type = 'date';
+                anchorIn.className = 'cal-select';
+                anchorIn.min = '1925-01-01';
+                anchorIn.max = '2099-12-31';
+                anchorIn.value = startK;
+                const applyAnchorBtn = createEl('button', 'btn-ecclesiastical', 'Εφαρμογή');
+                applyAnchorBtn.type = 'button';
+                const anchorStatus = createEl('span', 'live-note', '');
+                applyAnchorBtn.addEventListener('click', () => {
+                    const chosen = anchorIn.value;
+                    if (!ctx.isValidDateKey?.(chosen)) {
+                        anchorStatus.textContent = 'Επιλέξτε έγκυρη ημερομηνία.';
+                        return;
+                    }
+                    const raw = acc ? acc.readKey(MEAL_PLAN_KEY, null) : JSON.parse(localStorage.getItem(MEAL_PLAN_KEY) || 'null');
+                    const rawDays = raw && Array.isArray(raw.days) ? raw.days : mp.days;
+                    const res = writeMealPlan({
+                        servings: mp.servings,
+                        planStartDate: chosen,
+                        days: normalizeMealDays(rawDays, chosen),
+                        checkedItems: mp.checkedItems || []
+                    });
+                    if (!res?.ok) {
+                        anchorStatus.textContent = res?.error === 'login-required'
+                            ? 'Απαιτείται σύνδεση Google για αποθήκευση.'
+                            : (res?.error || 'Αποτυχία αποθήκευσης.');
+                        return;
+                    }
+                    plannerTargetDate = chosen;
+                    renderMealPlannerUI();
+                });
+                anchorRow.append(anchorIn, applyAnchorBtn, anchorStatus);
+                anchorPrompt.append(anchorRow);
+                plannerHost.append(anchorPrompt);
+            }
+
+            // ===== Render Weekly Fasting Guide =====
+            var fastingGuide = computeWeeklyFastingGuide(startK);
+            var cheesfareMsg = computeCheesfareCountdown(startK);
+
+            var fastGuideBox = createEl('div', 'monastery-contact');
+            fastGuideBox.style.marginTop = '0.85rem';
+            fastGuideBox.append(createEl('h3', 'section-title', 'Πρόταση Νηστείας Εβδομάδας'));
+
+            if (cheesfareMsg) {
+                var cheesNote = createEl('p', 'fast-main');
+                cheesNote.textContent = cheesfareMsg;
+                cheesNote.style.marginBottom = '0.55rem';
+                fastGuideBox.append(cheesNote);
+            }
+
+            var guideList = createEl('div', 'reading-list');
+            fastingGuide.forEach(function(day) {
+                var row = createEl('div', 'reading-item');
+                row.style.flexWrap = 'wrap';
+                row.style.gap = '0.3rem';
+
+                var dayLabel = createEl('strong', '', day.dayName + ' ' + ctx.formatGreekDate(day.dateKey, false));
+                dayLabel.style.minWidth = '11rem';
+
+                var levelBadge = createEl('span', 'hub-card-kicker', day.fastingLabel);
+                if (day.fastingLevel === 'xerophagia' || day.fastingLevel === 'strict' || day.fastClass === 'fast-xero' || day.fastClass === 'fast-strict') {
+                    levelBadge.style.color = '#c0392b';
+                } else if (day.fastingLevel === 'free') {
+                    levelBadge.style.color = '#27ae60';
+                } else if (day.fastingLevel === 'fish' || day.fastClass === 'fast-fish') {
+                    levelBadge.style.color = '#2980b9';
+                }
+
+                var foodsSpan = createEl('span', 'muted-sub', day.suggestedFoods);
+                foodsSpan.style.flex = '1';
+
+                row.append(dayLabel, levelBadge, foodsSpan);
+
+                if (day.periodNote) {
+                    var periodSpan = createEl('span', 'fast-exc', day.periodNote);
+                    periodSpan.style.fontSize = '0.8rem';
+                    row.append(periodSpan);
+                }
+
+                if (day.typikonNote) {
+                    var typikonSpan = createEl('span', 'live-note', day.typikonNote);
+                    typikonSpan.style.width = '100%';
+                    typikonSpan.style.fontSize = '0.8rem';
+                    row.append(typikonSpan);
+                }
+
+                guideList.append(row);
+            });
+            fastGuideBox.append(guideList);
+
+            var guideDisclaimer = createEl('p', 'muted-sub', 'Ενδεικτικό αλγοριθμικό νηστειολόγιο (δεν αντικαθιστά το Τυπικό της Εκκλησίας ή πνευματική καθοδήγηση).');
+            guideDisclaimer.style.marginTop = '0.45rem';
+            fastGuideBox.append(guideDisclaimer);
+
+            plannerHost.append(fastGuideBox);
+            renderPaschalPrepGuide(plannerHost, startK);
 
             // Render active weekly meal plan + merged grocery list
             if (mp.days.length) {
@@ -704,16 +1164,38 @@
                     const itemRow = createEl('div', 'reading-item');
                     itemRow.style.flexWrap = 'wrap';
                     const txtSpan = createEl('span', '', `${ctx.formatGreekDate(entry.date, false)}: ${title}`);
+                    itemRow.append(txtSpan);
+
+                    const dayGuide = fastingGuide.find((d) => d.dateKey === entry.date) || computeWeeklyFastingGuide(entry.date)[0];
+                    if (dayGuide && rowCard) {
+                        const tags = (rowCard.dataset.recipeTags || '').split(',');
+                        const hasFish = tags.includes('fish') || Boolean(meta?.allergens?.includes('fish'));
+                        let fastWarn = '';
+                        if (dayGuide.fastingLevel === 'xerophagia') {
+                            if (hasFish) fastWarn = `⚠ ${dayGuide.fastingLabel}: περιέχει ψάρι`;
+                            else if (!tags.includes('aladora')) fastWarn = `⚠ ${dayGuide.fastingLabel}: δεν είναι αλάδωτη`;
+                        } else if (dayGuide.fastingLevel === 'wine-oil' && hasFish) {
+                            fastWarn = `⚠ ${dayGuide.fastingLabel}: δεν επιτρέπεται ψάρι`;
+                        }
+                        if (fastWarn) {
+                            const warnBadge = createEl('span', 'fast-exc', fastWarn);
+                            warnBadge.style.fontSize = '0.82rem';
+                            warnBadge.style.color = '#e06c75';
+                            itemRow.append(warnBadge);
+                        }
+                    }
+
                     const remBtn = Ico
                         ? Ico.makeControl({ icon: 'x', label: `Αφαίρεση γεύματος: ${title}`, tooltip: 'Αφαίρεση από το πρόγραμμα' })
                         : createEl('button', 'control-btn mini-save-btn', 'Αφαίρεση');
                     remBtn.addEventListener('click', () => {
                         const cur = readMealPlan();
                         cur.days.splice(idx, 1);
-                        writeMealPlan(cur);
+                        const res = writeMealPlan(cur);
+                        if (!res?.ok) return;
                         renderMealPlannerUI();
                     });
-                    itemRow.append(txtSpan, remBtn);
+                    itemRow.append(remBtn);
                     planList.append(itemRow);
 
                     if (meta) {
@@ -751,7 +1233,11 @@
                         if (cb.checked) nextSet.add(lineTxt);
                         else nextSet.delete(lineTxt);
                         cur.checkedItems = Array.from(nextSet);
-                        writeMealPlan(cur);
+                        const res = writeMealPlan(cur);
+                        if (!res?.ok) {
+                            cb.checked = !cb.checked;
+                            return;
+                        }
                         sp.style.textDecoration = cb.checked ? 'line-through' : '';
                     });
                     lbl.append(cb, ' ', sp);
@@ -791,6 +1277,7 @@
                     }
                     let added = 0;
                     let updated = 0;
+                    let lastErr = '';
                     mp.days.forEach((entry) => {
                         const rowCard = cards.find((c) => c.dataset.saveId === entry.recipeId);
                         const title = rowCard?.dataset.saveTitle || entry.title || 'Νηστίσιμο γεύμα';
@@ -809,6 +1296,7 @@
                                 sourceRef
                             });
                             if (upd?.ok) updated++;
+                            else if (upd?.error) lastErr = upd.error;
                         } else {
                             const res = window.AthosPersonalCalendar.saveEvent({
                                 title: `Τράπεζα: ${title} (${mp.servings} μερ.)`,
@@ -818,6 +1306,7 @@
                                 sourceRef
                             });
                             if (res?.ok) added++;
+                            else if (res?.error) lastErr = res.error;
                         }
                     });
                     const parts = [];
@@ -825,7 +1314,7 @@
                     if (updated) parts.push(`${updated} ενημερωμένα`);
                     shopStatus.textContent = parts.length
                         ? `Αποθηκεύτηκαν ${parts.join(' και ')} στο Προσωπικό Ημερολόγιο.`
-                        : 'Δεν υπήρχαν αλλαγές για αποθήκευση.';
+                        : (lastErr || 'Δεν υπήρχαν αλλαγές για αποθήκευση.');
                 });
 
                 const printShop = Ico
@@ -838,7 +1327,11 @@
                 resetShopBtn.addEventListener('click', () => {
                     const cur = readMealPlan();
                     cur.checkedItems = [];
-                    writeMealPlan(cur);
+                    const res = writeMealPlan(cur);
+                    if (!res?.ok) {
+                        shopStatus.textContent = res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google.' : (res?.error || 'Αποτυχία αποθήκευσης.');
+                        return;
+                    }
                     renderMealPlannerUI();
                 });
 
@@ -846,7 +1339,11 @@
                     ? Ico.makeControl({ icon: 'trash-2', label: 'Καθαρισμός προγράμματος γευμάτων', tooltip: 'Καθαρισμός', labeled: true, shortLabel: 'Καθαρισμός' })
                     : createEl('button', 'control-btn', 'Καθαρισμός');
                 clearPlanBtn.addEventListener('click', () => {
-                    writeMealPlan({ servings: mp.servings, planStartDate: ctx.athensDateKey(new Date()), days: [], checkedItems: [] });
+                    const res = writeMealPlan({ servings: mp.servings, planStartDate: ctx.athensDateKey(new Date()), days: [], checkedItems: [] });
+                    if (!res?.ok) {
+                        shopStatus.textContent = res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google.' : (res?.error || 'Αποτυχία αποθήκευσης.');
+                        return;
+                    }
                     renderMealPlannerUI();
                 });
 
@@ -888,7 +1385,8 @@
                     const idx = cur.indexOf(rid);
                     if (idx >= 0) cur.splice(idx, 1);
                     else cur.unshift(rid);
-                    writeFavs(cur);
+                    const res = writeFavs(cur);
+                    if (!res?.ok) return;
                     syncBtn();
                     applyFilter();
                 });
@@ -906,7 +1404,11 @@
                     cur.days = cur.days.filter((x) => x.date !== targetDate);
                     cur.days.push({ date: targetDate, recipeId: rid, title: titleTxt });
                     cur.days.sort((a, b) => a.date.localeCompare(b.date));
-                    writeMealPlan(cur);
+                    const res = writeMealPlan(cur);
+                    if (!res?.ok) {
+                        if (Ico) Ico.setCardStatus(addPlanBtn, res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google' : (res?.error || 'Αποτυχία αποθήκευσης'));
+                        return;
+                    }
                     if (Ico) Ico.setCardStatus(addPlanBtn, `Προστέθηκε (${ctx.formatGreekDate(targetDate, false)})`);
                     renderMealPlannerUI();
                 });
@@ -951,10 +1453,11 @@
             }
             if (fastAbort) fastAbort.abort();
             fastAbort = new AbortController();
+            growthFastAbort = fastAbort;
             const mySeq = ++fastSeq;
             try {
                 const res = await ctx.fetchDayStatus(targetK, calPref, fastAbort.signal);
-                if (mySeq !== fastSeq) return;
+                if (mySeq !== fastSeq || signal?.aborted) return;
                 currentFastInfo = ctx.translateFastInfo(res);
                 if (badgeEl && currentFastInfo) {
                     const srcTxt = currentFastInfo.provider === 'orthocal' ? 'Orthocal' : 'OCMA (εφεδρική)';
@@ -962,28 +1465,31 @@
                     badgeEl.textContent = `Νηστεία ${calName} (${dateLabel}) [${srcTxt}${currentFastInfo.stale ? ', προσωρινό αρχείο' : ''}]: ${currentFastInfo.levelDesc} — ${currentFastInfo.exceptionDesc}${abTxt}. (Ενδεικτική προσαρμογή συνταγών, όχι ιατρική/πνευματική οδηγία.)`;
                 }
             } catch (err) {
-                if (err?.name === 'AbortError' || mySeq !== fastSeq) return;
+                if (err?.name === 'AbortError' || mySeq !== fastSeq || signal?.aborted) return;
                 currentFastInfo = null;
                 if (badgeEl) badgeEl.textContent = `Εκτός σύνδεσης ή μη διαθέσιμη πηγή Orthocal/OCMA για ${dateLabel} — εμφανίζονται όλες οι συνταγές (ελέγξτε χειροκίνητα το Νηστειολόγιο).`;
             }
             applyFilter();
         }
 
-        ctx.subscribe?.(() => { renderMealPlannerUI(); refreshVerifiedFasting(); });
-        window.addEventListener('athos:account-changed', () => { renderMealPlannerUI(); applyFilter(); });
+        if (growthCtxUnsub) {
+            try { growthCtxUnsub(); } catch (e) {}
+            growthCtxUnsub = null;
+        }
+        growthCtxUnsub = ctx.subscribe?.(() => { renderMealPlannerUI(); refreshVerifiedFasting(); }) || null;
+        window.addEventListener('athos:account-changed', () => { renderMealPlannerUI(); applyFilter(); }, { signal });
         renderMealPlannerUI();
         refreshVerifiedFasting();
     }
 
     // ===== 6. Ingredient-Based Recipe Finder (Personal Cooking Assistant) =====
-    function initIngredientFinder() {
+    function initIngredientFinder(signal) {
         const host = qs('#ingredientFinderApp');
         if (!host) return;
 
         const acc = window.AthosAccount;
         const Ico = window.AthosIcons;
         const PANTRY_KEY = 'athos-pantry-v1';
-        const DIRTY_SLOT = 'follows';
 
         // Common Orthodox fasting ingredients
         const PANTRY_ITEMS = [
@@ -1004,14 +1510,17 @@
             return { ingredients: [], servings: 4, excluded: [] };
         };
         const writePantry = (p) => {
-            if (acc && !acc.requireAuth('save-pantry')) return;
+            if (acc && !acc.requireAuth('save-pantry')) {
+                return { ok: false, error: 'login-required' };
+            }
             const clean = {
                 ingredients: (p.ingredients || []).slice(0, 30),
                 servings: Math.max(1, Math.min(20, Number(p.servings) || 4)),
                 excluded: (p.excluded || []).slice(0, 30)
             };
-            if (acc) acc.writeKey(PANTRY_KEY, clean, DIRTY_SLOT);
-            else ctx.safeStorageSet(PANTRY_KEY, JSON.stringify(clean));
+            if (acc) return acc.writeKey(PANTRY_KEY, clean, null);
+            ctx.safeStorageSet(PANTRY_KEY, JSON.stringify(clean));
+            return { ok: true };
         };
 
         // Parse ingredient text from recipe cards
@@ -1077,7 +1586,8 @@
                     if (curSet.has(item)) curSet.delete(item);
                     else curSet.add(item);
                     cur.ingredients = Array.from(curSet);
-                    writePantry(cur);
+                    const res = writePantry(cur);
+                    if (!res?.ok) return;
                     render();
                 });
                 ingBar.append(b);
@@ -1105,13 +1615,15 @@
             servMinus.addEventListener('click', () => {
                 const cur = readPantry();
                 cur.servings = Math.max(1, cur.servings - 1);
-                writePantry(cur);
+                const res = writePantry(cur);
+                if (!res?.ok) return;
                 render();
             });
             servPlus.addEventListener('click', () => {
                 const cur = readPantry();
                 cur.servings = Math.min(20, cur.servings + 1);
-                writePantry(cur);
+                const res = writePantry(cur);
+                if (!res?.ok) return;
                 render();
             });
             servRow.append(servLabel, servMinus, servDisplay, servPlus);
@@ -1210,21 +1722,33 @@
                     addBtn.type = 'button';
                     const statusSpan = createEl('span', 'live-note', '');
                     addBtn.addEventListener('click', () => {
-                        // Use the existing meal plan functions from initRecipesFastingBridge scope
+                        if (acc && !acc.requireAuth('save-meal-plan')) {
+                            statusSpan.textContent = 'Απαιτείται σύνδεση Google για αποθήκευση.';
+                            return;
+                        }
                         // We read/write directly since readMealPlan/writeMealPlan are scoped
                         const MEAL_PLAN_KEY = 'athos-meal-plan-v1';
                         const rawMp = acc ? acc.readKey(MEAL_PLAN_KEY, null) : JSON.parse(localStorage.getItem(MEAL_PLAN_KEY) || 'null');
                         const todayK = ctx.athensDateKey(new Date());
                         const mp = rawMp && typeof rawMp === 'object' && Array.isArray(rawMp.days)
-                            ? rawMp
+                            ? { ...rawMp, days: [...rawMp.days] }
                             : { servings: 4, planStartDate: todayK, days: [], checkedItems: [] };
                         const targetDate = ctx.isValidDateKey?.(mp.planStartDate) ? mp.planStartDate : todayK;
+                        mp.planStartDate = targetDate;
                         // Remove existing entry for same date, add new
                         mp.days = (mp.days || []).filter((x) => x.date !== targetDate);
                         mp.days.push({ date: targetDate, recipeId: r.rid, title: r.title });
                         mp.days.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-                        if (acc) acc.writeKey(MEAL_PLAN_KEY, mp, 'follows');
-                        else ctx.safeStorageSet(MEAL_PLAN_KEY, JSON.stringify(mp));
+                        let res = { ok: true };
+                        if (acc) {
+                            res = acc.writeKey(MEAL_PLAN_KEY, mp, 'follows');
+                        } else {
+                            ctx.safeStorageSet(MEAL_PLAN_KEY, JSON.stringify(mp));
+                        }
+                        if (!res?.ok) {
+                            statusSpan.textContent = res?.error || 'Αποτυχία αποθήκευσης στο πρόγραμμα.';
+                            return;
+                        }
                         statusSpan.textContent = `Προστέθηκε (${ctx.formatGreekDate(targetDate, false)})`;
                     });
                     btnBar.append(addBtn, statusSpan);
@@ -1284,18 +1808,192 @@
         }
 
         render();
-        window.addEventListener('athos:account-changed', render);
+        window.addEventListener('athos:account-changed', render, { signal });
+    }
+
+    // ===== 7. Fasting-to-Recipe & Meal Plan Bridge (/imerologio/nisteies/) =====
+    function initFastingRecipesBridge(signal) {
+        const host = qs('#fastingRecipesBox');
+        if (!host) return;
+        const statusEl = qs('#fastingRecipesStatus');
+        const gridEl = qs('#fastingRecipesGrid');
+        if (!gridEl) return;
+
+        const acc = window.AthosAccount;
+        const Ico = window.AthosIcons;
+        const MEAL_PLAN_KEY = 'athos-meal-plan-v1';
+
+        function saveRecipeToMealPlan(recipe, targetDate) {
+            if (!acc || !acc.requireAuth('save-meal-plan')) return false;
+            const todayK = ctx.athensDateKey(new Date());
+            const dateK = ctx.isValidDateKey?.(targetDate) ? targetDate : todayK;
+            const raw = acc.readKey(MEAL_PLAN_KEY, null);
+            const baseStartK = (raw && typeof raw === 'object' && ctx.isValidDateKey?.(raw.planStartDate))
+                ? raw.planStartDate
+                : dateK;
+            const days = (raw && typeof raw === 'object' && Array.isArray(raw.days))
+                ? raw.days.filter((x) => x && x.recipeId && x.date && x.date !== dateK)
+                : [];
+            days.push({ date: dateK, recipeId: recipe.id, title: recipe.title });
+            days.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+            const clean = {
+                servings: Math.max(1, Math.min(10, Number(raw?.servings) || 4)),
+                planStartDate: baseStartK,
+                days: days.slice(0, 7),
+                checkedItems: Array.isArray(raw?.checkedItems) ? raw.checkedItems.slice(0, 80) : []
+            };
+            const res = acc.writeKey(MEAL_PLAN_KEY, clean, 'follows');
+            if (!res || !res.ok) return false;
+            return dateK;
+        }
+
+        function inferFastingFromDom(calPref) {
+            const cardSel = calPref === 'new' ? '#newDayCard [data-day-fast]' : '#oldDayCard [data-day-fast]';
+            const fastBox = qs(cardSel) || qs('#oldDayCard [data-day-fast]') || qs('#newDayCard [data-day-fast]');
+            const rawTxt = (fastBox?.textContent || '').trim();
+            if (!rawTxt) return null;
+            const norm = normalizeEl(rawTxt);
+            const noOil = norm.includes('ξηροφαγ') || norm.includes('αλαδωτ') || norm.includes('ανευ ελαιου') || norm.includes('χωρισ ελαιο') || norm.includes('αυστηρ');
+            const allowFish = !noOil && (norm.includes('ιχθυ') || norm.includes('ψαρι')) && !norm.includes('χωρισ ψαρι') && !norm.includes('αποχη');
+            const noMeat = !(norm.includes('καταλυση εισ παντα') || norm.includes('ελευθερ') || norm.includes('χωρισ νηστεια'));
+            return {
+                noOil,
+                allowFish,
+                noMeat,
+                label: rawTxt.split('\n')[0].trim()
+            };
+        }
+
+        function pickMatchingRecipes(fastInfo) {
+            if (!fastInfo) return RECIPES.filter((r) => r.tags.includes('ladera')).slice(0, 4);
+            if (fastInfo.noOil) {
+                return RECIPES.filter((r) => r.tags.includes('aladora')).slice(0, 4);
+            }
+            if (fastInfo.allowFish) {
+                const fish = RECIPES.filter((r) => r.tags.includes('fish'));
+                const rest = RECIPES.filter((r) => !r.tags.includes('fish') && r.tags.includes('ladera'));
+                return fish.concat(rest).slice(0, 4);
+            }
+            return RECIPES.filter((r) => !r.tags.includes('fish')).slice(0, 4);
+        }
+
+        function renderRecipes(fastInfo, targetK, calPref) {
+            const calName = calPref === 'new' ? 'Νέο' : 'Παλαιό';
+            const dateLabel = calPref === 'old'
+                ? ctx.formatGreekDate(ctx.civilToJulianKey(targetK), false)
+                : ctx.formatGreekDate(targetK, false);
+
+            let modeLabel = 'Οίνος και έλαιον / Νηστίσιμα';
+            if (fastInfo) {
+                if (fastInfo.noOil) modeLabel = 'Αλάδωτο / Ξηροφαγία';
+                else if (fastInfo.allowFish) modeLabel = 'Κατάλυση ιχθύος';
+                else if (!fastInfo.noMeat) modeLabel = 'Κατάλυση εις πάντα';
+                else if (fastInfo.levelDesc) modeLabel = fastInfo.levelDesc;
+            }
+            if (statusEl) {
+                statusEl.textContent = `${calName} Ημερολόγιο · ${dateLabel} · Ενδεικτική επιλογή για: ${modeLabel}.`;
+            }
+
+            const matched = pickMatchingRecipes(fastInfo);
+            gridEl.replaceChildren();
+            matched.forEach((rec) => {
+                const card = createEl('article', 'hub-card');
+                const kicker = createEl('span', 'hub-card-kicker', rec.category);
+                const h3 = createEl('h3', '', rec.title);
+                const ingP = createEl('p', 'muted-sub', '');
+                const strong = createEl('strong', '', 'Υλικά: ');
+                ingP.append(strong, rec.ingredientsSummary);
+
+                const bar = createEl('div', 'icon-toolbar');
+                bar.style.marginTop = '0.55rem';
+
+                const link = createEl('a', 'control-btn mini-save-btn', 'Όλες οι Συνταγές →');
+                link.href = '../../syntages/index.html';
+
+                const addBtn = createEl('button', 'btn-ecclesiastical', 'Προσθήκη στο Πλάνο Ημέρας');
+                addBtn.type = 'button';
+                const actionStatus = createEl('p', 'moni-action-status', '');
+                actionStatus.setAttribute('aria-live', 'polite');
+
+                addBtn.addEventListener('click', () => {
+                    const savedDate = saveRecipeToMealPlan(rec, targetK);
+                    if (!savedDate) return;
+                    const formatted = ctx.formatGreekDate(savedDate, false);
+                    if (Ico) Ico.setCardStatus(addBtn, `Προστέθηκε (${formatted})`);
+                    actionStatus.textContent = `Προστέθηκε στο πλάνο ημέρας (${formatted}).`;
+                });
+
+                bar.append(addBtn, link);
+                card.append(kicker, h3, ingP, bar, actionStatus);
+                gridEl.append(card);
+            });
+        }
+
+        let fastAbort = null;
+        let fastSeq = 0;
+        async function refreshBridge() {
+            const targetK = ctx.getDate ? ctx.getDate() : ctx.athensDateKey(new Date());
+            const calPref = (ctx.getCal && ctx.getCal() === 'new') ? 'new' : 'old';
+            const domFallback = inferFastingFromDom(calPref);
+            if (domFallback) renderRecipes(domFallback, targetK, calPref);
+
+            if (typeof ctx.fetchDayStatus === 'function') {
+                if (fastAbort) fastAbort.abort();
+                fastAbort = new AbortController();
+                growthFastAbort = fastAbort;
+                const mySeq = ++fastSeq;
+                try {
+                    const res = await ctx.fetchDayStatus(targetK, calPref, fastAbort.signal);
+                    if (mySeq !== fastSeq || signal?.aborted) return;
+                    const info = ctx.translateFastInfo?.(res);
+                    if (info) {
+                        renderRecipes(info, targetK, calPref);
+                        return;
+                    }
+                } catch (err) {
+                    if (err?.name === 'AbortError' || mySeq !== fastSeq || signal?.aborted) return;
+                }
+            }
+            if (!domFallback) renderRecipes(inferFastingFromDom(calPref), targetK, calPref);
+        }
+
+        if (host.dataset.bridgeBound !== '1') {
+            host.dataset.bridgeBound = '1';
+            ctx.subscribe?.(() => { refreshBridge(); });
+            const observer = new MutationObserver(() => {
+                const calPref = (ctx.getCal && ctx.getCal() === 'new') ? 'new' : 'old';
+                const targetK = ctx.getDate ? ctx.getDate() : ctx.athensDateKey(new Date());
+                const domInfo = inferFastingFromDom(calPref);
+                if (domInfo) renderRecipes(domInfo, targetK, calPref);
+            });
+            ['#oldDayCard [data-day-fast]', '#newDayCard [data-day-fast]'].forEach((sel) => {
+                const el = qs(sel);
+                if (el) observer.observe(el, { childList: true, subtree: true, characterData: true });
+            });
+        }
+
+        refreshBridge();
+        const bridgeTimer = setTimeout(refreshBridge, 600);
+        signal?.addEventListener('abort', () => clearTimeout(bridgeTimer), { once: true });
     }
 
     function mountGrowth() {
+        cleanupGrowth();
+        growthAbort = new AbortController();
+        const signal = growthAbort.signal;
         initHomeDiscovery();
         initPaschaCalculator();
-        initCardGenerator();
+        initCardGenerator(signal);
         initWidgetGenerator();
-        initRecipesFastingBridge();
-        initIngredientFinder();
+        initRecipesFastingBridge(signal);
+        initIngredientFinder(signal);
+        initFastingRecipesBridge(signal);
     }
     mountGrowth();
-    if (window.AthosPageNav) window.AthosPageNav.onMount('growth', mountGrowth);
-    else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['growth', mountGrowth]);
+    if (window.AthosPageNav) {
+        window.AthosPageNav.onMount('growth', mountGrowth);
+        window.AthosPageNav.onUnmount('growth', cleanupGrowth);
+    } else {
+        (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['growth', mountGrowth]);
+    }
 })();

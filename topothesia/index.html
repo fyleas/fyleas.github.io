@@ -126,6 +126,14 @@
             </div>
         </div>
 
+        <div class="planner-card" id="opportunityFinder" style="margin-top:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Ανιχνευτής Προσκυνηματικών Ευκαιριών</h2>
+            <p class="live-note">Τι μπορώ να επισκεφθώ σήμερα, κοντά μου; Συνδυασμός τοποθεσίας, εορτολογίου και διαθέσιμου χρόνου (ευθείες αποστάσεις, ενδεικτικά).</p>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.55rem" id="oppToolbar"></div>
+            <p class="live-note" id="oppStatus" role="status" style="margin-top:0.45rem"></p>
+            <div class="hub-grid" id="oppResults" style="margin-top:0.75rem"></div>
+        </div>
+
         <div class="planner-card" style="margin-top:1.5rem">
             <h2 class="section-title" style="font-size:1.3rem">«Ορθόδοξοι Ναοί Κοντά μου» (Overpass OSM &amp; Κατάλογοι)</h2>
             <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.55rem">
@@ -146,6 +154,17 @@
             <h2 class="section-title" style="font-size:1.3rem">Κοντινές Ιερές Μονές, Σκήτες &amp; Προσωπικός Χάρτης</h2>
             <p class="live-note">Οι αποστάσεις υπολογίζονται σε ευθεία γραμμή — πατήστε «Θέλω» ή «Επισκέφθηκα» για να χρωματίσετε τον προσωπικό σας χάρτη.</p>
             <div class="hub-grid" id="locNearbyGrid" style="margin-top:0.75rem"></div>
+        </div>
+
+        <div class="planner-card" id="geoGuide" style="margin-top:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Γεωγραφικός Ξεναγός — Τι Βρίσκεται Γύρω μου</h2>
+            <p class="live-note">Αυτόματη ξενάγηση βάσει θέσης: ιστορία, Άγιοι, εορτές και φως ημέρας. Οι αποστάσεις και χρόνοι είναι ενδεικτικοί (ευθεία γραμμή).</p>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.55rem">
+                <button type="button" class="btn-ecclesiastical" id="geoGuideBtn">Ανακαλύψτε Γύρω μου</button>
+                <button type="button" class="control-btn" id="geoGuideTtsBtn" hidden>Ανάγνωση Ξενάγησης 🔊</button>
+                <button type="button" class="control-btn" id="geoGuideNextBtn" hidden>Επόμενο Σημείο →</button>
+            </div>
+            <div class="hub-grid" id="geoGuideContent" style="margin-top:0.75rem"></div>
         </div>
 
         <div class="planner-card" style="margin-top:1.5rem">
@@ -254,7 +273,7 @@
     <script defer src="../js/athos_icons.js"></script>
     <script defer src="../js/athos_account.js"></script>
     <script defer src="../js/athos_core_sync.js"></script>
-    <script defer src="../data/eortologio-gr.js"></script><script defer src="../data/athos_places.js"></script><script defer src="../js/vendor/suncalc.js"></script><script defer src="../js/athos_live.js"></script><script defer src="../js/athos_calendar.js"></script><script defer src="../js/athos_hub.js"></script><script defer src="../js/athos_growth.js"></script><script defer src="../js/athos_workspace.js"></script><script defer src="../js/athos_qr.js"></script><script defer src="../js/athos_location.js"></script><script defer src="../data/relationships.js"></script><script defer src="../js/athos_companion.js"></script>
+    <script defer src="../data/eortologio-gr.js"></script><script defer src="../data/athos_places.js"></script><script defer src="../js/vendor/suncalc.js"></script><script defer src="../js/athos_live.js"></script><script defer src="../data/relationships.js"></script><script defer src="../js/athos_location.js"></script><script defer src="../js/athos_companion.js"></script>
     <script defer src="../js/site.js"></script>
 </body>
 </html>

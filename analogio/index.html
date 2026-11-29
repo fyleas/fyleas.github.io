@@ -63,6 +63,33 @@
         
     <section class="page-section"><div class="wrap">
         <header class="page-intro"><p class="hero-kicker">Ψηφιακό Αναλόγιο</p><h1>Ιερές Ακολουθίες &amp; Λειτουργική Βιβλιοθήκη</h1><svg class="ornament-diamond" aria-hidden="true"><use href="#ornament-diamond"/></svg><p class="page-lead">Οργανωμένη πρόσβαση στις κύριες Ιερές Ακολουθίες, τα ημερήσια αναγνώσματα και την παραδοσιακή βυζαντινή υμνολογία.</p></header>
+        
+        <div class="shared-date-bar" id="sharedDateBar" role="region" aria-label="Κοινή επιλογή ημερομηνίας μελέτης">
+            <div class="shared-date-top">
+                <strong id="sharedDateLabel">Επιλεγμένη ημερομηνία: —</strong>
+                <div class="shared-date-controls">
+                    <button type="button" class="icon-btn" id="sharedPrevBtn" aria-label="Προηγούμενη ημέρα" data-tooltip="Προηγούμενη ημέρα" title="Προηγούμενη ημέρα"><svg class="athos-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ico-chevron-left"/></svg></button>
+                    <label class="sr-only" for="sharedDateInput">Κοινή ημερομηνία μελέτης</label>
+                    <input type="date" id="sharedDateInput" class="cal-date-input" min="1925-01-01" max="2099-12-31">
+                    <button type="button" class="icon-btn" id="sharedNextBtn" aria-label="Επόμενη ημέρα" data-tooltip="Επόμενη ημέρα" title="Επόμενη ημέρα"><svg class="athos-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ico-chevron-right"/></svg></button>
+                    <button type="button" class="control-btn" id="sharedTodayBtn">Σήμερα</button>
+                    <button type="button" class="control-btn" data-shared-cal="old" aria-pressed="true">Παλαιό</button>
+                    <button type="button" class="control-btn" data-shared-cal="new" aria-pressed="false">Νέο</button>
+                    <button type="button" class="control-btn" data-shared-cal="both" aria-pressed="false">Και τα δύο</button>
+                    <button type="button" class="icon-btn" id="sharedShareBtn" aria-label="Κοινοποίηση ημερομηνίας" data-tooltip="Κοινοποίηση" title="Κοινοποίηση"><svg class="athos-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ico-share-2"/></svg></button>
+                </div>
+            </div>
+            <div class="shared-date-links">
+                <a class="control-btn" data-context-sync href="../imerologio/index.html">Ημερολόγιο</a>
+                <a class="control-btn" data-context-sync href="../synaxari/index.html">Συναξάρι</a>
+                <a class="control-btn" data-context-sync href="../imerologio/anagnosmata/index.html">Αναγνώσματα &amp; Πατέρες</a>
+                <a class="control-btn" data-context-sync href="../imerologio/nisteies/index.html">Νηστειολόγιο</a>
+            </div>
+        </div>
+        <div class="planner-card" id="analogionDynamicApp" style="margin-bottom:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Ημερήσιο Ψηφιακό Αναλόγιο &amp; Τρόπος Ανάγνωσης</h2>
+            <p class="live-note">Φόρτωση εορτών, αναγνωσμάτων και ρυθμίσεων ανάγνωσης…</p>
+        </div>
         <div class="hub-grid">
             <article class="hub-card">
                 <span class="hub-card-kicker">Εσπερινός · Όρθρος · Θ. Λειτουργία</span>
@@ -198,7 +225,7 @@
     <script defer src="../js/athos_icons.js"></script>
     <script defer src="../js/athos_account.js"></script>
     <script defer src="../js/athos_core_sync.js"></script>
-    
+    <script defer src="../data/eortologio-gr.js"></script><script defer src="../data/athos_places.js"></script><script defer src="../js/vendor/suncalc.js"></script><script defer src="../js/athos_live.js"></script><script defer src="../data/relationships.js"></script><script defer src="../js/athos_hub.js"></script><script defer src="../js/athos_companion.js"></script><script defer src="../data/relationships.js"></script><script defer src="../js/athos_analogion.js"></script>
     <script defer src="../js/site.js"></script>
 </body>
 </html>

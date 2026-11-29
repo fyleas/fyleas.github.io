@@ -45,6 +45,27 @@
         });
     }
 
+    function getPaschaDistance(civilKey) {
+        if (!ctx.orthodoxPaschaCivil || !ctx.diffCivilDays) return undefined;
+        var yr = Number(String(civilKey).slice(0, 4));
+        if (!yr) return undefined;
+        var candidates = [ctx.orthodoxPaschaCivil(yr - 1), ctx.orthodoxPaschaCivil(yr), ctx.orthodoxPaschaCivil(yr + 1)];
+        var best = null;
+        candidates.forEach(function (pk) {
+            var d = ctx.diffCivilDays(pk, civilKey);
+            if (best === null || Math.abs(d) < Math.abs(best)) best = d;
+        });
+        return best;
+    }
+
+    function getGreeting() {
+        const h = new Date().getHours();
+        if (h >= 5 && h < 12) return 'Καλημέρα';
+        if (h >= 12 && h < 17) return 'Καλό μεσημέρι';
+        if (h >= 17 && h < 21) return 'Καλό απόγευμα';
+        return 'Καληνύχτα';
+    }
+
     function getViewModel() {
         const todayAthens = ctx.athensDateKey(new Date());
         const browseDate = ctx.getDate ? ctx.getDate() : todayAthens;
@@ -82,7 +103,158 @@
             daysToTrip,
             nextEvent: calEvents[0] || null,
             checkpoint: cp,
-            followedCount: Array.isArray(followed) ? followed.length : 0
+            followedCount: Array.isArray(followed) ? followed.length : 0,
+            greeting: getGreeting(),
+            paschaDistance: getPaschaDistance(browseDate)
+        };
+    }
+
+    /* ===== Helper: days until a given MM-DD ===== */
+    function daysUntilMmdd(mmdd) {
+        const now = new Date();
+        const yr = now.getFullYear();
+        const parts = mmdd.split('-');
+        const target = new Date(yr, parseInt(parts[0], 10) - 1, parseInt(parts[1], 10));
+        if (target < now) target.setFullYear(yr + 1);
+        return Math.ceil((target - now) / 86400000);
+    }
+
+    /* ===== Feast-aware cards for today ===== */
+    function buildTodayFeastCards() {
+        const cards = [];
+        const eort = window.ATHOS_EORTOLOGIO;
+        const rels = window.ATHOS_RELATIONSHIPS?.edges || [];
+        const places = window.ATHOS_PLACES?.places || [];
+        if (!eort) return cards;
+
+        // Get today's MM-DD
+        const now = new Date();
+        const mmdd = String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        const todayFeasts = eort.fixed?.[mmdd] || [];
+
+        // Check each feast against relationships
+        const seenPlaces = new Set();
+        todayFeasts.forEach(function (feastText) {
+            rels.forEach(function (edge) {
+                const matchesJulian = edge.feastJulian === mmdd;
+                const matchesNew = edge.feastNew === mmdd;
+                if (matchesJulian || matchesNew) {
+                    const place = places.find(function (p) { return p.id === edge.targetId; });
+                    if (place && !seenPlaces.has(place.id)) {
+                        seenPlaces.add(place.id);
+                        cards.push({
+                            type: 'feast-opportunity',
+                            title: 'Σήμερα εορτάζει: ' + edge.saintName,
+                            subtitle: edge.relation === 'founded' ? 'Ιδρυτής: ' + place.name
+                                    : edge.relation === 'patronOf' ? 'Προστάτης: ' + place.name
+                                    : 'Σχετίζεται: ' + place.name,
+                            icon: '🎉',
+                            url: place.url,
+                            placeId: place.id,
+                            priority: 10
+                        });
+                    }
+                }
+            });
+        });
+
+        // Check user's personal saint feast proximity
+        const prof = window.AthosProfile?.readProfile?.();
+        if (prof?.feasts && Array.isArray(prof.feasts)) {
+            prof.feasts.forEach(function (f) {
+                if (!f.mmdd) return;
+                const dAway = daysUntilMmdd(f.mmdd);
+                if (dAway <= 7 && dAway > 0) {
+                    cards.push({
+                        type: 'personal-feast-countdown',
+                        title: (f.title || 'Η εορτή σας') + ' σε ' + dAway + ' ημέρες',
+                        subtitle: 'Προετοιμαστείτε για τη γιορτή σας!',
+                        icon: '📅',
+                        priority: 8
+                    });
+                } else if (dAway === 0) {
+                    cards.push({
+                        type: 'personal-feast-today',
+                        title: 'Χρόνια Πολλά! ' + (f.title || ''),
+                        subtitle: 'Σήμερα είναι η εορτή σας!',
+                        icon: '🎊',
+                        priority: 15
+                    });
+                }
+            });
+        }
+
+        return cards.sort(function (a, b) { return b.priority - a.priority; });
+    }
+
+    /* ===== Seasonal / time-of-day card ===== */
+    function buildSeasonalCard() {
+        const now = new Date();
+        const h = now.getHours();
+        const m = now.getMonth(); // 0-11
+
+        if (h >= 5 && h < 10) {
+            return {
+                type: 'seasonal',
+                title: 'Καλή ώρα για ξεκίνημα',
+                subtitle: 'Ο ήλιος ανέτειλε πρόσφατα',
+                icon: '🌅',
+                priority: 2
+            };
+        }
+        if (h >= 14) {
+            return {
+                type: 'seasonal',
+                title: 'Ελέγξτε τις ώρες μέχρι τη δύση',
+                subtitle: 'Πριν ξεκινήσετε νέα διαδρομή',
+                icon: '🌇',
+                priority: 3
+            };
+        }
+        // Winter months (Nov-Feb -> m 10,11,0,1)
+        if (m >= 10 || m <= 1) {
+            return {
+                type: 'seasonal',
+                title: 'Χειμερινή περίοδος',
+                subtitle: 'Μικρότερη μέρα — σχεδιάστε κοντινότερους προορισμούς',
+                icon: '❄️',
+                priority: 1
+            };
+        }
+        // Spring/Autumn
+        if ((m >= 2 && m <= 4) || (m >= 8 && m <= 9)) {
+            return {
+                type: 'seasonal',
+                title: 'Ιδανική εποχή για προσκύνημα',
+                subtitle: 'Απολαύστε τη διαδρομή',
+                icon: '🌿',
+                priority: 1
+            };
+        }
+        return null;
+    }
+
+    /* ===== Pilgrimage reminder card ===== */
+    function buildPilgrimageReminderCard() {
+        const trip = window.AthosPlan ? window.AthosPlan.getPlan() : null;
+        if (!trip || !Array.isArray(trip.placeIds) || !trip.placeIds.length) return null;
+
+        // Check if user has recent pilgrimage calendar events
+        const todayKey = ctx.athensDateKey(new Date());
+        const futureKey = ctx.shiftCivilKey ? ctx.shiftCivilKey(todayKey, 60) : null;
+        if (futureKey && window.AthosPersonalCalendar) {
+            const events = window.AthosPersonalCalendar.getOccurrencesInRange(todayKey, futureKey);
+            const hasPilgrimage = events.some(function (ev) { return ev.category === 'pilgrimage'; });
+            if (hasPilgrimage) return null;
+        }
+
+        return {
+            type: 'pilgrimage-reminder',
+            title: 'Έχετε Μονές στο πρόγραμμά σας',
+            subtitle: 'Πότε θα τις επισκεφθείτε;',
+            icon: '🏔️',
+            url: 'proskynitari/index.html',
+            priority: 5
         };
     }
 
@@ -102,6 +274,40 @@
             seenHrefs.add(relUrl);
             suggestions.push({ href: relToRoot(relUrl), label, reason, icon: iconName || 'book-open' });
         };
+
+        // 0. On-Trip Daily Briefing (high-priority when pilgrim is currently on Mount Athos)
+        if (vm.tripStage === 'on-trip' && !path.includes('/proskynima/') && vm.trip?.arrival && ctx.diffCivilDays) {
+            const dayNum = Math.max(1, ctx.diffCivilDays(vm.trip.arrival, vm.todayAthens) + 1);
+            const reasonParts = [];
+
+            const edges = getEdges();
+            if (edges.length && ctx.civilToJulianKey) {
+                const julianMmdd = ctx.civilToJulianKey(vm.todayAthens).slice(5, 10);
+                const feastMatch = edges.find((edge) => String(edge.feastJulian || '').trim() === julianMmdd);
+                if (feastMatch) {
+                    const monName = feastMatch.targetName || feastMatch.targetId || '';
+                    reasonParts.push(monName ? `Πανηγύρι: ${monName}` : `Εορτή: ${feastMatch.saintName || ''}`);
+                }
+            }
+
+            if (window.SunCalc?.getTimes) {
+                const now = new Date();
+                const times = window.SunCalc.getTimes(now, 40.2572, 24.2450);
+                if (times?.sunset instanceof Date && !isNaN(times.sunset.getTime())) {
+                    if (now < times.sunset) {
+                        const remMins = Math.max(0, Math.round((times.sunset.getTime() - now.getTime()) / 60000));
+                        const hrs = Math.floor(remMins / 60);
+                        const mins = remMins % 60;
+                        reasonParts.push(hrs > 0 ? `${hrs}ώ ${mins}λ φως ημέρας` : `${mins}λ φως ημέρας`);
+                    } else {
+                        reasonParts.push('Μετά τη δύση ηλίου');
+                    }
+                }
+            }
+
+            const reason = reasonParts.length ? reasonParts.join(' · ') : 'Ενεργό προσκύνημα';
+            pushSuggestion('proskynima/index.html', `Ημέρα ${dayNum} Προσκυνήματος`, reason, 'compass');
+        }
 
         // 1. Monastery/Skete Detail Page -> Verified Saint Relation + Trip Planner + Map
         const monMatch = path.match(/\/mones\/((?:moni|skiti)-\d+)\//);
@@ -131,6 +337,31 @@
             pushSuggestion(`proskynima/index.html?moni=${encodeURIComponent(pid)}`, 'Άνοιγμα Σχεδιαστή Προσκυνήματος', 'Μπορείτε να προσθέσετε τη Μονή εκεί', 'calendar-plus');
         }
 
+        // 1b. Πανηγύρι Alert — monastery feast on the browsed date
+        if (path.includes('/imerologio/') || path.includes('/synaxari/')) {
+            var edges = getEdges();
+            if (edges.length) {
+                var lookupMmdd = '';
+                var matchField = '';
+                if (vm.browseCal === 'old' && ctx.civilToJulianKey) {
+                    lookupMmdd = ctx.civilToJulianKey(vm.browseDate).slice(5, 10);
+                    matchField = 'feastJulian';
+                } else {
+                    lookupMmdd = String(vm.browseDate).slice(5, 10);
+                    matchField = 'feastNew';
+                }
+                edges.forEach(function (edge) {
+                    var fv = String(edge[matchField] || '').trim();
+                    if (fv === lookupMmdd) {
+                        var monId = edge.targetId || '';
+                        var monName = edge.targetName || monId;
+                        var monUrl = monId ? 'mones/' + monId + '/index.html' : 'mones/index.html';
+                        pushSuggestion(monUrl, 'Πανηγύρι: ' + monName, 'Εορτή ' + (edge.saintName || ''), 'church');
+                    }
+                });
+            }
+        }
+
         // 2. Calendar / Synaxari / Readings -> Contextual Gospel, Recipes, Parishes
         if (path.includes('/imerologio/') || path.includes('/synaxari/')) {
             if (!path.includes('/anagnosmata/')) {
@@ -147,8 +378,13 @@
         }
 
         // 3. Stage-Aware Pilgrimage Suggestion (when within 6 days forecast window)
-        if (vm.tripStage === 'forecast-window' && !path.includes('/kairos/') && !path.includes('/proskynima/')) {
-            pushSuggestion('kairos/index.html', `Καιρός & Θάλασσα Άθωνα (σε ${vm.daysToTrip} ημ.)`, 'Το ταξίδι σας πλησιάζει', 'compass');
+        if (vm.tripStage === 'forecast-window') {
+            if (!path.includes('/kairos/') && !path.includes('/proskynima/')) {
+                pushSuggestion('kairos/index.html', `Καιρός & Θάλασσα Άθωνα (σε ${vm.daysToTrip} ημ.)`, 'Το ταξίδι σας πλησιάζει', 'compass');
+            }
+            if (!vm.online || !path.includes('/anagnostirio/')) {
+                pushSuggestion('anagnostirio/index.html', 'Λήψη Offline Πακέτου', `Σε ${vm.daysToTrip} ημ. η αναχώρηση`, 'download');
+            }
         }
 
         // 4. Resume Study Checkpoint if not already on target URL
@@ -164,7 +400,13 @@
             pushSuggestion('proskynitari/index.html', 'Το Προσκυνητάρι μου (Εβδομάδα)', 'Προσωπικός χώρος', 'user');
         }
 
-        if (!suggestions.length) {
+        // Build enrichment cards
+        const feastCards = buildTodayFeastCards();
+        const seasonalCard = buildSeasonalCard();
+        const reminderCard = buildPilgrimageReminderCard();
+        const hasEnrichment = feastCards.length || seasonalCard || reminderCard;
+
+        if (!suggestions.length && !hasEnrichment) {
             host.hidden = true;
             host.replaceChildren();
             return;
@@ -174,7 +416,21 @@
         host.replaceChildren();
         const wrap = createEl('div', 'wrap');
         const inner = createEl('div', 'contextual-strip-inner');
-        const lbl = createEl('span', 'hub-card-kicker', 'Σχετικά Επόμενα Βήματα');
+
+        // Greeting header with Pascha distance on calendar pages
+        var kickerSuffix = 'Σχετικά Επόμενα Βήματα';
+        if ((path.includes('/imerologio/') || path.includes('/synaxari/')) && vm.paschaDistance !== undefined) {
+            if (vm.paschaDistance === 0) {
+                kickerSuffix = 'Χριστός Ανέστη! — Σήμερα είναι Πάσχα';
+            } else if (vm.paschaDistance > 0) {
+                kickerSuffix = vm.paschaDistance + ' ημ. μετά το Πάσχα — Επόμενα Βήματα';
+            } else {
+                kickerSuffix = Math.abs(vm.paschaDistance) + ' ημ. πριν το Πάσχα — Επόμενα Βήματα';
+            }
+        }
+        const greetLbl = createEl('span', 'hub-card-kicker', vm.greeting + ' — ' + kickerSuffix);
+
+        // Existing suggestion row
         const row = createEl('div', 'icon-toolbar');
         suggestions.slice(0, 3).forEach((s) => {
             const a = Ico
@@ -183,7 +439,60 @@
             if (!Ico) a.href = s.href;
             row.append(a);
         });
-        inner.append(lbl, row);
+        inner.append(greetLbl, row);
+
+        // Feast-opportunity cards
+        if (feastCards.length) {
+            const feastGrid = createEl('div', 'hub-grid');
+            feastGrid.style.marginTop = '0.75rem';
+            feastCards.forEach(function (fc) {
+                const article = createEl('article', 'hub-card');
+                const kicker = createEl('span', 'hub-card-kicker', fc.icon);
+                const h3 = createEl('h3', '', fc.title);
+                h3.style.fontSize = '1rem';
+                const sub = createEl('p', 'muted-sub', fc.subtitle);
+                article.append(kicker, h3, sub);
+                if (fc.url) {
+                    const link = createEl('a', 'control-btn', 'Δείτε περισσότερα');
+                    link.href = relToRoot(fc.url);
+                    link.style.marginTop = '0.5rem';
+                    article.append(link);
+                }
+                feastGrid.append(article);
+            });
+            inner.append(feastGrid);
+        }
+
+        // Seasonal card
+        if (seasonalCard) {
+            const sArticle = createEl('article', 'hub-card');
+            sArticle.style.marginTop = '0.5rem';
+            const sKicker = createEl('span', 'hub-card-kicker', seasonalCard.icon);
+            const sH3 = createEl('h3', '', seasonalCard.title);
+            sH3.style.fontSize = '1rem';
+            const sSub = createEl('p', 'muted-sub', seasonalCard.subtitle);
+            sArticle.append(sKicker, sH3, sSub);
+            inner.append(sArticle);
+        }
+
+        // Pilgrimage reminder card
+        if (reminderCard) {
+            const rArticle = createEl('article', 'hub-card');
+            rArticle.style.marginTop = '0.5rem';
+            const rKicker = createEl('span', 'hub-card-kicker', reminderCard.icon);
+            const rH3 = createEl('h3', '', reminderCard.title);
+            rH3.style.fontSize = '1rem';
+            const rSub = createEl('p', 'muted-sub', reminderCard.subtitle);
+            rArticle.append(rKicker, rH3, rSub);
+            if (reminderCard.url) {
+                const rLink = createEl('a', 'control-btn', 'Προσκυνητάρι');
+                rLink.href = relToRoot(reminderCard.url);
+                rLink.style.marginTop = '0.5rem';
+                rArticle.append(rLink);
+            }
+            inner.append(rArticle);
+        }
+
         wrap.append(inner);
         host.append(wrap);
     }
@@ -198,7 +507,37 @@
             if (!currentState.explicitDate) {
                 ctx.setState({ date: nowAthens }, { explicitDate: false });
             }
+
+            // Feature 3: Fasting Transition Banner
+            if (ctx.orthodoxPaschaCivil && ctx.shiftCivilKey && ctx.diffCivilDays) {
+                var yr = Number(nowAthens.slice(0, 4));
+                var pascha = ctx.orthodoxPaschaCivil(yr);
+                // If Pascha already passed this year, also check next year
+                if (pascha < nowAthens) {
+                    var paschaNext = ctx.orthodoxPaschaCivil(yr + 1);
+                    if (paschaNext >= nowAthens) pascha = paschaNext;
+                }
+                var katharaDeutera = ctx.shiftCivilKey(pascha, -48);
+                var mmdd = nowAthens.slice(5, 10);
+                var transition = null;
+                if (nowAthens === katharaDeutera) {
+                    transition = { type: 'kathara-deutera', label: 'Καθαρά Δευτέρα', detail: 'Αρχή Μεγάλης Τεσσαρακοστής' };
+                } else if (mmdd === '08-01') {
+                    transition = { type: 'dormition-fast', label: 'Νηστεία Κοιμήσεως Θεοτόκου', detail: 'Αρχή νηστείας Δεκαπενταυγούστου (1-14 Αυγ.)' };
+                } else if (mmdd === '11-15') {
+                    transition = { type: 'christmas-fast', label: 'Νηστεία Χριστουγέννων', detail: 'Αρχή Σαρανταημέρου νηστείας (15 Νοε. – 24 Δεκ.)' };
+                }
+                if (transition) {
+                    try {
+                        document.dispatchEvent(new CustomEvent('athos:fasting-transition', { detail: transition }));
+                    } catch (e) { /* CustomEvent not supported */ }
+                }
+            }
+
             renderContextualNextStrip();
+            try {
+                window.dispatchEvent(new CustomEvent('athos:date-rollover', { detail: { date: nowAthens } }));
+            } catch (e) { /* CustomEvent not supported */ }
         }
     }
 
@@ -227,6 +566,8 @@
                 if (msToMidnight < 2000) msToMidnight = 2000; // safety floor
             }
         }
+        const MAX_ROLLOVER_WAIT_MS = 15 * 60 * 1000;
+        if (msToMidnight > MAX_ROLLOVER_WAIT_MS) msToMidnight = MAX_ROLLOVER_WAIT_MS;
         setTimeout(() => {
             handleDateRollover();
             scheduleMidnightRollover(); // schedule next one
@@ -264,10 +605,25 @@
         };
     }
 
+    let companionPrAbort = null;
+
+    function cleanupCompanionModule() {
+        if (companionPrAbort) {
+            companionPrAbort.abort();
+            companionPrAbort = null;
+        }
+    }
+
     function prWrite(data) {
-        if (!acc) return;
-        acc.writeKey(PR_KEY, data);
-        acc.markDirtySlot?.(PR_SLOT);
+        if (!acc) return { ok: false, error: 'account-unavailable' };
+        if (!acc.requireAuth('pilgrimage-readiness')) {
+            return { ok: false, error: 'Απαιτείται σύνδεση Google για αποθήκευση.' };
+        }
+        const res = acc.writeKey(PR_KEY, data, null);
+        if (!res || !res.ok) {
+            return { ok: false, error: res?.error || 'Αποτυχία αποθήκευσης.' };
+        }
+        return res;
     }
 
     function prAutoSync(data) {
@@ -287,12 +643,26 @@
         const host = qs('#pilgrimageReadinessApp');
         if (!host) return;
 
+        cleanupCompanionModule();
+        companionPrAbort = new AbortController();
+        const signal = companionPrAbort.signal;
+
         let data = prAutoSync(prRead());
+        let lastFeedback = '';
 
         function save() {
-            prAutoSync(data);
-            prWrite(data);
+            const next = prAutoSync({ ...data, tasks: (data.tasks || []).map((t) => ({ ...t })) });
+            const res = prWrite(next);
+            if (!res || !res.ok) {
+                data = prAutoSync(prRead());
+                lastFeedback = res?.error || 'Απαιτείται σύνδεση Google για αποθήκευση.';
+                render();
+                return false;
+            }
+            data = next;
+            lastFeedback = 'Αποθηκεύτηκε τοπικά στον browser.';
             render();
+            return true;
         }
 
         function render() {
@@ -305,6 +675,10 @@
             title.style.fontSize = '1.3rem';
             title.textContent = 'Έλεγχος Ετοιμότητας Προσκυνήματος';
             card.append(title);
+            const scopeNote = createEl('p', 'muted-sub', acc && acc.isSignedIn()
+                ? 'Οι λίστες ετοιμότητας αποθηκεύονται τοπικά στον browser του συνδεδεμένου λογαριασμού σας.'
+                : 'Συνδεθείτε με Google για να αποθηκεύετε τη λίστα ετοιμότητας προσκυνήματος.');
+            card.append(scopeNote);
 
             // --- Date inputs ---
             const dateRow = createEl('div', 'bm-form-row');
@@ -524,11 +898,19 @@
             notesArea.value = data.notes || '';
             notesArea.placeholder = 'Προσωπικές σημειώσεις για το προσκύνημα…';
             notesArea.style.cssText = 'width:100%;margin-top:0.3rem;padding:0.5rem;background:#2a2a2a;color:#e0d6c8;border:1px solid #444;border-radius:6px;resize:vertical;font-family:inherit';
+            const prSaveStatus = createEl('p', 'live-note', lastFeedback || '');
+            prSaveStatus.style.marginTop = '0.5rem';
             notesArea.addEventListener('input', () => {
                 data.notes = notesArea.value;
-                prWrite(data);
+                const res = prWrite(data);
+                if (!res || !res.ok) {
+                    lastFeedback = res?.error || 'Απαιτείται σύνδεση Google για αποθήκευση σημειώσεων.';
+                } else {
+                    lastFeedback = 'Οι σημειώσεις αποθηκεύτηκαν τοπικά.';
+                }
+                prSaveStatus.textContent = lastFeedback;
             });
-            notesDiv.append(notesLabel, notesArea);
+            notesDiv.append(notesLabel, notesArea, prSaveStatus);
             card.append(notesDiv);
 
             host.append(card);
@@ -540,14 +922,20 @@
         window.addEventListener('athos:plan-updated', () => {
             data = prAutoSync(prRead());
             render();
-        });
+        }, { signal });
         window.addEventListener('athos:account-changed', () => {
+            lastFeedback = '';
+            host.replaceChildren();
             data = prAutoSync(prRead());
             render();
-        });
+        }, { signal });
     }
 
     /* ===== Mount ===== */
+    function mountCompanionModule() {
+        renderContextualNextStrip();
+        initPilgrimageReadiness();
+    }
 
     window.addEventListener('athos:account-changed', renderContextualNextStrip);
     window.addEventListener('athos:plan-updated', renderContextualNextStrip);
@@ -557,21 +945,24 @@
     ctx.subscribe?.(renderContextualNextStrip);
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => {
-            renderContextualNextStrip();
-            initPilgrimageReadiness();
-        });
+        document.addEventListener('DOMContentLoaded', mountCompanionModule, { once: true });
     } else {
-        renderContextualNextStrip();
-        initPilgrimageReadiness();
+        mountCompanionModule();
     }
-    if (window.AthosPageNav) window.AthosPageNav.onMount('companion', () => { renderContextualNextStrip(); initPilgrimageReadiness(); });
-    else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['companion', () => { renderContextualNextStrip(); initPilgrimageReadiness(); }]);
+    if (window.AthosPageNav) {
+        window.AthosPageNav.onMount('companion', mountCompanionModule);
+        window.AthosPageNav.onUnmount('companion', cleanupCompanionModule);
+    } else {
+        (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['companion', mountCompanionModule]);
+    }
 
     window.AthosCompanion = {
         getViewModel,
         getRelatedForPlace,
         getRelatedForFeast,
+        buildTodayFeastCards,
+        buildSeasonalCard,
+        buildPilgrimageReminderCard,
         refresh: renderContextualNextStrip
     };
 })();

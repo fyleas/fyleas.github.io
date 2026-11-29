@@ -38,6 +38,12 @@
         { id: 'newyork', name: 'Νέα Υόρκη', region: 'Νέα Υόρκη', country: 'ΗΠΑ', lat: 40.7128, lon: -74.0060, tz: 'America/New_York', source: 'preset' }
     ];
 
+    function haversineKm(lat1, lon1, lat2, lon2) {
+        var R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+        var a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
     const HOME_SECTIONS_META = [
         { id: 'calendars', label: 'Διπλό Εορτολόγιο (Παλαιό & Νέο)' },
         { id: 'personal-cal', label: 'Το Προσωπικό μου Ημερολόγιο' },
@@ -53,6 +59,25 @@
     const DEFAULT_HOME_ORDER = HOME_SECTIONS_META.map((s) => s.id);
     const FIXED_SLOTS = acc.FIXED_SLOTS;
     const qs = (sel) => document.querySelector(sel);
+
+    let wsAbort = null;
+    let wsCityAbort = null;
+    const wsUnsubs = [];
+
+    function cleanupWorkspace() {
+        if (wsAbort) {
+            wsAbort.abort();
+            wsAbort = null;
+        }
+        if (wsCityAbort) {
+            try { wsCityAbort.abort(); } catch (e) {}
+            wsCityAbort = null;
+        }
+        while (wsUnsubs.length) {
+            const unsub = wsUnsubs.pop();
+            try { if (typeof unsub === 'function') unsub(); } catch (e) {}
+        }
+    }
 
     function createEl(tag, cls, text) {
         const el = document.createElement(tag);
@@ -133,6 +158,9 @@
     }
 
     function saveProfile(nextProf, syncDirty) {
+        if (!acc.requireAuth('save-profile')) {
+            return { ok: false, error: 'login-required', profile: readProfile() };
+        }
         const clean = {
             firstName: String(nextProf?.firstName || '').trim().slice(0, 32),
             locality: nextProf?.locality || null,
@@ -142,6 +170,9 @@
         const prefs = readPrefs();
         const allowCloud = syncDirty !== false && prefs.syncCategories?.profile === true;
         const res = acc.writeKey(KEYS.profile, clean, allowCloud ? 'preferences' : null);
+        if (!res || !res.ok) {
+            return { ok: false, error: res?.error || 'Αποτυχία αποθήκευσης προφίλ.', profile: readProfile() };
+        }
         window.dispatchEvent(new CustomEvent('athos:profile-updated', { detail: clean }));
         return { ...res, profile: clean };
     }
@@ -149,8 +180,8 @@
     function renderHomePersonalSummary() {
         const host = qs('#homePersonalSummary');
         if (!host) return;
-        // Require sign-in for personalized home summary; clear children on auth loss
-        if (!acc.isSignedIn()) {
+        // Require sign-in (and finished auth restoration) for personalized home summary; clear children on auth loss
+        if (!acc.isSignedIn() || acc.isAuthLoading?.()) {
             host.replaceChildren();
             host.hidden = true;
             return;
@@ -272,11 +303,19 @@
                 cb.dataset.visitPlaceId = pid;
                 cb.checked = visitedSet.has(pid);
                 cb.addEventListener('change', () => {
+                    if (!acc.requireAuth('save-visit')) {
+                        cb.checked = !cb.checked;
+                        return;
+                    }
                     const curMap = readScopedJSON(KEYS.myMap, { visited: [], want: [] }) || { visited: [], want: [] };
                     const vSet = new Set(Array.isArray(curMap.visited) ? curMap.visited : []);
                     if (cb.checked) vSet.add(pid);
                     else vSet.delete(pid);
-                    acc.writeKey(KEYS.myMap, { visited: Array.from(vSet).slice(0, 35), want: Array.isArray(curMap.want) ? curMap.want.slice(0, 35) : [] }, 'follows');
+                    const res = acc.writeKey(KEYS.myMap, { visited: Array.from(vSet).slice(0, 35), want: Array.isArray(curMap.want) ? curMap.want.slice(0, 35) : [] }, 'follows');
+                    if (!res || !res.ok) {
+                        cb.checked = !cb.checked;
+                        return;
+                    }
                     window.dispatchEvent(new CustomEvent('athos:follows-updated'));
                     renderHomePersonalSummary();
                 });
@@ -374,6 +413,116 @@
             grid.append(studyCard);
         }
 
+        // Feature 1: «Πρωινός Κανόνας» — Morning Routine Card (liturgical season detection)
+        {
+            var yr = Number(todayK.slice(0, 4));
+            var pascha = ctx.orthodoxPaschaCivil(yr);
+            var diffFromPascha = ctx.diffCivilDays(pascha, todayK);
+            var seasonLabel = '';
+            var seasonContent = '';
+            var mmNew = Number(todayK.slice(5, 7));
+            var ddNew = Number(todayK.slice(8, 10));
+
+            if (diffFromPascha >= -48 && diffFromPascha <= -1) {
+                seasonLabel = 'Μεγάλη Τεσσαρακοστή';
+                seasonContent = 'Εσπέρα: Ευχή Αγίου Εφραίμ · Ημερήσιο Κάθισμα Ψαλτηρίου';
+            } else if (diffFromPascha >= 0 && diffFromPascha <= 49) {
+                seasonLabel = 'Πεντηκοστάριο';
+                seasonContent = 'Χριστός Ανέστη · Αναστάσιμο Ευαγγέλιο';
+            } else if ((mmNew === 11 && ddNew >= 15) || (mmNew === 12 && ddNew <= 24)) {
+                seasonLabel = 'Νηστεία Χριστουγέννων';
+                seasonContent = 'Άγιος ημέρας · Απόστολος & Ευαγγέλιο · Νηστεία';
+            } else if (mmNew === 8 && ddNew >= 1 && ddNew <= 14) {
+                seasonLabel = 'Νηστεία Δεκαπενταυγούστου';
+                seasonContent = 'Άγιος ημέρας · Απόστολος & Ευαγγέλιο · Νηστεία';
+            } else {
+                seasonLabel = 'Τακτική Περίοδος';
+                seasonContent = 'Άγιος ημέρας · Απόστολος & Ευαγγέλιο · Νηστεία';
+            }
+
+            var morningCard = createEl('article', 'hub-card');
+            morningCard.append(createEl('span', 'hub-card-kicker', 'Πρωινός Κανόνας · ' + seasonLabel));
+            morningCard.append(createEl('h3', '', seasonContent));
+            var morningLink = createEl('a', 'hub-card-link', 'Αναγνώσματα Ημέρας →');
+            morningLink.href = relToRoot('imerologio/anagnosmata/index.html?date=' + todayK + '&calendar=' + (prefs.calendar === 'new' ? 'new' : 'old'));
+            morningCard.append(morningLink);
+            grid.append(morningCard);
+        }
+
+        // Feature 2: «Family Feast Chain» — Upcoming family feasts within 14 days
+        {
+            var famFeasts = readScopedJSON(KEYS.familyFeasts, []);
+            if (Array.isArray(famFeasts) && famFeasts.length) {
+                var upcomingFam = [];
+                for (var fi = 0; fi < famFeasts.length; fi++) {
+                    var ff = famFeasts[fi];
+                    if (!ff.mmdd) continue;
+                    var nxtFam = computeNextFeastDate({ mmdd: ff.mmdd, cal: ff.cal || 'new' });
+                    if (nxtFam.daysAway >= 0 && nxtFam.daysAway <= 14) {
+                        upcomingFam.push({ label: ff.label, daysAway: nxtFam.daysAway, civil: nxtFam.civil });
+                    }
+                }
+                if (upcomingFam.length) {
+                    upcomingFam.sort(function(a, b) { return a.daysAway - b.daysAway; });
+                    var famCard = createEl('article', 'hub-card');
+                    famCard.append(createEl('span', 'hub-card-kicker', 'Εβδομαδιαίες Οικογενειακές Εορτές'));
+                    var nextFamItem = upcomingFam[0];
+                    var famDaysTxt = nextFamItem.daysAway === 0 ? 'Σήμερα' : nextFamItem.daysAway === 1 ? 'Αύριο' : 'Σε ' + nextFamItem.daysAway + ' ημέρες';
+                    famCard.append(createEl('h3', '', nextFamItem.label + ' (' + famDaysTxt + ')'));
+                    if (upcomingFam.length > 1) {
+                        famCard.append(createEl('p', 'muted-sub', 'Ακόμη ' + (upcomingFam.length - 1) + ' εορτές τις επόμενες 14 ημέρες'));
+                    }
+                    var famLink = createEl('a', 'hub-card-link', 'Κάρτα Εορτής →');
+                    famLink.href = relToRoot('kartes/index.html?title=' + encodeURIComponent(nextFamItem.label));
+                    famCard.append(famLink);
+                    grid.append(famCard);
+                }
+            }
+        }
+
+        // Feature 3: «Pilgrimage Countdown» — Days remaining, monasteries selected, planner link
+        if (hasTrip && trip.arrival) {
+            var daysToTrip = ctx.diffCivilDays(todayK, trip.arrival);
+            var tripStage = 'none';
+            if (daysToTrip > 0) tripStage = 'preparing';
+            else if (daysToTrip === 0 || (trip.departure && todayK <= trip.departure)) tripStage = 'active';
+
+            if (tripStage !== 'none' && daysToTrip > 0) {
+                var countdownCard = createEl('article', 'hub-card');
+                var monCount = trip.placeIds ? trip.placeIds.length : 0;
+                countdownCard.append(createEl('span', 'hub-card-kicker', 'Αντίστροφη Μέτρηση Προσκυνήματος'));
+                countdownCard.append(createEl('h3', '', daysToTrip + ' ημέρες απομένουν'));
+                countdownCard.append(createEl('p', 'muted-sub', monCount + ' επιλεγμένες Ιερές Μονές'));
+                var countdownLink = createEl('a', 'hub-card-link', 'Σχεδιαστής Προσκυνήματος →');
+                countdownLink.href = relToRoot('proskynima/index.html');
+                countdownCard.append(countdownLink);
+                grid.append(countdownCard);
+            }
+        }
+
+        // Feature 4: «Πνευματικό Ημερολόγιο» (Journey Breadcrumbs)
+        {
+            const libList = window.AthosLibrary?.list?.() || readScopedJSON('athos-library-v2', []);
+            const bookmarksCount = Array.isArray(libList) ? libList.length : 0;
+            const pathsObj = readScopedJSON('athos-reading-paths-v1', {});
+            const pathsDone = pathsObj && typeof pathsObj === 'object' ? Object.keys(pathsObj).length : 0;
+            const vocabList = readScopedJSON('athos-gospel-vocab-v1', []);
+            const vocabCount = Array.isArray(vocabList) ? vocabList.length : 0;
+            const visitedList = readScopedJSON(KEYS.myMap, { visited: [] })?.visited || [];
+            const visitedCount = Array.isArray(visitedList) ? visitedList.length : 0;
+
+            if (bookmarksCount > 0 || pathsDone > 0 || vocabCount > 0 || visitedCount > 0) {
+                const journeyCard = createEl('article', 'hub-card');
+                journeyCard.id = 'homeJourneyCard';
+                journeyCard.append(createEl('span', 'hub-card-kicker', 'Η Πνευματική μου Πορεία'));
+                journeyCard.append(createEl('p', 'muted-sub', `${bookmarksCount} αποθηκευμένα · ${pathsDone} ενότητες μελέτης · ${vocabCount} λέξεις Ευαγγελίου · ${visitedCount}/20 Μονές`));
+                const journeyLink = createEl('a', 'hub-card-link', 'Το Προσκυνητάρι μου →');
+                journeyLink.href = relToRoot('proskynitari/index.html');
+                journeyCard.append(journeyLink);
+                grid.append(journeyCard);
+            }
+        }
+
         host.append(grid);
     }
 
@@ -403,6 +552,7 @@
 
     function savePrefs(p, markSync) {
         const res = acc.writeKey(KEYS.prefs, p, markSync === false ? null : 'preferences');
+        if (!res || !res.ok) return { ok: false, error: res?.error || 'Αποτυχία αποθήκευσης προτιμήσεων.' };
         applyGlobalPrefs(p);
         return res;
     }
@@ -535,7 +685,8 @@
     }
 
     function writeCheckpoints(next) {
-        acc.writeKey(KEYS.reading, next, 'reading');
+        if (!acc.isSignedIn()) return { ok: false, error: 'login-required' };
+        return acc.writeKey(KEYS.reading, next, 'reading');
     }
 
     function resolveSiteRelUrl(extraQuery) {
@@ -675,7 +826,10 @@
     }
 
     function savePersonalFeasts(arr) {
-        return acc.writeKey(KEYS.feasts, arr.slice(0, 40), 'follows');
+        if (!acc.requireAuth('save-feasts')) return { ok: false, error: 'login-required' };
+        const res = acc.writeKey(KEYS.feasts, arr.slice(0, 40), 'follows');
+        if (!res || !res.ok) return { ok: false, error: res?.error || 'Αποτυχία αποθήκευσης εορτών.' };
+        return res;
     }
 
     function computeNextFeastDate(f) {
@@ -727,7 +881,10 @@
     }
 
     function saveCollections(arr) {
-        return acc.writeKey(KEYS.collections, arr.slice(0, 12), 'collections');
+        if (!acc.requireAuth('save-collections')) return { ok: false, error: 'login-required' };
+        const res = acc.writeKey(KEYS.collections, arr.slice(0, 12), 'collections');
+        if (!res || !res.ok) return { ok: false, error: res?.error || 'Αποτυχία αποθήκευσης συλλογών.' };
+        return res;
     }
 
     function recordTombstone(field, val) {
@@ -741,7 +898,7 @@
     }
 
     // ===== Workspace Dashboard + Cloud Sync + Account Lifecycle =====
-    function initWorkspacePage() {
+    function initWorkspacePage(signal) {
         const appEl = qs('#workspaceApp');
 
         const authStatusEl = qs('#wsAuthStatus');
@@ -942,9 +1099,13 @@
                 delBtn.addEventListener('click', () => {
                     const next = readPersonalFeasts();
                     const removed = next[f.idx];
-                    if (removed) recordTombstone('feastKeys', `${removed.mmdd}|${removed.cal}`);
                     next.splice(f.idx, 1);
-                    savePersonalFeasts(next);
+                    const res = savePersonalFeasts(next);
+                    if (!res?.ok) {
+                        setSyncBadge(res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google.' : (res?.error || 'Αποτυχία αφαίρεσης.'));
+                        return;
+                    }
+                    if (removed) recordTombstone('feastKeys', `${removed.mmdd}|${removed.cal}`);
                     renderPersonalFeastsUI();
                     renderDashboardSummary();
                 });
@@ -978,7 +1139,12 @@
                         if (!sel.value) return;
                         const next = readCollections();
                         if (!next[cIdx].itemIds.includes(sel.value)) next[cIdx].itemIds.push(sel.value);
-                        saveCollections(next);
+                        const res = saveCollections(next);
+                        if (!res?.ok) {
+                            sel.value = '';
+                            setSyncBadge(res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google.' : (res?.error || 'Αποτυχία αποθήκευσης συλλογής.'));
+                            return;
+                        }
                         renderCollectionsUI();
                     });
                     card.append(sel);
@@ -1017,9 +1183,14 @@
                     delC.type = 'button';
                     delC.addEventListener('click', () => {
                         const next = readCollections();
-                        if (next[cIdx]?.id) recordTombstone('colIds', next[cIdx].id);
+                        const removedId = next[cIdx]?.id;
                         next.splice(cIdx, 1);
-                        saveCollections(next);
+                        const res = saveCollections(next);
+                        if (!res?.ok) {
+                            setSyncBadge(res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google.' : (res?.error || 'Αποτυχία διαγραφής συλλογής.'));
+                            return;
+                        }
+                        if (removedId) recordTombstone('colIds', removedId);
                         renderCollectionsUI();
                     });
                     act.append(delC);
@@ -1204,7 +1375,11 @@
                     clearF.addEventListener('click', () => {
                         const p = readProfile();
                         p.confirmedFeast = null;
-                        saveProfile(p);
+                        const res = saveProfile(p);
+                        if (!res?.ok) {
+                            setSyncBadge(res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google.' : (res?.error || 'Αποτυχία ενημέρωσης.'));
+                            return;
+                        }
                         renderProfileAndFamilyUI();
                     });
                     row.append(aSyn, aCard, aChurches, clearF);
@@ -1229,7 +1404,11 @@
                                     mmdd: cd.mmdd || cd.civilKey.slice(5, 10),
                                     ruleId: cd.ruleId || ''
                                 };
-                                saveProfile(p);
+                                const res = saveProfile(p);
+                                if (!res?.ok) {
+                                    setSyncBadge(res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google.' : (res?.error || 'Αποτυχία αποθήκευσης.'));
+                                    return;
+                                }
                                 renderProfileAndFamilyUI();
                             });
                             row.append(b);
@@ -1264,9 +1443,17 @@
                         const delB = createEl('button', 'control-btn mini-save-btn', 'Αφαίρεση');
                         delB.type = 'button';
                         delB.addEventListener('click', () => {
+                            if (!acc.requireAuth('save-family-feast')) {
+                                setSyncBadge('Απαιτείται σύνδεση Google για επεξεργασία.');
+                                return;
+                            }
                             const nextFam = readScopedJSON(KEYS.familyFeasts, []);
                             nextFam.splice(idx, 1);
-                            acc.writeKey(KEYS.familyFeasts, nextFam); // Strictly local!
+                            const res = acc.writeKey(KEYS.familyFeasts, nextFam); // Strictly local!
+                            if (!res?.ok) {
+                                setSyncBadge(res?.error || 'Αποτυχία αποθήκευσης.');
+                                return;
+                            }
                             renderProfileAndFamilyUI();
                         });
                         c.append(delB);
@@ -1348,9 +1535,19 @@
             renderPrefsUI();
         }
 
+        let lastHandledUid = acc.getUid();
         function handleAccountState(st) {
             if (!appEl) return;
             const user = st.user;
+            const nextUid = user?.uid || null;
+            if (nextUid !== lastHandledUid) {
+                lastHandledUid = nextUid;
+                if (mergePreviewBox) {
+                    mergePreviewBox.replaceChildren();
+                    mergePreviewBox.hidden = true;
+                }
+                qs('#wsCityResults')?.replaceChildren();
+            }
             if (loginBtn) loginBtn.hidden = Boolean(user);
             if (logoutBtn) logoutBtn.hidden = !user;
             if (delCloudBtn) delCloudBtn.hidden = !user;
@@ -1389,7 +1586,10 @@
                     if (el.id !== 'wsGuestGate' && el !== loginBtn?.parentElement) el.hidden = true;
                 });
                 if (authStatusEl) authStatusEl.textContent = '';
-                if (mergePreviewBox) mergePreviewBox.hidden = true;
+                if (mergePreviewBox) {
+                    mergePreviewBox.replaceChildren();
+                    mergePreviewBox.hidden = true;
+                }
                 setSyncBadge('');
                 return; // Do NOT render workspace panels for guest
             }
@@ -1422,7 +1622,7 @@
                             : `Σφάλμα σύνδεσης Google: ${code || err?.message}`;
                     }
                 }
-            });
+            }, { signal });
 
             logoutBtn?.addEventListener('click', async () => {
                 try {
@@ -1430,17 +1630,22 @@
                 } catch (err) {
                     setSyncBadge(`Αποτυχία αποσύνδεσης δικτύου (${err?.code || 'offline'}). Δοκιμάστε από το μενού λογαριασμού εκκαθάριση τοπικής συνεδρίας.`);
                 }
-            });
+            }, { signal });
 
             sharedDevCb?.addEventListener('change', () => {
                 acc.setSharedDevice(sharedDevCb.checked);
                 setSyncBadge(sharedDevCb.checked
                     ? 'Λειτουργία κοινόχρηστης συσκευής: τα στοιχεία της συνεδρίας θα εκκαθαριστούν κατά την έξοδο.'
                     : 'Απενεργοποιήθηκε η λειτουργία κοινόχρηστης συσκευής.');
-            });
+            }, { signal });
 
             syncConsentCb?.addEventListener('change', () => {
-                acc.writeKey(KEYS.syncConsent, syncConsentCb.checked ? '1' : '0');
+                const res = acc.writeKey(KEYS.syncConsent, syncConsentCb.checked ? '1' : '0');
+                if (!res?.ok) {
+                    syncConsentCb.checked = !syncConsentCb.checked;
+                    setSyncBadge(res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google.' : (res?.error || 'Αποτυχία αποθήκευσης.'));
+                    return;
+                }
                 if (syncConsentCb.checked && acc.isSignedIn()) {
                     setSyncBadge('Ο αυτόματος συγχρονισμός cloud ενεργοποιήθηκε.');
                     syncWithFirestore('preview');
@@ -1448,14 +1653,15 @@
                     acc.cancelPendingSync();
                     setSyncBadge('Ο συγχρονισμός cloud απενεργοποιήθηκε — τα δεδομένα μένουν τοπικά.');
                 }
-            });
+            }, { signal });
 
-            syncNowBtn?.addEventListener('click', () => syncWithFirestore('push'));
+            syncNowBtn?.addEventListener('click', () => syncWithFirestore('push'), { signal });
 
             delCloudBtn?.addEventListener('click', async () => {
                 const user = acc.getUser();
                 if (!user) return;
                 setSyncBadge('Διαγραφή συγχρονισμένων εγγράφων Firestore…');
+                acc.cancelPendingSync();
                 try {
                     const { auth, db, authMod, fsMod } = await acc.loadFirebaseSdk();
                     await authMod.reauthenticateWithPopup(auth.currentUser, new authMod.GoogleAuthProvider());
@@ -1463,64 +1669,104 @@
                     FIXED_SLOTS.forEach((slot) => batch.delete(fsMod.doc(db, 'users', user.uid, 'state', slot)));
                     await batch.commit();
                     acc.writeKey(KEYS.syncConsent, '0');
+                    acc.writeKey(KEYS.revs, {});
+                    acc.writeKey(KEYS.tombstones, {});
+                    acc.removeKey('athos-ws-synced-ids-v1');
                     acc.saveDirtySlots([]);
                     if (syncConsentCb) syncConsentCb.checked = false;
+                    if (mergePreviewBox) {
+                        mergePreviewBox.replaceChildren();
+                        mergePreviewBox.hidden = true;
+                    }
                     setSyncBadge('Όλα τα 7 συγχρονισμένα έγγραφα διαγράφηκαν από το cloud (τα τοπικά δεδομένα παραμένουν και ο αυτόματος συγχρονισμός απενεργοποιήθηκε).');
                 } catch (err) {
                     setSyncBadge(`Δεν ολοκληρώθηκε η διαγραφή cloud: ${err?.code || err?.message}`);
                 }
-            });
+            }, { signal });
 
+            let delAccFirestoreDeleted = false;
             delAccBtn?.addEventListener('click', async () => {
                 const user = acc.getUser();
                 if (!user) return;
                 if (!window.confirm('Οριστική διαγραφή όλων των συγχρονισμένων δεδομένων και του λογαριασμού Firebase Auth;')) return;
                 const uid = user.uid;
+                acc.cancelPendingSync();
                 acc.setDeletingUid(uid);
+                let firestoreDeleted = delAccFirestoreDeleted;
                 try {
                     const { auth, db, authMod, fsMod } = await acc.loadFirebaseSdk();
                     await authMod.reauthenticateWithPopup(auth.currentUser, new authMod.GoogleAuthProvider());
-                    const batch = fsMod.writeBatch(db);
-                    FIXED_SLOTS.forEach((slot) => batch.delete(fsMod.doc(db, 'users', uid, 'state', slot)));
-                    await batch.commit();
+                    if (!firestoreDeleted) {
+                        const batch = fsMod.writeBatch(db);
+                        FIXED_SLOTS.forEach((slot) => batch.delete(fsMod.doc(db, 'users', uid, 'state', slot)));
+                        await batch.commit();
 
-                    // Mandatory server read-back verification before deleting Firebase Auth user!
-                    for (const slot of FIXED_SLOTS) {
-                        const chk = await fsMod.getDoc(fsMod.doc(db, 'users', uid, 'state', slot));
-                        if (chk.exists()) {
-                            throw new Error(`Το έγγραφο ${slot} δεν διαγράφηκε ακόμη από τον διακομιστή.`);
+                        // Mandatory server read-back verification before deleting Firebase Auth user!
+                        for (const slot of FIXED_SLOTS) {
+                            const chk = await fsMod.getDoc(fsMod.doc(db, 'users', uid, 'state', slot));
+                            if (chk.exists()) {
+                                throw new Error(`Το έγγραφο ${slot} δεν διαγράφηκε ακόμη από τον διακομιστή.`);
+                            }
                         }
+                        firestoreDeleted = true;
+                        delAccFirestoreDeleted = true;
                     }
 
                     await authMod.deleteUser(auth.currentUser);
+                    delAccFirestoreDeleted = false;
                     acc.clearScopeStorage(uid);
+                    try {
+                        localStorage.removeItem('athos-firebase-session-hint');
+                        sessionStorage.removeItem('athos-firebase-session-hint');
+                        localStorage.removeItem(`athos-u-${uid}:athos-ws-synced-ids-v1`);
+                        sessionStorage.removeItem(`athos-u-${uid}:athos-ws-synced-ids-v1`);
+                    } catch (e) {}
                     acc.setDeletingUid(null);
                     if (authStatusEl) authStatusEl.textContent = 'Επιβεβαιωμένη οριστική διαγραφή δεδομένων Firestore και λογαριασμού Auth.';
+                    setSyncBadge('Ο λογαριασμός και όλα τα δεδομένα cloud διαγράφηκαν οριστικά.');
                 } catch (err) {
                     acc.setDeletingUid(null);
-                    setSyncBadge(`Η διαγραφή δεν ολοκληρώθηκε (${err?.code || err?.message}). Ο λογαριασμός διατηρήθηκε ασφαλώς για νέα προσπάθεια.`);
+                    if (firestoreDeleted) {
+                        acc.writeKey(KEYS.syncConsent, '0');
+                        acc.writeKey(KEYS.revs, {});
+                        acc.writeKey(KEYS.tombstones, {});
+                        acc.removeKey('athos-ws-synced-ids-v1');
+                        acc.saveDirtySlots([]);
+                        if (syncConsentCb) syncConsentCb.checked = false;
+                        setSyncBadge(`Τα δεδομένα cloud Firestore έχουν ήδη διαγραφεί, αλλά απέτυχε η διαγραφή του λογαριασμού Firebase Auth (${err?.code || err?.message}). Επαληθεύστε ξανά την ταυτότητά σας και πατήστε διαγραφή λογαριασμού.`);
+                    } else {
+                        setSyncBadge(`Η διαγραφή δεν ολοκληρώθηκε (${err?.code || err?.message}). Ο λογαριασμός διατηρήθηκε ασφαλώς για νέα προσπάθεια.`);
+                    }
                 }
-            });
+            }, { signal });
 
             // Personal Profile (First name, Locality Presets + Explicit Open-Meteo Geocoding, Interests & Local-Only Family Feasts)
             qs('#wsProfSaveBtn')?.addEventListener('click', () => {
                 const cur = readProfile();
                 cur.firstName = (qs('#wsProfFirstName')?.value || '').trim().slice(0, 32);
                 cur.interests = Array.from(document.querySelectorAll('[data-ws-interest]:checked')).map((c) => c.dataset.wsInterest);
-                saveProfile(cur);
+                const res = saveProfile(cur);
+                if (!res?.ok) {
+                    setSyncBadge(res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google για αποθήκευση προφίλ.' : (res?.error || 'Αποτυχία αποθήκευσης προφίλ.'));
+                    return;
+                }
                 renderProfileAndFamilyUI();
                 renderHomePersonalSummary();
                 setSyncBadge('Το προαιρετικό προφίλ αποθηκεύτηκε.');
-            });
+            }, { signal });
 
             qs('#wsProfCityPreset')?.addEventListener('change', (e) => {
                 const hit = CURATED_LOCALITIES.find((c) => c.id === e.target.value);
                 const cur = readProfile();
                 cur.locality = hit ? { ...hit } : null;
-                saveProfile(cur);
+                const res = saveProfile(cur);
+                if (!res?.ok) {
+                    setSyncBadge(res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google για αποθήκευση.' : (res?.error || 'Αποτυχία αποθήκευσης.'));
+                    return;
+                }
                 renderProfileAndFamilyUI();
                 renderHomePersonalSummary();
-            });
+            }, { signal });
 
             let cityAbort = null;
             qs('#wsCitySearchBtn')?.addEventListener('click', async () => {
@@ -1529,6 +1775,7 @@
                 if (!out || q.length < 2) return;
                 if (cityAbort) cityAbort.abort();
                 cityAbort = new AbortController();
+                wsCityAbort = cityAbort;
                 out.replaceChildren(createEl('p', 'live-note', `Αναζήτηση πόλης «${q}» (Open-Meteo Geocoding)…`));
                 try {
                     const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=el&format=json`;
@@ -1556,7 +1803,11 @@
                                 tz: String(city.timezone || 'Europe/Athens').slice(0, 48),
                                 source: 'open-meteo'
                             };
-                            saveProfile(cur);
+                            const saveRes = saveProfile(cur);
+                            if (!saveRes?.ok) {
+                                setSyncBadge(saveRes?.error === 'login-required' ? 'Απαιτείται σύνδεση Google για αποθήκευση.' : (saveRes?.error || 'Αποτυχία αποθήκευσης.'));
+                                return;
+                            }
                             out.replaceChildren();
                             renderProfileAndFamilyUI();
                             renderHomePersonalSummary();
@@ -1567,9 +1818,13 @@
                     if (err?.name === 'AbortError') return;
                     out.replaceChildren(createEl('p', 'live-note', 'Η αναζήτηση πόλης δεν είναι προσωρινά διαθέσιμη.'));
                 }
-            });
+            }, { signal });
 
             qs('#wsAddFamilyFeastBtn')?.addEventListener('click', () => {
+                if (!acc.requireAuth('save-family-feast')) {
+                    setSyncBadge('Απαιτείται σύνδεση Google για αποθήκευση.');
+                    return;
+                }
                 const lbl = (qs('#wsFamFeastLabel')?.value || '').trim();
                 const mmdd = (qs('#wsFamFeastMmdd')?.value || '').trim();
                 const cal = qs('#wsFamFeastCal')?.value === 'old' ? 'old' : 'new';
@@ -1577,15 +1832,19 @@
                 const cur = readScopedJSON(KEYS.familyFeasts, []);
                 const next = Array.isArray(cur) ? cur : [];
                 next.unshift({ id: `fam-${Date.now().toString(36)}`, label: lbl.slice(0, 60), mmdd, cal });
-                acc.writeKey(KEYS.familyFeasts, next.slice(0, 40)); // Strictly local ONLY!
+                const res = acc.writeKey(KEYS.familyFeasts, next.slice(0, 40)); // Strictly local ONLY!
+                if (!res?.ok) {
+                    setSyncBadge(res?.error || 'Αποτυχία αποθήκευσης οικογενειακής εορτής.');
+                    return;
+                }
                 if (qs('#wsFamFeastLabel')) qs('#wsFamFeastLabel').value = '';
                 renderProfileAndFamilyUI();
-            });
+            }, { signal });
 
             qs('#wsFamilyFeastsIcsBtn')?.addEventListener('click', () => {
                 const fam = readScopedJSON(KEYS.familyFeasts, []);
                 exportFeastsIcs((Array.isArray(fam) ? fam : []).map((x) => ({ id: x.id, title: x.label, mmdd: x.mmdd, cal: x.cal })));
-            });
+            }, { signal });
 
             // Personal Feasts handlers
             qs('#wsAddFeastBtn')?.addEventListener('click', () => {
@@ -1595,11 +1854,15 @@
                 if (!t || !/^\d{2}-\d{2}$/.test(dRaw)) return;
                 const cur = readPersonalFeasts();
                 cur.unshift({ id: `${dRaw}-${c}-${Date.now().toString(36)}`, title: t.slice(0, 90), mmdd: dRaw, cal: c });
-                savePersonalFeasts(cur);
+                const res = savePersonalFeasts(cur);
+                if (!res?.ok) {
+                    setSyncBadge(res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google για προσθήκη εορτής.' : (res?.error || 'Αποτυχία αποθήκευσης.'));
+                    return;
+                }
                 if (qs('#wsFeastTitle')) qs('#wsFeastTitle').value = '';
                 renderPersonalFeastsUI();
                 renderDashboardSummary();
-            });
+            }, { signal });
             document.querySelectorAll('[data-feast-preset]').forEach((b) => {
                 b.addEventListener('click', () => {
                     const cur = readPersonalFeasts();
@@ -1607,13 +1870,17 @@
                     const cal = b.dataset.feastCal || 'new';
                     if (!cur.some((x) => x.mmdd === mmdd && x.cal === cal)) {
                         cur.push({ id: `${mmdd}-${cal}`, title: b.dataset.feastPreset, mmdd, cal });
-                        savePersonalFeasts(cur);
+                        const res = savePersonalFeasts(cur);
+                        if (!res?.ok) {
+                            setSyncBadge(res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google.' : (res?.error || 'Αποτυχία αποθήκευσης.'));
+                            return;
+                        }
                         renderPersonalFeastsUI();
                         renderDashboardSummary();
                     }
-                });
+                }, { signal });
             });
-            qs('#wsFeastsIcsBtn')?.addEventListener('click', () => exportFeastsIcs(readPersonalFeasts()));
+            qs('#wsFeastsIcsBtn')?.addEventListener('click', () => exportFeastsIcs(readPersonalFeasts()), { signal });
             qs('#wsFeastsCopyBtn')?.addEventListener('click', async () => {
                 const txt = readPersonalFeasts().map((f) => {
                     const n = computeNextFeastDate(f);
@@ -1621,7 +1888,7 @@
                 }).join('\n');
                 if (!txt) return;
                 try { await navigator.clipboard.writeText(txt); } catch (e) {}
-            });
+            }, { signal });
 
             // Personal Collections
             qs('#wsAddColBtn')?.addEventListener('click', () => {
@@ -1630,18 +1897,27 @@
                 const cur = readCollections();
                 if (cur.length >= 12) return;
                 cur.push({ id: `col-${Date.now()}`, name: name.slice(0, 80), itemIds: [] });
-                saveCollections(cur);
+                const res = saveCollections(cur);
+                if (!res?.ok) {
+                    setSyncBadge(res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google για δημιουργία συλλογής.' : (res?.error || 'Αποτυχία αποθήκευσης συλλογής.'));
+                    return;
+                }
                 if (qs('#wsNewColName')) qs('#wsNewColName').value = '';
                 renderCollectionsUI();
-            });
+            }, { signal });
 
             // Instant Auto-Save Preferences on every change
             qs('#wsTrackCheckpoints')?.addEventListener('change', (e) => {
                 const p = readPrefs();
                 p.trackCheckpoints = Boolean(e.target.checked);
-                savePrefs(p);
+                const res = savePrefs(p);
+                if (!res?.ok) {
+                    e.target.checked = !e.target.checked;
+                    setSyncBadge(res?.error || 'Αποτυχία αποθήκευσης προτιμήσεων.');
+                    return;
+                }
                 renderResumeUI();
-            });
+            }, { signal });
 
             const simpleCb = qs('#wsSimpleMode');
             if (simpleCb) {
@@ -1649,9 +1925,14 @@
                 simpleCb.addEventListener('change', () => {
                     const p = readPrefs();
                     p.simpleMode = Boolean(simpleCb.checked);
-                    savePrefs(p);
+                    const res = savePrefs(p);
+                    if (!res?.ok) {
+                        simpleCb.checked = !simpleCb.checked;
+                        setSyncBadge(res?.error || 'Αποτυχία αποθήκευσης.');
+                        return;
+                    }
                     setSyncBadge(p.simpleMode ? 'Ενεργοποιήθηκε η Απλή Προβολή (μεγαλύτερα γράμματα & άμεσες συντομεύσεις).' : 'Επαναφορά κανονικής προβολής.');
-                });
+                }, { signal });
             }
 
             // Conditional PWA Install Helper (beforeinstallprompt on Android/Desktop, native guide on iOS, zero fake native button)
@@ -1676,14 +1957,14 @@
                         ev.preventDefault();
                         deferredEvt = ev;
                         instBtn.hidden = false;
-                    });
+                    }, { signal });
                     instBtn.addEventListener('click', async () => {
                         if (!deferredEvt) return;
                         deferredEvt.prompt();
                         try { await deferredEvt.userChoice; } catch (e) {}
                         deferredEvt = null;
                         instBtn.hidden = true;
-                    });
+                    }, { signal });
                     pwaHost.append(pStatus, instBtn);
                 }
             }
@@ -1696,33 +1977,49 @@
                     p.theme = qs('#wsPrefTheme')?.value || p.theme;
                     p.language = qs('#wsPrefLang')?.value || p.language;
                     p.timezone = qs('#wsPrefTz')?.value || p.timezone;
+                    const res = savePrefs(p);
+                    if (!res?.ok) {
+                        setSyncBadge(res?.error || 'Αποτυχία αποθήκευσης προτιμήσεων.');
+                        return;
+                    }
                     ctx.setState({ calendar: p.calendar });
-                    savePrefs(p);
                     setSyncBadge('Οι προτιμήσεις αποθηκεύτηκαν.');
-                });
+                }, { signal });
             });
 
             document.querySelectorAll('[data-ws-sync-cat]').forEach((cb) => {
                 cb.addEventListener('change', () => {
                     const p = readPrefs();
                     p.syncCategories[cb.dataset.wsSyncCat] = cb.checked;
-                    savePrefs(p);
-                });
+                    const res = savePrefs(p);
+                    if (!res?.ok) {
+                        cb.checked = !cb.checked;
+                        setSyncBadge(res?.error || 'Αποτυχία αποθήκευσης.');
+                    }
+                }, { signal });
             });
 
             qs('#wsSavePrefsBtn')?.addEventListener('click', () => {
                 const p = readPrefs();
-                savePrefs(p);
+                const res = savePrefs(p);
+                if (!res?.ok) {
+                    setSyncBadge(res?.error || 'Αποτυχία αποθήκευσης προτιμήσεων.');
+                    return;
+                }
                 setSyncBadge('Όλες οι προτιμήσεις αποθηκεύτηκαν στον τρέχοντα λογαριασμό.');
-            });
+            }, { signal });
 
             qs('#wsResetPrefsBtn')?.addEventListener('click', () => {
                 const def = getDefaultPrefs();
-                savePrefs(def);
+                const res = savePrefs(def);
+                if (!res?.ok) {
+                    setSyncBadge(res?.error || 'Αποτυχία επαναφοράς προεπιλογών.');
+                    return;
+                }
                 ctx.setState({ calendar: def.calendar });
                 renderPrefsUI();
                 setSyncBadge('Επαναφέρθηκαν οι προεπιλογές εμφάνισης (τα δεδομένα σας δεν διαγράφηκαν).');
-            });
+            }, { signal });
 
             // Account-Scoped Full JSON Export / Import (includes mapMarks, tripsHistory, profile, local notes with size/schema check)
             exportAllBtn?.addEventListener('click', () => {
@@ -1750,7 +2047,11 @@
                     preferences: readPrefs(),
                     checkpoints: readCheckpoints(),
                     tripPlan: window.AthosPlan ? window.AthosPlan.getPlan() : readScopedJSON('athos-pilgrimage-plan-v1', null),
-                    tripsHistory: readScopedJSON(KEYS.tripsHistory, [])
+                    tripsHistory: readScopedJSON(KEYS.tripsHistory, []),
+                    studyPlanner: readScopedJSON('athos-study-planner-v1', null),
+                    pantry: readScopedJSON('athos-pantry-v1', null),
+                    feastChecklists: readScopedJSON('athos-feast-checklists-v1', {}),
+                    pilgrimageReadiness: readScopedJSON('athos-pilgrimage-readiness-v1', null)
                 };
                 const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
                 const a = document.createElement('a');
@@ -1760,14 +2061,20 @@
                 a.click();
                 a.remove();
                 setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-            });
+            }, { signal });
 
-            importAllBtn?.addEventListener('click', () => importAllFile?.click());
+            importAllBtn?.addEventListener('click', () => importAllFile?.click(), { signal });
             importAllFile?.addEventListener('change', async (e) => {
                 const f = e.target.files?.[0];
                 if (!f) return;
                 if (f.size > 2 * 1024 * 1024) {
                     setSyncBadge('Το αρχείο αντιγράφου υπερβαίνει τα 2 MB.');
+                    importAllFile.value = '';
+                    return;
+                }
+                if (!acc.requireAuth('import-backup')) {
+                    setSyncBadge('Απαιτείται σύνδεση Google για εισαγωγή αντιγράφου.');
+                    importAllFile.value = '';
                     return;
                 }
                 try {
@@ -1800,18 +2107,35 @@
                     if (data.checkpoints && typeof data.checkpoints === 'object') acc.writeKey(KEYS.reading, data.checkpoints, 'reading');
                     if (data.tripPlan && window.AthosPlan) window.AthosPlan.setPlan(data.tripPlan);
                     if (Array.isArray(data.tripsHistory)) acc.writeKey(KEYS.tripsHistory, data.tripsHistory.slice(0, 10), 'trips');
+                    if (data.studyPlanner && typeof data.studyPlanner === 'object' && !Array.isArray(data.studyPlanner) && Array.isArray(data.studyPlanner.activeDays)) {
+                        acc.writeKey('athos-study-planner-v1', data.studyPlanner, null);
+                    }
+                    if (data.pantry && typeof data.pantry === 'object' && !Array.isArray(data.pantry)) {
+                        acc.writeKey('athos-pantry-v1', {
+                            ingredients: Array.isArray(data.pantry.ingredients) ? data.pantry.ingredients.slice(0, 30) : [],
+                            servings: Math.max(1, Math.min(20, Number(data.pantry.servings) || 4)),
+                            excluded: Array.isArray(data.pantry.excluded) ? data.pantry.excluded.slice(0, 30) : []
+                        }, null);
+                    }
+                    if (data.feastChecklists && typeof data.feastChecklists === 'object' && !Array.isArray(data.feastChecklists)) {
+                        acc.writeKey('athos-feast-checklists-v1', data.feastChecklists, null);
+                    }
+                    if (data.pilgrimageReadiness && typeof data.pilgrimageReadiness === 'object' && !Array.isArray(data.pilgrimageReadiness) && Array.isArray(data.pilgrimageReadiness.tasks)) {
+                        acc.writeKey('athos-pilgrimage-readiness-v1', data.pilgrimageReadiness, null);
+                    }
                     renderAllWorkspacePanels();
+                    window.dispatchEvent(new CustomEvent('athos:study-updated'));
                     setSyncBadge('Εισήχθησαν επιτυχώς όλα τα δεδομένα από το αντίγραφο JSON ✓');
                 } catch (err) {
                     setSyncBadge('Μη έγκυρο αρχείο αντιγράφου JSON.');
                 }
                 importAllFile.value = '';
-            });
+            }, { signal });
 
-            acc.subscribe(handleAccountState);
+            wsUnsubs.push(acc.subscribe(handleAccountState));
             handleAccountState(acc.getState());
         } else {
-            acc.subscribe(() => applyGlobalPrefs(readPrefs()));
+            wsUnsubs.push(acc.subscribe(() => applyGlobalPrefs(readPrefs())));
         }
     }
 
@@ -1830,7 +2154,8 @@
             const cal = item.cal === 'old' ? 'old' : 'new';
             if (cur.some((x) => x.mmdd === item.mmdd && x.cal === cal)) return false;
             cur.unshift({ id: `${item.mmdd}-${cal}`, title: String(item.title).slice(0, 90), mmdd: item.mmdd, cal });
-            savePersonalFeasts(cur);
+            const res = savePersonalFeasts(cur);
+            if (!res?.ok) return false;
             window.dispatchEvent(new CustomEvent('athos:feasts-updated'));
             return true;
         },
@@ -1844,9 +2169,10 @@
     window.addEventListener('athos:calendar-updated', renderHomePersonalSummary);
     window.addEventListener('athos:plan-updated', renderHomePersonalSummary);
     window.addEventListener('athos:feasts-updated', renderHomePersonalSummary);
+    window.addEventListener('athos:date-rollover', renderHomePersonalSummary);
     window.addEventListener('athos:follows-updated', () => applyGlobalPrefs(readPrefs()));
     // ===== Daily Personal Edition («Η Ημέρα μου» — /proskynitari/#wsDailyEditionCard) =====
-    function initDailyEdition() {
+    function initDailyEdition(signal) {
         const cardBox = qs('#wsDailyEditionCard');
         const grid = qs('#dailyEditionGrid');
         const statusEl = qs('#dailyEditionStatus');
@@ -2001,18 +2327,19 @@
                 document.body.classList.remove('athos-daily-printing', 'athos-daily-print-public');
             }, 300);
         }
-        printPubBtn?.addEventListener('click', () => triggerDailyPrint(false));
-        printPrivBtn?.addEventListener('click', () => triggerDailyPrint(true));
+        printPubBtn?.addEventListener('click', () => triggerDailyPrint(false), { signal });
+        printPrivBtn?.addEventListener('click', () => triggerDailyPrint(true), { signal });
 
-        acc.subscribe(renderDaily);
-        ctx.subscribe?.(renderDaily);
-        window.addEventListener('athos:calendar-updated', renderDaily);
-        window.addEventListener('athos:feasts-updated', renderDaily);
+        wsUnsubs.push(acc.subscribe(renderDaily));
+        const ctxUnsub = ctx.subscribe?.(renderDaily);
+        if (typeof ctxUnsub === 'function') wsUnsubs.push(ctxUnsub);
+        window.addEventListener('athos:calendar-updated', renderDaily, { signal });
+        window.addEventListener('athos:feasts-updated', renderDaily, { signal });
         renderDaily();
     }
 
     // ===== Structured Reading Paths (7 / 15 / 30 days — /anagnostirio/#readingPathsBox) =====
-    function initReadingPaths() {
+    function initReadingPaths(signal) {
         const box = qs('#readingPathsBox');
         const host = qs('#readingPathSteps');
         const statusEl = qs('#readingPathStatus');
@@ -2020,6 +2347,34 @@
 
         const PATH_KEY = 'athos-reading-paths-v1';
         let activePath = '7d';
+        let showReflection = false;
+
+        const PATRISTIC_REFLECTIONS = [
+            {
+                father: 'Άγιος Ιωάννης ο Χρυσόστομος',
+                quote: 'Η ανάγνωσις των θείων Γραφών κήπος εστί πνευματικός, φέρων καρπόν ησυχίας και παρακλήσεως.'
+            },
+            {
+                father: 'Άγιος Γρηγόριος ο Παλαμάς',
+                quote: 'Νους καθαρός εν προσευχή φωτίζεται υπό της θείας χάριτος και γίνεται δοχείον ειρήνης.'
+            },
+            {
+                father: 'Όσιος Παΐσιος ο Αγιορείτης',
+                quote: 'Η ταπείνωση και η αγάπη φέρνουν στον άνθρωπο την εσωτερική ανάπαυση, όποιος κι αν είναι ο κόπος της ημέρας.'
+            },
+            {
+                father: 'Όσιος Σιλουανός ο Αθωνίτης',
+                quote: 'Η ψυχή που γνώρισε την ειρήνη του Κυρίου προσεύχεται αβίαστα για όλον τον κόσμο με πραότητα.'
+            },
+            {
+                father: 'Όσιος Νικόδημος ο Αγιορείτης',
+                quote: 'Μη βιάζεσαι στην ανάγνωση· στάσου με προσοχή σε ό,τι αγγίζει την καρδιά σου, γιατί εκεί μιλά η χάρις.'
+            },
+            {
+                father: 'Όσιος Εφραίμ ο Κατουνακιώτης',
+                quote: 'Με υπομονή, υπακοή και λίγη σιωπή, η καρδιά μαλακώνει και δέχεται την ευλογία του Θεού.'
+            }
+        ];
 
         const mons = window.ATHOS_PLACES?.places?.filter((p) => p.type === 'Μονή') || [];
         const PATHS = {
@@ -2068,10 +2423,20 @@
         }
 
         function toggleStepDone(id) {
+            if (!acc.requireAuth('save-reading-path')) {
+                if (statusEl) statusEl.textContent = 'Απαιτείται σύνδεση Google για αποθήκευση προόδου.';
+                return;
+            }
             const map = readDoneMap();
+            const isMarkingDone = !map[id];
             if (map[id]) delete map[id];
             else map[id] = new Date().toISOString().slice(0, 10);
-            acc.writeKey(PATH_KEY, map, 'reading');
+            const res = acc.writeKey(PATH_KEY, map, 'reading');
+            if (!res || !res.ok) {
+                if (statusEl) statusEl.textContent = res?.error || 'Αποτυχία αποθήκευσης προόδου.';
+                return;
+            }
+            showReflection = isMarkingDone;
             render();
         }
 
@@ -2087,6 +2452,24 @@
                     nextA.href = relToRoot(nextStep.url);
                     statusEl.append(nextA);
                 }
+            }
+            let reflEl = qs('#readingPathReflection');
+            if (showReflection && doneCount > 0) {
+                const refl = PATRISTIC_REFLECTIONS[doneCount % PATRISTIC_REFLECTIONS.length];
+                if (!reflEl) {
+                    reflEl = createEl('div', 'feast-alert');
+                    reflEl.id = 'readingPathReflection';
+                    reflEl.setAttribute('role', 'status');
+                    host.parentNode?.insertBefore(reflEl, host);
+                }
+                reflEl.hidden = false;
+                reflEl.replaceChildren(
+                    createEl('div', 'feast-alert-title', `Πατερικός Στοχασμός — ${refl.father}`),
+                    createEl('div', 'feast-alert-sub', `«${refl.quote}»`)
+                );
+            } else if (reflEl) {
+                reflEl.hidden = true;
+                reflEl.replaceChildren();
             }
             host.replaceChildren();
             steps.forEach((st) => {
@@ -2117,15 +2500,15 @@
                 activePath = b.dataset.studyPath;
                 document.querySelectorAll('[data-study-path]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
                 render();
-            });
+            }, { signal });
         });
 
-        acc.subscribe(render);
+        wsUnsubs.push(acc.subscribe(render));
         render();
     }
 
     // ===== Personal Spiritual Study Planner (#studyPlannerApp) =====
-    function initStudyPlanner() {
+    function initStudyPlanner(signal) {
         const host = qs('#studyPlannerApp');
         if (!host) return;
 
@@ -2151,34 +2534,68 @@
         }
 
         function savePlan(plan) {
-            acc.writeKey(SP_KEY, plan, 'reading');
-            acc.markDirtySlot?.('reading');
+            if (!acc.requireAuth('study-planner')) {
+                return { ok: false, error: 'Απαιτείται σύνδεση Google για αποθήκευση προγράμματος μελέτης.' };
+            }
+            const res = acc.writeKey(SP_KEY, plan, null);
+            if (!res || !res.ok) {
+                return { ok: false, error: res?.error || 'Αποτυχία αποθήκευσης προγράμματος μελέτης.' };
+            }
             window.dispatchEvent(new CustomEvent('athos:study-updated'));
+            return res;
         }
 
         // ===== Content generation =====
         function generateGospelSteps(minutes) {
-            const books = [
-                { name: 'Ματθαίος', abbr: 'Ματθ.', chapters: 28 },
-                { name: 'Μάρκος', abbr: 'Μάρκ.', chapters: 16 },
-                { name: 'Λουκάς', abbr: 'Λουκ.', chapters: 24 },
-                { name: 'Ιωάννης', abbr: 'Ιωάν.', chapters: 21 }
-            ];
-            const steps = [];
-            const chPerSession = minutes <= 5 ? 1 : (minutes <= 15 ? 2 : 3);
-            books.forEach((bk) => {
-                for (let ch = 1; ch <= bk.chapters; ch += chPerSession) {
-                    const end = Math.min(ch + chPerSession - 1, bk.chapters);
-                    const range = ch === end ? `${bk.abbr} ${ch}` : `${bk.abbr} ${ch}-${end}`;
-                    steps.push({
-                        id: `gospel-${bk.abbr}-${ch}`,
-                        title: `Ευαγγέλιο: ${range}`,
-                        topic: 'gospel',
-                        est: minutes,
-                        url: `evangelio/index.html?q=${encodeURIComponent(range)}`
-                    });
+            const steps = [
+                {
+                    id: 'gospel-interactive-john1',
+                    title: 'Διαδραστική Μελέτη (Πατριαρχικό 1904): Ιωάν. 1:1–5',
+                    topic: 'gospel',
+                    est: minutes,
+                    url: 'evangelio/index.html?q=john1'
+                },
+                {
+                    id: 'gospel-interactive-beatitudes',
+                    title: 'Διαδραστική Μελέτη (Πατριαρχικό 1904): Ματθ. 5:3–6',
+                    topic: 'gospel',
+                    est: minutes,
+                    url: 'evangelio/index.html?q=beatitudes'
+                },
+                {
+                    id: 'gospel-interactive-john3',
+                    title: 'Διαδραστική Μελέτη (Πατριαρχικό 1904): Ιωάν. 3:16–21',
+                    topic: 'gospel',
+                    est: minutes,
+                    url: 'evangelio/index.html?q=john3'
+                },
+                {
+                    id: 'gospel-interactive-luke18',
+                    title: 'Διαδραστική Μελέτη (Πατριαρχικό 1904): Λουκ. 18:10–14',
+                    topic: 'gospel',
+                    est: minutes,
+                    url: 'evangelio/index.html?q=luke18'
+                },
+                {
+                    id: 'gospel-interactive-matt11',
+                    title: 'Διαδραστική Μελέτη (Πατριαρχικό 1904): Ματθ. 11:28–30',
+                    topic: 'gospel',
+                    est: minutes,
+                    url: 'evangelio/index.html?q=matt11'
                 }
-            });
+            ];
+            const todayK = ctx.athensDateKey(new Date());
+            const count = minutes <= 5 ? 14 : (minutes <= 15 ? 21 : 30);
+            for (let i = 0; i < count; i++) {
+                const dk = ctx.shiftCivilKey(todayK, i);
+                steps.push({
+                    id: `gospel-daily-${dk}`,
+                    title: `Ευαγγελικό Ανάγνωσμα: ${ctx.formatGreekDate(dk, false)}`,
+                    topic: 'gospel',
+                    est: minutes,
+                    url: `imerologio/anagnosmata/index.html?date=${dk}&calendar=old`
+                });
+            }
             return steps;
         }
 
@@ -2407,7 +2824,11 @@
                 draft.completedSteps = [];
                 draft.lastStudyDate = null;
                 draft.skipCount = 0;
-                savePlan(draft);
+                const res = savePlan(draft);
+                if (!res?.ok) {
+                    summary.textContent = res?.error || 'Απαιτείται σύνδεση Google για αποθήκευση.';
+                    return;
+                }
                 render();
             });
             card.append(createBtn);
@@ -2459,30 +2880,45 @@
             actRow.style.justifyContent = 'flex-start';
             actRow.style.marginTop = '0.65rem';
 
+            const spStatus = createEl('p', 'live-note', '');
+            spStatus.style.marginTop = '0.45rem';
+
             const doneBtn = makeBtn('Ολοκλήρωσα ✓', 'btn-ecclesiastical', () => {
                 const todayK = ctx.athensDateKey(new Date());
-                plan.lastStudyDate = todayK;
-                plan.skipCount = 0;
-                if (!plan.completedSteps.includes(step.id)) {
-                    plan.completedSteps.push(step.id);
+                const nextPlan = {
+                    ...plan,
+                    completedSteps: [...(plan.completedSteps || [])],
+                    lastStudyDate: todayK,
+                    skipCount: 0
+                };
+                if (!nextPlan.completedSteps.includes(step.id)) {
+                    nextPlan.completedSteps.push(step.id);
                 }
                 // Advance to next incomplete step
                 let next = curIdx + 1;
-                while (next < seq.length && plan.completedSteps.includes(seq[next].id)) next++;
-                plan.currentStep = next < seq.length ? next : seq.length;
-                savePlan(plan);
+                while (next < seq.length && nextPlan.completedSteps.includes(seq[next].id)) next++;
+                nextPlan.currentStep = next < seq.length ? next : seq.length;
+                const res = savePlan(nextPlan);
+                if (!res?.ok) {
+                    spStatus.textContent = res?.error || 'Απαιτείται σύνδεση Google για αποθήκευση.';
+                    return;
+                }
                 render();
             });
             actRow.append(doneBtn);
 
             const skipBtn = makeBtn('Παράλειψη σήμερα', 'control-btn', () => {
-                plan.skipCount = (plan.skipCount || 0) + 1;
-                savePlan(plan);
+                const nextPlan = { ...plan, skipCount: (plan.skipCount || 0) + 1 };
+                const res = savePlan(nextPlan);
+                if (!res?.ok) {
+                    spStatus.textContent = res?.error || 'Απαιτείται σύνδεση Google για αποθήκευση.';
+                    return;
+                }
                 render();
             });
             actRow.append(skipBtn);
 
-            card.append(actRow);
+            card.append(actRow, spStatus);
 
             // Next scheduled date
             const nextDate = getNextActiveDay(plan);
@@ -2513,21 +2949,653 @@
             else renderActive(plan);
         }
 
-        acc.subscribe(render);
-        window.addEventListener('athos:study-updated', render);
+        wsUnsubs.push(acc.subscribe(render));
+        window.addEventListener('athos:study-updated', render, { signal });
         render();
     }
 
+    // ===== Personal Day Builder (#dayBuilder — /proskynitari/) =====
+    function initDayBuilder(signal) {
+        var wrap = qs('#dayBuilder');
+        if (!wrap) return;
+        var toolbar = qs('#dayToolbar');
+        var statusEl = qs('#dayStatus');
+        var timeline = qs('#dayTimeline');
+        var actionsBar = qs('#dayActions');
+        if (!toolbar) return;
+        toolbar.replaceChildren();
+
+        // Build toolbar controls
+        var dateLabel = createEl('span', 'muted-sub', 'Ημερομηνία:');
+        var dateIn = document.createElement('input');
+        dateIn.type = 'date';
+        dateIn.id = 'dayDateIn';
+        dateIn.value = ctx.athensDateKey(new Date());
+
+        var startLabel = createEl('span', 'muted-sub', 'Από:');
+        var startTime = document.createElement('input');
+        startTime.type = 'time'; startTime.id = 'dayStartIn'; startTime.value = '09:00';
+
+        var endLabel = createEl('span', 'muted-sub', 'Έως:');
+        var endTime = document.createElement('input');
+        endTime.type = 'time'; endTime.id = 'dayEndIn'; endTime.value = '17:00';
+
+        var srcLabel = createEl('span', 'muted-sub', 'Πηγή:');
+        var srcSelect = document.createElement('select');
+        srcSelect.className = 'cal-select';
+        srcSelect.id = 'daySourceSel';
+        srcSelect.append(new Option('Μονές που ακολουθώ', 'followed'));
+        srcSelect.append(new Option('Πρόγραμμα Προσκυνήματος', 'plan'));
+        srcSelect.append(new Option('Όλες οι Μονές Άθωνα', 'all'));
+
+        var buildBtn = createEl('button', 'btn-ecclesiastical', 'Δημιουργία Ενδεικτικής Διαδρομής');
+        buildBtn.type = 'button';
+
+        toolbar.append(dateLabel, dateIn, startLabel, startTime, endLabel, endTime, srcLabel, srcSelect, buildBtn);
+
+        var currentStops = [];
+
+        function getUserLocation() {
+            var prof = readProfile();
+            if (prof && prof.locality && Number.isFinite(prof.locality.lat) && Number.isFinite(prof.locality.lon)) {
+                return { lat: prof.locality.lat, lon: prof.locality.lon, name: prof.locality.name || 'Τοποθεσία χρήστη' };
+            }
+            return { lat: 40.2572, lon: 24.2450, name: 'Καρυές (Άγιον Όρος)' };
+        }
+
+        function getSourcePlaces(src) {
+            var allPlaces = window.ATHOS_PLACES?.places || [];
+            if (src === 'followed') {
+                var ids = readScopedJSON('athos-followed-monasteries-v1', []);
+                if (!Array.isArray(ids) || !ids.length) return [];
+                return ids.map(function (id) { return allPlaces.find(function (p) { return p.id === id; }); }).filter(Boolean);
+            }
+            if (src === 'plan') {
+                var planPlaces = [];
+                try {
+                    planPlaces = window.AthosPlan?.getSelectedPlaces?.() || [];
+                } catch (e) {}
+                if (!planPlaces.length) {
+                    var plan = window.AthosPlan?.getPlan?.() || readScopedJSON('athos-pilgrimage-plan-v1', null);
+                    if (plan && Array.isArray(plan.placeIds)) {
+                        planPlaces = plan.placeIds.map(function (id) { return allPlaces.find(function (p) { return p.id === id; }); }).filter(Boolean);
+                    }
+                }
+                return planPlaces;
+            }
+            // 'all' — all monasteries
+            return allPlaces.filter(function (p) { return p.kind === 'monastery' || (p.type && /Μον/i.test(p.type)); });
+        }
+
+        function parseMinutes(timeStr) {
+            var parts = timeStr.split(':');
+            return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+        }
+
+        function minutesToTimeStr(totalMin) {
+            var h = Math.floor(totalMin / 60) % 24;
+            var m = totalMin % 60;
+            return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+        }
+
+        function getTodayFeastConnections(place, dateStr) {
+            var connections = [];
+            var targetK = (dateStr && ctx.isValidDateKey && ctx.isValidDateKey(dateStr)) ? dateStr : ctx.athensDateKey(new Date());
+            var oldK = ctx.civilToJulianKey(targetK);
+            var mmddOld = oldK.slice(5, 10);
+            // Check ATHOS_EORTOLOGIO
+            var eo = window.ATHOS_EORTOLOGIO;
+            if (eo && eo.fixed) {
+                var saints = eo.fixed[mmddOld] || [];
+                // Check if any saint name appears in place name or description
+                saints.forEach(function (s) {
+                    if (place.name && s && (place.name.indexOf(s.split(' ')[0]) > -1 || (place.desc && place.desc.indexOf(s.split(' ')[0]) > -1))) {
+                        connections.push('Εορτή: ' + s);
+                    }
+                });
+            }
+            // Check ATHOS_RELATIONSHIPS
+            var rels = window.ATHOS_RELATIONSHIPS;
+            if (rels && Array.isArray(rels.edges)) {
+                rels.edges.forEach(function (edge) {
+                    if (edge.targetId === place.id && edge.feastJulian === mmddOld) {
+                        connections.push('Εορτή Αγίου: ' + (edge.saintName || ''));
+                    }
+                });
+            }
+            return connections;
+        }
+
+        function getSunsetStr(lat, lon, dateStr) {
+            if (!window.SunCalc || !window.SunCalc.getTimes) return null;
+            try {
+                var d = dateStr ? new Date(dateStr + 'T12:00:00') : new Date();
+                var times = window.SunCalc.getTimes(d, lat, lon);
+                if (times && times.sunset) {
+                    var h = times.sunset.getHours();
+                    var m = times.sunset.getMinutes();
+                    return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function buildItinerary() {
+            var src = srcSelect.value;
+            var dateStr = (dateIn && dateIn.value) ? dateIn.value : ctx.athensDateKey(new Date());
+            var places = getSourcePlaces(src);
+            if (!places.length) {
+                if (statusEl) statusEl.textContent = 'Δεν βρέθηκαν μονές στην επιλεγμένη πηγή. Δοκιμάστε «Όλες οι Μονές Άθωνα» ή ακολουθήστε μονές.';
+                timeline.replaceChildren();
+                actionsBar.hidden = true;
+                currentStops = [];
+                return;
+            }
+
+            var userLoc = getUserLocation();
+            var startMin = parseMinutes(startTime.value || '09:00');
+            var endMin = parseMinutes(endTime.value || '17:00');
+            if (endMin <= startMin) {
+                if (statusEl) statusEl.textContent = 'Η ώρα λήξης πρέπει να είναι μεταγενέστερη της έναρξης.';
+                return;
+            }
+
+            // Sort by distance from user location
+            var sorted = places.map(function (p) {
+                return { place: p, dist: haversineKm(userLoc.lat, userLoc.lon, p.lat, p.lon) };
+            }).sort(function (a, b) { return a.dist - b.dist; });
+
+            // Build the itinerary greedily (nearest-neighbor from previous stop)
+            var stops = [];
+            var curLat = userLoc.lat, curLon = userLoc.lon;
+            var curMin = startMin;
+            var visitDuration = 45; // minutes per visit
+            var used = new Set();
+
+            for (var i = 0; i < sorted.length; i++) {
+                // Find nearest unvisited from current position
+                var bestIdx = -1, bestDist = Infinity;
+                for (var j = 0; j < sorted.length; j++) {
+                    if (used.has(j)) continue;
+                    var d = haversineKm(curLat, curLon, sorted[j].place.lat, sorted[j].place.lon);
+                    if (d < bestDist) { bestDist = d; bestIdx = j; }
+                }
+                if (bestIdx < 0) break;
+
+                var travelMin = Math.max(10, Math.round((bestDist / 4) * 1.5 * 60)); // 4km/h walking × 1.5 safety factor
+
+                var arriveMin = curMin + travelMin;
+                var departMin = arriveMin + visitDuration;
+
+                // Check if we exceed available time
+                if (departMin > endMin) break;
+
+                var nextPlace = sorted[bestIdx].place;
+                stops.push({
+                    place: nextPlace,
+                    travelMin: travelMin,
+                    travelDist: bestDist,
+                    arriveTime: minutesToTimeStr(arriveMin),
+                    departTime: minutesToTimeStr(departMin),
+                    arriveMin: arriveMin,
+                    departMin: departMin
+                });
+
+                used.add(bestIdx);
+                curLat = nextPlace.lat;
+                curLon = nextPlace.lon;
+                curMin = departMin;
+            }
+
+            currentStops = stops;
+            renderTimeline(stops, userLoc, startMin, endMin, dateStr);
+        }
+
+        function renderTimeline(stops, userLoc, startMin, endMin, dateStr) {
+            timeline.replaceChildren();
+            actionsBar.hidden = true;
+
+            if (!stops.length) {
+                if (statusEl) statusEl.textContent = 'Ο διαθέσιμος χρόνος δεν επαρκεί ούτε για μία στάση. Αυξήστε το χρονικό παράθυρο.';
+                return;
+            }
+
+            if (statusEl) statusEl.textContent = 'Δημιουργήθηκε ενδεικτική διαδρομή με ' + stops.length + ' στάσεις.';
+
+            var grid = createEl('div', 'hub-grid');
+
+            // Starting point card
+            var startCard = createEl('article', 'hub-card');
+            startCard.append(createEl('span', 'hub-card-kicker', 'Αφετηρία'));
+            startCard.append(createEl('h3', '', userLoc.name));
+            startCard.append(createEl('p', 'muted-sub', 'Ώρα αναχώρησης: ' + minutesToTimeStr(startMin)));
+            grid.append(startCard);
+
+            // Each stop
+            var lastLat = userLoc.lat, lastLon = userLoc.lon;
+            var sunsetStr = null;
+            var afterSunset = false;
+
+            stops.forEach(function (stop, idx) {
+                var card = createEl('article', 'hub-card');
+
+                card.append(createEl('span', 'hub-card-kicker', 'Στάση ' + (idx + 1)));
+                card.append(createEl('h3', '', stop.place.name));
+
+                card.append(createEl('p', 'muted-sub', 'Ώρα: ' + stop.arriveTime + ' – ' + stop.departTime + ' (ενδεικτικά)'));
+                card.append(createEl('p', 'muted-sub', 'Μετάβαση: ~' + stop.travelMin + ' λεπτά · ' + stop.travelDist.toFixed(1) + ' χλμ. (ενδεικτικά, ευθεία γραμμή)'));
+                card.append(createEl('p', 'muted-sub', 'Επίσκεψη: ~45 λεπτά (ενδεικτικά)'));
+
+                if (stop.place.desc) {
+                    card.append(createEl('p', '', stop.place.desc));
+                }
+
+                // Feast connections
+                var feasts = getTodayFeastConnections(stop.place, dateStr);
+                if (feasts.length) {
+                    feasts.forEach(function (f) {
+                        var fp = createEl('p', 'live-note', '🎉 ' + f);
+                        fp.style.marginTop = '0.3rem';
+                        card.append(fp);
+                    });
+                }
+
+                // Check sunset
+                if (!sunsetStr) {
+                    sunsetStr = getSunsetStr(stop.place.lat, stop.place.lon, dateStr);
+                }
+                if (sunsetStr && stop.departTime > sunsetStr) {
+                    afterSunset = true;
+                }
+
+                // Stop action buttons (move up + remove)
+                var btnRow = createEl('div', 'cal-toolbar');
+                btnRow.style.justifyContent = 'flex-start';
+                btnRow.style.marginTop = '0.4rem';
+
+                if (idx > 0) {
+                    var upBtn = createEl('button', 'control-btn', '↑');
+                    upBtn.type = 'button';
+                    upBtn.title = 'Μετακίνηση πάνω';
+                    upBtn.addEventListener('click', function () {
+                        var tmp = currentStops[idx - 1];
+                        currentStops[idx - 1] = currentStops[idx];
+                        currentStops[idx] = tmp;
+                        recalculate(currentStops, userLoc, startMin, endMin, dateStr);
+                    });
+                    btnRow.append(upBtn);
+                }
+
+                var removeBtn = createEl('button', 'control-btn', 'Αφαίρεση');
+                removeBtn.type = 'button';
+                removeBtn.addEventListener('click', function () {
+                    currentStops = currentStops.filter(function (s) { return s.place.id !== stop.place.id; });
+                    recalculate(currentStops, userLoc, startMin, endMin, dateStr);
+                });
+                btnRow.append(removeBtn);
+                card.append(btnRow);
+
+                grid.append(card);
+                lastLat = stop.place.lat;
+                lastLon = stop.place.lon;
+            });
+
+            // Return estimate
+            var lastStop = stops[stops.length - 1];
+            var returnDist = haversineKm(lastLat, lastLon, userLoc.lat, userLoc.lon);
+            var returnMin = Math.max(10, Math.round((returnDist / 4) * 1.5 * 60));
+            var returnTime = minutesToTimeStr(lastStop.departMin + returnMin);
+
+            var retCard = createEl('article', 'hub-card');
+            retCard.append(createEl('span', 'hub-card-kicker', 'Εκτιμώμενη Επιστροφή'));
+            retCard.append(createEl('h3', '', userLoc.name));
+            retCard.append(createEl('p', 'muted-sub', 'Ώρα άφιξης: ~' + returnTime + ' (ενδεικτικά)'));
+            retCard.append(createEl('p', 'muted-sub', 'Επιστροφή: ~' + returnMin + ' λεπτά · ' + returnDist.toFixed(1) + ' χλμ. (ενδεικτικά, ευθεία γραμμή)'));
+            grid.append(retCard);
+
+            timeline.append(grid);
+
+            // Sunset warning
+            if (afterSunset && sunsetStr) {
+                var warn = createEl('p', 'live-note', '⚠ Το πρόγραμμα ξεπερνά τη δύση ηλίου (~' + sunsetStr + '). Προσαρμόστε τις ώρες.');
+                warn.style.color = '#b93842';
+                warn.style.marginTop = '0.5rem';
+                timeline.append(warn);
+            }
+
+            // Check if return is after endTime
+            if (lastStop.departMin + returnMin > endMin) {
+                var lateWarn = createEl('p', 'live-note', '⚠ Η εκτιμώμενη ώρα επιστροφής (' + returnTime + ') ξεπερνά την ώρα λήξης (' + minutesToTimeStr(endMin) + ').');
+                lateWarn.style.color = '#b93842';
+                lateWarn.style.marginTop = '0.3rem';
+                timeline.append(lateWarn);
+            }
+
+            // Show action buttons
+            actionsBar.hidden = false;
+            actionsBar.replaceChildren();
+
+            var saveBtn = createEl('button', 'btn-ecclesiastical', 'Επιβεβαίωση & Αποθήκευση στο Ημερολόγιο');
+            saveBtn.type = 'button';
+            saveBtn.addEventListener('click', function () {
+                if (!acc.requireAuth('calendar-write')) {
+                    if (statusEl) statusEl.textContent = 'Απαιτείται σύνδεση Google για αποθήκευση στο ημερολόγιο.';
+                    return;
+                }
+                var targetDate = dateStr || ctx.athensDateKey(new Date());
+                var saved = 0;
+                var lastErr = '';
+                currentStops.forEach(function (stop) {
+                    if (window.AthosPersonalCalendar && window.AthosPersonalCalendar.saveEvent) {
+                        var res = window.AthosPersonalCalendar.saveEvent({
+                            title: 'Επίσκεψη: ' + stop.place.name,
+                            date: targetDate,
+                            category: 'pilgrimage',
+                            allDay: false,
+                            startTime: stop.arriveTime,
+                            endTime: stop.departTime
+                        }, 'Ενδεικτική στάση ημέρας (ευθεία απόσταση)');
+                        if (res && res.ok) saved++;
+                        else if (res && res.error) lastErr = res.error;
+                    }
+                });
+                if (!saved) {
+                    if (statusEl) statusEl.textContent = lastErr || 'Δεν αποθηκεύτηκαν στάσεις στο προσωπικό ημερολόγιο.';
+                    return;
+                }
+                if (statusEl) statusEl.textContent = 'Αποθηκεύτηκαν ' + saved + ' στάσεις στο προσωπικό ημερολόγιο ✓';
+                window.dispatchEvent(new CustomEvent('athos:calendar-updated'));
+            });
+
+            var clearBtn = createEl('button', 'control-btn', 'Εκκαθάριση');
+            clearBtn.type = 'button';
+            clearBtn.addEventListener('click', function () {
+                currentStops = [];
+                timeline.replaceChildren();
+                actionsBar.hidden = true;
+                if (statusEl) statusEl.textContent = 'Το πρόγραμμα εκκαθαρίστηκε.';
+            });
+
+            actionsBar.append(saveBtn, clearBtn);
+        }
+
+        function recalculate(stops, userLoc, startMin, endMin, dateStr) {
+            // Recalculate travel times after removal or reordering
+            var curLat = userLoc.lat, curLon = userLoc.lon;
+            var curMin = startMin;
+            var visitDuration = 45;
+
+            stops.forEach(function (stop) {
+                var dist = haversineKm(curLat, curLon, stop.place.lat, stop.place.lon);
+                var travelMin = Math.max(10, Math.round((dist / 4) * 1.5 * 60));
+                stop.travelMin = travelMin;
+                stop.travelDist = dist;
+                stop.arriveMin = curMin + travelMin;
+                stop.departMin = stop.arriveMin + visitDuration;
+                stop.arriveTime = minutesToTimeStr(stop.arriveMin);
+                stop.departTime = minutesToTimeStr(stop.departMin);
+
+                curLat = stop.place.lat;
+                curLon = stop.place.lon;
+                curMin = stop.departMin;
+            });
+
+            renderTimeline(stops, userLoc, startMin, endMin, dateStr);
+        }
+
+        buildBtn.addEventListener('click', buildItinerary, { signal });
+    }
+
+    // ===== Pilgrimage Suitable Date Finder (#dateFinderApp — /proskynitari/) =====
+    function initDateFinder(signal) {
+        var wrap = qs('#dateFinderApp');
+        if (!wrap) return;
+        var toolbar = qs('#dfToolbar');
+        var statusEl = qs('#dfStatus');
+        var resultsEl = qs('#dfResults');
+        if (!toolbar || !resultsEl) return;
+
+        toolbar.replaceChildren();
+
+        var todayKey = ctx.athensDateKey(new Date());
+        var defaultEndKey = ctx.shiftCivilKey(todayKey, 30);
+
+        var startLabel = createEl('span', 'muted-sub', 'Από:');
+        var startIn = document.createElement('input');
+        startIn.type = 'date';
+        startIn.id = 'dfStartIn';
+        startIn.value = todayKey;
+
+        var endLabel = createEl('span', 'muted-sub', 'Έως:');
+        var endIn = document.createElement('input');
+        endIn.type = 'date';
+        endIn.id = 'dfEndIn';
+        endIn.value = defaultEndKey;
+
+        var calLabel = createEl('span', 'muted-sub', 'Ημερολόγιο:');
+        var calSel = document.createElement('select');
+        calSel.className = 'cal-select';
+        calSel.id = 'dfCalSel';
+        calSel.append(new Option('Παλαιό (Αγιορείτικο)', 'old'));
+        calSel.append(new Option('Νέο (Εκκλησιαστικό)', 'new'));
+        calSel.value = ctx.getCal() === 'new' ? 'new' : 'old';
+
+        var monLabel = createEl('span', 'muted-sub', 'Μονή:');
+        var monSel = document.createElement('select');
+        monSel.className = 'cal-select';
+        monSel.id = 'dfMonasterySel';
+        monSel.append(new Option('Όλες οι Μονές (προαιρετικό)', ''));
+
+        var allPlaces = window.ATHOS_PLACES?.places || [];
+        allPlaces
+            .filter(function (p) { return p.kind === 'monastery' || (p.type && /Μον/i.test(p.type)); })
+            .forEach(function (p) {
+                monSel.append(new Option(p.name, p.id));
+            });
+
+        var findBtn = createEl('button', 'btn-ecclesiastical', 'Εύρεση Κατάλληλων Ημερομηνιών');
+        findBtn.type = 'button';
+
+        toolbar.append(startLabel, startIn, endLabel, endIn, calLabel, calSel, monLabel, monSel, findBtn);
+
+        function julianKeyForCivil(dateKey) {
+            if (typeof ctx.civilToJulianKey === 'function') return ctx.civilToJulianKey(dateKey);
+            return ctx.shiftCivilKey(dateKey, -13);
+        }
+
+        function runSearch() {
+            var sKey = startIn.value;
+            var eKey = endIn.value;
+            if (!ctx.isValidDateKey(sKey) || !ctx.isValidDateKey(eKey)) {
+                if (statusEl) statusEl.textContent = 'Παρακαλώ επιλέξτε έγκυρες ημερομηνίες έναρξης και λήξης.';
+                resultsEl.replaceChildren();
+                return;
+            }
+            if (sKey > eKey) {
+                var tmp = sKey; sKey = eKey; eKey = tmp;
+                startIn.value = sKey; endIn.value = eKey;
+            }
+
+            var totalDays = ctx.diffCivilDays(sKey, eKey) + 1;
+            var capped = false;
+            if (totalDays > 90) {
+                totalDays = 90;
+                capped = true;
+            }
+
+            var cal = calSel.value === 'new' ? 'new' : 'old';
+            var monId = monSel.value || '';
+            var eoFixed = window.ATHOS_EORTOLOGIO?.fixed || {};
+            var eoMovable = window.ATHOS_EORTOLOGIO?.movable || {};
+            var edges = window.ATHOS_RELATIONSHIPS?.edges || [];
+            var personalFeasts = readPersonalFeasts();
+
+            var candidates = [];
+            for (var i = 0; i < totalDays; i++) {
+                var d = ctx.shiftCivilKey(sKey, i);
+                var julKey = julianKeyForCivil(d);
+                var julMmdd = julKey.slice(5, 10);
+                var newMmdd = d.slice(5, 10);
+                var activeMmdd = cal === 'old' ? julMmdd : newMmdd;
+
+                var occs = window.AthosPersonalCalendar?.getOccurrencesInRange
+                    ? window.AthosPersonalCalendar.getOccurrencesInRange(d, d)
+                    : [];
+                var isBusy = occs.length > 0;
+
+                var fixedList = Array.isArray(eoFixed[activeMmdd]) ? eoFixed[activeMmdd] : [];
+                var movableList = [];
+                if (typeof ctx.orthodoxPaschaCivil === 'function') {
+                    var yr = Number(d.slice(0, 4));
+                    var pascha = ctx.orthodoxPaschaCivil(yr);
+                    var diffPascha = String(ctx.diffCivilDays(pascha, d));
+                    if (Array.isArray(eoMovable[diffPascha])) movableList = eoMovable[diffPascha];
+                }
+
+                var matchedEdges = edges.filter(function (edge) {
+                    var edgeMmdd = cal === 'old' ? edge.feastJulian : (edge.feastNew || edge.feastJulian);
+                    if (edgeMmdd !== activeMmdd) return false;
+                    if (monId && edge.targetId !== monId && edge.containerMonastery !== monId) return false;
+                    return true;
+                });
+
+                var matchedPersonal = personalFeasts.filter(function (f) {
+                    var targetMmdd = f.cal === 'old' ? julMmdd : newMmdd;
+                    return f.mmdd === targetMmdd;
+                });
+
+                var score = isBusy ? 0 : 50;
+                if (matchedEdges.length) {
+                    score += monId ? (45 * matchedEdges.length) : (25 * Math.min(matchedEdges.length, 2));
+                }
+                if (matchedPersonal.length) score += 30 * Math.min(matchedPersonal.length, 2);
+                if (movableList.length) score += 15;
+                if (fixedList.length) {
+                    var hasMajor = fixedList.some(function (t) { return !/^Εορτή:/i.test(t); });
+                    score += hasMajor ? 12 : 4;
+                }
+
+                var dt = new Date(d + 'T12:00:00Z');
+                var dow = dt.getUTCDay();
+                if (dow === 0 || dow === 6) score += 3;
+
+                candidates.push({
+                    dateKey: d,
+                    julKey: julKey,
+                    activeMmdd: activeMmdd,
+                    isBusy: isBusy,
+                    occs: occs,
+                    fixedList: fixedList,
+                    movableList: movableList,
+                    matchedEdges: matchedEdges,
+                    matchedPersonal: matchedPersonal,
+                    score: score
+                });
+            }
+
+            candidates.sort(function (a, b) {
+                if (b.score !== a.score) return b.score - a.score;
+                return a.dateKey < b.dateKey ? -1 : (a.dateKey > b.dateKey ? 1 : 0);
+            });
+
+            var top = candidates.slice(0, 8);
+            resultsEl.replaceChildren();
+
+            if (!top.length) {
+                if (statusEl) statusEl.textContent = 'Δεν βρέθηκαν ημερομηνίες στο επιλεγμένο διάστημα.';
+                return;
+            }
+
+            var freeCount = candidates.filter(function (c) { return !c.isBusy; }).length;
+            if (statusEl) {
+                statusEl.textContent =
+                    'Αξιολογήθηκαν ' + totalDays + ' ημέρες' + (capped ? ' (όριο 90 ημερών)' : '') +
+                    ' · ' + freeCount + ' ελεύθερες στο προσωπικό σας ημερολόγιο. ' +
+                    'Προσοχή: Οι εορτές αφορούν το ημερολογιακό εορτολόγιο και δεν αποτελούν επιβεβαιωμένο ωράριο ακολουθιών ή διαθεσιμότητα Μονής.';
+            }
+
+            top.forEach(function (item) {
+                var card = createEl('article', 'hub-card');
+                var calTag = cal === 'old' ? 'Παλαιό · Ιουλ. ' + item.julKey.slice(5, 10) : 'Νέο Ημερολόγιο';
+                var availTag = item.isBusy
+                    ? 'Απασχολημένη (' + item.occs.length + ' καταχ.)'
+                    : 'Ελεύθερη ημέρα';
+
+                var kicker = createEl('span', 'hub-card-kicker', availTag + ' · ' + calTag);
+                if (item.isBusy) kicker.style.color = '#b93842';
+                card.append(kicker);
+
+                card.append(createEl('h3', 'hub-card-title', ctx.formatGreekDate(item.dateKey, true)));
+
+                if (item.matchedEdges.length) {
+                    item.matchedEdges.forEach(function (edge) {
+                        card.append(createEl('p', 'fast-main', 'Πανήγυρις / Μονή: ' + edge.targetName + ' (' + edge.saintName + ')'));
+                    });
+                }
+
+                if (item.matchedPersonal.length) {
+                    card.append(createEl('p', 'fast-main', 'Προσωπική εορτή: ' + item.matchedPersonal.map(function (f) { return f.title; }).join(', ')));
+                }
+
+                if (item.movableList.length) {
+                    card.append(createEl('p', 'muted-sub', 'Κινητή εορτή: ' + item.movableList.join(' · ')));
+                }
+
+                if (item.fixedList.length) {
+                    card.append(createEl('p', 'muted-sub', 'Εορτολόγιο (ενδεικτική μνήμη): ' + item.fixedList.slice(0, 2).join(' · ')));
+                } else if (!item.matchedEdges.length && !item.matchedPersonal.length && !item.movableList.length) {
+                    card.append(createEl('p', 'muted-sub', 'Καθημερινή ημερομηνία χωρίς μεγάλη καταγεγραμμένη πανήγυρη.'));
+                }
+
+                if (item.isBusy) {
+                    card.append(createEl('p', 'live-note', 'Ημερολόγιο: ' + item.occs.map(function (o) { return o.title; }).slice(0, 2).join(', ')));
+                }
+
+                var transferBtn = createEl('button', 'control-btn', 'Μεταφορά στον Σχεδιαστή Ημέρας');
+                transferBtn.type = 'button';
+                transferBtn.style.marginTop = '0.5rem';
+                transferBtn.addEventListener('click', function () {
+                    var dayDateIn = qs('#dayDateIn');
+                    var dayBuilder = qs('#dayBuilder');
+                    var dayStatus = qs('#dayStatus');
+                    if (dayDateIn) dayDateIn.value = item.dateKey;
+                    if (dayStatus) {
+                        dayStatus.textContent = 'Επιλέχθηκε η ημερομηνία ' + ctx.formatGreekDate(item.dateKey, true) + ' από τον Εντοπιστή.';
+                    }
+                    if (dayBuilder && typeof dayBuilder.scrollIntoView === 'function') {
+                        dayBuilder.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    } else if (statusEl) {
+                        statusEl.textContent = 'Επιλέχθηκε η ημερομηνία ' + ctx.formatGreekDate(item.dateKey, true) + ' (ο Σχεδιαστής Ημέρας δεν είναι διαθέσιμος σε αυτή τη σελίδα).';
+                    }
+                });
+                card.append(transferBtn);
+
+                resultsEl.append(card);
+            });
+        }
+
+        findBtn.addEventListener('click', runSearch, { signal });
+    }
+
     function mountWorkspace() {
+        cleanupWorkspace();
+        wsAbort = new AbortController();
+        const signal = wsAbort.signal;
         applyGlobalPrefs(readPrefs());
         renderHomePersonalSummary();
         initCheckpointsTracker();
-        initWorkspacePage();
-        initDailyEdition();
-        initReadingPaths();
-        initStudyPlanner();
+        initWorkspacePage(signal);
+        initDailyEdition(signal);
+        initDayBuilder(signal);
+        initDateFinder(signal);
+        initReadingPaths(signal);
+        initStudyPlanner(signal);
     }
     mountWorkspace();
-    if (window.AthosPageNav) window.AthosPageNav.onMount('workspace', mountWorkspace);
-    else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['workspace', mountWorkspace]);
+    if (window.AthosPageNav) {
+        window.AthosPageNav.onMount('workspace', mountWorkspace);
+        window.AthosPageNav.onUnmount('workspace', cleanupWorkspace);
+    } else {
+        (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['workspace', mountWorkspace]);
+    }
 })();

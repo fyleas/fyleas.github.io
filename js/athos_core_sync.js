@@ -24,6 +24,7 @@
         gpxTracks: 'athos-gpx-tracks-v1',
         revs: 'athos-ws-revs-v1',
         tombstones: 'athos-ws-tombstones-v1',
+        syncedIds: 'athos-ws-synced-ids-v1',
         syncConsent: 'athos-firebase-sync-consent',
         events: 'athos-personal-events-v1',
         eventNotes: 'athos-personal-event-notes-v1',
@@ -57,7 +58,11 @@
         'athos-personal-event-notes-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: true },
         'athos-gpx-tracks-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: true },
         'athos-parish-feeds-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: false },
-        'athos-offline-pack-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: false }
+        'athos-offline-pack-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: false },
+        'athos-study-planner-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: false },
+        'athos-pantry-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: true },
+        'athos-feast-checklists-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: true },
+        'athos-pilgrimage-readiness-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: true }
     };
 
     const HOME_SECTIONS_META = [
@@ -78,6 +83,11 @@
     let syncStateCode = 'local'; // local | pending | syncing | synced | conflict | offline | error
     const hydratedSessions = new Map(); // uid -> { epoch, at }
     const HYDRATE_FRESH_MS = 60000;
+
+    function clearScoped(uid) {
+        if (uid) hydratedSessions.delete(uid);
+        else hydratedSessions.clear();
+    }
 
     function readScopedJSON(key, fallback) {
         const v = acc.readKey(key, fallback);
@@ -210,6 +220,160 @@
         acc.writeKey(KEYS.revs, next);
     }
 
+    function readSyncedIds() {
+        const d = readScopedJSON(KEYS.syncedIds, {});
+        return d && typeof d === 'object' && !Array.isArray(d) ? d : {};
+    }
+
+    function saveSyncedIds(next) {
+        acc.writeKey(KEYS.syncedIds, next && typeof next === 'object' ? next : {});
+    }
+
+    function stripUndefinedDeep(val) {
+        if (val === undefined) return null;
+        if (val === null || typeof val !== 'object') return val;
+        if (Array.isArray(val)) return val.filter((v) => v !== undefined).map(stripUndefinedDeep);
+        if (Object.getPrototypeOf(val) !== Object.prototype) return val;
+        const out = {};
+        Object.keys(val).forEach((k) => {
+            const v = val[k];
+            if (v !== undefined) out[k] = stripUndefinedDeep(v);
+        });
+        return out;
+    }
+
+    const bmSig = (it) => (it && it.id) ? `${it.id}|${it.civilDate || ''}|${it.calendar || ''}` : '';
+    const feastSig = (f) => (f && f.mmdd) ? `${f.mmdd}|${f.cal || ''}` : '';
+    const vocabSig = (v) => (v && typeof v === 'object') ? String(v.norm || v.lemma || v.word || '') : String(v || '');
+
+    function sanitizeItineraryItem(it) {
+        if (!it || typeof it !== 'object') return null;
+        const item = {};
+        if (typeof it.placeId === 'string' && it.placeId) item.placeId = it.placeId.slice(0, 80);
+        if (typeof it.date === 'string' && it.date) item.date = it.date.slice(0, 20);
+        if (it.day !== undefined && it.day !== null && it.day !== '') item.day = Number(it.day) || String(it.day).slice(0, 24);
+        if (typeof it.label === 'string' && it.label) item.label = it.label.slice(0, 120);
+        else if (typeof it.name === 'string' && it.name) item.label = it.name.slice(0, 120);
+        // Strip private `note` and return null if item lacks both placeId and date
+        return (item.placeId || item.date) ? item : null;
+    }
+
+    function sanitizeTripItinerary(list) {
+        if (!Array.isArray(list)) return [];
+        const out = [];
+        for (const it of list) {
+            const clean = sanitizeItineraryItem(it);
+            if (clean) {
+                out.push(clean);
+                if (out.length >= 30) break;
+            }
+        }
+        return out;
+    }
+
+    function hasTripContent(trip) {
+        return Boolean(trip && (
+            trip.arrival
+            || trip.departure
+            || (Array.isArray(trip.placeIds) && trip.placeIds.length)
+            || (Array.isArray(trip.monis) && trip.monis.length)
+            || (Array.isArray(trip.checks) && trip.checks.length)
+            || (Array.isArray(trip.itinerary) && trip.itinerary.length)
+        ));
+    }
+
+    function sanitizeTripForCloud(trip) {
+        if (!hasTripContent(trip)) return null;
+        return {
+            arrival: trip.arrival || '',
+            departure: trip.departure || '',
+            checks: Array.isArray(trip.checks) ? trip.checks.slice(0, 20) : [],
+            monis: Array.isArray(trip.monis) ? trip.monis.slice(0, 30) : [],
+            placeIds: Array.isArray(trip.placeIds) ? trip.placeIds.slice(0, 30) : [],
+            itinerary: sanitizeTripItinerary(trip.itinerary),
+            placeNames: trip.placeNames && typeof trip.placeNames === 'object' && !Array.isArray(trip.placeNames) ? trip.placeNames : {}
+        };
+    }
+
+    function mergeListThreeWay(remoteArr, localArr, getSig, tombSet, prevSyncedSet, maxLen, opts) {
+        const isDeleted = opts?.isDeleted || ((item, sig) => tombSet.has(sig));
+        const localWinsOnTie = Boolean(opts?.localWinsOnTie);
+        const rList = Array.isArray(remoteArr) ? remoteArr : [];
+        const lList = Array.isArray(localArr) ? localArr : [];
+
+        const keptRemote = [];
+        const remoteSigs = new Set();
+        rList.forEach((item) => {
+            const sig = getSig(item);
+            if (!sig || isDeleted(item, sig)) return;
+            if (!remoteSigs.has(sig)) {
+                remoteSigs.add(sig);
+                keptRemote.push(item);
+            }
+        });
+
+        const keptLocal = [];
+        lList.forEach((item) => {
+            const sig = getSig(item);
+            if (!sig || isDeleted(item, sig)) return;
+            // Drop local item if it was previously synced and is now absent from remote (deleted on another device)
+            if (prevSyncedSet.has(sig) && !remoteSigs.has(sig)) return;
+            keptLocal.push(item);
+        });
+
+        const bySig = new Map();
+        const orderedFirst = localWinsOnTie ? keptRemote : keptLocal;
+        const orderedSecond = localWinsOnTie ? keptLocal : keptRemote;
+        orderedFirst.forEach((item) => {
+            const sig = getSig(item);
+            if (sig) bySig.set(sig, item);
+        });
+        orderedSecond.forEach((item) => {
+            const sig = getSig(item);
+            if (!sig) return;
+            if (opts?.mergePair && bySig.has(sig)) {
+                bySig.set(sig, opts.mergePair(bySig.get(sig), item));
+            } else {
+                bySig.set(sig, item);
+            }
+        });
+        const merged = Array.from(bySig.values());
+        return typeof maxLen === 'number' ? merged.slice(0, maxLen) : merged;
+    }
+
+    function extractSyncedIdsFromSlots(slotDataMap, prevSyncedIds) {
+        const next = prevSyncedIds && typeof prevSyncedIds === 'object' && !Array.isArray(prevSyncedIds)
+            ? { ...prevSyncedIds }
+            : {};
+        if (!slotDataMap || typeof slotDataMap !== 'object') return next;
+        if (slotDataMap.bookmarks && Array.isArray(slotDataMap.bookmarks.items)) {
+            next.bookmarks = Array.from(new Set(slotDataMap.bookmarks.items.map(bmSig).filter(Boolean)));
+        }
+        if (slotDataMap.follows && typeof slotDataMap.follows === 'object') {
+            const fl = slotDataMap.follows;
+            if (Array.isArray(fl.monasteries)) next.monasteries = Array.from(new Set(fl.monasteries.filter(Boolean)));
+            if (Array.isArray(fl.feasts)) next.feasts = Array.from(new Set(fl.feasts.map(feastSig).filter(Boolean)));
+            if (fl.mapMarks && typeof fl.mapMarks === 'object') {
+                if (Array.isArray(fl.mapMarks.visited)) next.mapMarksVisited = Array.from(new Set(fl.mapMarks.visited.filter(Boolean)));
+                if (Array.isArray(fl.mapMarks.want)) next.mapMarksWant = Array.from(new Set(fl.mapMarks.want.filter(Boolean)));
+            }
+            if (Array.isArray(fl.churches)) next.churches = Array.from(new Set(fl.churches.map((c) => c?.id).filter(Boolean)));
+            if (Array.isArray(fl.recipes)) next.recipes = Array.from(new Set(fl.recipes.filter(Boolean)));
+        }
+        if (slotDataMap.collections && Array.isArray(slotDataMap.collections.folders)) {
+            next.collections = Array.from(new Set(slotDataMap.collections.folders.map((c) => c?.id).filter(Boolean)));
+        }
+        if (slotDataMap.reading && typeof slotDataMap.reading === 'object') {
+            if (Array.isArray(slotDataMap.reading.vocab)) {
+                next.vocab = Array.from(new Set(slotDataMap.reading.vocab.map(vocabSig).filter(Boolean)));
+            }
+        }
+        if (slotDataMap.calendar && Array.isArray(slotDataMap.calendar.events)) {
+            next.events = Array.from(new Set(slotDataMap.calendar.events.map((e) => e?.id).filter(Boolean)));
+        }
+        return next;
+    }
+
     function readCollections() {
         const arr = readScopedJSON(KEYS.collections, []);
         return Array.isArray(arr) ? arr : [];
@@ -265,29 +429,32 @@
         }));
 
         const prefPayload = {
-            calendar: prefs.calendar,
-            fontScale: prefs.fontScale,
-            theme: prefs.theme,
-            language: prefs.language,
-            timezone: prefs.timezone,
-            layers: prefs.layers,
-            trackCheckpoints: prefs.trackCheckpoints,
+            calendar: ['old', 'new', 'both'].includes(prefs.calendar) ? prefs.calendar : 'old',
+            fontScale: ['normal', 'large', 'xlarge'].includes(prefs.fontScale) ? prefs.fontScale : 'normal',
+            theme: ['byzantine-dark', 'parchment-light', 'high-contrast'].includes(prefs.theme) ? prefs.theme : 'byzantine-dark',
+            language: prefs.language === 'en' ? 'en' : 'el',
+            timezone: prefs.timezone === 'local' ? 'local' : 'Europe/Athens',
+            layers: prefs.layers && typeof prefs.layers === 'object' && !Array.isArray(prefs.layers) ? prefs.layers : { feasts: true, fasting: true, personalCal: true },
+            trackCheckpoints: Boolean(prefs.trackCheckpoints),
             simpleMode: Boolean(prefs.simpleMode),
-            shortcuts: Array.isArray(prefs.shortcuts) ? prefs.shortcuts.slice(0, 5) : undefined,
-            filters: prefs.filters || {},
-            homeOrder: prefs.homeOrder,
-            syncCategories: prefs.syncCategories
+            filters: prefs.filters && typeof prefs.filters === 'object' && !Array.isArray(prefs.filters) ? prefs.filters : {},
+            homeOrder: Array.isArray(prefs.homeOrder) && prefs.homeOrder.length ? prefs.homeOrder.slice(0, 12) : [...DEFAULT_HOME_ORDER],
+            syncCategories: prefs.syncCategories && typeof prefs.syncCategories === 'object' ? prefs.syncCategories : getDefaultPrefs().syncCategories,
+            shortcuts: Array.isArray(prefs.shortcuts) ? prefs.shortcuts.slice(0, 5) : [],
+            calendarLayers: prefs.calendarLayers && typeof prefs.calendarLayers === 'object' && !Array.isArray(prefs.calendarLayers) ? prefs.calendarLayers : {}
         };
         if (prefs.syncCategories?.profile === true) {
             prefPayload.profile = {
-                firstName: prof.firstName,
-                locality: prof.locality,
-                interests: prof.interests,
-                confirmedFeast: prof.confirmedFeast
+                firstName: prof.firstName || '',
+                locality: prof.locality || null,
+                interests: Array.isArray(prof.interests) ? prof.interests : [],
+                confirmedFeast: prof.confirmedFeast || null
             };
         }
 
-        return {
+        const safeMealPlan = mealPlan && typeof mealPlan === 'object' && !Array.isArray(mealPlan) ? mealPlan : null;
+
+        return stripUndefinedDeep({
             preferences: prefPayload,
             bookmarks: { items: bm },
             follows: {
@@ -299,7 +466,7 @@
                 },
                 churches: Array.isArray(favChurches) ? favChurches.slice(0, 20) : [],
                 recipes: Array.isArray(favRecipes) ? favRecipes.slice(0, 30) : [],
-                mealPlan: mealPlan && typeof mealPlan === 'object' ? mealPlan : null,
+                ...(safeMealPlan ? { mealPlan: safeMealPlan } : {}),
                 newsRead: Array.isArray(newsRead) ? newsRead.slice(-120) : []
             },
             collections: { folders: cols },
@@ -310,23 +477,17 @@
                 vocab: Array.isArray(vocab) ? vocab.slice(0, 120) : []
             },
             trips: {
-                currentTrip: trip && (trip.arrival || (trip.placeIds && trip.placeIds.length) || (trip.monis && trip.monis.length) || (trip.checks && trip.checks.length))
-                    ? {
-                        arrival: trip.arrival || '',
-                        departure: trip.departure || '',
-                        checks: Array.isArray(trip.checks) ? trip.checks.slice(0, 20) : [],
-                        monis: (trip.monis || []).slice(0, 30),
-                        placeIds: (trip.placeIds || []).slice(0, 30)
-                    }
-                    : null,
+                currentTrip: sanitizeTripForCloud(trip),
                 history: Array.isArray(tripHist) ? tripHist.slice(0, 10) : []
             },
             calendar: { events: safeEvents }
-        };
+        });
     }
 
     function applyCloudSnapshot(cloudData, enabledSlots) {
         const tombs = readScopedJSON(KEYS.tombstones, {});
+        const prevSyncedIds = readSyncedIds();
+        const dirtySlots = acc.readDirtySlots();
         const localRevs = readRevs();
         const lib = window.AthosLibrary;
         const prefsBefore = readPrefs();
@@ -344,6 +505,12 @@
                     }
                 });
             }
+            const mergedCalLayers = (curP.calendarLayers || (cp.calendarLayers && typeof cp.calendarLayers === 'object'))
+                ? {
+                    ...(curP.calendarLayers && typeof curP.calendarLayers === 'object' && !Array.isArray(curP.calendarLayers) ? curP.calendarLayers : {}),
+                    ...(cp.calendarLayers && typeof cp.calendarLayers === 'object' && !Array.isArray(cp.calendarLayers) ? cp.calendarLayers : {})
+                }
+                : undefined;
             const merged = {
                 ...curP,
                 calendar: ['old', 'new', 'both'].includes(cp.calendar) ? cp.calendar : curP.calendar,
@@ -351,7 +518,8 @@
                 theme: ['byzantine-dark', 'parchment-light', 'high-contrast'].includes(cp.theme) ? cp.theme : curP.theme,
                 language: cp.language === 'en' ? 'en' : curP.language,
                 timezone: cp.timezone === 'local' ? 'local' : curP.timezone,
-                layers: cp.layers ? { ...curP.layers, ...cp.layers } : curP.layers,
+                layers: cp.layers && typeof cp.layers === 'object' ? { ...curP.layers, ...cp.layers } : curP.layers,
+                ...(mergedCalLayers ? { calendarLayers: mergedCalLayers } : {}),
                 trackCheckpoints: typeof cp.trackCheckpoints === 'boolean' ? cp.trackCheckpoints : curP.trackCheckpoints,
                 simpleMode: typeof cp.simpleMode === 'boolean' ? cp.simpleMode : curP.simpleMode,
                 shortcuts: Array.isArray(cp.shortcuts) ? cp.shortcuts.slice(0, 5) : curP.shortcuts,
@@ -369,158 +537,229 @@
 
         if (enabledSlots.includes('bookmarks') && Array.isArray(cloudData.bookmarks?.items)) {
             const delBm = new Set(tombs.bookmarkIds || []);
-            if (lib) {
-                cloudData.bookmarks.items.forEach((it) => {
-                    if (it && it.id && !delBm.has(it.id) && !lib.has(it.id, it.civilDate, it.calendar)) {
-                        lib.save(it);
-                    }
-                });
-            } else {
-                const curBm = readScopedJSON('athos-library-v2', []);
-                const seen = new Set(curBm.map((x) => `${x.id}|${x.civilDate || ''}|${x.calendar || ''}`));
-                const merged = [...curBm];
-                cloudData.bookmarks.items.forEach((it) => {
-                    const sig = `${it.id}|${it.civilDate || ''}|${it.calendar || ''}`;
-                    if (it && it.id && !delBm.has(it.id) && !seen.has(sig)) {
-                        seen.add(sig);
-                        merged.push(it);
-                    }
-                });
-                acc.writeKey('athos-library-v2', merged.slice(0, 150));
-            }
+            const prevBm = new Set(prevSyncedIds.bookmarks || []);
+            const curBm = lib ? lib.read() : readScopedJSON('athos-library-v2', []);
+            const mergedBm = mergeListThreeWay(
+                cloudData.bookmarks.items,
+                curBm,
+                bmSig,
+                delBm,
+                prevBm,
+                150,
+                {
+                    isDeleted: (it, sig) => !it?.id || delBm.has(sig) || delBm.has(it.id),
+                    mergePair: (localIt, remoteIt) => ({ ...remoteIt, ...(localIt?.note ? { note: localIt.note } : {}) })
+                }
+            );
+            acc.writeKey('athos-library-v2', mergedBm);
             localRevs.bookmarks = Math.max(localRevs.bookmarks || 0, Number(cloudData.bookmarks.revision) || 0);
             applied++;
         }
 
         if (enabledSlots.includes('follows') && cloudData.follows) {
-            if (Array.isArray(cloudData.follows.monasteries)) {
+            const fl = cloudData.follows;
+            const followsDirty = dirtySlots.includes('follows');
+            if (Array.isArray(fl.monasteries)) {
                 const curM = readScopedJSON('athos-followed-monasteries-v1', []);
                 const delM = new Set(tombs.monasteryIds || []);
-                const merged = Array.from(new Set([...(Array.isArray(curM) ? curM : []), ...cloudData.follows.monasteries])).filter(id => !delM.has(id)).slice(0, 26);
-                acc.writeKey('athos-followed-monasteries-v1', merged);
+                const prevM = new Set(prevSyncedIds.monasteries || []);
+                const mergedM = mergeListThreeWay(fl.monasteries, curM, (x) => String(x || ''), delM, prevM, 26);
+                acc.writeKey('athos-followed-monasteries-v1', mergedM);
                 window.dispatchEvent(new CustomEvent('athos:follows-updated'));
             }
-            if (Array.isArray(cloudData.follows.feasts)) {
-                const delFeasts = new Set(tombs.feastKeys || []);
+            if (Array.isArray(fl.feasts)) {
+                const delF = new Set(tombs.feastKeys || []);
+                const prevF = new Set(prevSyncedIds.feasts || []);
                 const curF = readPersonalFeasts();
-                const seenF = new Set(curF.map((x) => `${x.mmdd}|${x.cal}`));
-                const toAdd = cloudData.follows.feasts.filter((x) => x && !seenF.has(`${x.mmdd}|${x.cal}`) && !delFeasts.has(`${x.mmdd}|${x.cal}`));
-                acc.writeKey(KEYS.feasts, [...curF, ...toAdd].slice(0, 40));
+                const mergedF = mergeListThreeWay(fl.feasts, curF, feastSig, delF, prevF, 40);
+                acc.writeKey(KEYS.feasts, mergedF);
             }
-            if (cloudData.follows.mapMarks && typeof cloudData.follows.mapMarks === 'object') {
+            if (fl.mapMarks && typeof fl.mapMarks === 'object') {
                 const curMM = readScopedJSON(KEYS.myMap, { visited: [], want: [] });
                 const delMap = new Set(tombs.mapMarkIds || []);
+                const prevV = new Set(prevSyncedIds.mapMarksVisited || []);
+                const prevW = new Set(prevSyncedIds.mapMarksWant || []);
                 acc.writeKey(KEYS.myMap, {
-                    visited: Array.from(new Set([...(curMM.visited || []), ...(cloudData.follows.mapMarks.visited || [])])).filter(id => !delMap.has(id)).slice(0, 35),
-                    want: Array.from(new Set([...(curMM.want || []), ...(cloudData.follows.mapMarks.want || [])])).filter(id => !delMap.has(id)).slice(0, 35)
+                    visited: mergeListThreeWay(fl.mapMarks.visited, curMM.visited, (x) => String(x || ''), delMap, prevV, 35),
+                    want: mergeListThreeWay(fl.mapMarks.want, curMM.want, (x) => String(x || ''), delMap, prevW, 35)
                 });
             }
-            if (Array.isArray(cloudData.follows.churches)) {
+            if (Array.isArray(fl.churches)) {
                 const curCh = readScopedJSON(KEYS.favChurches, []);
-                const seenC = new Set((Array.isArray(curCh) ? curCh : []).map((x) => x.id));
-                acc.writeKey(KEYS.favChurches, [...(Array.isArray(curCh) ? curCh : []), ...cloudData.follows.churches.filter((c) => c && c.id && !seenC.has(c.id))].slice(0, 20));
+                const delCh = new Set(tombs.churchIds || []);
+                const prevCh = new Set(prevSyncedIds.churches || []);
+                const mergedCh = mergeListThreeWay(fl.churches, curCh, (c) => c?.id || '', delCh, prevCh, 20);
+                acc.writeKey(KEYS.favChurches, mergedCh);
             }
-            if (Array.isArray(cloudData.follows.recipes)) {
+            if (Array.isArray(fl.recipes)) {
                 const curRc = readScopedJSON(KEYS.favRecipes, []);
                 const delRc = new Set(tombs.recipeIds || []);
-                acc.writeKey(KEYS.favRecipes, Array.from(new Set([...(Array.isArray(curRc) ? curRc : []), ...cloudData.follows.recipes])).filter(id => !delRc.has(id)).slice(0, 30));
+                const prevRc = new Set(prevSyncedIds.recipes || []);
+                const mergedRc = mergeListThreeWay(fl.recipes, curRc, (x) => String(x || ''), delRc, prevRc, 30);
+                acc.writeKey(KEYS.favRecipes, mergedRc);
             }
-            if (cloudData.follows.mealPlan && typeof cloudData.follows.mealPlan === 'object') {
+            if (fl.mealPlan && typeof fl.mealPlan === 'object' && !Array.isArray(fl.mealPlan)) {
                 const curMp = readScopedJSON(KEYS.mealPlan, {});
-                const mergedMeal = { ...cloudData.follows.mealPlan, ...(curMp || {}) };
-                // Preserve planStartDate: local takes precedence, fall back to cloud
-                if (!mergedMeal.planStartDate && cloudData.follows.mealPlan.planStartDate) {
-                    mergedMeal.planStartDate = cloudData.follows.mealPlan.planStartDate;
+                const safeCurMp = curMp && typeof curMp === 'object' && !Array.isArray(curMp) ? curMp : {};
+                const mergedMeal = followsDirty
+                    ? { ...fl.mealPlan, ...safeCurMp }
+                    : { ...safeCurMp, ...fl.mealPlan };
+                if (fl.mealPlan.meals && typeof fl.mealPlan.meals === 'object' && safeCurMp.meals && typeof safeCurMp.meals === 'object') {
+                    mergedMeal.meals = followsDirty
+                        ? { ...fl.mealPlan.meals, ...safeCurMp.meals }
+                        : { ...safeCurMp.meals, ...fl.mealPlan.meals };
+                }
+                if (!mergedMeal.planStartDate && fl.mealPlan.planStartDate) {
+                    mergedMeal.planStartDate = fl.mealPlan.planStartDate;
                 }
                 acc.writeKey(KEYS.mealPlan, mergedMeal);
             }
-            if (Array.isArray(cloudData.follows.newsRead)) {
+            if (Array.isArray(fl.newsRead)) {
                 const curNr = readScopedJSON('athos-news-read-v1', []);
-                acc.writeKey('athos-news-read-v1', Array.from(new Set([...(Array.isArray(curNr) ? curNr : []), ...cloudData.follows.newsRead])).slice(-120));
+                acc.writeKey('athos-news-read-v1', Array.from(new Set([...(Array.isArray(curNr) ? curNr : []), ...fl.newsRead])).slice(-120));
             }
-            localRevs.follows = Math.max(localRevs.follows || 0, Number(cloudData.follows.revision) || 0);
+            localRevs.follows = Math.max(localRevs.follows || 0, Number(fl.revision) || 0);
             applied++;
         }
 
         if (enabledSlots.includes('collections') && Array.isArray(cloudData.collections?.folders)) {
             const delCols = new Set(tombs.colIds || []);
+            const prevCols = new Set(prevSyncedIds.collections || []);
+            const colsDirty = dirtySlots.includes('collections');
             const curCols = readCollections();
-            const byId = new Map(curCols.map((c) => [c.id, { ...c, itemIds: [...(c.itemIds || [])] }]));
-            cloudData.collections.folders.forEach((cf) => {
-                if (!cf || !cf.id || delCols.has(cf.id)) return;
-                if (byId.has(cf.id)) {
-                    const ex = byId.get(cf.id);
-                    ex.itemIds = Array.from(new Set([...ex.itemIds, ...(cf.itemIds || [])]));
-                } else if (byId.size < 12) {
-                    byId.set(cf.id, { id: cf.id, name: String(cf.name || 'Συλλογή').slice(0, 80), itemIds: Array.isArray(cf.itemIds) ? cf.itemIds : [] });
+            const mergedCols = mergeListThreeWay(
+                cloudData.collections.folders,
+                curCols,
+                (c) => c?.id || '',
+                delCols,
+                prevCols,
+                12,
+                {
+                    localWinsOnTie: colsDirty,
+                    mergePair: (first, second) => {
+                        const itemIds = colsDirty
+                            ? Array.from(new Set([...(first.itemIds || []), ...(second.itemIds || [])]))
+                            : Array.from(new Set(Array.isArray(second.itemIds) ? second.itemIds : (first.itemIds || [])));
+                        return {
+                            id: second.id || first.id,
+                            name: String((colsDirty ? (second.name || first.name) : (second.name || first.name)) || 'Συλλογή').slice(0, 80),
+                            itemIds
+                        };
+                    }
                 }
-            });
-            acc.writeKey(KEYS.collections, Array.from(byId.values()).slice(0, 12));
+            ).map((cf) => ({
+                id: cf.id,
+                name: String(cf.name || 'Συλλογή').slice(0, 80),
+                itemIds: Array.isArray(cf.itemIds) ? cf.itemIds : []
+            }));
+            acc.writeKey(KEYS.collections, mergedCols);
             localRevs.collections = Math.max(localRevs.collections || 0, Number(cloudData.collections.revision) || 0);
             applied++;
         }
 
         if (enabledSlots.includes('reading') && cloudData.reading) {
+            const rr = cloudData.reading;
+            const readingDirty = dirtySlots.includes('reading');
             const curCp = readCheckpoints();
-            const mergedCp = {
-                lastReading: curCp.lastReading || cloudData.reading.lastReading || null,
-                lastAudio: curCp.lastAudio || cloudData.reading.lastAudio || null
-            };
+            const mergedCp = readingDirty
+                ? {
+                    lastReading: curCp.lastReading || rr.lastReading || null,
+                    lastAudio: curCp.lastAudio || rr.lastAudio || null
+                }
+                : {
+                    lastReading: rr.lastReading || curCp.lastReading || null,
+                    lastAudio: rr.lastAudio || curCp.lastAudio || null
+                };
             acc.writeKey(KEYS.reading, mergedCp);
-            if (cloudData.reading.paths && typeof cloudData.reading.paths === 'object') {
+            if (rr.paths && typeof rr.paths === 'object') {
                 const curPaths = readScopedJSON(KEYS.readingPaths, {});
-                acc.writeKey(KEYS.readingPaths, { ...cloudData.reading.paths, ...(curPaths || {}) });
+                const safeCurPaths = curPaths && typeof curPaths === 'object' && !Array.isArray(curPaths) ? curPaths : {};
+                acc.writeKey(KEYS.readingPaths, readingDirty ? { ...rr.paths, ...safeCurPaths } : { ...safeCurPaths, ...rr.paths });
             }
-            if (Array.isArray(cloudData.reading.vocab)) {
+            if (Array.isArray(rr.vocab)) {
                 const curV = readScopedJSON(KEYS.vocab, []);
-                const seenV = new Set((Array.isArray(curV) ? curV : []).map((v) => v.norm || v.word || v));
-                const nextV = [...(Array.isArray(curV) ? curV : [])];
-                cloudData.reading.vocab.forEach((v) => {
-                    const k = v?.norm || v?.word || v;
-                    if (k && !seenV.has(k)) { seenV.add(k); nextV.push(v); }
-                });
-                acc.writeKey(KEYS.vocab, nextV.slice(0, 120));
+                const delV = new Set(tombs.vocabIds || []);
+                const prevV = new Set(prevSyncedIds.vocab || []);
+                const mergedV = mergeListThreeWay(rr.vocab, curV, vocabSig, delV, prevV, 120);
+                acc.writeKey(KEYS.vocab, mergedV);
             }
-            localRevs.reading = Math.max(localRevs.reading || 0, Number(cloudData.reading.revision) || 0);
+            localRevs.reading = Math.max(localRevs.reading || 0, Number(rr.revision) || 0);
             applied++;
         }
 
         if (enabledSlots.includes('calendar') && Array.isArray(cloudData.calendar?.events)) {
             const delEvs = new Set(tombs.eventIds || []);
-            if (window.AthosPersonalCalendar) {
+            const prevEvs = new Set(prevSyncedIds.events || []);
+            if (typeof window.AthosPersonalCalendar?.mergeRemoteEvents === 'function') {
                 const merged = window.AthosPersonalCalendar.mergeRemoteEvents(cloudData.calendar.events, Array.from(delEvs));
                 acc.writeKey(KEYS.events, merged);
             } else {
                 const curEv = readScopedJSON(KEYS.events, []);
-                const byId = new Map((Array.isArray(curEv) ? curEv : []).map((e) => [e.id, e]));
-                cloudData.calendar.events.forEach((re) => {
-                    if (re && re.id && !delEvs.has(re.id)) {
-                        const ex = byId.get(re.id);
-                        if (!ex || (Number(re.updatedRev) || 1) >= (Number(ex.updatedRev) || 1)) {
-                            byId.set(re.id, re);
-                        }
+                const mergedEvs = mergeListThreeWay(
+                    cloudData.calendar.events,
+                    curEv,
+                    (e) => e?.id || '',
+                    delEvs,
+                    prevEvs,
+                    150,
+                    {
+                        mergePair: (localEv, remoteEv) => ((Number(remoteEv.updatedRev) || 1) >= (Number(localEv.updatedRev) || 1) ? remoteEv : localEv)
                     }
-                });
-                acc.writeKey(KEYS.events, Array.from(byId.values()).slice(0, 150));
+                );
+                acc.writeKey(KEYS.events, mergedEvs);
             }
             localRevs.calendar = Math.max(localRevs.calendar || 0, Number(cloudData.calendar.revision) || 0);
             applied++;
         }
 
         if (enabledSlots.includes('trips') && cloudData.trips) {
+            const tripsDirty = dirtySlots.includes('trips');
             if (cloudData.trips.currentTrip) {
                 const rt = cloudData.trips.currentTrip;
                 const localT = window.AthosPlan ? window.AthosPlan.getPlan() : readScopedJSON('athos-pilgrimage-plan-v1', null);
+                const itinMap = new Map();
+                const remoteItin = sanitizeTripItinerary(rt.itinerary);
+                const localItin = Array.isArray(localT?.itinerary) ? localT.itinerary : [];
+                if (tripsDirty) {
+                    remoteItin.forEach((it) => itinMap.set(it.placeId || it.date || JSON.stringify(it), it));
+                    localItin.forEach((it) => {
+                        const clean = sanitizeItineraryItem(it);
+                        if (clean) itinMap.set(clean.placeId || clean.date || JSON.stringify(clean), it.note ? { ...clean, note: it.note } : clean);
+                    });
+                } else {
+                    localItin.forEach((it) => {
+                        const clean = sanitizeItineraryItem(it);
+                        if (clean) itinMap.set(clean.placeId || clean.date || JSON.stringify(clean), it.note ? { ...clean, note: it.note } : clean);
+                    });
+                    remoteItin.forEach((it) => {
+                        const k = it.placeId || it.date || JSON.stringify(it);
+                        const existingLocal = itinMap.get(k);
+                        itinMap.set(k, existingLocal?.note ? { ...it, note: existingLocal.note } : it);
+                    });
+                }
                 const mergedTrip = {
                     schemaVersion: 2,
-                    arrival: (localT && localT.arrival) || rt.arrival || '',
-                    departure: (localT && localT.departure) || rt.departure || '',
-                    checks: Array.from(new Set([...(localT?.checks || []), ...(rt.checks || [])])).slice(0, 20),
-                    placeIds: Array.from(new Set([...(localT?.placeIds || []), ...(rt.placeIds || rt.monis || [])])).slice(0, 30),
-                    monis: Array.from(new Set([...(localT?.monis || []), ...(rt.monis || rt.placeIds || [])])).slice(0, 30)
+                    arrival: tripsDirty ? ((localT && localT.arrival) || rt.arrival || '') : (rt.arrival || (localT && localT.arrival) || ''),
+                    departure: tripsDirty ? ((localT && localT.departure) || rt.departure || '') : (rt.departure || (localT && localT.departure) || ''),
+                    checks: tripsDirty
+                        ? Array.from(new Set([...(localT?.checks || []), ...(rt.checks || [])])).slice(0, 20)
+                        : (Array.isArray(rt.checks) ? rt.checks.slice(0, 20) : (localT?.checks || [])),
+                    placeIds: tripsDirty
+                        ? Array.from(new Set([...(localT?.placeIds || []), ...(rt.placeIds || rt.monis || [])])).slice(0, 30)
+                        : Array.from(new Set(rt.placeIds || rt.monis || localT?.placeIds || [])).slice(0, 30),
+                    monis: tripsDirty
+                        ? Array.from(new Set([...(localT?.monis || []), ...(rt.monis || rt.placeIds || [])])).slice(0, 30)
+                        : Array.from(new Set(rt.monis || rt.placeIds || localT?.monis || [])).slice(0, 30),
+                    itinerary: Array.from(itinMap.values()).slice(0, 30),
+                    placeNames: {
+                        ...(rt.placeNames && typeof rt.placeNames === 'object' && !Array.isArray(rt.placeNames) ? rt.placeNames : {}),
+                        ...(localT?.placeNames && typeof localT.placeNames === 'object' && !Array.isArray(localT.placeNames) ? localT.placeNames : {})
+                    }
                 };
-                if (window.AthosPlan) window.AthosPlan.setPlan(mergedTrip, { silentSync: true });
-                else acc.writeKey('athos-pilgrimage-plan-v1', mergedTrip);
+                // Write directly WITHOUT marking 'trips' dirty!
+                acc.writeKey('athos-pilgrimage-plan-v1', mergedTrip);
+            } else if (cloudData.trips.currentTrip === null && !tripsDirty) {
+                acc.removeKey('athos-pilgrimage-plan-v1');
             }
             if (Array.isArray(cloudData.trips.history)) {
                 const curH = readScopedJSON(KEYS.tripsHistory, []);
@@ -532,6 +771,9 @@
             applied++;
         }
 
+        const enabledCloudData = {};
+        enabledSlots.forEach((s) => { if (cloudData[s]) enabledCloudData[s] = cloudData[s]; });
+        saveSyncedIds(extractSyncedIdsFromSlots(enabledCloudData, prevSyncedIds));
         saveRevs(localRevs);
         window.dispatchEvent(new CustomEvent('athos:library-updated'));
         window.dispatchEvent(new CustomEvent('athos:follows-updated'));
@@ -546,31 +788,216 @@
     }
 
     // Pure server merge helpers (NO side effects inside runTransaction callback!)
-    function computePureSlotMerge(slot, remoteDoc, localSlotData) {
+    function computePureSlotMerge(slot, remoteDoc, localSlotData, mergeCtx) {
         if (!remoteDoc) return localSlotData;
-        if (slot === 'bookmarks') {
-            const bySig = new Map();
-            (remoteDoc.items || []).forEach((it) => { if (it?.id) bySig.set(`${it.id}|${it.civilDate || ''}|${it.calendar || ''}`, it); });
-            (localSlotData.items || []).forEach((it) => { if (it?.id) bySig.set(`${it.id}|${it.civilDate || ''}|${it.calendar || ''}`, it); });
-            return { items: Array.from(bySig.values()).slice(0, 100) };
-        }
-        if (slot === 'follows') {
-            const delM = new Set((remoteDoc._tombstones?.monasteryIds || []));
-            const delMap = new Set((remoteDoc._tombstones?.mapMarkIds || []));
-            const delRc = new Set((remoteDoc._tombstones?.recipeIds || []));
-            return {
-                monasteries: Array.from(new Set([...(remoteDoc.monasteries || []), ...(localSlotData.monasteries || [])])).filter(id => !delM.has(id)).slice(0, 26),
-                feasts: localSlotData.feasts || [],
-                mapMarks: {
-                    visited: Array.from(new Set([...(remoteDoc.mapMarks?.visited || []), ...(localSlotData.mapMarks?.visited || [])])).filter(id => !delMap.has(id)).slice(0, 35),
-                    want: Array.from(new Set([...(remoteDoc.mapMarks?.want || []), ...(localSlotData.mapMarks?.want || [])])).filter(id => !delMap.has(id)).slice(0, 35)
-                },
-                churches: localSlotData.churches || [],
-                recipes: Array.from(new Set([...(remoteDoc.recipes || []), ...(localSlotData.recipes || [])])).filter(id => !delRc.has(id)).slice(0, 30),
-                mealPlan: localSlotData.mealPlan || remoteDoc.mealPlan || null,
-                newsRead: Array.from(new Set([...(remoteDoc.newsRead || []), ...(localSlotData.newsRead || [])])).slice(-120)
+        const ctx = mergeCtx && typeof mergeCtx === 'object' ? mergeCtx : {};
+        const tombs = ctx.tombs && typeof ctx.tombs === 'object' ? ctx.tombs : {};
+        const prevSynced = ctx.prevSyncedIds && typeof ctx.prevSyncedIds === 'object' ? ctx.prevSyncedIds : {};
+        const dirtySlots = Array.isArray(ctx.localDirtySlots) ? ctx.localDirtySlots : [];
+        const localIsDirty = dirtySlots.includes(slot);
+        const local = localSlotData && typeof localSlotData === 'object' ? localSlotData : {};
+
+        if (slot === 'preferences') {
+            const safeSyncCats = { ...(local.syncCategories || {}) };
+            if (!localIsDirty && remoteDoc.syncCategories && typeof remoteDoc.syncCategories === 'object') {
+                Object.keys(safeSyncCats).forEach((k) => {
+                    if (safeSyncCats[k] === true && remoteDoc.syncCategories[k] === false) safeSyncCats[k] = false;
+                });
+            }
+            const mergedLayers = {
+                ...(remoteDoc.layers && typeof remoteDoc.layers === 'object' ? remoteDoc.layers : {}),
+                ...(local.layers && typeof local.layers === 'object' ? local.layers : {})
             };
+            const mergedFilters = {
+                ...(remoteDoc.filters && typeof remoteDoc.filters === 'object' ? remoteDoc.filters : {}),
+                ...(local.filters && typeof local.filters === 'object' ? local.filters : {})
+            };
+            const mergedCalLayers = {
+                ...(remoteDoc.calendarLayers && typeof remoteDoc.calendarLayers === 'object' && !Array.isArray(remoteDoc.calendarLayers) ? remoteDoc.calendarLayers : {}),
+                ...(local.calendarLayers && typeof local.calendarLayers === 'object' && !Array.isArray(local.calendarLayers) ? local.calendarLayers : {})
+            };
+            const base = localIsDirty ? { ...remoteDoc, ...local } : { ...local, ...remoteDoc };
+            const out = {
+                calendar: ['old', 'new', 'both'].includes(base.calendar) ? base.calendar : (local.calendar || 'old'),
+                fontScale: ['normal', 'large', 'xlarge'].includes(base.fontScale) ? base.fontScale : (local.fontScale || 'normal'),
+                theme: ['byzantine-dark', 'parchment-light', 'high-contrast'].includes(base.theme) ? base.theme : (local.theme || 'byzantine-dark'),
+                language: base.language === 'en' ? 'en' : 'el',
+                timezone: base.timezone === 'local' ? 'local' : 'Europe/Athens',
+                layers: mergedLayers,
+                trackCheckpoints: Boolean(base.trackCheckpoints),
+                simpleMode: Boolean(base.simpleMode),
+                filters: localIsDirty ? mergedFilters : { ...mergedFilters, ...(remoteDoc.filters || {}) },
+                homeOrder: Array.isArray(base.homeOrder) && base.homeOrder.length ? base.homeOrder.slice(0, 12) : [...DEFAULT_HOME_ORDER],
+                syncCategories: safeSyncCats,
+                shortcuts: Array.isArray(base.shortcuts) ? base.shortcuts.slice(0, 5) : [],
+                calendarLayers: mergedCalLayers
+            };
+            if (local.profile && out.syncCategories?.profile === true) {
+                out.profile = remoteDoc.profile && typeof remoteDoc.profile === 'object'
+                    ? (localIsDirty ? { ...remoteDoc.profile, ...local.profile } : { ...local.profile, ...remoteDoc.profile })
+                    : local.profile;
+            } else if (remoteDoc.profile && out.syncCategories?.profile === true) {
+                out.profile = remoteDoc.profile;
+            }
+            return stripUndefinedDeep(out);
         }
+
+        if (slot === 'bookmarks') {
+            const delBm = new Set(tombs.bookmarkIds || []);
+            const prevBm = new Set(prevSynced.bookmarks || []);
+            const items = mergeListThreeWay(
+                remoteDoc.items,
+                local.items,
+                bmSig,
+                delBm,
+                prevBm,
+                100,
+                {
+                    localWinsOnTie: localIsDirty,
+                    isDeleted: (it, sig) => !it?.id || delBm.has(sig) || delBm.has(it.id)
+                }
+            );
+            return { items };
+        }
+
+        if (slot === 'follows') {
+            const delM = new Set(tombs.monasteryIds || []);
+            const delF = new Set(tombs.feastKeys || []);
+            const delMap = new Set(tombs.mapMarkIds || []);
+            const delCh = new Set(tombs.churchIds || []);
+            const delRc = new Set(tombs.recipeIds || []);
+            const prevM = new Set(prevSynced.monasteries || []);
+            const prevF = new Set(prevSynced.feasts || []);
+            const prevV = new Set(prevSynced.mapMarksVisited || []);
+            const prevW = new Set(prevSynced.mapMarksWant || []);
+            const prevCh = new Set(prevSynced.churches || []);
+            const prevRc = new Set(prevSynced.recipes || []);
+
+            const rMp = remoteDoc.mealPlan && typeof remoteDoc.mealPlan === 'object' && !Array.isArray(remoteDoc.mealPlan) ? remoteDoc.mealPlan : null;
+            const lMp = local.mealPlan && typeof local.mealPlan === 'object' && !Array.isArray(local.mealPlan) ? local.mealPlan : null;
+            let mergedMealPlan = null;
+            if (rMp || lMp) {
+                mergedMealPlan = localIsDirty
+                    ? { ...(rMp || {}), ...(lMp || {}) }
+                    : { ...(lMp || {}), ...(rMp || {}) };
+                if (rMp?.meals && typeof rMp.meals === 'object' && lMp?.meals && typeof lMp.meals === 'object') {
+                    mergedMealPlan.meals = localIsDirty
+                        ? { ...rMp.meals, ...lMp.meals }
+                        : { ...lMp.meals, ...rMp.meals };
+                }
+            }
+
+            return stripUndefinedDeep({
+                monasteries: mergeListThreeWay(remoteDoc.monasteries, local.monasteries, (x) => String(x || ''), delM, prevM, 26),
+                feasts: mergeListThreeWay(remoteDoc.feasts, local.feasts, feastSig, delF, prevF, 40, { localWinsOnTie: localIsDirty }),
+                mapMarks: {
+                    visited: mergeListThreeWay(remoteDoc.mapMarks?.visited, local.mapMarks?.visited, (x) => String(x || ''), delMap, prevV, 35),
+                    want: mergeListThreeWay(remoteDoc.mapMarks?.want, local.mapMarks?.want, (x) => String(x || ''), delMap, prevW, 35)
+                },
+                churches: mergeListThreeWay(remoteDoc.churches, local.churches, (c) => c?.id || '', delCh, prevCh, 20, { localWinsOnTie: localIsDirty }),
+                recipes: mergeListThreeWay(remoteDoc.recipes, local.recipes, (x) => String(x || ''), delRc, prevRc, 30),
+                ...(mergedMealPlan ? { mealPlan: mergedMealPlan } : {}),
+                newsRead: Array.from(new Set([...(remoteDoc.newsRead || []), ...(local.newsRead || [])])).slice(-120)
+            });
+        }
+
+        if (slot === 'collections') {
+            const delCols = new Set(tombs.colIds || []);
+            const prevCols = new Set(prevSynced.collections || []);
+            const folders = mergeListThreeWay(
+                remoteDoc.folders,
+                local.folders,
+                (c) => c?.id || '',
+                delCols,
+                prevCols,
+                12,
+                {
+                    localWinsOnTie: localIsDirty,
+                    mergePair: (first, second) => ({
+                        id: second.id || first.id,
+                        name: String(second.name || first.name || 'Συλλογή').slice(0, 80),
+                        itemIds: Array.from(new Set([...(first.itemIds || []), ...(second.itemIds || [])]))
+                    })
+                }
+            ).map((cf) => ({
+                id: cf.id,
+                name: String(cf.name || 'Συλλογή').slice(0, 80),
+                itemIds: Array.isArray(cf.itemIds) ? cf.itemIds : []
+            }));
+            return { folders };
+        }
+
+        if (slot === 'reading') {
+            const delV = new Set(tombs.vocabIds || []);
+            const prevV = new Set(prevSynced.vocab || []);
+            const rPaths = remoteDoc.paths && typeof remoteDoc.paths === 'object' && !Array.isArray(remoteDoc.paths) ? remoteDoc.paths : {};
+            const lPaths = local.paths && typeof local.paths === 'object' && !Array.isArray(local.paths) ? local.paths : {};
+            return stripUndefinedDeep({
+                lastReading: localIsDirty ? (local.lastReading || remoteDoc.lastReading || null) : (remoteDoc.lastReading || local.lastReading || null),
+                lastAudio: localIsDirty ? (local.lastAudio || remoteDoc.lastAudio || null) : (remoteDoc.lastAudio || local.lastAudio || null),
+                paths: localIsDirty ? { ...rPaths, ...lPaths } : { ...lPaths, ...rPaths },
+                vocab: mergeListThreeWay(remoteDoc.vocab, local.vocab, vocabSig, delV, prevV, 120, { localWinsOnTie: localIsDirty })
+            });
+        }
+
+        if (slot === 'trips') {
+            const rt = remoteDoc.currentTrip;
+            const lt = local.currentTrip;
+            let mergedTrip = null;
+            if (rt && lt) {
+                const itinMap = new Map();
+                const rItin = sanitizeTripItinerary(rt.itinerary);
+                const lItin = sanitizeTripItinerary(lt.itinerary);
+                (localIsDirty ? rItin : lItin).forEach((it) => itinMap.set(it.placeId || it.date || JSON.stringify(it), it));
+                (localIsDirty ? lItin : rItin).forEach((it) => itinMap.set(it.placeId || it.date || JSON.stringify(it), it));
+                mergedTrip = sanitizeTripForCloud({
+                    arrival: localIsDirty ? (lt.arrival || rt.arrival || '') : (rt.arrival || lt.arrival || ''),
+                    departure: localIsDirty ? (lt.departure || rt.departure || '') : (rt.departure || lt.departure || ''),
+                    checks: Array.from(new Set([...(rt.checks || []), ...(lt.checks || [])])).slice(0, 20),
+                    placeIds: Array.from(new Set([...(rt.placeIds || rt.monis || []), ...(lt.placeIds || lt.monis || [])])).slice(0, 30),
+                    monis: Array.from(new Set([...(rt.monis || rt.placeIds || []), ...(lt.monis || lt.placeIds || [])])).slice(0, 30),
+                    itinerary: Array.from(itinMap.values()).slice(0, 30),
+                    placeNames: {
+                        ...(rt.placeNames && typeof rt.placeNames === 'object' && !Array.isArray(rt.placeNames) ? rt.placeNames : {}),
+                        ...(lt.placeNames && typeof lt.placeNames === 'object' && !Array.isArray(lt.placeNames) ? lt.placeNames : {})
+                    }
+                });
+            } else if (rt && !lt) {
+                mergedTrip = localIsDirty ? null : sanitizeTripForCloud(rt);
+            } else if (lt && !rt) {
+                mergedTrip = localIsDirty ? sanitizeTripForCloud(lt) : null;
+            }
+            const histMap = new Map();
+            (Array.isArray(remoteDoc.history) ? remoteDoc.history : []).forEach((x) => {
+                if (x) histMap.set(`${x.arrival || ''}|${x.departure || ''}`, x);
+            });
+            (Array.isArray(local.history) ? local.history : []).forEach((x) => {
+                if (x) histMap.set(`${x.arrival || ''}|${x.departure || ''}`, x);
+            });
+            return stripUndefinedDeep({
+                currentTrip: mergedTrip,
+                history: Array.from(histMap.values()).slice(0, 10)
+            });
+        }
+
+        if (slot === 'calendar') {
+            const delEvs = new Set(tombs.eventIds || []);
+            const prevEvs = new Set(prevSynced.events || []);
+            const events = mergeListThreeWay(
+                remoteDoc.events,
+                local.events,
+                (e) => e?.id || '',
+                delEvs,
+                prevEvs,
+                150,
+                {
+                    localWinsOnTie: localIsDirty,
+                    mergePair: (first, second) => ((Number(second.updatedRev) || 1) >= (Number(first.updatedRev) || 1) ? second : first)
+                }
+            );
+            return { events };
+        }
+
         return localSlotData;
     }
 
@@ -667,7 +1094,12 @@
 
             const capGens = typeof acc.getSlotGens === 'function' ? acc.getSlotGens() : {};
             const localSnap = localSnapshotForUpload();
-            let txOutcome = { remoteDocs: {}, aheadSlots: [], nextRevs: { ...localRevs }, written: 0 };
+            const mergeCtx = {
+                tombs: readScopedJSON(KEYS.tombstones, {}),
+                prevSyncedIds: readSyncedIds(),
+                localDirtySlots: [...dirty]
+            };
+            let txOutcome = { remoteDocs: {}, mergedDocs: {}, aheadSlots: [], nextRevs: { ...localRevs }, written: 0 };
 
             if (typeof fsMod.runTransaction === 'function') {
                 await fsMod.runTransaction(db, async (tx) => {
@@ -682,18 +1114,20 @@
                     }
                     const aheadSlots = slotsToWrite.filter((s) => (Number(remoteDocs[s]?.revision) || 0) > (localRevs[s] || 0));
                     const nextRevs = { ...localRevs };
+                    const mergedDocs = {};
                     let written = 0;
                     slotsToWrite.forEach((slot) => {
                         const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
                         const baseRev = Math.max(Number(nextRevs[slot]) || 0, Number(remoteDocs[slot]?.revision) || 0);
                         nextRevs[slot] = baseRev + 1;
-                        const mergedPayload = aheadSlots.includes(slot)
-                            ? computePureSlotMerge(slot, remoteDocs[slot], localSnap[slot])
-                            : localSnap[slot];
+                        const mergedPayload = stripUndefinedDeep(aheadSlots.includes(slot)
+                            ? computePureSlotMerge(slot, remoteDocs[slot], localSnap[slot], mergeCtx)
+                            : localSnap[slot]);
+                        mergedDocs[slot] = { ...mergedPayload, revision: nextRevs[slot] };
                         tx.set(ref, { schemaVersion: 2, revision: nextRevs[slot], updatedAt: fsMod.serverTimestamp(), ...mergedPayload });
                         written++;
                     });
-                    txOutcome = { remoteDocs, aheadSlots, nextRevs, written };
+                    txOutcome = { remoteDocs, mergedDocs, aheadSlots, nextRevs, written };
                 });
             } else {
                 // Only when runTransaction unavailable (e.g. simple mock SDK)
@@ -706,26 +1140,32 @@
                 if (acc.isStale(capUid, capEpoch) || acc.readRaw(KEYS.syncConsent) !== '1') return { ok: false, reason: 'stale' };
                 const aheadSlots = slotsToWrite.filter((s) => (Number(remoteDocs[s]?.revision) || 0) > (localRevs[s] || 0));
                 const nextRevs = { ...localRevs };
+                const mergedDocs = {};
                 const batch = typeof fsMod.writeBatch === 'function' ? fsMod.writeBatch(db) : null;
                 let written = 0;
                 slotsToWrite.forEach((slot) => {
                     const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
                     const baseRev = Math.max(Number(nextRevs[slot]) || 0, Number(remoteDocs[slot]?.revision) || 0);
                     nextRevs[slot] = baseRev + 1;
-                    const payload = { schemaVersion: 2, revision: nextRevs[slot], updatedAt: fsMod.serverTimestamp(), ...localSnap[slot] };
+                    const mergedPayload = stripUndefinedDeep(aheadSlots.includes(slot)
+                        ? computePureSlotMerge(slot, remoteDocs[slot], localSnap[slot], mergeCtx)
+                        : localSnap[slot]);
+                    mergedDocs[slot] = { ...mergedPayload, revision: nextRevs[slot] };
+                    const payload = { schemaVersion: 2, revision: nextRevs[slot], updatedAt: fsMod.serverTimestamp(), ...mergedPayload };
                     if (batch) batch.set(ref, payload);
                     written++;
                 });
                 if (batch && written > 0) await batch.commit();
-                txOutcome = { remoteDocs, aheadSlots, nextRevs, written };
+                txOutcome = { remoteDocs, mergedDocs, aheadSlots, nextRevs, written };
             }
 
             // ONLY apply side effects AFTER transaction committed cleanly!
             if (acc.isStale(capUid, capEpoch)) return { ok: false, reason: 'stale' };
             if (txOutcome.aheadSlots.length) {
-                applyCloudSnapshot(txOutcome.remoteDocs, txOutcome.aheadSlots);
+                applyCloudSnapshot(txOutcome.mergedDocs, txOutcome.aheadSlots);
             }
             saveRevs(txOutcome.nextRevs);
+            saveSyncedIds(extractSyncedIdsFromSlots(txOutcome.mergedDocs, mergeCtx.prevSyncedIds));
 
             const curTombs = readScopedJSON(KEYS.tombstones, {});
             const cleanTombs = curTombs && typeof curTombs === 'object' ? { ...curTombs } : {};
@@ -736,8 +1176,15 @@
                 // Clear tombstones ONLY if exact generation was cleared without newer local edits!
                 if (cleared) {
                     if (s === 'bookmarks') delete cleanTombs.bookmarkIds;
-                    if (s === 'follows') delete cleanTombs.feastKeys;
+                    if (s === 'follows') {
+                        delete cleanTombs.monasteryIds;
+                        delete cleanTombs.feastKeys;
+                        delete cleanTombs.mapMarkIds;
+                        delete cleanTombs.churchIds;
+                        delete cleanTombs.recipeIds;
+                    }
                     if (s === 'collections') delete cleanTombs.colIds;
+                    if (s === 'reading') delete cleanTombs.vocabIds;
                     if (s === 'calendar') delete cleanTombs.eventIds;
                 }
             });
@@ -779,12 +1226,16 @@
             return;
         }
         // Global Headless Hydration when entering/signed-in on any page!
+        if (reason === 'auth-signed-in' || reason === 'sign-in') {
+            hydratedSessions.delete(st.uid);
+        }
         if (reason === 'auth-signed-in' || reason === 'sign-in' || !hydratedSessions.has(st.uid)) {
             syncWithFirestore('hydrate', { uid: st.uid, epoch: st.epoch });
         }
     }
 
     acc.subscribe(handleGlobalAccountEvent);
+    window.addEventListener('athos:scope-cleared', (ev) => clearScoped(ev?.detail?.uid));
     applyGlobalPrefs(readPrefs());
 
     if (acc.getUser() && !acc.isAuthLoading() && acc.readRaw(KEYS.syncConsent) === '1') {
@@ -804,9 +1255,13 @@
         saveProfile,
         readRevs,
         saveRevs,
+        readSyncedIds,
+        saveSyncedIds,
         readCollections,
         readPersonalFeasts,
         readCheckpoints,
+        clearScoped,
+        computePureSlotMerge,
         localSnapshotForUpload,
         applyCloudSnapshot,
         syncWithFirestore,

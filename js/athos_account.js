@@ -41,14 +41,21 @@
         'athos-pref-calendar',
         'athos-ws-revs-v1',
         'athos-ws-tombstones-v1',
+        'athos-ws-synced-ids-v1',
         'athos-firebase-sync-consent',
-        'athos-ws-dirty-slots-v1'
+        'athos-ws-dirty-slots-v1',
+        'athos-study-planner-v1',
+        'athos-pantry-v1',
+        'athos-feast-checklists-v1',
+        'athos-pilgrimage-readiness-v1'
     ];
 
     // Keys that may be written without Google sign-in (device accessibility & public UI preference only)
     const GUEST_ALLOWED_KEYS = new Set([
         'athos-pref-calendar',
-        'athos-workspace-prefs-v1'
+        'athos-workspace-prefs-v1',
+        'athos-parish-feeds-v1',
+        'athos-offline-pack-v1'
     ]);
 
     const SESSION_HINT_KEY = 'athos-firebase-session-hint';
@@ -122,6 +129,9 @@
     }
 
     function readKey(baseKey, fallback) {
+        if ((activeScope || 'guest') === 'guest' && !GUEST_ALLOWED_KEYS.has(baseKey)) {
+            return fallback;
+        }
         const raw = rawRead(baseKey);
         if (raw === null) return fallback;
         try {
@@ -132,6 +142,9 @@
     }
 
     function readRaw(baseKey) {
+        if ((activeScope || 'guest') === 'guest' && !GUEST_ALLOWED_KEYS.has(baseKey)) {
+            return null;
+        }
         return rawRead(baseKey);
     }
 
@@ -150,6 +163,9 @@
         if (sc === 'guest' && !GUEST_ALLOWED_KEYS.has(baseKey)) {
             return { ok: false, error: 'login-required' };
         }
+        if (deletingUid && sc === deletingUid) {
+            return { ok: false, error: 'account-deleting' };
+        }
         const k = scopedKeyName(baseKey, sc);
         const backend = storageBackendForScope(sc);
         const strVal = typeof val === 'string' ? val : JSON.stringify(val);
@@ -163,6 +179,8 @@
 
     function removeKey(baseKey, scopeOverride) {
         const sc = scopeOverride || activeScope || 'guest';
+        if (sc === 'guest' && !GUEST_ALLOWED_KEYS.has(baseKey) && !scopeOverride) return;
+        if (deletingUid && sc === deletingUid && !scopeOverride) return;
         const k = scopedKeyName(baseKey, sc);
         try { storageBackendForScope(sc).removeItem(k); } catch (e) {}
         try { localStorage.removeItem(k); } catch (e) {}
@@ -199,7 +217,9 @@
             try { localStorage.removeItem(k); } catch (e) {}
         });
         try { localStorage.removeItem(`athos-uid-${uid}:cloud`); } catch (e) {}
+        if (uid === activeScope) resetSlotGens();
         purgeScopeOfflineData(uid);
+        try { window.dispatchEvent(new CustomEvent('athos:scope-cleared', { detail: { uid } })); } catch (e) {}
     }
 
     function readDirtySlots() {
@@ -231,6 +251,10 @@
 
     function getSlotGens() {
         return { ...slotGens };
+    }
+
+    function resetSlotGens() {
+        Object.keys(slotGens).forEach((k) => { delete slotGens[k]; });
     }
 
     function clearDirtySlotIfGen(slot, expectedGen) {
@@ -307,6 +331,10 @@
 
         if (prevUid && (!nextUid || prevUid !== nextUid) && sharedDeviceMode) {
             clearScopeStorage(prevUid);
+        }
+
+        if (nextScope !== activeScope) {
+            resetSlotGens();
         }
 
         currentUser = user || null;
@@ -781,7 +809,7 @@
     });
 
     function requireAuth(actionLabel) {
-        if (currentUser) return true;
+        if (currentUser && !deletingUid && activeScope === currentUser.uid) return true;
         window.dispatchEvent(new CustomEvent('athos:auth-required', {
             detail: { action: actionLabel || 'personal' }
         }));
@@ -818,6 +846,7 @@
         markDirtySlot,
         clearDirtySlot,
         getSlotGens,
+        resetSlotGens,
         clearDirtySlotIfGen,
         cancelPendingSync,
         scheduleAutoSync,

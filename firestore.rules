@@ -25,7 +25,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'schemaVersion', 'revision', 'updatedAt',
           'calendar', 'fontScale', 'theme', 'language', 'timezone', 'layers',
-          'trackCheckpoints', 'simpleMode', 'homeOrder', 'syncCategories', 'profile'
+          'trackCheckpoints', 'simpleMode', 'homeOrder', 'syncCategories', 'profile',
+          'shortcuts', 'filters', 'calendarLayers'
         ])
         && hasValidMeta(request.resource.data)
         && request.resource.data.calendar in ['old', 'new', 'both']
@@ -37,7 +38,10 @@ service cloud.firestore {
         && request.resource.data.trackCheckpoints is bool
         && request.resource.data.homeOrder is list
         && request.resource.data.homeOrder.size() <= 12
-        && request.resource.data.syncCategories is map;
+        && request.resource.data.syncCategories is map
+        && (!('shortcuts' in request.resource.data) || (request.resource.data.shortcuts is list && request.resource.data.shortcuts.size() <= 5))
+        && (!('filters' in request.resource.data) || request.resource.data.filters is map)
+        && (!('calendarLayers' in request.resource.data) || request.resource.data.calendarLayers is map);
     }
 
     match /users/{uid}/state/bookmarks {
@@ -55,7 +59,7 @@ service cloud.firestore {
       allow read, delete: if isSignedInOwner(uid);
       allow create, update: if isSignedInOwner(uid)
         && request.resource.data.keys().hasOnly([
-          'schemaVersion', 'revision', 'updatedAt', 'monasteries', 'feasts', 'newsSources', 'newsRead', 'mapMarks', 'churches', 'recipes'
+          'schemaVersion', 'revision', 'updatedAt', 'monasteries', 'feasts', 'newsSources', 'newsRead', 'mapMarks', 'churches', 'recipes', 'mealPlan'
         ])
         && hasValidMeta(request.resource.data)
         && request.resource.data.monasteries is list
@@ -65,7 +69,8 @@ service cloud.firestore {
         && (!('newsSources' in request.resource.data) || (request.resource.data.newsSources is list && request.resource.data.newsSources.size() <= 25))
         && (!('newsRead' in request.resource.data) || (request.resource.data.newsRead is list && request.resource.data.newsRead.size() <= 120))
         && (!('churches' in request.resource.data) || (request.resource.data.churches is list && request.resource.data.churches.size() <= 20))
-        && (!('recipes' in request.resource.data) || (request.resource.data.recipes is list && request.resource.data.recipes.size() <= 30));
+        && (!('recipes' in request.resource.data) || (request.resource.data.recipes is list && request.resource.data.recipes.size() <= 30))
+        && (!('mealPlan' in request.resource.data) || request.resource.data.mealPlan is map);
     }
 
     match /users/{uid}/state/collections {
@@ -83,9 +88,11 @@ service cloud.firestore {
       allow read, delete: if isSignedInOwner(uid);
       allow create, update: if isSignedInOwner(uid)
         && request.resource.data.keys().hasOnly([
-          'schemaVersion', 'revision', 'updatedAt', 'lastReading', 'lastAudio'
+          'schemaVersion', 'revision', 'updatedAt', 'lastReading', 'lastAudio', 'paths', 'vocab'
         ])
-        && hasValidMeta(request.resource.data);
+        && hasValidMeta(request.resource.data)
+        && (!('paths' in request.resource.data) || request.resource.data.paths is map)
+        && (!('vocab' in request.resource.data) || (request.resource.data.vocab is list && request.resource.data.vocab.size() <= 120));
     }
 
     match /users/{uid}/state/trips {
