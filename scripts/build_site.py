@@ -134,6 +134,7 @@ def site_root_rel(route):
 def live_scripts(route, with_news=False, with_search=False):
     parts = [
         f'<script defer src="{esc(rel(route, "data/eortologio-gr.js"))}"></script>',
+        f'<script defer src="{esc(rel(route, "data/athos_places.js"))}"></script>',
         f'<script defer src="{esc(rel(route, "js/vendor/suncalc.js"))}"></script>',
     ]
     if with_news:
@@ -144,6 +145,8 @@ def live_scripts(route, with_news=False, with_search=False):
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_hub.js"))}"></script>')
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_growth.js"))}"></script>')
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_workspace.js"))}"></script>')
+    parts.append(f'<script defer src="{esc(rel(route, "js/athos_qr.js"))}"></script>')
+    parts.append(f'<script defer src="{esc(rel(route, "js/athos_location.js"))}"></script>')
     return ''.join(parts)
 
 
@@ -403,6 +406,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
                 <a href="{esc(rel(route, 'ora-athonos/index.html'))}">Ώρα Άθωνα</a>
                 <a href="{esc(rel(route, 'kairos/index.html'))}">Καιρός</a>
                 <a href="{esc(rel(route, 'proskynima/index.html'))}">Σχεδιαστής Προσκυνήματος</a>
+                <a href="{esc(rel(route, 'topothesia/index.html'))}">Χάρτης, Ναοί &amp; Τοποθεσία</a>
                 <a href="{esc(rel(route, 'proskynitari/index.html'))}">Το Προσκυνητάρι μου</a>
                 <a href="{esc(rel(route, 'mones/index.html'))}">Ιερές Μονές</a>
                 <a href="{esc(rel(route, 'odoiporiko/index.html'))}">Οδοιπορικό</a>
@@ -679,6 +683,7 @@ def build():
                 <a data-context-sync href="imerologio/anagnosmata/index.html" class="btn-ecclesiastical secondary">Αναγνώσματα &amp; Πατέρες</a>
                 <a href="kartes/index.html" class="btn-ecclesiastical secondary">Κάρτες Ευχών</a>
                 <a href="syntages/index.html" class="btn-ecclesiastical secondary">Νηστίσιμες Συνταγές</a>
+                <a href="topothesia/index.html" class="btn-ecclesiastical secondary">Χάρτης, Ναοί &amp; GPS</a>
                 <a href="epikairotita/index.html" class="btn-ecclesiastical secondary">Εκκλησιαστικά Νέα</a>
             </div>
 
@@ -769,6 +774,7 @@ def build():
     agion_oros_body = f'''
     <section class="page-section"><div class="wrap">
         {page_intro('Β΄ · Ιστορία & Παράδοση', 'Το Περιβόλι της Παναγίας')}
+        <div class="cal-toolbar speech-bar" id="speechReaderBar" style="justify-content:center;margin-bottom:0.85rem"></div>
         <div class="content-grid">
             <div class="content-text">
                 <p>Το Άγιον Όρος, γνωστό και ως <strong>«Περιβόλι της Παναγίας»</strong>, αποτελεί ένα μοναδικό κέντρο ορθόδοξου μοναχισμού από τον 9ο αιώνα μ.Χ. Βρίσκεται στο τρίτο (ανατολικό) σκέλος της χερσονήσου της <strong>Χαλκιδικής</strong>.</p>
@@ -965,6 +971,7 @@ def build():
             {page_intro(f'Ιερά Μονή · {m["rank"]} στην Ιερά Τάξη', full_name)}
             <div class="detail-wrap">
                 {monastery_card_html(r, m, detail_route=r, show_detail_link=False, inst_id=f'moni-{i:02d}')}
+                <div class="planner-card qr-box" data-qr-host data-qr-url="{esc(canonical_url(r))}" data-qr-slug="moni-{i:02d}" style="margin-top:1rem"></div>
                 <p class="detail-note">Τα στοιχεία επικοινωνίας προέρχονται από τον κατάλογο της ιστοσελίδας. Επιβεβαιώστε τηλεφωνικά ή με email τη δυνατότητα φιλοξενίας αφού εκδώσετε το Διαμονητήριό σας.</p>
                 <div class="hero-cta-row" style="margin-top:1.5rem">
                     <a href="{esc(rel(r, mones_route))}" class="btn-ecclesiastical secondary">Πλήρης κατάλογος Μονών</a>
@@ -1388,6 +1395,7 @@ def build():
             <button type="button" class="control-btn" id="readFontCtrl">Μεγαλύτερη γραμματοσειρά</button>
         </div>
         <p class="live-banner-sub" id="readDayHeader"></p>
+        <div class="cal-toolbar speech-bar" id="speechReaderBar" style="justify-content:center;margin-bottom:0.85rem"></div>
         <div class="dual-cal-grid" id="readingsContainer" data-pta-base="{esc(rel(anagn_route, 'data/pta/'))}"></div>
         <p class="live-note centered">Αυτόματη διασύνδεση βιβλικών παραπομπών με το <a href="https://pta.bbaw.de/en/project/data" target="_blank" rel="noopener noreferrer">Πατερικό Αρχείο Κειμένων (PTA, CC BY 4.0)</a>. Επίσημες ελληνικές πηγές αναγνωσμάτων και πρωτότυπου κειμένου: <a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία</a> · <a href="https://onlinechapel.goarch.org/biblegreek/" target="_blank" rel="noopener noreferrer">Πατριαρχικό Κείμενο ΚΔ (GOARCH)</a> · <a href="https://www.ebible.org/find/details.php?id=grcbyz" target="_blank" rel="noopener noreferrer">Πατριαρχική Καινή Διαθήκη 1904 (eBible)</a> · <a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></p>
     </div></section>'''
@@ -2439,6 +2447,107 @@ def build():
         </div>
     </div></section>'''
     write_page(wsp_route, 'Το Προσκυνητάρι μου (Προσωπικός Χώρος)', 'Προσωπικό ψηφιακό προσκυνητάρι: αγαπημένες εορτές, συλλογές, παρακολούθηση Μονών, προτιμήσεις και προαιρετικός συγχρονισμός Firebase.', wsp_body, group=wsp_route, extra_scripts=live_scripts(wsp_route, with_news=True, with_search=True))
+
+    # 11G. ΤΟΠΟΘΕΣΙΑ, ΧΑΡΤΗΣ, ΝΑΟΙ ΚΟΝΤΑ ΜΟΥ, ΠΥΞΙΔΑ & GPX (topothesia/index.html)
+    top_route = 'topothesia/index.html'
+    top_body = f'''
+    <section class="page-section"><div class="wrap" id="locationApp">
+        {page_intro('Γεωγραφία & Περιήγηση', 'Τοποθεσία, Διαδραστικός Χάρτης & Ναοί Κοντά μου', 'Προαιρετική αναγνώριση περιοχής (χωρίς αποστολή GPS στον server), διαδραστικός χάρτης Άθωνα, αναζήτηση Ορθοδόξων Ναών (Overpass OSM), ψηφιακή πυξίδα & GPX.')}
+
+        <div class="planner-card">
+            <h2 class="section-title" style="font-size:1.3rem">Επιλογή Περιοχής ή Προαιρετικό GPS Συσκευής</h2>
+            <p class="live-note" id="locStatus" role="status"></p>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.65rem">
+                <label for="locRegionSelect" class="sr-only">Περιοχή αναφοράς</label>
+                <select id="locRegionSelect" class="cal-select">
+                    <option value="karyes">Καρυές (Άγιον Όρος)</option>
+                    <option value="dafni">Λιμένας Δάφνης</option>
+                    <option value="ouranoupoli">Ουρανούπολη</option>
+                    <option value="thessaloniki">Θεσσαλονίκη</option>
+                    <option value="athens">Αθήνα</option>
+                </select>
+                <button type="button" class="btn-ecclesiastical" id="locGpsBtn">Χρήση της τοποθεσίας μου (GPS)</button>
+                <button type="button" class="control-btn" id="locWeatherBtn">Τοπικός Καιρός (Open-Meteo)</button>
+                <button type="button" class="control-btn" id="wakeLockBtn">Διατήρηση οθόνης ενεργής</button>
+            </div>
+            <p class="live-note" id="locWeatherOut" role="status" style="margin-top:0.45rem"></p>
+            <div class="hub-card" id="locContextBox" style="margin-top:0.75rem"></div>
+        </div>
+
+        <div class="planner-card" style="margin-top:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Διαδραστικός Χάρτης Αγίου Όρους &amp; Προσωπικές Σημάνσεις</h2>
+            <p class="live-note">Μονές Άθωνα (Πορφυρό), Θέλω να επισκεφθώ (Χρυσό), Έχω επισκεφθεί (Πράσινο) — μόνο τοπικά στον browser. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">&copy; OpenStreetMap</a>.</p>
+            <div id="athosLeafletMap" class="leaflet-map-box" role="region" aria-label="Διαδραστικός χάρτης Αγίου Όρους" style="margin-top:0.75rem"></div>
+        </div>
+
+        <div class="content-grid" style="margin-top:1.5rem">
+            <div class="planner-card">
+                <h2 class="section-title" style="font-size:1.25rem">Ψηφιακή Πυξίδα &amp; Κατεύθυνση</h2>
+                <div class="bm-form-row" style="margin-top:0.5rem">
+                    <label for="compassTargetSel" class="sr-only">Προορισμός πυξίδας</label>
+                    <select id="compassTargetSel" class="cal-select"></select>
+                    <button type="button" class="control-btn" id="compassSensorBtn">Ενεργοποίηση Αισθητήρα Πυξίδας</button>
+                </div>
+                <div class="compass-rose" aria-hidden="true">
+                    <svg viewBox="0 0 100 100" width="96" height="96">
+                        <circle cx="50" cy="50" r="44" fill="#17130f" stroke="#d4b36c" stroke-width="2"/>
+                        <text x="50" y="16" text-anchor="middle" fill="#e0ca92" font-size="10">Β</text>
+                        <g id="compassNeedle" style="transform-origin:50px 50px">
+                            <polygon points="50,18 55,50 50,45 45,50" fill="#b93842"/>
+                            <polygon points="50,82 55,50 50,55 45,50" fill="#c6b79c"/>
+                        </g>
+                    </svg>
+                </div>
+                <p class="live-note" id="compassOutput" role="status"></p>
+            </div>
+
+            <div class="planner-card">
+                <h2 class="section-title" style="font-size:1.25rem">Επιτόπια Πεζοπορία &amp; Αρχείο GPX (Τοπικά)</h2>
+                <p class="live-note">Ανοίξτε τοπικό αρχείο `.gpx` (π.χ. από τους Φίλους του Αγίου Όρους) χωρίς αποστολή σε server.</p>
+                <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.5rem">
+                    <button type="button" class="control-btn" id="walkStartBtn">Έναρξη Περιήγησης GPS</button>
+                    <button type="button" class="control-btn" id="walkStopBtn" disabled>Διακοπή Περιήγησης</button>
+                    <input type="file" id="gpxFileIn" accept=".gpx,application/gpx+xml" aria-label="Επιλογή αρχείου GPX">
+                </div>
+                <p class="live-note" id="gpxStats" role="status" style="margin-top:0.45rem"></p>
+                <svg id="gpxElevationSvg" viewBox="0 0 300 80" width="100%" height="80" hidden style="background:#17130f;border:1px solid #4c3c27;border-radius:4px;margin-top:0.45rem"></svg>
+                <p class="muted-sub" style="margin-top:0.5rem">Επιβεβαιωμένα μονοπάτια: <a href="https://www.athosfriends.org/following_the_footpaths/" target="_blank" rel="noopener noreferrer">FoMA ↗</a> · <a href="https://filathonites.org/path-information/" target="_blank" rel="noopener noreferrer">Filathonites ↗</a></p>
+            </div>
+        </div>
+
+        <div class="planner-card" style="margin-top:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">«Ορθόδοξοι Ναοί Κοντά μου» (Overpass OSM &amp; Κατάλογοι)</h2>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.55rem">
+                <label for="churchRadius" class="muted-sub">Ακτίνα:</label>
+                <select id="churchRadius" class="cal-select">
+                    <option value="5000">5 χλμ</option>
+                    <option value="10000" selected>10 χλμ</option>
+                    <option value="20000">20 χλμ</option>
+                </select>
+                <button type="button" class="btn-ecclesiastical" id="churchSearchBtn">Αναζήτηση Ορθοδόξων Ναών</button>
+            </div>
+            <p class="live-note" id="churchStatus" role="status" style="margin-top:0.45rem"></p>
+            <div class="hub-grid" id="churchResults" style="margin-top:0.75rem"></div>
+            <p class="muted-sub" style="margin-top:0.75rem">Επίσημοι &amp; διεθνείς κατάλογοι: <a href="https://www.assemblyofbishops.org/directories/parishes" target="_blank" rel="noopener noreferrer">Assembly of Orthodox Bishops (USA) ↗</a> · <a href="https://orthodox-world.org/en" target="_blank" rel="noopener noreferrer">Orthodox World ↗</a> · <a href="https://orthodoxdirectory.com/" target="_blank" rel="noopener noreferrer">Orthodox Directory ↗</a></p>
+        </div>
+
+        <div class="planner-card" style="margin-top:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Κοντινές Ιερές Μονές, Σκήτες &amp; Προσωπικός Χάρτης</h2>
+            <p class="live-note">Οι αποστάσεις υπολογίζονται σε ευθεία γραμμή — πατήστε «Θέλω» ή «Επισκέφθηκα» για να χρωματίσετε τον προσωπικό σας χάρτη.</p>
+            <div class="hub-grid" id="locNearbyGrid" style="margin-top:0.75rem"></div>
+        </div>
+
+        <div class="planner-card" style="margin-top:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Ιστορικά Λήμματα Γύρω από την Περιοχή (Wikipedia Geosearch)</h2>
+            <button type="button" class="control-btn" id="wikiGeoBtn" style="margin-top:0.5rem">Αναζήτηση Λημμάτων στην Wikipedia (10 χλμ)</button>
+            <div class="hub-grid" id="wikiGeoResults" style="margin-top:0.75rem"></div>
+        </div>
+
+        <div class="planner-card qr-box" style="margin-top:1.5rem" data-qr-host data-qr-url="https://fyleas.github.io/topothesia/" data-qr-slug="topothesia">
+            <h2 class="section-title" style="font-size:1.25rem">Εκτυπώσιμος Κωδικός QR Σελίδας</h2>
+        </div>
+    </div></section>'''
+    write_page(top_route, 'Τοποθεσία, Χάρτης & Ορθόδοξοι Ναοί', 'Προαιρετική τοποθεσία GPS, διαδραστικός χάρτης Άθωνα, αναζήτηση Ορθοδόξων Ναών κοντά σας, ψηφιακή πυξίδα, GPX και QR.', top_body, group=top_route, extra_scripts=live_scripts(top_route))
 
     # 12. SITEMAP.XML
     urls_xml = []

@@ -11,8 +11,11 @@ const PRECACHE_URLS = [
     './js/athos_hub.js',
     './js/athos_growth.js',
     './js/athos_workspace.js',
+    './js/athos_qr.js',
+    './js/athos_location.js',
     './js/vendor/suncalc.js',
     './data/eortologio-gr.js',
+    './data/athos_places.js',
     './data/monasteries.json',
     './data/relationships.json',
     './data/sources.json',
@@ -22,6 +25,7 @@ const PRECACHE_URLS = [
     './mones/index.html',
     './proskynima/index.html',
     './proskynitari/index.html',
+    './topothesia/index.html',
     './anagnostirio/index.html',
     './anazitisi/index.html',
     './manifest.webmanifest',
@@ -33,6 +37,9 @@ const NO_CACHE_HOSTS = new Set([
     'api.crossref.org',
     'api.openalex.org',
     'www.synaxarion.gr',
+    'overpass-api.de',
+    'tile.openstreetmap.org',
+    'el.wikipedia.org',
 ]);
 
 self.addEventListener('install', (event) => {

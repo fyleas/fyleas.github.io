@@ -405,6 +405,17 @@
         bgMusic.addEventListener('playing', () => {
             if (chantError) chantError.hidden = true;
             updateChantUI(true);
+            if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
+                try {
+                    navigator.mediaSession.metadata = new MediaMetadata({
+                        title: 'Ἐξομολογεῖσθε τῷ Κυρίῳ (Ψαλμὸς ρλε΄)',
+                        artist: 'Αγιορείτικο Προσκύνημα',
+                        album: 'Βυζαντινή Υμνολογία'
+                    });
+                    navigator.mediaSession.setActionHandler('play', () => bgMusic.play().catch(() => {}));
+                    navigator.mediaSession.setActionHandler('pause', () => bgMusic.pause());
+                } catch (e) {}
+            }
         });
         bgMusic.addEventListener('pause', () => updateChantUI(false));
         bgMusic.addEventListener('ended', () => updateChantUI(false));
