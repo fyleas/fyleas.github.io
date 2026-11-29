@@ -1987,14 +1987,11 @@
         const cardBox = qs('#wsDailyEditionCard');
         const grid = qs('#dailyEditionGrid');
         const statusEl = qs('#dailyEditionStatus');
-        const readBtn = qs('#dailyReadAloudBtn');
-        const stopBtn = qs('#dailyStopAloudBtn');
         const printPubBtn = qs('#dailyPrintPublicBtn');
         const printPrivBtn = qs('#dailyPrintPrivateBtn');
         if (!cardBox || !grid) return;
 
         let queueMinutes = 5;
-        let lastPublicText = '';
 
         const STUDY_SUGGESTIONS = [
             { title: 'Αποστολικό & Ευαγγελικό Ανάγνωσμα Ημέρας', est: '4 λεπτά (ενδ.)', url: 'imerologio/anagnosmata/index.html' },
@@ -2059,7 +2056,7 @@
             const privUl = createEl('ul', 'saints-list');
             let privCount = 0;
             if (window.AthosPersonalCalendar) {
-                const evs = window.AthosPersonalCalendar.occurrencesBetween(todayK, todayK);
+                const evs = window.AthosPersonalCalendar.getOccurrencesInRange(todayK, todayK, {});
                 evs.forEach((ev) => {
                     privCount++;
                     privUl.append(createEl('li', '', `${ev.allDay ? 'Ολοήμερο' : `${ev.startTime || ''}`} · ${ev.title}`));
@@ -2123,7 +2120,6 @@
                     fastP.textContent = 'Εκτός σύνδεσης — ελέγξτε το τοπικό Νηστειολόγιο.';
                 }
             }
-            lastPublicText = `${ctx.formatGreekDate(todayK, true)}. Παλαιό ημερολόγιο ${ctx.formatGreekDate(oldK, false)}. Εορτές: ${saints.slice(0, 3).join(', ') || 'κατά το συναξάρι ημέρας'}. ${fastSummary ? `Νηστεία: ${fastSummary}.` : ''}`;
         }
 
         document.querySelectorAll('[data-daily-queue]').forEach((b) => {
@@ -2132,24 +2128,6 @@
                 document.querySelectorAll('[data-daily-queue]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
                 renderDaily();
             });
-        });
-
-        readBtn?.addEventListener('click', () => {
-            if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-                if (statusEl) statusEl.textContent = 'Η σύνθεση φωνής δεν υποστηρίζεται σε αυτόν τον browser.';
-                return;
-            }
-            window.speechSynthesis.cancel();
-            const utt = new SpeechSynthesisUtterance(lastPublicText || statusEl?.textContent || '');
-            utt.lang = 'el-GR';
-            utt.rate = 0.95;
-            utt.onend = () => { if (stopBtn) stopBtn.hidden = true; };
-            if (stopBtn) stopBtn.hidden = false;
-            window.speechSynthesis.speak(utt);
-        });
-        stopBtn?.addEventListener('click', () => {
-            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-            if (stopBtn) stopBtn.hidden = true;
         });
 
         function triggerDailyPrint(includePrivate) {
@@ -2277,8 +2255,15 @@
         render();
     }
 
-    initCheckpointsTracker();
-    initWorkspacePage();
-    initDailyEdition();
-    initReadingPaths();
+    function mountWorkspace() {
+        applyGlobalPrefs(readPrefs());
+        renderHomePersonalSummary();
+        initCheckpointsTracker();
+        initWorkspacePage();
+        initDailyEdition();
+        initReadingPaths();
+    }
+    mountWorkspace();
+    if (window.AthosPageNav) window.AthosPageNav.onMount('workspace', mountWorkspace);
+    else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['workspace', mountWorkspace]);
 })();

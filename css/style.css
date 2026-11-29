@@ -2641,8 +2641,7 @@ html.pref-simple-mode .btn-ecclesiastical {
 
 input[type="file"],
 .leaflet-map-box,
-.cal-toolbar,
-.speech-bar {
+.cal-toolbar {
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;

@@ -123,6 +123,32 @@
     </footer>
     <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Κύρια πλοήγηση κινητού"><a href="../../index.html" class="mobile-bottom-link"><svg class="athos-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ico-sun"/></svg><span>Σήμερα</span></a><a href="../../imerologio/index.html" class="mobile-bottom-link"><svg class="athos-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ico-calendar"/></svg><span>Ημερολόγιο</span></a><a href="../../mones/index.html" class="mobile-bottom-link"><svg class="athos-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ico-landmark"/></svg><span>Άθως</span></a><a href="../../anagnostirio/index.html" class="mobile-bottom-link"><svg class="athos-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ico-book-open"/></svg><span>Βιβλιοθήκη</span></a><a href="../../proskynitari/index.html" class="mobile-bottom-link"><svg class="athos-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ico-user"/></svg><span>Εγώ</span></a></nav>
     
+    <audio id="bgMusic" loop src="../../audio/eksomologhste.mp3" preload="none"></audio>
+    <div class="chant-player" id="chantPlayer" role="region" aria-label="Αναπαραγωγή βυζαντινού ψαλμού">
+        <button type="button" id="musicToggle" class="chant-play-btn" aria-label="Αναπαραγωγή ψαλμού" aria-pressed="false">
+            <svg id="iconPlay" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4"/>
+            </svg>
+            <svg id="iconPause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="display: none;">
+                <rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>
+            </svg>
+        </button>
+        <div class="chant-details">
+            <span class="chant-title">Ἐξομολογεῖσθε τῷ Κυρίῳ</span>
+            <div class="chant-meta-row">
+                <span>Ψαλμὸς ρλε΄</span>
+                <span id="chantTime">0:00 / 0:00</span>
+            </div>
+            <label class="sr-only" for="chantSeek">Θέση αναπαραγωγής</label>
+            <input type="range" id="chantSeek" class="chant-seek" min="0" max="100" step="0.5" value="0" aria-label="Θέση αναπαραγωγής">
+            <span id="chantError" class="chant-error" role="status" hidden></span>
+        </div>
+        <div class="chant-volume-wrap">
+            <label class="sr-only" for="chantVolume">Ένταση ήχου</label>
+            <input type="range" id="chantVolume" class="chant-volume" min="0" max="1" step="0.05" value="0.7" aria-label="Ένταση ήχου">
+        </div>
+        <button type="button" id="chantCollapseBtn" class="control-btn chant-collapse-btn" aria-label="Σύμπτυξη / ανάπτυξη player" aria-expanded="true"><svg class="athos-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ico-chevron-down"/></svg></button>
+    </div>
     <script defer src="../../js/athos_icons.js"></script>
     
     <script defer src="../../js/site.js"></script>

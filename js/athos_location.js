@@ -75,165 +75,6 @@
         }
     }
 
-    // ===== 1. Paragraph-Chunked Greek Web Speech Synthesis (No 4500-char limit, voiceschanged, stops on competing audio) =====
-    function initSpeechAccessibility() {
-        const host = qs('#speechReaderBar');
-        const targetEl = qs('#readingsContainer') || qs('#synaxariDayContent') || qs('.editorial-prose') || qs('.reading-card') || qs('main');
-        if (!host || !targetEl) return;
-
-        if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-            host.textContent = 'Η συνθετική ακουστική ανάγνωση δεν υποστηρίζεται από αυτόν τον browser.';
-            return;
-        }
-
-        const Ico = window.AthosIcons;
-        const playBtn = Ico
-            ? Ico.makeControl({ icon: 'headphones', label: 'Ακρόαση Κειμένου', tooltip: 'Ακρόαση κειμένου', labeled: true, shortLabel: 'Ακρόαση' })
-            : createEl('button', 'control-btn', 'Ακρόαση Κειμένου');
-        playBtn.type = 'button';
-        const pauseBtn = Ico
-            ? Ico.makeControl({ icon: 'pause', label: 'Παύση ακρόασης', tooltip: 'Παύση', labeled: true, shortLabel: 'Παύση' })
-            : createEl('button', 'control-btn', 'Παύση');
-        pauseBtn.type = 'button';
-        const stopBtn = Ico
-            ? Ico.makeControl({ icon: 'square', label: 'Διακοπή ακρόασης', tooltip: 'Διακοπή', labeled: true, shortLabel: 'Διακοπή' })
-            : createEl('button', 'control-btn', 'Διακοπή');
-        stopBtn.type = 'button';
-        const rateSel = document.createElement('select');
-        rateSel.className = 'cal-select';
-        rateSel.setAttribute('aria-label', 'Ταχύτητα ανάγνωσης');
-        [['0.85', '0.85×'], ['1.0', '1.0×'], ['1.25', '1.25×']].forEach(([v, lbl]) => {
-            rateSel.append(new Option(`Ταχύτητα ${lbl}`, v, v === '1.0', v === '1.0'));
-        });
-        const progEl = createEl('span', 'muted-sub', 'Συνθετική φωνή browser (Web Speech API) — χωρίς όριο παραγράφων.');
-        pauseBtn.disabled = true;
-        stopBtn.disabled = true;
-        host.replaceChildren(playBtn, pauseBtn, stopBtn, rateSel, progEl);
-
-        let chunks = [];
-        let idx = 0;
-        let activeSession = 0;
-        let cachedVoice = null;
-
-        function refreshVoice() {
-            try {
-                const wantLang = document.documentElement.lang === 'en' ? 'en' : 'el';
-                const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-                cachedVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(wantLang)) || null;
-            } catch (e) {}
-        }
-        refreshVoice();
-        if (typeof window.speechSynthesis.addEventListener === 'function') {
-            window.speechSynthesis.addEventListener('voiceschanged', refreshVoice);
-        } else {
-            window.speechSynthesis.onvoiceschanged = refreshVoice;
-        }
-
-        function extractChunks() {
-            const clone = targetEl.cloneNode(true);
-            clone.querySelectorAll('button, select, input, nav, script, style, .hero-cta-row, .speech-bar, .cal-toolbar').forEach((n) => n.remove());
-            const blocks = Array.from(clone.querySelectorAll('h2, h3, p, li, blockquote'));
-            const texts = (blocks.length ? blocks : [clone])
-                .map((b) => (b.textContent || '').replace(/\s+/g, ' ').trim())
-                .filter((t) => t.length >= 4);
-            const splitOut = [];
-            texts.forEach((t) => {
-                if (t.length <= 420) {
-                    splitOut.push(t);
-                } else {
-                    const parts = t.match(/[^.!?;·]+[.!?;·]*/g) || [t];
-                    let buf = '';
-                    parts.forEach((pt) => {
-                        if ((buf + ' ' + pt).length > 420 && buf) {
-                            splitOut.push(buf.trim());
-                            buf = pt;
-                        } else {
-                            buf += (buf ? ' ' : '') + pt;
-                        }
-                    });
-                    if (buf.trim()) splitOut.push(buf.trim());
-                }
-            });
-            return splitOut;
-        }
-
-        function setPauseVisual(isPaused) {
-            if (Ico) {
-                Ico.setIconElement(pauseBtn, isPaused ? 'play' : 'pause', {
-                    size: 18,
-                    visibleText: isPaused ? 'Συνέχιση' : 'Παύση',
-                    label: isPaused ? 'Συνέχιση ακρόασης' : 'Παύση ακρόασης'
-                });
-            } else {
-                pauseBtn.textContent = isPaused ? 'Συνέχιση' : 'Παύση';
-            }
-        }
-
-        function stopSpeech() {
-            activeSession++;
-            window.speechSynthesis.cancel();
-            pauseBtn.disabled = true;
-            stopBtn.disabled = true;
-            setPauseVisual(false);
-            progEl.textContent = 'Συνθετική φωνή browser (Web Speech API) — ολοκληρώθηκε ή διακόπηκε.';
-        }
-
-        function speakNext(sessionId) {
-            if (sessionId !== activeSession || idx >= chunks.length) {
-                if (sessionId === activeSession) stopSpeech();
-                return;
-            }
-            const utt = new SpeechSynthesisUtterance(chunks[idx]);
-            utt.lang = document.documentElement.lang === 'en' ? 'en-US' : 'el-GR';
-            utt.rate = parseFloat(rateSel.value || '1.0');
-            if (cachedVoice) utt.voice = cachedVoice;
-            utt.onstart = () => {
-                if (sessionId !== activeSession) return;
-                pauseBtn.disabled = false;
-                stopBtn.disabled = false;
-                progEl.textContent = `Ανάγνωση: παράγραφος ${idx + 1} / ${chunks.length}`;
-            };
-            utt.onend = () => {
-                if (sessionId !== activeSession) return;
-                idx++;
-                speakNext(sessionId);
-            };
-            utt.onerror = () => {
-                if (sessionId === activeSession) stopSpeech();
-            };
-            window.speechSynthesis.speak(utt);
-        }
-
-        playBtn.addEventListener('click', () => {
-            const synth = window.speechSynthesis;
-            if (synth.paused) {
-                synth.resume();
-                setPauseVisual(false);
-                return;
-            }
-            chunks = extractChunks();
-            if (!chunks.length) {
-                progEl.textContent = 'Δεν βρέθηκε κείμενο ανάγνωσης σε αυτή τη σελίδα.';
-                return;
-            }
-            refreshVoice();
-            synth.cancel();
-            idx = 0;
-            const sid = ++activeSession;
-            speakNext(sid);
-        });
-
-        pauseBtn.addEventListener('click', () => {
-            const synth = window.speechSynthesis;
-            if (synth.paused) { synth.resume(); setPauseVisual(false); }
-            else if (synth.speaking) { synth.pause(); setPauseVisual(true); }
-        });
-
-        stopBtn.addEventListener('click', stopSpeech);
-        document.querySelectorAll('audio, video').forEach((m) => m.addEventListener('play', stopSpeech));
-        window.addEventListener('pagehide', stopSpeech);
-    }
-
     // ===== 2. QR SVG Rendering & Print / Download ([data-qr-host]) =====
     function initQrHosts() {
         if (!window.AthosQR) return;
@@ -1204,7 +1045,11 @@
         updateLocationView(true);
     }
 
-    initSpeechAccessibility();
-    initQrHosts();
-    initLocationPlatform();
+    function mountLocation() {
+        initQrHosts();
+        initLocationPlatform();
+    }
+    mountLocation();
+    if (window.AthosPageNav) window.AthosPageNav.onMount('location', mountLocation);
+    else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['location', mountLocation]);
 })();

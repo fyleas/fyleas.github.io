@@ -3029,80 +3029,95 @@
         renderList();
     }
 
-    // ===== Initialize Modules Conditionally =====
-    const todayKey = athensDateKey(new Date());
+    // ===== Initialize Modules Conditionally (Supports Persistent PJAX Soft Navigation) =====
+    let clockTimerStarted = false;
+    let weatherTimerStarted = false;
 
-    if (qs('#civilClock') || qs('#byzClock')) {
-        tickClocks((newDayKey) => {
-            if (qs('#oldDayCard') && !qs('#monthGrid')) {
-                loadDualDayCards(newDayKey);
-            }
-            if (qs('#feastsCountdown')) {
-                const limit = Number(qs('#feastsCountdown').dataset.limit || 6);
-                renderCountdownGrid(qs('#feastsCountdown'), newDayKey, limit);
-            }
-        });
-        setInterval(() => tickClocks(null), 1000);
-    }
+    function mountLivePrimary() {
+        const todayKey = athensDateKey(new Date());
 
-    if (qs('#monthGrid')) {
-        initMonthlyCalendar();
-    } else if (qs('#oldDayCard') && qs('#newDayCard')) {
-        const cardDate = qs('#dynamicFastingPeriods') ? AthosContext.getDate() : todayKey;
-        loadDualDayCards(cardDate);
-        if (qs('#dynamicFastingPeriods')) {
-            contextSubscribers.add((st) => loadDualDayCards(st.date));
+        if (qs('#civilClock') || qs('#byzClock')) {
+            tickClocks((newDayKey) => {
+                if (qs('#oldDayCard') && !qs('#monthGrid')) {
+                    loadDualDayCards(newDayKey);
+                }
+                if (qs('#feastsCountdown')) {
+                    const limit = Number(qs('#feastsCountdown').dataset.limit || 6);
+                    renderCountdownGrid(qs('#feastsCountdown'), newDayKey, limit);
+                }
+            });
+            if (!clockTimerStarted) {
+                clockTimerStarted = true;
+                setInterval(() => { if (qs('#civilClock') || qs('#byzClock')) tickClocks(null); }, 1000);
+            }
         }
-    }
 
-    syncAllContextLinks();
-
-    // Shared contextual study bar (#sharedDateBar) when rendered on page
-    const barInput = qs('#sharedDateInput');
-    if (barInput) {
-        barInput.value = AthosContext.getDate();
-        barInput.addEventListener('change', () => {
-            if (isValidDateKey(barInput.value)) setSharedContext({ date: barInput.value, explicitDate: true }, { push: true });
-        });
-        qs('#sharedPrevBtn')?.addEventListener('click', () => setSharedContext({ date: shiftCivilKey(AthosContext.getDate(), -1), explicitDate: true }, { push: true }));
-        qs('#sharedNextBtn')?.addEventListener('click', () => setSharedContext({ date: shiftCivilKey(AthosContext.getDate(), 1), explicitDate: true }, { push: true }));
-        qs('#sharedTodayBtn')?.addEventListener('click', () => setSharedContext({ date: athensDateKey(new Date()), explicitDate: true }, { push: true }));
-        document.querySelectorAll('[data-shared-cal]').forEach((b) => {
-            b.addEventListener('click', () => setSharedContext({ calendar: b.dataset.sharedCal }, { push: true }));
-        });
-        qs('#sharedShareBtn')?.addEventListener('click', async () => {
-            const label = formatGreekDate(AthosContext.getDate(), false);
-            if (navigator.share) {
-                try { await navigator.share({ title: `Μελέτη ημέρας ${label}`, url: window.location.href }); return; } catch (e) {}
+        if (qs('#monthGrid')) {
+            initMonthlyCalendar();
+        } else if (qs('#oldDayCard') && qs('#newDayCard')) {
+            const cardDate = qs('#dynamicFastingPeriods') ? AthosContext.getDate() : todayKey;
+            loadDualDayCards(cardDate);
+            if (qs('#dynamicFastingPeriods') && !document.body.dataset.nisteiesCtxBound) {
+                document.body.dataset.nisteiesCtxBound = '1';
+                contextSubscribers.add((st) => { if (qs('#dynamicFastingPeriods')) loadDualDayCards(st.date); });
             }
-            try {
-                await navigator.clipboard.writeText(window.location.href);
-                setText('sharedDateLabel', `Αντιγράφηκε σύνδεσμος για ${label}`);
-            } catch (e) {}
-        });
-    }
+        }
 
-    if (qs('#feastsCountdown') && !qs('#civilClock')) {
-        const limit = Number(qs('#feastsCountdown').dataset.limit || 12);
-        renderCountdownGrid(qs('#feastsCountdown'), todayKey, limit);
-    }
+        syncAllContextLinks();
 
-    if (qs('#homeWeather') || qs('#weatherGrid')) {
-        const isFullWeather = qs('#weatherGrid')?.dataset.full === 'true';
-        renderWeatherTargets(Boolean(isFullWeather));
-        setInterval(() => renderWeatherTargets(Boolean(isFullWeather)), TTL_WEATHER);
-    }
+        const barInput = qs('#sharedDateInput');
+        if (barInput) {
+            barInput.value = AthosContext.getDate();
+            barInput.addEventListener('change', () => {
+                if (isValidDateKey(barInput.value)) setSharedContext({ date: barInput.value, explicitDate: true }, { push: true });
+            });
+            qs('#sharedPrevBtn')?.addEventListener('click', () => setSharedContext({ date: shiftCivilKey(AthosContext.getDate(), -1), explicitDate: true }, { push: true }));
+            qs('#sharedNextBtn')?.addEventListener('click', () => setSharedContext({ date: shiftCivilKey(AthosContext.getDate(), 1), explicitDate: true }, { push: true }));
+            qs('#sharedTodayBtn')?.addEventListener('click', () => setSharedContext({ date: athensDateKey(new Date()), explicitDate: true }, { push: true }));
+            document.querySelectorAll('[data-shared-cal]').forEach((b) => {
+                b.addEventListener('click', () => setSharedContext({ calendar: b.dataset.sharedCal }, { push: true }));
+            });
+            qs('#sharedShareBtn')?.addEventListener('click', async () => {
+                const label = formatGreekDate(AthosContext.getDate(), false);
+                if (navigator.share) {
+                    try { await navigator.share({ title: `Μελέτη ημέρας ${label}`, url: window.location.href }); return; } catch (e) {}
+                }
+                try {
+                    await navigator.clipboard.writeText(window.location.href);
+                    setText('sharedDateLabel', `Αντιγράφηκε σύνδεσμος για ${label}`);
+                } catch (e) {}
+            });
+        }
 
-    if (qs('#readingsContainer')) {
-        initReadingsPage();
-    }
+        if (qs('#feastsCountdown') && !qs('#civilClock')) {
+            const limit = Number(qs('#feastsCountdown').dataset.limit || 12);
+            renderCountdownGrid(qs('#feastsCountdown'), todayKey, limit);
+        }
 
-    if (qs('#dynamicFastingPeriods')) {
-        initNisteiesPeriods();
-    }
+        if (qs('#homeWeather') || qs('#weatherGrid')) {
+            const isFullWeather = qs('#weatherGrid')?.dataset.full === 'true';
+            renderWeatherTargets(Boolean(isFullWeather));
+            if (!weatherTimerStarted) {
+                weatherTimerStarted = true;
+                setInterval(() => {
+                    if (qs('#homeWeather') || qs('#weatherGrid')) {
+                        renderWeatherTargets(qs('#weatherGrid')?.dataset.full === 'true');
+                    }
+                }, TTL_WEATHER);
+            }
+        }
 
-    if (qs('#synContainer')) {
-        initSynaxariWidget();
+        if (qs('#readingsContainer')) {
+            initReadingsPage();
+        }
+
+        if (qs('#dynamicFastingPeriods')) {
+            initNisteiesPeriods();
+        }
+
+        if (qs('#synContainer')) {
+            initSynaxariWidget();
+        }
     }
 
     // ===== 11. Open-Meteo Marine Forecast (/kairos/) =====
@@ -3696,37 +3711,30 @@
         });
     }
 
-    if (qs('#bibSearchBox')) {
-        initBibSearch();
-    }
-    initBirthdateExplorer();
-    initReverseReadingsExplorer();
-    initKioskDisplay();
-    initPigesFreshness();
+    function mountLivePage() {
+        try {
+            const p = new URLSearchParams(window.location.search);
+            const qpDate = p.get('date');
+            const qpCal = p.get('calendar');
+            if (qpDate && isValidDateKey(qpDate)) sharedState.date = qpDate;
+            if (qpCal === 'old' || qpCal === 'new' || qpCal === 'both') sharedState.calendar = qpCal;
+        } catch (e) {}
 
-    if (qs('#marineWeatherBox')) {
-        renderMarineForecast();
+        mountLivePrimary();
+        if (qs('#bibSearchBox')) initBibSearch();
+        initBirthdateExplorer();
+        initReverseReadingsExplorer();
+        initKioskDisplay();
+        initPigesFreshness();
+        if (qs('#marineWeatherBox')) renderMarineForecast();
+        initInteractiveGuides();
+        if (qs('#archiveSpotlight')) initArchiveHighlight();
+        if (qs('#cycleGrid')) initLiturgicalCycle();
+        if (qs('#simDate')) initByzantineSimulator();
+        if (qs('#pilgrimPlanner')) initPilgrimagePlanner();
+        if (qs('#bmList')) initPersonalReader();
     }
-
-    initInteractiveGuides();
-
-    if (qs('#archiveSpotlight')) {
-        initArchiveHighlight();
-    }
-
-    if (qs('#cycleGrid')) {
-        initLiturgicalCycle();
-    }
-
-    if (qs('#simDate')) {
-        initByzantineSimulator();
-    }
-
-    if (qs('#pilgrimPlanner')) {
-        initPilgrimagePlanner();
-    }
-
-    if (qs('#bmList')) {
-        initPersonalReader();
-    }
+    mountLivePage();
+    if (window.AthosPageNav) window.AthosPageNav.onMount('live', mountLivePage);
+    else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['live', mountLivePage]);
 })();

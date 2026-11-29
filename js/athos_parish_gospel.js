@@ -791,7 +791,12 @@
         renderPeriod();
     }
 
-    initParishServicesFinder();
-    initInteractiveGospel();
-    initHistoricalAtlas();
+    function mountParishGospel() {
+        initParishServicesFinder();
+        initInteractiveGospel();
+        initHistoricalAtlas();
+    }
+    mountParishGospel();
+    if (window.AthosPageNav) window.AthosPageNav.onMount('parish-gospel', mountParishGospel);
+    else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['parish-gospel', mountParishGospel]);
 })();

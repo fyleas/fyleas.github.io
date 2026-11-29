@@ -363,9 +363,9 @@
             linkBtn = document.createElement('a');
             linkBtn.id = 'navWorkspaceLink';
             linkBtn.className = 'control-btn nav-workspace-btn';
-            linkBtn.href = relToRoot('proskynitari/index.html');
             controls.prepend(linkBtn);
         }
+        linkBtn.href = relToRoot('proskynitari/index.html');
 
         let quickOut = document.getElementById('navQuickLogoutBtn');
 
@@ -574,4 +574,6 @@
         importGuestDataToCurrentAccount,
         subscribe: (fn) => { subscribers.add(fn); return () => subscribers.delete(fn); }
     };
+    if (window.AthosPageNav) window.AthosPageNav.onMount('account-header', updateHeaderAccountUI);
+    else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['account-header', updateHeaderAccountUI]);
 })();

@@ -64,7 +64,7 @@
         });
     }
 
-    // ===== 2. Greek Accent-Insensitive Normalization & Filtering =====
+    // ===== 2. Page-Scoped UI Initializers (Filter, View Toggle, Gallery, Video Facades) =====
     function normalizeGreek(str) {
         return (str || '')
             .normalize('NFD')
@@ -73,205 +73,6 @@
             .replace(/ς/g, 'σ');
     }
 
-    const filterInput = qs('#filterInput');
-    const filterCount = qs('#filterCount');
-    if (filterInput) {
-        const items = Array.from(document.querySelectorAll('[data-filter-item]'));
-        function runFilter() {
-            const q = normalizeGreek(filterInput.value.trim());
-            let shown = 0;
-            items.forEach((el) => {
-                const hay = normalizeGreek(el.dataset.search || el.textContent);
-                const match = !q || hay.includes(q);
-                el.hidden = !match;
-                if (match) shown++;
-            });
-            if (filterCount) {
-                filterCount.textContent = shown > 0
-                    ? `${shown} από ${items.length} αποτελέσματα`
-                    : 'Δεν βρέθηκαν αποτελέσματα.';
-            }
-        }
-        filterInput.addEventListener('input', runFilter);
-        runFilter();
-    }
-
-    // View toggle for Monasteries & Sketes
-    const viewCardsBtn = qs('#viewCardsBtn');
-    const viewCompactBtn = qs('#viewCompactBtn');
-    const monasteryGrid = qs('#monasteryGrid');
-    const sketeGrid = qs('#sketeGrid');
-    if (viewCardsBtn && viewCompactBtn) {
-        function setCompact(compact) {
-            if (monasteryGrid) monasteryGrid.classList.toggle('compact-view', compact);
-            if (sketeGrid) sketeGrid.classList.toggle('compact-view', compact);
-            viewCardsBtn.setAttribute('aria-pressed', compact ? 'false' : 'true');
-            viewCardsBtn.classList.toggle('is-active', !compact);
-            viewCompactBtn.setAttribute('aria-pressed', compact ? 'true' : 'false');
-            viewCompactBtn.classList.toggle('is-active', compact);
-        }
-        viewCardsBtn.addEventListener('click', () => setCompact(false));
-        viewCompactBtn.addEventListener('click', () => setCompact(true));
-    }
-
-    // ===== 4. Gallery Pagination, Search & Native Dialog Lightbox with 2x Zoom =====
-    const galleryDataEl = qs('#galleryData');
-    if (galleryDataEl) {
-        const allItems = JSON.parse(galleryDataEl.textContent);
-        const grid = qs('#galleryGrid');
-        const galleryCount = qs('#galleryCount');
-        const gallerySearch = qs('#gallerySearch');
-        const prevBtn = qs('#prevPage');
-        const nextBtn = qs('#nextPage');
-        const pageCount = qs('#pageCount');
-        const dialog = qs('#galleryDialog');
-        const photoEl = qs('#dialogPhoto');
-        const captionEl = qs('#dialogCaption');
-        const numberEl = qs('#dialogNumber');
-        const origEl = qs('#dialogOriginal');
-        const zoomBtn = qs('#dialogZoom');
-        const closeBtn = qs('#dialogClose');
-        const prevPhotoBtn = qs('#dialogPrev');
-        const nextPhotoBtn = qs('#dialogNext');
-
-        const PAGE_SIZE = 24;
-        let filtered = allItems;
-        let page = 0;
-        let currentIndex = 0;
-        let opener = null;
-        let zoomed = false;
-
-        function setZoom(state) {
-            zoomed = state;
-            if (photoEl) photoEl.classList.toggle('zoomed', zoomed);
-            if (zoomBtn) {
-                zoomBtn.textContent = zoomed ? '1×' : '2×';
-                zoomBtn.setAttribute('aria-pressed', zoomed ? 'true' : 'false');
-            }
-        }
-
-        function showPhoto() {
-            const item = filtered[currentIndex];
-            if (!item || !photoEl) return;
-            setZoom(false);
-            photoEl.src = item.src;
-            photoEl.alt = item.name;
-            if (captionEl) captionEl.textContent = item.name;
-            if (numberEl) numberEl.textContent = `${currentIndex + 1} / ${filtered.length}`;
-            if (origEl) origEl.href = item.src;
-        }
-
-        function movePhoto(step) {
-            if (!filtered.length) return;
-            currentIndex = (currentIndex + step + filtered.length) % filtered.length;
-            showPhoto();
-        }
-
-        function renderPage() {
-            const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-            page = Math.min(Math.max(0, page), totalPages - 1);
-            const start = page * PAGE_SIZE;
-            const end = Math.min(start + PAGE_SIZE, filtered.length);
-
-            const frag = document.createDocumentFragment();
-            for (let i = start; i < end; i++) {
-                const item = filtered[i];
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'photo-card';
-
-                const thumb = document.createElement('div');
-                thumb.className = 'photo-thumb';
-
-                const img = document.createElement('img');
-                img.src = item.src;
-                img.alt = item.name;
-                img.loading = (i - start < 8) ? 'eager' : 'lazy';
-                img.decoding = 'async';
-                img.addEventListener('error', () => {
-                    if (img.dataset.errHandled) return;
-                    img.dataset.errHandled = '1';
-                    img.alt = `${item.name} (μη διαθέσιμη εικόνα)`;
-                });
-
-                const cap = document.createElement('span');
-                cap.className = 'photo-caption';
-                cap.textContent = item.name;
-
-                thumb.appendChild(img);
-                btn.append(thumb, cap);
-                btn.addEventListener('click', () => {
-                    opener = btn;
-                    currentIndex = i;
-                    showPhoto();
-                    if (dialog && typeof dialog.showModal === 'function') {
-                        dialog.showModal();
-                    }
-                });
-                frag.appendChild(btn);
-            }
-
-            grid.replaceChildren(frag);
-            if (galleryCount) {
-                galleryCount.textContent = filtered.length
-                    ? `Εικόνες ${start + 1}–${end} από ${filtered.length}`
-                    : 'Δεν βρέθηκαν εικόνες.';
-            }
-            if (pageCount) pageCount.textContent = `Σελίδα ${page + 1} / ${totalPages}`;
-            if (prevBtn) prevBtn.disabled = page === 0;
-            if (nextBtn) nextBtn.disabled = page >= totalPages - 1;
-        }
-
-        if (gallerySearch) {
-            gallerySearch.addEventListener('input', () => {
-                const q = normalizeGreek(gallerySearch.value.trim());
-                filtered = allItems.filter((it) => normalizeGreek(it.name).includes(q));
-                page = 0;
-                renderPage();
-            });
-        }
-
-        if (prevBtn) {
-            prevBtn.addEventListener('click', () => {
-                page--;
-                renderPage();
-                if (prevBtn.disabled && nextBtn) nextBtn.focus();
-            });
-        }
-        if (nextBtn) {
-            nextBtn.addEventListener('click', () => {
-                page++;
-                renderPage();
-                if (nextBtn.disabled && prevBtn) prevBtn.focus();
-            });
-        }
-
-        if (dialog) {
-            if (closeBtn) closeBtn.addEventListener('click', () => dialog.close());
-            if (zoomBtn) zoomBtn.addEventListener('click', () => setZoom(!zoomed));
-            if (photoEl) {
-                photoEl.addEventListener('click', () => { if (zoomed) setZoom(false); });
-            }
-            if (prevPhotoBtn) prevPhotoBtn.addEventListener('click', () => movePhoto(-1));
-            if (nextPhotoBtn) nextPhotoBtn.addEventListener('click', () => movePhoto(1));
-            dialog.addEventListener('click', (e) => {
-                if (e.target === dialog) dialog.close();
-            });
-            dialog.addEventListener('close', () => {
-                setZoom(false);
-                if (photoEl) photoEl.removeAttribute('src');
-                if (opener && typeof opener.focus === 'function') opener.focus();
-            });
-            dialog.addEventListener('keydown', (e) => {
-                if (e.key === 'ArrowLeft') { e.preventDefault(); movePhoto(-1); }
-                if (e.key === 'ArrowRight') { e.preventDefault(); movePhoto(1); }
-            });
-        }
-
-        renderPage();
-    }
-
-    // ===== 5. Video Click-Only Facades & Media Playback Coordination =====
     const bgMusic = qs('#bgMusic');
 
     function resetFacade(slot) {
@@ -341,18 +142,200 @@
         slot.replaceChildren(iframe);
     }
 
-    document.querySelectorAll('.video-slot').forEach(resetFacade);
-    if (window.location.protocol === 'file:') {
-        const notice = qs('#videoLocalNotice');
-        if (notice) notice.hidden = false;
+    function mountSitePageFeatures() {
+        const filterInput = qs('#filterInput');
+        const filterCount = qs('#filterCount');
+        if (filterInput && !filterInput.dataset.siteMounted) {
+            filterInput.dataset.siteMounted = '1';
+            const items = Array.from(document.querySelectorAll('[data-filter-item]'));
+            function runFilter() {
+                const q = normalizeGreek(filterInput.value.trim());
+                let shown = 0;
+                items.forEach((el) => {
+                    const hay = normalizeGreek(el.dataset.search || el.textContent);
+                    const match = !q || hay.includes(q);
+                    el.hidden = !match;
+                    if (match) shown++;
+                });
+                if (filterCount) {
+                    filterCount.textContent = shown > 0
+                        ? `${shown} από ${items.length} αποτελέσματα`
+                        : 'Δεν βρέθηκαν αποτελέσματα.';
+                }
+            }
+            filterInput.addEventListener('input', runFilter);
+            runFilter();
+        }
+
+        const viewCardsBtn = qs('#viewCardsBtn');
+        const viewCompactBtn = qs('#viewCompactBtn');
+        const monasteryGrid = qs('#monasteryGrid');
+        const sketeGrid = qs('#sketeGrid');
+        if (viewCardsBtn && viewCompactBtn && !viewCardsBtn.dataset.siteMounted) {
+            viewCardsBtn.dataset.siteMounted = '1';
+            function setCompact(compact) {
+                if (monasteryGrid) monasteryGrid.classList.toggle('compact-view', compact);
+                if (sketeGrid) sketeGrid.classList.toggle('compact-view', compact);
+                viewCardsBtn.setAttribute('aria-pressed', compact ? 'false' : 'true');
+                viewCardsBtn.classList.toggle('is-active', !compact);
+                viewCompactBtn.setAttribute('aria-pressed', compact ? 'true' : 'false');
+                viewCompactBtn.classList.toggle('is-active', compact);
+            }
+            viewCardsBtn.addEventListener('click', () => setCompact(false));
+            viewCompactBtn.addEventListener('click', () => setCompact(true));
+        }
+
+        const galleryDataEl = qs('#galleryData');
+        if (galleryDataEl && !galleryDataEl.dataset.siteMounted) {
+            galleryDataEl.dataset.siteMounted = '1';
+            const allItems = JSON.parse(galleryDataEl.textContent);
+            const grid = qs('#galleryGrid');
+            const galleryCount = qs('#galleryCount');
+            const gallerySearch = qs('#gallerySearch');
+            const prevBtn = qs('#prevPage');
+            const nextBtn = qs('#nextPage');
+            const pageCount = qs('#pageCount');
+            const dialog = qs('#galleryDialog');
+            const photoEl = qs('#dialogPhoto');
+            const captionEl = qs('#dialogCaption');
+            const numberEl = qs('#dialogNumber');
+            const origEl = qs('#dialogOriginal');
+            const zoomBtn = qs('#dialogZoom');
+            const closeBtn = qs('#dialogClose');
+            const prevPhotoBtn = qs('#dialogPrev');
+            const nextPhotoBtn = qs('#dialogNext');
+
+            const PAGE_SIZE = 24;
+            let filtered = allItems;
+            let page = 0;
+            let currentIndex = 0;
+            let opener = null;
+            let zoomed = false;
+
+            function setZoom(state) {
+                zoomed = state;
+                if (photoEl) photoEl.classList.toggle('zoomed', zoomed);
+                if (zoomBtn) {
+                    zoomBtn.textContent = zoomed ? '1×' : '2×';
+                    zoomBtn.setAttribute('aria-pressed', zoomed ? 'true' : 'false');
+                }
+            }
+
+            function showPhoto() {
+                const item = filtered[currentIndex];
+                if (!item || !photoEl) return;
+                setZoom(false);
+                photoEl.src = item.src;
+                photoEl.alt = item.name;
+                if (captionEl) captionEl.textContent = item.name;
+                if (numberEl) numberEl.textContent = `${currentIndex + 1} / ${filtered.length}`;
+                if (origEl) origEl.href = item.src;
+            }
+
+            function movePhoto(step) {
+                if (!filtered.length) return;
+                currentIndex = (currentIndex + step + filtered.length) % filtered.length;
+                showPhoto();
+            }
+
+            function renderPage() {
+                const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+                page = Math.min(Math.max(0, page), totalPages - 1);
+                const start = page * PAGE_SIZE;
+                const end = Math.min(start + PAGE_SIZE, filtered.length);
+
+                const frag = document.createDocumentFragment();
+                for (let i = start; i < end; i++) {
+                    const item = filtered[i];
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'photo-card';
+                    const thumb = document.createElement('div');
+                    thumb.className = 'photo-thumb';
+                    const img = document.createElement('img');
+                    img.src = item.src;
+                    img.alt = item.name;
+                    img.loading = (i - start < 8) ? 'eager' : 'lazy';
+                    img.decoding = 'async';
+                    img.addEventListener('error', () => {
+                        if (img.dataset.errHandled) return;
+                        img.dataset.errHandled = '1';
+                        img.alt = `${item.name} (μη διαθέσιμη εικόνα)`;
+                    });
+                    const cap = document.createElement('span');
+                    cap.className = 'photo-caption';
+                    cap.textContent = item.name;
+                    thumb.appendChild(img);
+                    btn.append(thumb, cap);
+                    btn.addEventListener('click', () => {
+                        opener = btn;
+                        currentIndex = i;
+                        showPhoto();
+                        if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+                    });
+                    frag.appendChild(btn);
+                }
+
+                grid.replaceChildren(frag);
+                if (galleryCount) {
+                    galleryCount.textContent = filtered.length
+                        ? `Εικόνες ${start + 1}–${end} από ${filtered.length}`
+                        : 'Δεν βρέθηκαν εικόνες.';
+                }
+                if (pageCount) pageCount.textContent = `Σελίδα ${page + 1} / ${totalPages}`;
+                if (prevBtn) prevBtn.disabled = page === 0;
+                if (nextBtn) nextBtn.disabled = page >= totalPages - 1;
+            }
+
+            gallerySearch?.addEventListener('input', () => {
+                const q = normalizeGreek(gallerySearch.value.trim());
+                filtered = allItems.filter((it) => normalizeGreek(it.name).includes(q));
+                page = 0;
+                renderPage();
+            });
+            prevBtn?.addEventListener('click', () => { page--; renderPage(); if (prevBtn.disabled && nextBtn) nextBtn.focus(); });
+            nextBtn?.addEventListener('click', () => { page++; renderPage(); if (nextBtn.disabled && prevBtn) prevBtn.focus(); });
+            if (dialog) {
+                closeBtn?.addEventListener('click', () => dialog.close());
+                zoomBtn?.addEventListener('click', () => setZoom(!zoomed));
+                photoEl?.addEventListener('click', () => { if (zoomed) setZoom(false); });
+                prevPhotoBtn?.addEventListener('click', () => movePhoto(-1));
+                nextPhotoBtn?.addEventListener('click', () => movePhoto(1));
+                dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+                dialog.addEventListener('close', () => {
+                    setZoom(false);
+                    if (photoEl) photoEl.removeAttribute('src');
+                    if (opener && typeof opener.focus === 'function') opener.focus();
+                });
+                dialog.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowLeft') { e.preventDefault(); movePhoto(-1); }
+                    if (e.key === 'ArrowRight') { e.preventDefault(); movePhoto(1); }
+                });
+            }
+            renderPage();
+        }
+
+        document.querySelectorAll('.video-slot').forEach((slot) => {
+            if (!slot.dataset.siteMounted) {
+                slot.dataset.siteMounted = '1';
+                resetFacade(slot);
+            }
+        });
+        if (window.location.protocol === 'file:') {
+            const notice = qs('#videoLocalNotice');
+            if (notice) notice.hidden = false;
+        }
+        document.querySelectorAll('video, audio').forEach((media) => {
+            if (media.id === 'bgMusic' || media.dataset.siteMediaBound) return;
+            media.dataset.siteMediaBound = '1';
+            media.addEventListener('play', () => {
+                stopOtherEmbeds(null);
+                pauseAllMediaExcept(media);
+            });
+        });
     }
 
-    document.querySelectorAll('video, audio').forEach((media) => {
-        media.addEventListener('play', () => {
-            stopOtherEmbeds(null);
-            pauseAllMediaExcept(media);
-        });
-    });
+    mountSitePageFeatures();
 
     // ===== 6. Chant Player (Zero initial preload) =====
     const musicToggle = qs('#musicToggle');
@@ -536,6 +519,192 @@
         }
         e.preventDefault();
         const rootRel = document.body?.dataset.siteRoot || './';
-        window.location.href = `${rootRel}anazitisi/index.html`;
+        navigateSoft(`${rootRel}anazitisi/index.html`, true);
     });
+
+    // ===== 9. Persistent Audio & Soft Navigation (PJAX) Across All Site Pages =====
+    const mounts = new Map();
+    if (Array.isArray(window.__ATHOS_MOUNTS)) {
+        window.__ATHOS_MOUNTS.forEach(([id, fn]) => {
+            if (id && typeof fn === 'function') mounts.set(id, fn);
+        });
+        window.__ATHOS_MOUNTS.length = 0;
+    }
+    mounts.set('site-features', mountSitePageFeatures);
+
+    const loadedScriptPaths = new Set();
+    document.querySelectorAll('script[src]').forEach((sc) => {
+        try { loadedScriptPaths.add(new URL(sc.src, window.location.href).pathname); } catch (e) {}
+    });
+
+    function runAllMounts() {
+        mounts.forEach((fn) => {
+            try { fn(); } catch (e) { console.error('[AthosPageNav mount]', e); }
+        });
+    }
+
+    function loadScriptSequentially(absUrl) {
+        return new Promise((resolve) => {
+            try {
+                const path = new URL(absUrl, window.location.href).pathname;
+                if (loadedScriptPaths.has(path)) { resolve(true); return; }
+                loadedScriptPaths.add(path);
+                const s = document.createElement('script');
+                s.src = absUrl;
+                s.async = false;
+                s.onload = () => resolve(true);
+                s.onerror = () => resolve(false);
+                document.body.appendChild(s);
+            } catch (e) {
+                resolve(false);
+            }
+        });
+    }
+
+    // Restore collapse / volume smoothly on cold reload (audio continues uninterrupted on soft nav)
+    try {
+        const savedS = JSON.parse(sessionStorage.getItem('athos-chant-ui-v1') || 'null');
+        if (savedS && bgMusic && Number.isFinite(savedS.volume)) {
+            bgMusic.volume = Math.min(1, Math.max(0, savedS.volume));
+            if (chantVolume) chantVolume.value = String(bgMusic.volume);
+        }
+        if (bgMusic) {
+            bgMusic.addEventListener('volumechange', () => {
+                try { sessionStorage.setItem('athos-chant-ui-v1', JSON.stringify({ volume: bgMusic.volume })); } catch (e) {}
+            });
+        }
+    } catch (e) {}
+
+    let navInFlight = null;
+
+    async function navigateSoft(targetHref, pushHistory) {
+        if (window.location.protocol === 'file:' || !('DOMParser' in window)) {
+            window.location.href = targetHref;
+            return;
+        }
+        const resolved = new URL(targetHref, window.location.href);
+        if (resolved.origin !== window.location.origin) {
+            window.location.href = targetHref;
+            return;
+        }
+        if (navInFlight) navInFlight.abort();
+        navInFlight = new AbortController();
+
+        try {
+            const res = await fetch(resolved.href, { signal: navInFlight.signal, headers: { 'X-Athos-Nav': '1' } });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const html = await res.text();
+            const nextDoc = new DOMParser().parseFromString(html, 'text/html');
+            const nextMain = nextDoc.querySelector('#main');
+            const curMain = qs('#main');
+            if (!nextMain || !curMain) {
+                window.location.href = resolved.href;
+                return;
+            }
+
+            // Close temporary dialogs/menus/kiosk before swap (never touch #bgMusic / #chantPlayer!)
+            document.querySelectorAll('dialog[open]').forEach((d) => { try { d.close(); } catch (e) {} });
+            document.body.classList.remove('athos-kiosk-mode', 'athos-daily-printing', 'athos-daily-print-public');
+            closeMenu(false);
+
+            // Sync document metadata & root base
+            document.title = nextDoc.title || document.title;
+            document.documentElement.lang = nextDoc.documentElement.lang || 'el';
+            document.body.dataset.siteRoot = nextDoc.body?.dataset?.siteRoot || './';
+
+            // Update URL & History before scripts inspect window.location
+            if (pushHistory) {
+                history.pushState({ athosNav: true }, '', resolved.href);
+            }
+
+            // Swap main workspace & chrome links while preserving #navToggle listener & #chantPlayer audio element!
+            curMain.replaceWith(document.importNode(nextMain, true));
+
+            const curLogo = qs('.nav-logo');
+            const nextLogo = nextDoc.querySelector('.nav-logo');
+            if (curLogo && nextLogo) {
+                curLogo.href = nextLogo.getAttribute('href') || curLogo.href;
+                const curImg = curLogo.querySelector('img');
+                const nextImg = nextLogo.querySelector('img');
+                if (curImg && nextImg && nextImg.getAttribute('src')) curImg.src = nextImg.getAttribute('src');
+            }
+
+            const curNavLinks = qs('#navLinks');
+            const nextNavLinks = nextDoc.querySelector('#navLinks');
+            if (curNavLinks && nextNavLinks) {
+                curNavLinks.replaceChildren(...Array.from(nextNavLinks.childNodes).map((n) => document.importNode(n, true)));
+            }
+
+            const curStrip = qs('#contextualNextStrip');
+            const nextStrip = nextDoc.querySelector('#contextualNextStrip');
+            if (curStrip && nextStrip) {
+                curStrip.replaceWith(document.importNode(nextStrip, true));
+            }
+
+            const curFooter = qs('footer.main-footer');
+            const nextFooter = nextDoc.querySelector('footer.main-footer');
+            if (curFooter && nextFooter) {
+                curFooter.replaceWith(document.importNode(nextFooter, true));
+            }
+
+            const curBot = qs('#mobileBottomNav');
+            const nextBot = nextDoc.querySelector('#mobileBottomNav');
+            if (curBot && nextBot) {
+                curBot.replaceWith(document.importNode(nextBot, true));
+            }
+
+            // Load any scripts needed by the target page that aren't loaded yet
+            const newScripts = Array.from(nextDoc.querySelectorAll('script[src]'))
+                .map((s) => new URL(s.getAttribute('src'), resolved.href).href);
+            for (const srcUrl of newScripts) {
+                await loadScriptSequentially(srcUrl);
+            }
+
+            runAllMounts();
+
+            if (resolved.hash) {
+                const targetEl = document.getElementById(decodeURIComponent(resolved.hash.slice(1)));
+                if (targetEl) targetEl.scrollIntoView({ behavior: 'auto' });
+                else window.scrollTo(0, 0);
+            } else {
+                window.scrollTo(0, 0);
+            }
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            window.location.href = resolved.href;
+        }
+    }
+
+    function isSoftNavCandidate(anchor) {
+        if (!anchor || !anchor.href) return false;
+        if (anchor.hasAttribute('download') || anchor.dataset.noPjax !== undefined) return false;
+        const tgt = anchor.getAttribute('target');
+        if (tgt && tgt !== '_self') return false;
+        const rawHref = anchor.getAttribute('href') || '';
+        if (rawHref.startsWith('#') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:') || rawHref.startsWith('javascript:')) return false;
+        let url;
+        try { url = new URL(anchor.href, window.location.href); } catch (e) { return false; }
+        if (url.origin !== window.location.origin) return false;
+        if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return false;
+        if (/\.(xml|json|ics|mp3|pdf|jpg|jpeg|png|webp|svg|webmanifest)$/i.test(url.pathname)) return false;
+        return true;
+    }
+
+    document.addEventListener('click', (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const anchor = e.target.closest ? e.target.closest('a') : null;
+        if (!isSoftNavCandidate(anchor)) return;
+        e.preventDefault();
+        navigateSoft(anchor.href, true);
+    });
+
+    window.addEventListener('popstate', () => {
+        navigateSoft(window.location.href, false);
+    });
+
+    window.AthosPageNav = {
+        onMount: (id, fn) => { if (id && typeof fn === 'function') mounts.set(id, fn); },
+        mountAll: runAllMounts,
+        navigateTo: (url) => navigateSoft(url, true)
+    };
 })();

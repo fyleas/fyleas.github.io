@@ -359,7 +359,7 @@ HREFLANG_PAIRS = {
 }
 
 
-def write_page(route, title, description, body_html, group='', parent=None, extra_ld=None, include_player=False, extra_scripts='', lang='el'):
+def write_page(route, title, description, body_html, group='', parent=None, extra_ld=None, include_player=True, extra_scripts='', lang='el'):
     out_path = ROOT / route
     out_path.parent.mkdir(parents=True, exist_ok=True)
     canon = canonical_url(route)
@@ -953,7 +953,6 @@ def build():
     agion_oros_body = f'''
     <section class="page-section"><div class="wrap">
         {page_intro('Β΄ · Ιστορία & Παράδοση', 'Το Περιβόλι της Παναγίας')}
-        <div class="cal-toolbar speech-bar" id="speechReaderBar" style="justify-content:center;margin-bottom:0.85rem"></div>
         <div class="content-grid">
             <div class="content-text">
                 <p>Το Άγιον Όρος, γνωστό και ως <strong>«Περιβόλι της Παναγίας»</strong>, αποτελεί ένα μοναδικό κέντρο ορθόδοξου μοναχισμού από τον 9ο αιώνα μ.Χ. Βρίσκεται στο τρίτο (ανατολικό) σκέλος της χερσονήσου της <strong>Χαλκιδικής</strong>.</p>
@@ -1593,7 +1592,6 @@ def build():
             <button type="button" class="control-btn" id="readFontCtrl">Μεγαλύτερη γραμματοσειρά</button>
         </div>
         <p class="live-banner-sub" id="readDayHeader"></p>
-        <div class="cal-toolbar speech-bar" id="speechReaderBar" style="justify-content:center;margin-bottom:0.85rem"></div>
         <div class="dual-cal-grid" id="readingsContainer" data-pta-base="{esc(rel(anagn_route, 'data/pta/'))}"></div>
         <p class="live-note centered">Αυτόματη διασύνδεση βιβλικών παραπομπών με το <a href="https://pta.bbaw.de/en/project/data" target="_blank" rel="noopener noreferrer">Πατερικό Αρχείο Κειμένων (PTA, CC BY 4.0)</a>. Επίσημες ελληνικές πηγές αναγνωσμάτων και πρωτότυπου κειμένου: <a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία</a> · <a href="https://onlinechapel.goarch.org/biblegreek/" target="_blank" rel="noopener noreferrer">Πατριαρχικό Κείμενο ΚΔ (GOARCH)</a> · <a href="https://www.ebible.org/find/details.php?id=grcbyz" target="_blank" rel="noopener noreferrer">Πατριαρχική Καινή Διαθήκη 1904 (eBible)</a> · <a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></p>
 
@@ -2789,8 +2787,6 @@ def build():
                 <button type="button" class="control-btn" data-daily-queue="5" aria-pressed="true">5 λεπτά (ενδ.)</button>
                 <button type="button" class="control-btn" data-daily-queue="10" aria-pressed="false">10 λεπτά (ενδ.)</button>
                 <button type="button" class="control-btn" data-daily-queue="15" aria-pressed="false">15 λεπτά (ενδ.)</button>
-                <button type="button" class="control-btn" id="dailyReadAloudBtn">Ακρόαση δημόσιας έκδοσης</button>
-                <button type="button" class="control-btn" id="dailyStopAloudBtn" hidden>Διακοπή</button>
                 <button type="button" class="control-btn" id="dailyPrintPublicBtn">Εκτύπωση / Κοινοποίηση Δημόσιας</button>
                 <button type="button" class="control-btn" id="dailyPrintPrivateBtn">Εκτύπωση με Προσωπικά</button>
             </div>

@@ -195,6 +195,8 @@
     } else {
         renderContextualNextStrip();
     }
+    if (window.AthosPageNav) window.AthosPageNav.onMount('companion', renderContextualNextStrip);
+    else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['companion', renderContextualNextStrip]);
 
     window.AthosCompanion = {
         getViewModel,

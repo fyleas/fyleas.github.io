@@ -1387,10 +1387,15 @@
         downloadNamedayIcs
     };
 
-    initNamedayFinder();
-    initFollowMonasteries();
-    initNewsReader();
-    initUnifiedSearch();
-    initQuickSaveButtons();
+    function mountHub() {
+        initNamedayFinder();
+        initFollowMonasteries();
+        initNewsReader();
+        initUnifiedSearch();
+        initQuickSaveButtons();
+    }
+    mountHub();
     initServiceWorkerAndOfflinePack();
+    if (window.AthosPageNav) window.AthosPageNav.onMount('hub', mountHub);
+    else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['hub', mountHub]);
 })();

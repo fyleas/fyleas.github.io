@@ -876,9 +876,14 @@
         refreshVerifiedFasting();
     }
 
-    initHomeDiscovery();
-    initPaschaCalculator();
-    initCardGenerator();
-    initWidgetGenerator();
-    initRecipesFastingBridge();
+    function mountGrowth() {
+        initHomeDiscovery();
+        initPaschaCalculator();
+        initCardGenerator();
+        initWidgetGenerator();
+        initRecipesFastingBridge();
+    }
+    mountGrowth();
+    if (window.AthosPageNav) window.AthosPageNav.onMount('growth', mountGrowth);
+    else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['growth', mountGrowth]);
 })();
