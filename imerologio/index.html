@@ -40,7 +40,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body>
+<body data-site-root="../">
     <a class="skip-link" href="#main">Μετάβαση στο περιεχόμενο</a>
     <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="ornament-divider" viewBox="0 0 340 30"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M5 15H70Q95 -5 120 15Q145 35 160 15M5 15H70Q95 35 120 15Q145 -5 160 15M335 15H270Q245 -5 220 15Q195 35 180 15M335 15H270Q245 35 220 15Q195 -5 180 15"/><path d="M170 2V28M160 10H180"/></g></symbol><symbol id="ornament-diamond" viewBox="0 0 300 24"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M0 12H130L150 2L170 12H300M130 12L150 22L170 12"/><circle cx="150" cy="12" r="3"/></g></symbol></svg>
     <nav class="main-nav" id="mainNav" aria-label="Κύρια πλοήγηση">
@@ -62,11 +62,34 @@
         
     <section class="page-section"><div class="wrap">
         <header class="page-intro"><p class="hero-kicker">Θ΄ · Διπλό Εκκλησιαστικό Ημερολόγιο</p><h1>Μηνιαίο &amp; Ημερήσιο Εορτολόγιο</h1><svg class="ornament-diamond" aria-hidden="true"><use href="#ornament-diamond"/></svg><p class="page-lead">Παλαιό Ιουλιανό (Αγιορείτικο) και Νέο Εκκλησιαστικό ημερολόγιο με σήμανση νηστειών.</p></header>
+        
+        <div class="shared-date-bar" id="sharedDateBar" role="region" aria-label="Κοινή επιλογή ημερομηνίας μελέτης">
+            <div class="shared-date-top">
+                <strong id="sharedDateLabel">Επιλεγμένη ημερομηνία: —</strong>
+                <div class="shared-date-controls">
+                    <button type="button" class="control-btn" id="sharedPrevBtn" aria-label="Προηγούμενη ημέρα">←</button>
+                    <label class="sr-only" for="sharedDateInput">Κοινή ημερομηνία μελέτης</label>
+                    <input type="date" id="sharedDateInput" class="cal-date-input" min="1925-01-01" max="2099-12-31">
+                    <button type="button" class="control-btn" id="sharedNextBtn" aria-label="Επόμενη ημέρα">→</button>
+                    <button type="button" class="control-btn" id="sharedTodayBtn">Σήμερα</button>
+                    <button type="button" class="control-btn" data-shared-cal="old" aria-pressed="true">Παλαιό</button>
+                    <button type="button" class="control-btn" data-shared-cal="new" aria-pressed="false">Νέο</button>
+                    <button type="button" class="control-btn" data-shared-cal="both" aria-pressed="false">Και τα δύο</button>
+                    <button type="button" class="control-btn" id="sharedShareBtn">Κοινοποίηση</button>
+                </div>
+            </div>
+            <div class="shared-date-links">
+                <a class="control-btn" data-context-sync href="index.html">Ημερολόγιο</a>
+                <a class="control-btn" data-context-sync href="../synaxari/index.html">Συναξάρι</a>
+                <a class="control-btn" data-context-sync href="anagnosmata/index.html">Αναγνώσματα &amp; Πατέρες</a>
+                <a class="control-btn" data-context-sync href="nisteies/index.html">Νηστειολόγιο</a>
+            </div>
+        </div>
         <div class="hero-cta-row" style="margin-bottom:1.25rem">
-            <a href="kyklos/index.html" class="btn-ecclesiastical secondary">Εκκλησιαστικός Κύκλος Έτους</a>
-            <a href="nisteies/index.html" class="btn-ecclesiastical secondary">Νηστειολόγιο</a>
-            <a href="anagnosmata/index.html" class="btn-ecclesiastical secondary">Αναγνώσματα</a>
-            <a href="../synaxari/index.html" class="btn-ecclesiastical secondary">Συναξάρι</a>
+            <a data-context-sync href="kyklos/index.html" class="btn-ecclesiastical secondary">Εκκλησιαστικός Κύκλος Έτους</a>
+            <a data-context-sync href="nisteies/index.html" class="btn-ecclesiastical secondary">Νηστειολόγιο</a>
+            <a data-context-sync href="anagnosmata/index.html" class="btn-ecclesiastical secondary">Αναγνώσματα &amp; Πατέρες</a>
+            <a data-context-sync href="../synaxari/index.html" class="btn-ecclesiastical secondary">Συναξάρι</a>
             <a href="eortes/index.html" class="btn-ecclesiastical secondary">Μεγάλες Εορτές &amp; Πανηγύρεις</a>
         </div>
         <div class="cal-toolbar">
@@ -129,6 +152,22 @@
             </article>
         </div>
         <p class="live-note centered">Το μηνιαίο πλέγμα νηστειών αντλείται από το OCMA API και τα ημερήσια στοιχεία από Orthocal / OCMA. Οι ονομασίες πηγών που δίνονται στα αγγλικά προβάλλονται αυτούσιες με σήμανση και δεν αντικαθιστούν το επίσημο αγιορείτικο τυπικό.</p>
+
+        <div class="planner-card" id="namedaySearchBox" style="margin-top:1.75rem">
+            <h2 class="section-title" style="font-size:1.35rem">Πότε Γιορτάζει; — Αναζήτηση Ελληνικού Εορτολογίου</h2>
+            <p class="live-note centered">Αναζήτηση σε 326+ ημέρες Αγίων &amp; κινητών εορτών (Νέο &amp; Παλαιό ημερολόγιο, χωρίς ανάγκη τόνων).</p>
+            <div class="bm-form-row" style="margin-top:0.65rem">
+                <input type="search" id="namedayQuery" class="search-input" placeholder="π.χ. Αθανάσιος, Νικόλαος, Παΐσιος, Μαρία, Πάσχα...">
+            </div>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.65rem">
+                <button type="button" class="control-btn" data-nameday-preset="Αθανάσιος">Αθανάσιος</button>
+                <button type="button" class="control-btn" data-nameday-preset="Νικόλαος">Νικόλαος</button>
+                <button type="button" class="control-btn" data-nameday-preset="Γεώργιος">Γεώργιος</button>
+                <button type="button" class="control-btn" data-nameday-preset="Παναγία">Παναγία / Θεοτόκος</button>
+            </div>
+            <p class="live-note" id="namedayStatus" role="status"></p>
+            <div class="hub-grid" id="namedayResults" style="margin-top:0.75rem"></div>
+        </div>
     </div></section>
     </main>
     <footer class="main-footer">
@@ -159,7 +198,7 @@
         </div>
     </footer>
     
-    <script defer src="../data/eortologio-gr.js"></script><script defer src="../js/vendor/suncalc.js"></script><script defer src="../js/athos_live.js"></script>
+    <script defer src="../data/eortologio-gr.js"></script><script defer src="../js/vendor/suncalc.js"></script><script defer src="../js/athos_live.js"></script><script defer src="../js/athos_hub.js"></script>
     <script defer src="../js/site.js"></script>
 </body>
 </html>

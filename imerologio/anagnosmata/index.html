@@ -40,7 +40,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../css/style.css">
 </head>
-<body>
+<body data-site-root="../../">
     <a class="skip-link" href="#main">Μετάβαση στο περιεχόμενο</a>
     <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="ornament-divider" viewBox="0 0 340 30"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M5 15H70Q95 -5 120 15Q145 35 160 15M5 15H70Q95 35 120 15Q145 -5 160 15M335 15H270Q245 -5 220 15Q195 35 180 15M335 15H270Q245 35 220 15Q195 -5 180 15"/><path d="M170 2V28M160 10H180"/></g></symbol><symbol id="ornament-diamond" viewBox="0 0 300 24"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M0 12H130L150 2L170 12H300M130 12L150 22L170 12"/><circle cx="150" cy="12" r="3"/></g></symbol></svg>
     <nav class="main-nav" id="mainNav" aria-label="Κύρια πλοήγηση">
@@ -61,17 +61,41 @@
         <nav class="breadcrumb" aria-label="Ιεραρχία σελίδας"><a href="../../index.html">Αρχική</a> <span aria-hidden="true">/</span> <a href="../index.html">Εκκλησιαστικό Ημερολόγιο</a> <span aria-hidden="true">/</span> <span>Ημερήσια Αναγνώσματα</span></nav>
         
     <section class="page-section"><div class="wrap">
-        <header class="page-intro"><p class="hero-kicker">Εκκλησιαστικό Ημερολόγιο</p><h1>Ημερήσια Αναγνώσματα</h1><svg class="ornament-diamond" aria-hidden="true"><use href="#ornament-diamond"/></svg><p class="page-lead">Αποστολικές και Ευαγγελικές περικοπές ημέρας για Παλαιό και Νέο ημερολόγιο.</p></header>
+        <header class="page-intro"><p class="hero-kicker">Εκκλησιαστικό Ημερολόγιο</p><h1>Ημερήσια Αναγνώσματα &amp; Πατερικές Παραπομπές</h1><svg class="ornament-diamond" aria-hidden="true"><use href="#ornament-diamond"/></svg><p class="page-lead">Αποστολικές και Ευαγγελικές περικοπές ημέρας για Παλαιό και Νέο ημερολόγιο με σύνδεση σε 13.550+ πατερικές παραπομπές PTA.</p></header>
+        
+        <div class="shared-date-bar" id="sharedDateBar" role="region" aria-label="Κοινή επιλογή ημερομηνίας μελέτης">
+            <div class="shared-date-top">
+                <strong id="sharedDateLabel">Επιλεγμένη ημερομηνία: —</strong>
+                <div class="shared-date-controls">
+                    <button type="button" class="control-btn" id="sharedPrevBtn" aria-label="Προηγούμενη ημέρα">←</button>
+                    <label class="sr-only" for="sharedDateInput">Κοινή ημερομηνία μελέτης</label>
+                    <input type="date" id="sharedDateInput" class="cal-date-input" min="1925-01-01" max="2099-12-31">
+                    <button type="button" class="control-btn" id="sharedNextBtn" aria-label="Επόμενη ημέρα">→</button>
+                    <button type="button" class="control-btn" id="sharedTodayBtn">Σήμερα</button>
+                    <button type="button" class="control-btn" data-shared-cal="old" aria-pressed="true">Παλαιό</button>
+                    <button type="button" class="control-btn" data-shared-cal="new" aria-pressed="false">Νέο</button>
+                    <button type="button" class="control-btn" data-shared-cal="both" aria-pressed="false">Και τα δύο</button>
+                    <button type="button" class="control-btn" id="sharedShareBtn">Κοινοποίηση</button>
+                </div>
+            </div>
+            <div class="shared-date-links">
+                <a class="control-btn" data-context-sync href="../index.html">Ημερολόγιο</a>
+                <a class="control-btn" data-context-sync href="../../synaxari/index.html">Συναξάρι</a>
+                <a class="control-btn" data-context-sync href="index.html">Αναγνώσματα &amp; Πατέρες</a>
+                <a class="control-btn" data-context-sync href="../nisteies/index.html">Νηστειολόγιο</a>
+            </div>
+        </div>
         <div class="cal-toolbar" style="justify-content:center">
             <button type="button" class="control-btn" id="readPrevBtn">← Προηγούμενη</button>
             <label class="sr-only" for="readDateInput">Ημερομηνία αναγνωσμάτων</label>
             <input type="date" id="readDateInput" class="cal-date-input" min="1925-01-01" max="2099-12-31">
             <button type="button" class="control-btn" id="readNextBtn">Επόμενη →</button>
             <button type="button" class="control-btn" id="readTodayBtn">Σήμερα</button>
+            <button type="button" class="control-btn" id="readFontCtrl">Μεγαλύτερη γραμματοσειρά</button>
         </div>
         <p class="live-banner-sub" id="readDayHeader"></p>
         <div class="dual-cal-grid" id="readingsContainer" data-pta-base="../../data/pta"></div>
-        <p class="live-note centered">Αυτόματη διασύνδεση βιβλικών παραπομπών με το <a href="https://pta.bbaw.de/en/project/data" target="_blank" rel="noopener noreferrer">Πατερικό Αρχείο Κειμένων (PTA, CC BY 4.0)</a>. Επίσημες ελληνικές πηγές αναγνωσμάτων και πρωτότυπου κειμένου: <a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία</a> · <a href="https://www.goarch.org/chapel/planner" target="_blank" rel="noopener noreferrer">Αρχιεπισκοπή Αμερικής</a> · <a href="https://www.ebible.org/find/details.php?id=grcbyz" target="_blank" rel="noopener noreferrer">Πατριαρχική Καινή Διαθήκη 1904 (eBible)</a> · <a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></p>
+        <p class="live-note centered">Αυτόματη διασύνδεση βιβλικών παραπομπών με το <a href="https://pta.bbaw.de/en/project/data" target="_blank" rel="noopener noreferrer">Πατερικό Αρχείο Κειμένων (PTA, CC BY 4.0)</a>. Επίσημες ελληνικές πηγές αναγνωσμάτων και πρωτότυπου κειμένου: <a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία</a> · <a href="https://onlinechapel.goarch.org/biblegreek/" target="_blank" rel="noopener noreferrer">Πατριαρχικό Κείμενο ΚΔ (GOARCH)</a> · <a href="https://www.ebible.org/find/details.php?id=grcbyz" target="_blank" rel="noopener noreferrer">Πατριαρχική Καινή Διαθήκη 1904 (eBible)</a> · <a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></p>
     </div></section>
     </main>
     <footer class="main-footer">
@@ -102,7 +126,7 @@
         </div>
     </footer>
     
-    <script defer src="../../data/eortologio-gr.js"></script><script defer src="../../js/vendor/suncalc.js"></script><script defer src="../../js/athos_live.js"></script>
+    <script defer src="../../data/eortologio-gr.js"></script><script defer src="../../js/vendor/suncalc.js"></script><script defer src="../../js/athos_live.js"></script><script defer src="../../js/athos_hub.js"></script>
     <script defer src="../../js/site.js"></script>
 </body>
 </html>

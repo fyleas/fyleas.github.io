@@ -1,3 +1,9 @@
+"""Compile sharded static Patristic Text Archive (PTA) Bible reference JSON files.
+
+Reads LOD metadata (`pta_works.csv` and `pta_biblereferences.csv`) from BBAW PTA
+(CC BY 4.0) and emits one compact JSON shard per normalized Bible book under `data/pta/`,
+covering both Old and New Testament books with verse ranges and Greek author labels.
+"""
 import csv
 import io
 import json
@@ -9,13 +15,25 @@ from pathlib import Path
 BASE = 'https://raw.githubusercontent.com/PatristicTextArchive/pta_metadata/main/LOD/'
 OUT_DIR = Path(__file__).resolve().parent.parent / 'data' / 'pta'
 
-NT_BOOKS = {
-    'Mt', 'Mk', 'Lk', 'Jn', 'Ac', 'Rm', '1Co', '2Co', 'Ga', 'Eph',
-    'Php', 'Col', '1Th', '2Th', '1Tm', '2Tm', 'Tt', 'Phm', 'Heb',
-    'Jm', '1Pe', '2Pe', '1Jn', '2Jn', '3Jn', 'Jud', 'Rv',
+# Map PTA LOD book prefixes to canonical USFM codes used across the site
+PTA_BOOK_NORMALIZE = {
+    'Gn': 'Gen', 'Ex': 'Exod', 'Lv': 'Lev', 'Num': 'Num', 'Dt': 'Deut',
+    'Jos': 'Josh', 'Judg': 'Judg', '1Sa': '1Sam', '2Sa': '2Sam',
+    '1Ko': '1Kgs', '2Ko': '2Kgs', '1Chr': '1Chr', '2Chr': '2Chr',
+    'Esr': 'Ezra', '3Esr': '1Esd', 'Est': 'Esth', 'Job': 'Job', 'Ps': 'Ps',
+    'Prov': 'Prov', 'Eccl': 'Eccl', 'Song': 'Song', 'Wis': 'Wis', 'Sir': 'Sir',
+    'Is': 'Isa', 'Jr': 'Jer', 'Bar': 'Bar', 'Hes': 'Ezek', 'Dn': 'Dan',
+    'Hos': 'Hos', 'Joel': 'Joel', 'Am': 'Amos', 'Jon': 'Jonah', 'Mi': 'Mic',
+    'Nah': 'Nah', 'Hab': 'Hab', 'Zeph': 'Zeph', 'Hag': 'Hag', 'Sach': 'Zech',
+    'Mal': 'Mal', 'Tob': 'Tob', '1Mak': '1Macc', '2Mak': '2Macc',
+    'Mt': 'Mt', 'Mk': 'Mk', 'Lk': 'Lk', 'Jn': 'Jn', 'Act': 'Ac',
+    'Rom': 'Rm', '1Cor': '1Co', '2Cor': '2Co', 'Gal': 'Ga', 'Eph': 'Eph',
+    'Phil': 'Php', 'Col': 'Col', '1Th': '1Th', '2Th': '2Th',
+    '1Tim': '1Tm', '2Tim': '2Tm', 'Tt': 'Tt', 'Phm': 'Phm', 'Heb': 'Heb',
+    'Jak': 'Jm', '1P': '1Pe', '2P': '2Pe', '1Jn': '1Jn', 'Rev': 'Rv',
 }
 
-REF_RE = re.compile(r'^([1-3]?[A-Za-z]+):(\d+):(\d+)')
+REF_RE = re.compile(r'^([1-3]?[A-Za-z]+):(\d+):(\d+)(?:-[1-3]?[A-Za-z]+:(\d+):(\d+))?$')
 WORK_URN_RE = re.compile(r'(urn:cts:pta:[^.:\s]+\.[^.:\s]+)')
 
 AUTHOR_GR = {
@@ -32,16 +50,33 @@ AUTHOR_GR = {
     'Eusebius (“Alexandrinus”)': 'Ευσέβιος Αλεξανδρινός',
     'Amphilochius of Iconium': 'Άγιος Αμφιλόχιος Ικονίου',
     'Anonymus (Pseudo-John Chrysostom / Pseudo-Basil of Caesarea)': 'Ψευδο-Χρυσόστομος / Ψευδο-Βασίλειος',
+    'John Chrysostom': 'Άγιος Ιωάννης ο Χρυσόστομος',
+    'Basil of Caesarea': 'Μέγας Βασίλειος',
+    'Gregory of Nyssa': 'Άγιος Γρηγόριος Νύσσης',
+    'Gregory of Nazianzus': 'Άγιος Γρηγόριος ο Θεολόγος',
+    'Cyril of Alexandria': 'Άγιος Κύριλλος Αλεξανδρείας',
+    'Cyril of Jerusalem': 'Άγιος Κύριλλος Ιεροσολύμων',
+    'Epiphanius of Salamis': 'Άγιος Επιφάνιος Κύπρου',
+    'Didymus the Blind': 'Δίδυμος ο Τυφλός',
+    'Pseudo-Macarius': 'Ψευδο-Μακάριος',
+    'Nilus of Ancyra': 'Άγιος Νείλος Αγκύρας',
+    'Hippolytus of Rome': 'Ιππόλυτος Ρώμης',
+    'Irenaeus of Lyons': 'Άγιος Ειρηναίος Λουγδούνου',
+    'Clement of Alexandria': 'Κλήμης Αλεξανδρεύς',
 }
 
 
 def fetch_csv(filename):
     with urllib.request.urlopen(BASE + filename, timeout=25) as r:
-        return list(csv.DictReader(io.StringIO(r.read().decode('utf-8'))))
+        return list(csv.DictReader(io.StringIO(r.read().decode('utf-8-sig'))))
 
 
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    # Remove any old unmapped shards before writing clean normalized set
+    for old_f in OUT_DIR.glob('*.json'):
+        old_f.unlink()
+
     works_rows = fetch_csv('pta_works.csv')
     work_meta = {}
     for w in works_rows:
@@ -61,28 +96,36 @@ def main():
         m = REF_RE.match(ref_raw)
         if not m:
             continue
-        book, ch_s, vs_s = m.group(1), m.group(2), m.group(3)
-        if book not in NT_BOOKS:
+        raw_book, ch1_s, v1_s, ch2_s, v2_s = m.groups()
+        book = PTA_BOOK_NORMALIZE.get(raw_book)
+        if not book:
             continue
+        ch1, v1 = int(ch1_s), int(v1_s)
+        ch2 = int(ch2_s) if ch2_s else ch1
+        v2 = int(v2_s) if (v2_s and ch2 == ch1) else v1
         q_url = (row.get('Quotation-URL') or '').strip()
+        if not q_url.startswith('https://pta.bbaw.de/'):
+            continue
         wm = WORK_URN_RE.search(q_url)
         work_key = wm.group(1) if wm else ''
         meta = work_meta.get(work_key, {})
-        ch, vs = int(ch_s), int(vs_s)
-        dedup_key = (book, ch, vs, work_key, q_url)
+        dedup_key = (book, ch1, v1, v2, work_key, q_url)
         if dedup_key in seen:
             continue
         seen.add(dedup_key)
         raw_author = meta.get('author') or ''
         author_el = AUTHOR_GR.get(raw_author, raw_author or 'Αρχαίος χριστιανικός συγγραφέας')
-        by_book[book].append({
-            'c': ch,
-            'v': vs,
+        rec = {
+            'c': ch1,
+            'v': v1,
             'a': author_el,
             'w': meta.get('title') or work_key or 'Πατερικό κείμενο',
             'ed': (row.get('Edition') or '').strip(),
             'u': q_url,
-        })
+        }
+        if v2 > v1:
+            rec['e'] = v2
+        by_book[book].append(rec)
 
     summary = {
         'source': 'Patristic Text Archive (Berlin-Brandenburg Academy of Sciences and Humanities)',
@@ -104,7 +147,7 @@ def main():
         json.dumps(summary, ensure_ascii=False, indent=2),
         encoding='utf-8',
     )
-    print(f'Indexed {total} NT patristic citations across {len(by_book)} books into data/pta/')
+    print(f'Indexed {total} patristic citations across {len(by_book)} books into data/pta/')
 
 
 if __name__ == '__main__':

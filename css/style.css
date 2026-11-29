@@ -2114,3 +2114,94 @@ a {
         background: #fff !important;
     }
 }
+
+/* ===== Shared Cross-Page Study Bar, Quick Save, Follow Monasteries & SW Banner ===== */
+.shared-date-bar {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    padding: 0.85rem 1.1rem;
+    margin: 0 auto 1.35rem;
+}
+
+.shared-date-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.shared-date-controls,
+.shared-date-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.shared-date-links {
+    margin-top: 0.65rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid rgba(212, 179, 108, 0.16);
+}
+
+.mini-save-btn {
+    font-size: 0.78rem;
+    padding: 0.25rem 0.55rem;
+}
+
+.pta-cite-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin-bottom: 0.35rem;
+}
+
+.large-reading-text .reading-passage {
+    font-size: 1.16rem;
+    line-height: 1.82;
+}
+
+.news-source-chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.88rem;
+    cursor: pointer;
+    color: var(--color-text);
+}
+
+.news-item-card.is-read {
+    opacity: 0.78;
+}
+
+.sw-update-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    background: rgba(125, 36, 43, 0.96);
+    color: #f6eedc;
+    padding: 0.55rem 1rem;
+    font-size: 0.9rem;
+    border-bottom: 1px solid var(--color-gold);
+}
+
+.hub-card,
+.planner-card,
+.shared-date-bar,
+.reading-detail,
+.monastery-card {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.news-source-chk {
+    max-width: 100%;
+    flex-wrap: wrap;
+}

@@ -40,7 +40,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body>
+<body data-site-root="../">
     <a class="skip-link" href="#main">Μετάβαση στο περιεχόμενο</a>
     <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="ornament-divider" viewBox="0 0 340 30"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M5 15H70Q95 -5 120 15Q145 35 160 15M5 15H70Q95 35 120 15Q145 -5 160 15M335 15H270Q245 -5 220 15Q195 35 180 15M335 15H270Q245 35 220 15Q195 -5 180 15"/><path d="M170 2V28M160 10H180"/></g></symbol><symbol id="ornament-diamond" viewBox="0 0 300 24"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M0 12H130L150 2L170 12H300M130 12L150 22L170 12"/><circle cx="150" cy="12" r="3"/></g></symbol></svg>
     <nav class="main-nav" id="mainNav" aria-label="Κύρια πλοήγηση">
@@ -62,12 +62,13 @@
         
     <section class="page-section"><div class="wrap">
         <header class="page-intro"><p class="hero-kicker">Η΄ · Ψαλμοί</p><h1>Βυζαντινή Υμνολογία</h1><svg class="ornament-diamond" aria-hidden="true"><use href="#ornament-diamond"/></svg></header>
-        <div class="reading-card">
+        <div class="reading-card" data-save-host data-save-id="ymnos-psalm-135" data-save-type="Ύμνος / Ψαλμός" data-save-title="Ἐξομολογεῖσθε τῷ Κυρίῳ (Ψαλμός ρλε΄)" data-save-url="ymnologia/index.html" data-save-source="Αγιορείτικο Προσκύνημα" data-save-note="Ψαλμός 135ος — Βυζαντινή Υμνολογία">
             <h2>«Ἐξομολογεῖσθε τῷ Κυρίῳ»</h2>
             <p class="hero-psalm-ref">Ψαλμὸς ρλε΄ (135ος)</p>
             <svg class="ornament-diamond" aria-hidden="true"><use href="#ornament-diamond"/></svg>
             <audio controls loop preload="none" src="../audio/eksomologhste.mp3"></audio>
             <p class="reading-focal-note">Η αναπαραγωγή ξεκινά μόνο κατόπιν επιλογής του επισκέπτη.</p>
+            <div class="hero-cta-row" style="margin-top:1rem"></div>
         </div>
     </div></section>
     </main>
@@ -124,7 +125,7 @@
             <input type="range" id="chantVolume" class="chant-volume" min="0" max="1" step="0.05" value="0.7" aria-label="Ένταση ήχου">
         </div>
     </div>
-    
+    <script defer src="../data/eortologio-gr.js"></script><script defer src="../js/vendor/suncalc.js"></script><script defer src="../js/athos_live.js"></script><script defer src="../js/athos_hub.js"></script>
     <script defer src="../js/site.js"></script>
 </body>
 </html>

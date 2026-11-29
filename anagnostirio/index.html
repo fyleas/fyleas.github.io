@@ -40,7 +40,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body>
+<body data-site-root="../">
     <a class="skip-link" href="#main">Μετάβαση στο περιεχόμενο</a>
     <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true"><symbol id="ornament-divider" viewBox="0 0 340 30"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M5 15H70Q95 -5 120 15Q145 35 160 15M5 15H70Q95 35 120 15Q145 -5 160 15M335 15H270Q245 -5 220 15Q195 35 180 15M335 15H270Q245 35 220 15Q195 -5 180 15"/><path d="M170 2V28M160 10H180"/></g></symbol><symbol id="ornament-diamond" viewBox="0 0 300 24"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M0 12H130L150 2L170 12H300M130 12L150 22L170 12"/><circle cx="150" cy="12" r="3"/></g></symbol></svg>
     <nav class="main-nav" id="mainNav" aria-label="Κύρια πλοήγηση">
@@ -63,23 +63,43 @@
     <section class="page-section"><div class="wrap">
         <header class="page-intro"><p class="hero-kicker">Προσωπικός Χώρος</p><h1>Προσωπικό Πνευματικό Αναγνωστήριο</h1><svg class="ornament-diamond" aria-hidden="true"><use href="#ornament-diamond"/></svg><p class="page-lead">Αποθηκεύστε αγαπημένους Αγίους, περικοπές, Μονές ή το σημείο ανάγνωσής σας. Όλα τηρούνται αποκλειστικά στον browser σας.</p></header>
         <div class="bm-form">
-            <h2 class="section-title" style="font-size:1.3rem">Προσθήκη Σελιδοδείκτη / Σημείωσης</h2>
+            <h2 class="section-title" style="font-size:1.3rem">Η Προσωπική μου Βιβλιοθήκη</h2>
             <div class="bm-form-row">
                 <input type="text" id="bmTitle" placeholder="Τίτλος (π.χ. Άγιος Αθανάσιος Αθωνίτης / Κατά Ιωάννην α΄)">
                 <select id="bmCategory">
                     <option value="Άγιος / Συναξάρι">Άγιος / Συναξάρι</option>
                     <option value="Ανάγνωσμα">Ανάγνωσμα</option>
+                    <option value="Πατερικό κείμενο">Πατερικό κείμενο</option>
                     <option value="Μονή / Σκήτη">Μονή / Σκήτη</option>
                     <option value="Ύμνος / Ψαλμός">Ύμνος / Ψαλμός</option>
+                    <option value="Επικαιρότητα">Επικαιρότητα</option>
+                    <option value="Αρχείο / Φωτογραφία">Αρχείο / Φωτογραφία</option>
+                    <option value="Βιβλιογραφία">Βιβλιογραφία</option>
                     <option value="Σημείωση">Σημείωση</option>
                 </select>
+                <input type="url" id="bmUrl" placeholder="Προαιρετικός σύνδεσμος (https://... ή σχετική διαδρομή)">
                 <input type="text" id="bmNote" placeholder="Προαιρετική σημείωση ή στίχος...">
                 <button type="button" class="btn-ecclesiastical" id="bmAddBtn">Αποθήκευση τοπικά</button>
             </div>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.85rem">
+                <label class="sr-only" for="bmFilterCat">Φίλτρο κατηγορίας</label>
+                <select id="bmFilterCat" class="cal-select">
+                    <option value="all">Όλες οι κατηγορίες</option>
+                    <option value="Ανάγνωσμα">Αναγνώσματα</option>
+                    <option value="Πατερικό κείμενο">Πατερικά κείμενα</option>
+                    <option value="Άγιος / Συναξάρι">Άγιοι / Συναξάρι</option>
+                    <option value="Μονή / Σκήτη">Μονές / Σκήτες</option>
+                    <option value="Ύμνος / Ψαλμός">Ύμνοι / Ψαλμοί</option>
+                    <option value="Επικαιρότητα">Επικαιρότητα</option>
+                    <option value="Βιβλιογραφία">Βιβλιογραφία</option>
+                    <option value="Σημείωση">Σημειώσεις</option>
+                </select>
                 <button type="button" class="control-btn" id="bmExportBtn">Εξαγωγή JSON</button>
+                <button type="button" class="control-btn" id="bmImportBtn">Εισαγωγή JSON</button>
+                <input type="file" id="bmImportFile" accept="application/json" hidden>
                 <button type="button" class="control-btn" id="bmClearBtn">Καθαρισμός τοπικών στοιχείων</button>
             </div>
+            <p class="live-note" id="bmStatus" role="status" style="margin-top:0.55rem"></p>
         </div>
         <div class="hub-grid" id="bmList" style="margin-top:1.25rem"></div>
     </div></section>
@@ -112,7 +132,7 @@
         </div>
     </footer>
     
-    <script defer src="../data/eortologio-gr.js"></script><script defer src="../js/vendor/suncalc.js"></script><script defer src="../js/athos_live.js"></script>
+    <script defer src="../data/eortologio-gr.js"></script><script defer src="../js/vendor/suncalc.js"></script><script defer src="../js/athos_live.js"></script><script defer src="../js/athos_hub.js"></script>
     <script defer src="../js/site.js"></script>
 </body>
 </html>

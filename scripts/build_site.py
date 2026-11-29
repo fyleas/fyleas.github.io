@@ -126,12 +126,49 @@ def divider_svg():
     return '<svg class="ornament-svg" aria-hidden="true"><use href="#ornament-divider"/></svg>'
 
 
-def live_scripts(route):
-    return (
-        f'<script defer src="{esc(rel(route, "data/eortologio-gr.js"))}"></script>'
-        f'<script defer src="{esc(rel(route, "js/vendor/suncalc.js"))}"></script>'
-        f'<script defer src="{esc(rel(route, "js/athos_live.js"))}"></script>'
-    )
+def site_root_rel(route):
+    r = os.path.relpath(ROOT, (ROOT / route).parent).replace(os.sep, '/')
+    return './' if r == '.' else r + '/'
+
+
+def live_scripts(route, with_news=False, with_search=False):
+    parts = [
+        f'<script defer src="{esc(rel(route, "data/eortologio-gr.js"))}"></script>',
+        f'<script defer src="{esc(rel(route, "js/vendor/suncalc.js"))}"></script>',
+    ]
+    if with_news:
+        parts.append(f'<script defer src="{esc(rel(route, "data/news.js"))}"></script>')
+    if with_search:
+        parts.append(f'<script defer src="{esc(rel(route, "data/search-index.js"))}"></script>')
+    parts.append(f'<script defer src="{esc(rel(route, "js/athos_live.js"))}"></script>')
+    parts.append(f'<script defer src="{esc(rel(route, "js/athos_hub.js"))}"></script>')
+    return ''.join(parts)
+
+
+def shared_date_bar_html(route):
+    return f'''
+        <div class="shared-date-bar" id="sharedDateBar" role="region" aria-label="Κοινή επιλογή ημερομηνίας μελέτης">
+            <div class="shared-date-top">
+                <strong id="sharedDateLabel">Επιλεγμένη ημερομηνία: —</strong>
+                <div class="shared-date-controls">
+                    <button type="button" class="control-btn" id="sharedPrevBtn" aria-label="Προηγούμενη ημέρα">←</button>
+                    <label class="sr-only" for="sharedDateInput">Κοινή ημερομηνία μελέτης</label>
+                    <input type="date" id="sharedDateInput" class="cal-date-input" min="1925-01-01" max="2099-12-31">
+                    <button type="button" class="control-btn" id="sharedNextBtn" aria-label="Επόμενη ημέρα">→</button>
+                    <button type="button" class="control-btn" id="sharedTodayBtn">Σήμερα</button>
+                    <button type="button" class="control-btn" data-shared-cal="old" aria-pressed="true">Παλαιό</button>
+                    <button type="button" class="control-btn" data-shared-cal="new" aria-pressed="false">Νέο</button>
+                    <button type="button" class="control-btn" data-shared-cal="both" aria-pressed="false">Και τα δύο</button>
+                    <button type="button" class="control-btn" id="sharedShareBtn">Κοινοποίηση</button>
+                </div>
+            </div>
+            <div class="shared-date-links">
+                <a class="control-btn" data-context-sync href="{esc(rel(route, 'imerologio/index.html'))}">Ημερολόγιο</a>
+                <a class="control-btn" data-context-sync href="{esc(rel(route, 'synaxari/index.html'))}">Συναξάρι</a>
+                <a class="control-btn" data-context-sync href="{esc(rel(route, 'imerologio/anagnosmata/index.html'))}">Αναγνώσματα &amp; Πατέρες</a>
+                <a class="control-btn" data-context-sync href="{esc(rel(route, 'imerologio/nisteies/index.html'))}">Νηστειολόγιο</a>
+            </div>
+        </div>'''
 
 
 def fast_legend_html():
@@ -304,7 +341,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{esc(rel(route, 'css/style.css'))}">
 </head>
-<body>
+<body data-site-root="{esc(site_root_rel(route))}">
     <a class="skip-link" href="#main">Μετάβαση στο περιεχόμενο</a>
     {SPRITE}
     <nav class="main-nav" id="mainNav" aria-label="Κύρια πλοήγηση">
@@ -361,7 +398,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
     CREATED.append((route, title, description))
 
 
-def monastery_card_html(route, item, detail_route=None, show_detail_link=True):
+def monastery_card_html(route, item, detail_route=None, show_detail_link=True, inst_id=''):
     rank_html = f'<span class="monastery-rank">{esc(item["rank"])}</span>' if item.get('rank') else ''
     tel_html = (
         f'<div class="monastery-contact-row"><span>Τηλ.</span> '
@@ -380,14 +417,22 @@ def monastery_card_html(route, item, detail_route=None, show_detail_link=True):
         if (show_detail_link and detail_route)
         else ''
     )
+    follow_attr = f' data-follow-moni="{esc(inst_id)}"' if inst_id else ''
+    save_attr = (
+        f' data-save-host data-save-id="moni-{esc(inst_id)}" data-save-type="Μονή / Σκήτη"'
+        f' data-save-title="{esc(item["name"])}" data-save-url="{esc(detail_route or route)}"'
+        f' data-save-source="Κατάλογος Αγίου Όρους" data-save-note="{esc(item["desc"])}"'
+        if inst_id else ''
+    )
     search_attr = esc(f"{item['name']} {item['desc']} {item.get('tel') or ''} {item.get('email') or ''}")
     return (
-        f'<article class="monastery-card" data-filter-item data-search="{search_attr}">'
+        f'<article class="monastery-card" data-filter-item data-search="{search_attr}"{follow_attr}{save_attr}>'
         f'{rank_html}'
         f'<h3>{esc(item["name"])}</h3>'
         f'<p>{esc(item["desc"])}</p>'
         f'<div class="monastery-contact">{tel_html}{email_html}</div>'
         f'{det_html}'
+        f'<div class="moni-card-actions hero-cta-row" style="justify-content:flex-start;margin-top:0.6rem"></div>'
         f'</article>'
     )
 
@@ -590,10 +635,11 @@ def build():
             </div>
 
             <div class="hero-cta-row" style="margin-top:1.25rem">
-                <a href="imerologio/index.html" class="btn-ecclesiastical">Πλήρες Μηνιαίο Ημερολόγιο</a>
-                <a href="synaxari/index.html" class="btn-ecclesiastical secondary">Ελληνικό Συναξάρι Ημέρας</a>
-                <a href="imerologio/nisteies/index.html" class="btn-ecclesiastical secondary">Νηστειολόγιο</a>
-                <a href="imerologio/anagnosmata/index.html" class="btn-ecclesiastical secondary">Αναγνώσματα</a>
+                <a data-context-sync href="imerologio/index.html" class="btn-ecclesiastical">Πλήρες Μηνιαίο Ημερολόγιο</a>
+                <a data-context-sync href="synaxari/index.html" class="btn-ecclesiastical secondary">Ελληνικό Συναξάρι Ημέρας</a>
+                <a data-context-sync href="imerologio/nisteies/index.html" class="btn-ecclesiastical secondary">Νηστειολόγιο</a>
+                <a data-context-sync href="imerologio/anagnosmata/index.html" class="btn-ecclesiastical secondary">Αναγνώσματα &amp; Πατέρες</a>
+                <a href="epikairotita/index.html" class="btn-ecclesiastical secondary">Εκκλησιαστικά Νέα</a>
                 <a href="perihgiseis/index.html" class="btn-ecclesiastical secondary">Ψηφιακή Κιβωτός</a>
             </div>
 
@@ -774,11 +820,11 @@ def build():
     # 5. ΙΕΡΕΣ ΜΟΝΕΣ & ΣΚΗΤΕΣ (index + kyriarches + skites + 26 individual pages)
     mones_route = 'mones/index.html'
     mon_cards_all = ''.join(
-        monastery_card_html(mones_route, m, f'mones/moni-{i:02d}/index.html')
+        monastery_card_html(mones_route, m, f'mones/moni-{i:02d}/index.html', inst_id=f'moni-{i:02d}')
         for i, m in enumerate(DATA['monasteries'], 1)
     )
     sk_cards_all = ''.join(
-        monastery_card_html(mones_route, s, f'mones/skiti-{i:02d}/index.html')
+        monastery_card_html(mones_route, s, f'mones/skiti-{i:02d}/index.html', inst_id=f'skiti-{i:02d}')
         for i, s in enumerate(DATA['sketes'], 1)
     )
     mones_body = f'''
@@ -787,6 +833,12 @@ def build():
         <div class="hero-cta-row">
             <a href="{esc(rel(mones_route, 'mones/kyriarches/index.html'))}" class="btn-ecclesiastical secondary">20 Κυρίαρχες Μονές</a>
             <a href="{esc(rel(mones_route, 'mones/skites/index.html'))}" class="btn-ecclesiastical secondary">6 Ιερές Σκήτες</a>
+            <a href="{esc(rel(mones_route, 'proskynima/index.html'))}" class="btn-ecclesiastical secondary">Σχεδιαστής Προσκυνήματος</a>
+        </div>
+        <div class="planner-card" style="margin-bottom:1.5rem">
+            <h2 class="section-title" style="font-size:1.25rem">Μονές που Ακολουθώ</h2>
+            <p class="live-note">Αποθηκεύονται αποκλειστικά στον browser σας με συγκεντρωμένες επαφές, νέα και φωτογραφίες.</p>
+            <div class="hub-grid" id="followedMonasteriesBox" style="margin-top:0.75rem"></div>
         </div>
         <div class="monastery-toolbar">
             <label for="filterInput" class="sr-only">Αναζήτηση Μονής ή Σκήτης</label>
@@ -807,6 +859,7 @@ def build():
         'Πλήρης κατάλογος των 20 κυρίαρχων Ιερών Μονών και 6 Σκητών του Αγίου Όρους με τηλέφωνα, email και αναζήτηση.',
         mones_body,
         group=mones_route,
+        extra_scripts=live_scripts(mones_route, with_news=True, with_search=True),
     )
 
     # kyriarches & skites subpages
@@ -816,10 +869,11 @@ def build():
         'Οι 20 Κυρίαρχες Ιερές Μονές',
         'Κατάλογος των 20 κυρίαρχων Ιερών Μονών του Αγίου Όρους κατά Ιερά Τάξη με τηλέφωνα και email.',
         f'<section class="page-section"><div class="wrap">{page_intro("Κατάλογος", "Οι 20 Κυρίαρχες Ιερές Μονές")}<div class="monastery-grid">'
-        + ''.join(monastery_card_html(kyr_route, m, f'mones/moni-{i:02d}/index.html') for i, m in enumerate(DATA['monasteries'], 1))
+        + ''.join(monastery_card_html(kyr_route, m, f'mones/moni-{i:02d}/index.html', inst_id=f'moni-{i:02d}') for i, m in enumerate(DATA['monasteries'], 1))
         + '</div></div></section>',
         group=mones_route,
         parent=(mones_route, 'Ιερές Μονές και Σκήτες'),
+        extra_scripts=live_scripts(kyr_route),
     )
     sk_route = 'mones/skites/index.html'
     write_page(
@@ -827,10 +881,11 @@ def build():
         'Ιερές Σκήτες',
         'Οι 6 Ιερές Σκήτες του Αγίου Όρους με τηλέφωνα και διευθύνσεις email επικοινωνίας.',
         f'<section class="page-section"><div class="wrap">{page_intro("Κατάλογος", "Ιερές Σκήτες")}<div class="skete-grid">'
-        + ''.join(monastery_card_html(sk_route, s, f'mones/skiti-{i:02d}/index.html') for i, s in enumerate(DATA['sketes'], 1))
+        + ''.join(monastery_card_html(sk_route, s, f'mones/skiti-{i:02d}/index.html', inst_id=f'skiti-{i:02d}') for i, s in enumerate(DATA['sketes'], 1))
         + '</div></div></section>',
         group=mones_route,
         parent=(mones_route, 'Ιερές Μονές και Σκήτες'),
+        extra_scripts=live_scripts(sk_route),
     )
 
     # 20 individual monastery pages & 6 skete pages
@@ -860,16 +915,17 @@ def build():
         <section class="page-section"><div class="wrap">
             {page_intro(f'Ιερά Μονή · {m["rank"]} στην Ιερά Τάξη', full_name)}
             <div class="detail-wrap">
-                {monastery_card_html(r, m, show_detail_link=False)}
+                {monastery_card_html(r, m, detail_route=r, show_detail_link=False, inst_id=f'moni-{i:02d}')}
                 <p class="detail-note">Τα στοιχεία επικοινωνίας προέρχονται από τον κατάλογο της ιστοσελίδας. Επιβεβαιώστε τηλεφωνικά ή με email τη δυνατότητα φιλοξενίας αφού εκδώσετε το Διαμονητήριό σας.</p>
                 <div class="hero-cta-row" style="margin-top:1.5rem">
                     <a href="{esc(rel(r, mones_route))}" class="btn-ecclesiastical secondary">Πλήρης κατάλογος Μονών</a>
+                    <a href="{esc(rel(r, 'proskynima/index.html'))}" class="btn-ecclesiastical secondary">Σχεδιαστής Προσκυνήματος</a>
                     <a href="{esc(rel(r, 'odigos/index.html'))}" class="btn-ecclesiastical secondary">Οδηγός Προσκυνητή</a>
                     {ark_cta}{loc_cta}{vat_cta}
                 </div>
             </div>
         </div></section>'''
-        write_page(r, full_name, f'{full_name} — {m["desc"]}. Τηλέφωνο και email επικοινωνίας.', body, group=mones_route, parent=(mones_route, 'Ιερές Μονές και Σκήτες'))
+        write_page(r, full_name, f'{full_name} — {m["desc"]}. Τηλέφωνο και email επικοινωνίας.', body, group=mones_route, parent=(mones_route, 'Ιερές Μονές και Σκήτες'), extra_scripts=live_scripts(r))
 
     for i, s in enumerate(DATA['sketes'], 1):
         r = f'mones/skiti-{i:02d}/index.html'
@@ -877,15 +933,16 @@ def build():
         <section class="page-section"><div class="wrap">
             {page_intro('Ιερά Σκήτη', s['name'])}
             <div class="detail-wrap">
-                {monastery_card_html(r, s, show_detail_link=False)}
+                {monastery_card_html(r, s, detail_route=r, show_detail_link=False, inst_id=f'skiti-{i:02d}')}
                 <p class="detail-note">Τα στοιχεία επικοινωνίας προέρχονται από τον κατάλογο της ιστοσελίδας. Επιβεβαιώστε έγκαιρα τη δυνατότητα φιλοξενίας πριν από το προσκύνημα.</p>
                 <div class="hero-cta-row" style="margin-top:1.5rem">
                     <a href="{esc(rel(r, mones_route))}" class="btn-ecclesiastical secondary">Πλήρης κατάλογος</a>
+                    <a href="{esc(rel(r, 'proskynima/index.html'))}" class="btn-ecclesiastical secondary">Σχεδιαστής Προσκυνήματος</a>
                     <a href="{esc(rel(r, 'odigos/index.html'))}" class="btn-ecclesiastical secondary">Οδηγός Προσκυνητή</a>
                 </div>
             </div>
         </div></section>'''
-        write_page(r, s['name'], f'{s["name"]} — {s["desc"]}. Στοιχεία επικοινωνίας.', body, group=mones_route, parent=(mones_route, 'Ιερές Μονές και Σκήτες'))
+        write_page(r, s['name'], f'{s["name"]} — {s["desc"]}. Στοιχεία επικοινωνίας.', body, group=mones_route, parent=(mones_route, 'Ιερές Μονές και Σκήτες'), extra_scripts=live_scripts(r))
 
     # 6. ΟΔΟΙΠΟΡΙΚΟ (hub + 4 galleries + video + kanalia)
     od_route = 'odoiporiko/index.html'
@@ -1015,15 +1072,16 @@ def build():
     ym_body = f'''
     <section class="page-section"><div class="wrap">
         {page_intro('Η΄ · Ψαλμοί', 'Βυζαντινή Υμνολογία')}
-        <div class="reading-card">
+        <div class="reading-card" data-save-host data-save-id="ymnos-psalm-135" data-save-type="Ύμνος / Ψαλμός" data-save-title="Ἐξομολογεῖσθε τῷ Κυρίῳ (Ψαλμός ρλε΄)" data-save-url="ymnologia/index.html" data-save-source="Αγιορείτικο Προσκύνημα" data-save-note="Ψαλμός 135ος — Βυζαντινή Υμνολογία">
             <h2>«Ἐξομολογεῖσθε τῷ Κυρίῳ»</h2>
             <p class="hero-psalm-ref">Ψαλμὸς ρλε΄ (135ος)</p>
             {diamond_svg()}
             <audio controls loop preload="none" src="{esc(rel(ym_route, 'audio/eksomologhste.mp3'))}"></audio>
             <p class="reading-focal-note">Η αναπαραγωγή ξεκινά μόνο κατόπιν επιλογής του επισκέπτη.</p>
+            <div class="hero-cta-row" style="margin-top:1rem"></div>
         </div>
     </div></section>'''
-    write_page(ym_route, 'Βυζαντινή Υμνολογία', 'Ακρόαση του ψαλμού «Ἐξομολογεῖσθε τῷ Κυρίῳ» (Ψαλμὸς ρλε΄).', ym_body, group=ym_route, include_player=True)
+    write_page(ym_route, 'Βυζαντινή Υμνολογία', 'Ακρόαση του ψαλμού «Ἐξομολογεῖσθε τῷ Κυρίῳ» (Ψαλμὸς ρλε΄).', ym_body, group=ym_route, include_player=True, extra_scripts=live_scripts(ym_route))
 
     # 8. ΟΔΗΓΟΣ ΠΡΟΣΚΥΝΗΤΗ + ΣΥΧΝΕΣ ΕΡΩΤΗΣΕΙΣ
     odigos_route = 'odigos/index.html'
@@ -1128,11 +1186,12 @@ def build():
     cal_body = f'''
     <section class="page-section"><div class="wrap">
         {page_intro('Θ΄ · Διπλό Εκκλησιαστικό Ημερολόγιο', 'Μηνιαίο & Ημερήσιο Εορτολόγιο', 'Παλαιό Ιουλιανό (Αγιορείτικο) και Νέο Εκκλησιαστικό ημερολόγιο με σήμανση νηστειών.')}
+        {shared_date_bar_html(cal_route)}
         <div class="hero-cta-row" style="margin-bottom:1.25rem">
-            <a href="{esc(rel(cal_route, 'imerologio/kyklos/index.html'))}" class="btn-ecclesiastical secondary">Εκκλησιαστικός Κύκλος Έτους</a>
-            <a href="{esc(rel(cal_route, 'imerologio/nisteies/index.html'))}" class="btn-ecclesiastical secondary">Νηστειολόγιο</a>
-            <a href="{esc(rel(cal_route, 'imerologio/anagnosmata/index.html'))}" class="btn-ecclesiastical secondary">Αναγνώσματα</a>
-            <a href="{esc(rel(cal_route, 'synaxari/index.html'))}" class="btn-ecclesiastical secondary">Συναξάρι</a>
+            <a data-context-sync href="{esc(rel(cal_route, 'imerologio/kyklos/index.html'))}" class="btn-ecclesiastical secondary">Εκκλησιαστικός Κύκλος Έτους</a>
+            <a data-context-sync href="{esc(rel(cal_route, 'imerologio/nisteies/index.html'))}" class="btn-ecclesiastical secondary">Νηστειολόγιο</a>
+            <a data-context-sync href="{esc(rel(cal_route, 'imerologio/anagnosmata/index.html'))}" class="btn-ecclesiastical secondary">Αναγνώσματα &amp; Πατέρες</a>
+            <a data-context-sync href="{esc(rel(cal_route, 'synaxari/index.html'))}" class="btn-ecclesiastical secondary">Συναξάρι</a>
             <a href="{esc(rel(cal_route, 'imerologio/eortes/index.html'))}" class="btn-ecclesiastical secondary">Μεγάλες Εορτές &amp; Πανηγύρεις</a>
         </div>
         <div class="cal-toolbar">
@@ -1195,6 +1254,22 @@ def build():
             </article>
         </div>
         <p class="live-note centered">Το μηνιαίο πλέγμα νηστειών αντλείται από το OCMA API και τα ημερήσια στοιχεία από Orthocal / OCMA. Οι ονομασίες πηγών που δίνονται στα αγγλικά προβάλλονται αυτούσιες με σήμανση και δεν αντικαθιστούν το επίσημο αγιορείτικο τυπικό.</p>
+
+        <div class="planner-card" id="namedaySearchBox" style="margin-top:1.75rem">
+            <h2 class="section-title" style="font-size:1.35rem">Πότε Γιορτάζει; — Αναζήτηση Ελληνικού Εορτολογίου</h2>
+            <p class="live-note centered">Αναζήτηση σε 326+ ημέρες Αγίων &amp; κινητών εορτών (Νέο &amp; Παλαιό ημερολόγιο, χωρίς ανάγκη τόνων).</p>
+            <div class="bm-form-row" style="margin-top:0.65rem">
+                <input type="search" id="namedayQuery" class="search-input" placeholder="π.χ. Αθανάσιος, Νικόλαος, Παΐσιος, Μαρία, Πάσχα...">
+            </div>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.65rem">
+                <button type="button" class="control-btn" data-nameday-preset="Αθανάσιος">Αθανάσιος</button>
+                <button type="button" class="control-btn" data-nameday-preset="Νικόλαος">Νικόλαος</button>
+                <button type="button" class="control-btn" data-nameday-preset="Γεώργιος">Γεώργιος</button>
+                <button type="button" class="control-btn" data-nameday-preset="Παναγία">Παναγία / Θεοτόκος</button>
+            </div>
+            <p class="live-note" id="namedayStatus" role="status"></p>
+            <div class="hub-grid" id="namedayResults" style="margin-top:0.75rem"></div>
+        </div>
     </div></section>'''
     write_page(
         cal_route,
@@ -1208,7 +1283,8 @@ def build():
     nist_route = 'imerologio/nisteies/index.html'
     nist_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Εκκλησιαστικό Ημερολόγιο', 'Νηστειολόγιο & Καταλύσεις', 'Οι έξι βαθμίδες νηστείας, οι μεγάλες νηστίσιμες περίοδοι του έτους και η σημερινή ένδειξη.')}
+        {page_intro('Εκκλησιαστικό Ημερολόγιο', 'Νηστειολόγιο & Καταλύσεις', 'Οι έξι βαθμίδες νηστείας, οι μεγάλες νηστίσιμες περίοδοι του έτους και η ένδειξη της επιλεγμένης ημέρας.')}
+        {shared_date_bar_html(nist_route)}
         {fast_legend_html()}
         <div class="dual-cal-grid">
             <article class="live-cal-card priority-old" id="oldDayCard">
@@ -1252,17 +1328,19 @@ def build():
     anagn_route = 'imerologio/anagnosmata/index.html'
     anagn_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Εκκλησιαστικό Ημερολόγιο', 'Ημερήσια Αναγνώσματα', 'Αποστολικές και Ευαγγελικές περικοπές ημέρας για Παλαιό και Νέο ημερολόγιο.')}
+        {page_intro('Εκκλησιαστικό Ημερολόγιο', 'Ημερήσια Αναγνώσματα & Πατερικές Παραπομπές', 'Αποστολικές και Ευαγγελικές περικοπές ημέρας για Παλαιό και Νέο ημερολόγιο με σύνδεση σε 13.550+ πατερικές παραπομπές PTA.')}
+        {shared_date_bar_html(anagn_route)}
         <div class="cal-toolbar" style="justify-content:center">
             <button type="button" class="control-btn" id="readPrevBtn">← Προηγούμενη</button>
             <label class="sr-only" for="readDateInput">Ημερομηνία αναγνωσμάτων</label>
             <input type="date" id="readDateInput" class="cal-date-input" min="1925-01-01" max="2099-12-31">
             <button type="button" class="control-btn" id="readNextBtn">Επόμενη →</button>
             <button type="button" class="control-btn" id="readTodayBtn">Σήμερα</button>
+            <button type="button" class="control-btn" id="readFontCtrl">Μεγαλύτερη γραμματοσειρά</button>
         </div>
         <p class="live-banner-sub" id="readDayHeader"></p>
         <div class="dual-cal-grid" id="readingsContainer" data-pta-base="{esc(rel(anagn_route, 'data/pta/'))}"></div>
-        <p class="live-note centered">Αυτόματη διασύνδεση βιβλικών παραπομπών με το <a href="https://pta.bbaw.de/en/project/data" target="_blank" rel="noopener noreferrer">Πατερικό Αρχείο Κειμένων (PTA, CC BY 4.0)</a>. Επίσημες ελληνικές πηγές αναγνωσμάτων και πρωτότυπου κειμένου: <a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία</a> · <a href="https://www.goarch.org/chapel/planner" target="_blank" rel="noopener noreferrer">Αρχιεπισκοπή Αμερικής</a> · <a href="https://www.ebible.org/find/details.php?id=grcbyz" target="_blank" rel="noopener noreferrer">Πατριαρχική Καινή Διαθήκη 1904 (eBible)</a> · <a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></p>
+        <p class="live-note centered">Αυτόματη διασύνδεση βιβλικών παραπομπών με το <a href="https://pta.bbaw.de/en/project/data" target="_blank" rel="noopener noreferrer">Πατερικό Αρχείο Κειμένων (PTA, CC BY 4.0)</a>. Επίσημες ελληνικές πηγές αναγνωσμάτων και πρωτότυπου κειμένου: <a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία</a> · <a href="https://onlinechapel.goarch.org/biblegreek/" target="_blank" rel="noopener noreferrer">Πατριαρχικό Κείμενο ΚΔ (GOARCH)</a> · <a href="https://www.ebible.org/find/details.php?id=grcbyz" target="_blank" rel="noopener noreferrer">Πατριαρχική Καινή Διαθήκη 1904 (eBible)</a> · <a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></p>
     </div></section>'''
     write_page(
         anagn_route,
@@ -1394,7 +1472,24 @@ def build():
     epik_route = 'epikairotita/index.html'
     epik_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('ΙΑ΄ · Ενημέρωση & Ακρόαση', 'Εκκλησιαστικά Νέα, Αναγνώσματα & Μεταδόσεις', 'Αξιόπιστες ορθόδοξες και αγιορείτικες πηγές ενημέρωσης, πνευματικοί λόγοι και επιλεγμένη ακρόαση κατόπιν επιλογής.')}
+        {page_intro('ΙΑ΄ · Ενημέρωση & Ακρόαση', 'Εκκλησιαστικά Νέα, Αναγνώσματα & Μεταδόσεις', 'Συγκέντρωση τίτλων και συνδέσμων από εγκεκριμένες ροές RSS (Πεμπτουσία, Ι.Μ. Βατοπαιδίου, Διακόνημα, Ορθοδοξία), μαζί με βυζαντινή υμνολογία.')}
+
+        <div class="planner-card" id="newsReaderApp" style="margin-bottom:1.75rem">
+            <h2 class="section-title" style="font-size:1.35rem">Αναγνώστης Εκκλησιαστικής Επικαιρότητας</h2>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.65rem">
+                <button type="button" class="control-btn" data-news-topic="all" aria-pressed="true">Όλα</button>
+                <button type="button" class="control-btn" data-news-topic="Αγιορείτικα" aria-pressed="false">Αγιορείτικα</button>
+                <button type="button" class="control-btn" data-news-topic="Μονές" aria-pressed="false">Ιερές Μονές</button>
+                <button type="button" class="control-btn" data-news-topic="Πνευματικά" aria-pressed="false">Πνευματικά</button>
+                <button type="button" class="control-btn" data-news-topic="Εκδηλώσεις" aria-pressed="false">Εκδηλώσεις</button>
+                <button type="button" class="control-btn" data-news-topic="Επικαιρότητα" aria-pressed="false">Επικαιρότητα</button>
+                <label class="news-source-chk"><input type="checkbox" id="newsUnreadOnly"><span>Μόνο αδιάβαστα</span></label>
+            </div>
+            <div class="cal-toolbar" id="newsSourceToggles" style="justify-content:flex-start;margin-top:0.4rem"></div>
+            <p class="live-note" id="newsReaderStatus" role="status" style="margin-top:0.5rem"></p>
+            <div class="hub-grid" id="newsReaderList" style="margin-top:0.85rem"></div>
+        </div>
+
         <div class="hub-grid">
             <article class="hub-card">
                 <span class="hub-card-kicker">Πνευματικά Αναγνώσματα</span>
@@ -1455,16 +1550,18 @@ def build():
     write_page(
         epik_route,
         'Εκκλησιαστικά Νέα & Μεταδόσεις',
-        'Εκκλησιαστικές πηγές (Πεμπτουσία, Ορθοδοξία News Agency, Αποστολική Διακονία, Συναξαριστής) και βυζαντινή ακρόαση.',
+        'Εκκλησιαστικές πηγές (Πεμπτουσία, Ι.Μ. Βατοπαιδίου, Διακόνημα, Πρακτορείο Ορθοδοξία, Συναξαριστής) και βυζαντινή ακρόαση.',
         epik_body,
         group=epik_route,
         include_player=True,
+        extra_scripts=live_scripts(epik_route, with_news=True),
     )
 
     syn_route = 'synaxari/index.html'
     syn_body = f'''
     <section class="page-section"><div class="wrap">
         {page_intro('Πνευματικό Αναγνωστήριο', 'Συναξάρι & Ελληνικό Αγιολόγιο Ημέρας', 'Ενσωμάτωση του επίσημου widget του Μεγάλου Συναξαριστή (Νέο Ημερολόγιο) σε απομονωμένο πλαίσιο ασφαλείας κατόπιν επιλογής, μαζί με τις επίσημες αγιορείτικες πηγές.')}
+        {shared_date_bar_html(syn_route)}
         <div class="cal-toolbar" style="justify-content:center">
             <label class="sr-only" for="synDateInput">Ημερομηνία Ελλάδος</label>
             <input type="date" id="synDateInput" class="cal-date-input" min="1925-01-01" max="2099-12-31">
@@ -1623,15 +1720,31 @@ def build():
             <p class="fast-main" id="planSummary" style="margin-top:0.85rem" role="status"></p>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.85rem">
                 <button type="button" class="control-btn" id="planPrintBtn">Εκτύπωση σχεδίου</button>
-                <button type="button" class="control-btn" id="planIcsBtn">Εξαγωγή .ics</button>
+                <button type="button" class="control-btn" id="planIcsBtn">Εξαγωγή .ics (όλη η διαμονή)</button>
+                <button type="button" class="control-btn" id="planResetBtn">Επαναφορά προεπιλογών</button>
                 <button type="button" class="control-btn" id="planClearBtn">Καθαρισμός τοπικών στοιχείων</button>
             </div>
         </div>
 
         <div class="planner-card">
             <h2 class="section-title" style="font-size:1.3rem">Η Ημέρα που θα Επισκεφθώ τον Άθωνα</h2>
-            <p class="live-note centered">Αυτόματη αντιστοίχιση πολιτικής–παλαιάς ημερομηνίας, ωρών ανατολής/δύσης, νηστείας και εορτών (Orthocal Παλαιό, έως 14 ημέρες).</p>
+            <p class="live-note centered">Αυτόματη αντιστοίχιση πολιτικής–παλαιάς ημερομηνίας, ωρών ανατολής/δύσης, νηστείας και εορτών (Orthocal Παλαιό · σελιδοποίηση ανά 14 ημέρες).</p>
+            <div class="cal-toolbar" id="planPager" style="justify-content:center;margin-top:0.5rem"></div>
             <div class="hub-grid" id="planDailyPreview" style="margin-top:0.85rem"></div>
+        </div>
+
+        <div class="planner-card" id="offlinePackBox">
+            <h2 class="section-title" style="font-size:1.3rem">Προετοιμασία Προσκυνήματος Εκτός Σύνδεσης</h2>
+            <p class="live-note" id="offlinePackStatus" role="status"></p>
+            <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.75rem">
+                <button type="button" class="btn-ecclesiastical" id="offlinePackSaveBtn">Αποθήκευση για το προσκύνημά μου</button>
+                <button type="button" class="control-btn" id="offlinePackClearBtn">Καθαρισμός offline πακέτου</button>
+            </div>
+        </div>
+
+        <div class="planner-card">
+            <h2 class="section-title" style="font-size:1.3rem">Μονές που Ακολουθώ</h2>
+            <div class="hub-grid" id="followedMonasteriesBox" style="margin-top:0.75rem"></div>
         </div>
 
         <div class="planner-card">
@@ -1676,7 +1789,7 @@ def build():
         pr_body,
         group=odigos_route,
         parent=(odigos_route, 'Οδηγός Προσκυνητή'),
-        extra_scripts=live_scripts(pr_route),
+        extra_scripts=live_scripts(pr_route, with_news=True, with_search=True),
     )
 
     ana_route = 'analogio/index.html'
@@ -1736,23 +1849,43 @@ def build():
     <section class="page-section"><div class="wrap">
         {page_intro('Προσωπικός Χώρος', 'Προσωπικό Πνευματικό Αναγνωστήριο', 'Αποθηκεύστε αγαπημένους Αγίους, περικοπές, Μονές ή το σημείο ανάγνωσής σας. Όλα τηρούνται αποκλειστικά στον browser σας.')}
         <div class="bm-form">
-            <h2 class="section-title" style="font-size:1.3rem">Προσθήκη Σελιδοδείκτη / Σημείωσης</h2>
+            <h2 class="section-title" style="font-size:1.3rem">Η Προσωπική μου Βιβλιοθήκη</h2>
             <div class="bm-form-row">
                 <input type="text" id="bmTitle" placeholder="Τίτλος (π.χ. Άγιος Αθανάσιος Αθωνίτης / Κατά Ιωάννην α΄)">
                 <select id="bmCategory">
                     <option value="Άγιος / Συναξάρι">Άγιος / Συναξάρι</option>
                     <option value="Ανάγνωσμα">Ανάγνωσμα</option>
+                    <option value="Πατερικό κείμενο">Πατερικό κείμενο</option>
                     <option value="Μονή / Σκήτη">Μονή / Σκήτη</option>
                     <option value="Ύμνος / Ψαλμός">Ύμνος / Ψαλμός</option>
+                    <option value="Επικαιρότητα">Επικαιρότητα</option>
+                    <option value="Αρχείο / Φωτογραφία">Αρχείο / Φωτογραφία</option>
+                    <option value="Βιβλιογραφία">Βιβλιογραφία</option>
                     <option value="Σημείωση">Σημείωση</option>
                 </select>
+                <input type="url" id="bmUrl" placeholder="Προαιρετικός σύνδεσμος (https://... ή σχετική διαδρομή)">
                 <input type="text" id="bmNote" placeholder="Προαιρετική σημείωση ή στίχος...">
                 <button type="button" class="btn-ecclesiastical" id="bmAddBtn">Αποθήκευση τοπικά</button>
             </div>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.85rem">
+                <label class="sr-only" for="bmFilterCat">Φίλτρο κατηγορίας</label>
+                <select id="bmFilterCat" class="cal-select">
+                    <option value="all">Όλες οι κατηγορίες</option>
+                    <option value="Ανάγνωσμα">Αναγνώσματα</option>
+                    <option value="Πατερικό κείμενο">Πατερικά κείμενα</option>
+                    <option value="Άγιος / Συναξάρι">Άγιοι / Συναξάρι</option>
+                    <option value="Μονή / Σκήτη">Μονές / Σκήτες</option>
+                    <option value="Ύμνος / Ψαλμός">Ύμνοι / Ψαλμοί</option>
+                    <option value="Επικαιρότητα">Επικαιρότητα</option>
+                    <option value="Βιβλιογραφία">Βιβλιογραφία</option>
+                    <option value="Σημείωση">Σημειώσεις</option>
+                </select>
                 <button type="button" class="control-btn" id="bmExportBtn">Εξαγωγή JSON</button>
+                <button type="button" class="control-btn" id="bmImportBtn">Εισαγωγή JSON</button>
+                <input type="file" id="bmImportFile" accept="application/json" hidden>
                 <button type="button" class="control-btn" id="bmClearBtn">Καθαρισμός τοπικών στοιχείων</button>
             </div>
+            <p class="live-note" id="bmStatus" role="status" style="margin-top:0.55rem"></p>
         </div>
         <div class="hub-grid" id="bmList" style="margin-top:1.25rem"></div>
     </div></section>'''
@@ -1867,26 +2000,39 @@ def build():
         group=pig_route,
     )
 
-    # 11. ΑΝΑΖΗΤΗΣΗ & ΠΕΡΙΕΧΟΜΕΝΑ (anazitisi/index.html)
+    # 11. ΕΝΙΑΙΑ ΑΝΑΖΗΤΗΣΗ & ΠΕΡΙΕΧΟΜΕΝΑ (anazitisi/index.html)
     an_route = 'anazitisi/index.html'
-    search_items = []
-    for r, t, d in CREATED:
-        search_items.append(
-            f'<a href="{esc(rel(an_route, r))}" class="reading-item" data-filter-item data-search="{esc(t + " " + d)}">'
-            f'<span>{esc(t)}</span><span class="reading-item-cta">Μετάβαση →</span></a>'
-        )
-    # Also include all 20 monasteries + 6 sketes in search text
     an_body = f'''
-    <section class="page-section"><div class="wrap">
-        {page_intro('Πλοήγηση', 'Αναζήτηση και Περιεχόμενα', 'Αναζητήστε ενότητες, Ιερές Μονές, Σκήτες, συλλογές ή πνευματικό περιεχόμενο.')}
-        <div class="monastery-toolbar" style="max-width:820px;margin:0 auto 1rem">
-            <label for="filterInput" class="sr-only">Αναζήτηση σελίδας</label>
-            <input id="filterInput" class="search-input" type="search" placeholder="π.χ. Λαύρα, αγιογραφίες, διαμονητήριο, χάρτες...">
+    <section class="page-section"><div class="wrap" id="unifiedSearchApp">
+        {page_intro('Ενιαία Αναζήτηση', 'Αναζήτηση σε Όλο το Άγιον Όρος', 'Αναζητήστε Ιερές Μονές, Σκήτες, Άγιους & Εορτές, 577+ φωτογραφίες, αγιογραφίες, πνευματικούς λόγους, ειδήσεις και — προαιρετικά — επιστημονικούς καταλόγους.')}
+        <div class="bm-form" style="max-width:920px;margin:0 auto 1.25rem">
+            <div class="bm-form-row">
+                <label for="unifiedSearchInput" class="sr-only">Ενιαία αναζήτηση</label>
+                <input id="unifiedSearchInput" class="search-input" type="search" placeholder="π.χ. Άγιος Αθανάσιος, Μεγίστη Λαύρα, Βατοπέδι, χάρτες, βίντεο...">
+                <button type="button" class="control-btn" id="unifiedExtBtn">Επέκταση σε Crossref &amp; OpenAlex</button>
+            </div>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.65rem">
+                <button type="button" class="control-btn" data-search-cat="all" aria-pressed="true">Όλα</button>
+                <button type="button" class="control-btn" data-search-cat="monasteries" aria-pressed="false">Μονές &amp; Σκήτες</button>
+                <button type="button" class="control-btn" data-search-cat="feasts" aria-pressed="false">Άγιοι &amp; Εορτές</button>
+                <button type="button" class="control-btn" data-search-cat="photos" aria-pressed="false">Φωτογραφίες &amp; Χάρτες</button>
+                <button type="button" class="control-btn" data-search-cat="spiritual" aria-pressed="false">Λόγοι &amp; Βίντεο</button>
+                <button type="button" class="control-btn" data-search-cat="news" aria-pressed="false">Επικαιρότητα</button>
+                <button type="button" class="control-btn" data-search-cat="external" aria-pressed="false">Εξωτερικοί Κατάλογοι</button>
+                <label class="news-source-chk"><input type="checkbox" id="unifiedExtCheck"><span>Συμπερίληψη εξωτερικής βιβλιογραφίας</span></label>
+            </div>
         </div>
-        <p id="filterCount" class="status-line" style="max-width:820px;margin:0 auto 1rem" aria-live="polite"></p>
-        <div class="reading-list">{''.join(search_items)}</div>
+        <p id="unifiedSearchStatus" class="status-line" style="max-width:920px;margin:0 auto 1.25rem" aria-live="polite"></p>
+        <div id="unifiedSearchResults"></div>
     </div></section>'''
-    write_page(an_route, 'Αναζήτηση και Περιεχόμενα', 'Ευρετήριο και τοπική αναζήτηση όλων των σελίδων του Αγιορείτικου Προσκυνήματος.', an_body, group=an_route)
+    write_page(
+        an_route,
+        'Ενιαία Αναζήτηση και Περιεχόμενα',
+        'Ενιαία μηχανή αναζήτησης του Αγιορείτικου Προσκυνήματος (Μονές, Σκήτες, Εορτές, 577 Φωτογραφίες, Νέα, Βιβλιογραφία).',
+        an_body,
+        group=an_route,
+        extra_scripts=live_scripts(an_route, with_news=True, with_search=True),
+    )
 
     # 12. SITEMAP.XML
     urls_xml = []
@@ -2060,6 +2206,45 @@ Sitemap: https://fyleas.github.io/sitemap.xml
         ],
     }
     (ROOT / 'data' / 'sources.json').write_text(json.dumps(src_export, ensure_ascii=False, indent=2), encoding='utf-8')
+
+    # 16. UNIFIED SEARCH INDEX (data/search-index.json + data/search-index.js)
+    coll_routes = {
+        'nature': ('odoiporiko/fysi/index.html', 'Καθιδρύματα / Φύση'),
+        'agiografies': ('odoiporiko/agiografies/index.html', 'Ιερές Εικόνες & Αγιογραφίες'),
+        'team': ('odoiporiko/syntrofia/index.html', 'Η ομάδα μας'),
+        'maps': ('odoiporiko/xartes/index.html', 'Χάρτες Αγίου Όρους'),
+    }
+    search_index = {
+        'generatedAt': '2026-11-29',
+        'monasteries': [
+            {'id': f'moni-{i:02d}', 'rank': m['rank'], 'name': m['name'], 'title': m['name'], 'desc': m['desc'], 'tel': m.get('tel') or '', 'telephone': m.get('telHref', '').replace('tel:', ''), 'email': m.get('email') or '', 'url': f'mones/moni-{i:02d}/index.html', 'cat': f'Ιερά Μονή · {m["rank"]}', 'libType': 'Μονή / Σκήτη'}
+            for i, m in enumerate(DATA['monasteries'], 1)
+        ] + [
+            {'id': f'skiti-{i:02d}', 'name': s['name'], 'title': s['name'], 'desc': s['desc'], 'tel': s.get('tel') or '', 'telephone': s.get('telHref', '').replace('tel:', ''), 'email': s.get('email') or '', 'url': f'mones/skiti-{i:02d}/index.html', 'cat': 'Ιερά Σκήτη', 'libType': 'Μονή / Σκήτη'}
+            for i, s in enumerate(DATA['sketes'], 1)
+        ],
+        'spiritual': [
+            {'id': f'post-{idx}', 'title': p['title'], 'desc': f"Πνευματικός Λόγος ({p['category']})", 'url': p['url'], 'external': True, 'cat': 'Πνευματικός Λόγος', 'libType': 'Σημείωση'}
+            for idx, p in enumerate(DATA['posts'], 1)
+        ] + [
+            {'id': f'yt-{idx}', 'title': yt['caption'], 'desc': 'Οπτικοακουστικό αρχείο YouTube', 'url': yt['watchUrl'], 'external': True, 'cat': 'Βίντεο', 'libType': 'Σημείωση'}
+            for idx, yt in enumerate(YOUTUBE_VIDEOS, 1)
+        ] + [
+            {'id': f'lv-{idx}', 'title': lv['name'], 'desc': 'Επιτόπιο βίντεο Άθωνα', 'url': 'odoiporiko/video/index.html', 'cat': 'Βίντεο', 'libType': 'Αρχείο / Φωτογραφία'}
+            for idx, lv in enumerate(EXISTING_LOCAL_VIDEOS + NEW_LOCAL_VIDEOS, 1)
+        ],
+        'photos': [
+            {'id': f'ph-{ck}-{idx}', 'title': it.get('title') or f'{cname} #{idx}', 'desc': f'{cname} · Προβολή συλλογής', 'url': cr, 'cat': cname, 'libType': 'Αρχείο / Φωτογραφία'}
+            for ck, (cr, cname) in coll_routes.items()
+            for idx, it in enumerate(CATEGORIES.get(ck, []), 1)
+        ],
+        'pages': [
+            {'id': f'pg-{idx}', 'title': t, 'desc': d, 'url': r, 'cat': 'Ενότητα'}
+            for idx, (r, t, d) in enumerate(CREATED, 1)
+        ],
+    }
+    (ROOT / 'data' / 'search-index.json').write_text(json.dumps(search_index, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    (ROOT / 'data' / 'search-index.js').write_text(f'window.ATHOS_SEARCH_INDEX = {json.dumps(search_index, ensure_ascii=False, separators=(",", ":"))};\n', encoding='utf-8')
 
     print(f'Generated {len(CREATED)} pages + JSON interoperability feeds successfully!')
 

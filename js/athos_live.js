@@ -98,6 +98,15 @@
     }
 
     const PTA_BOOK_EL = {
+        Gen: 'Γέν.', Exod: 'Ἐξ.', Lev: 'Λευ.', Num: 'Ἀρ.', Deut: 'Δευτ.',
+        Josh: 'Ἰησ.', Judg: 'Κριτ.', '1Sam': 'Α΄ Βασ.', '2Sam': 'Β΄ Βασ.',
+        '1Kgs': 'Γ΄ Βασ.', '2Kgs': 'Δ΄ Βασ.', '1Chr': 'Α΄ Παρ.', '2Chr': 'Β΄ Παρ.',
+        Ezra: 'Ἔσδρ.', '1Esd': 'Α΄ Ἔσδρ.', Esth: 'Ἐσθ.', Job: 'Ἰώβ', Ps: 'Ψαλμ.',
+        Prov: 'Παρ.', Eccl: 'Ἐκκλ.', Song: 'Ἆσμ.', Wis: 'Σοφ. Σολ.', Sir: 'Σοφ. Σειρ.',
+        Isa: 'Ἠσ.', Jer: 'Ἰερ.', Bar: 'Βαρ.', Ezek: 'Ἰεζ.', Dan: 'Δαν.',
+        Hos: 'Ὡσ.', Joel: 'Ἰωήλ', Amos: 'Ἀμώς', Jonah: 'Ἰων.', Mic: 'Μιχ.',
+        Nah: 'Ναούμ', Hab: 'Ἀμβ.', Zeph: 'Σοφ.', Hag: 'Ἁγγ.', Zech: 'Ζαχ.',
+        Mal: 'Μαλ.', Tob: 'Τωβ.', '1Macc': 'Α΄ Μακ.', '2Macc': 'Β΄ Μακ.',
         Mt: 'Ματθ.', Mk: 'Μάρκ.', Lk: 'Λουκ.', Jn: 'Ἰω.', Ac: 'Πράξ.',
         Rm: 'Ῥωμ.', '1Co': 'Α΄ Κορ.', '2Co': 'Β΄ Κορ.', Ga: 'Γαλ.', Eph: 'Ἐφεσ.',
         Php: 'Φιλιπ.', Col: 'Κολ.', '1Th': 'Α΄ Θεσ.', '2Th': 'Β΄ Θεσ.', '1Tm': 'Α΄ Τιμ.',
@@ -407,6 +416,276 @@
         } catch (e) {}
     }
 
+    function safeStorageSet(key, val) {
+        try {
+            localStorage.setItem(key, val);
+            return { ok: true };
+        } catch (e) {
+            return { ok: false, error: 'Η τοπική αποθήκευση (localStorage) είναι απενεργοποιημένη ή πλήρης σε αυτόν τον browser.' };
+        }
+    }
+
+    function isValidDateKey(k) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(k || ''))) return false;
+        if (k < '1925-01-01' || k > '2099-12-31') return false;
+        const [y, m, d] = k.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        return dt.getUTCFullYear() === y && (dt.getUTCMonth() + 1) === m && dt.getUTCDate() === d;
+    }
+
+    // ===== Shared Cross-Page Context Contract (URL ?date=&calendar=&service= + history) =====
+    const contextSubscribers = new Set();
+    let sharedState = {
+        date: athensDateKey(new Date()),
+        calendar: 'old',
+        service: '',
+        explicitDate: false
+    };
+
+    (function initSharedStateFromUrl() {
+        try {
+            const p = new URLSearchParams(window.location.search);
+            const qDate = p.get('date');
+            if (isValidDateKey(qDate)) {
+                sharedState.date = qDate;
+                sharedState.explicitDate = true;
+            }
+            const qCal = p.get('calendar');
+            if (qCal === 'old' || qCal === 'new' || qCal === 'both') {
+                sharedState.calendar = qCal;
+            } else {
+                const pref = localStorage.getItem('athos-pref-calendar');
+                if (pref === 'new' || pref === 'old' || pref === 'both') sharedState.calendar = pref;
+            }
+            const qSvc = p.get('service');
+            if (qSvc) sharedState.service = qSvc.slice(0, 40);
+        } catch (e) {}
+    })();
+
+    function syncAllContextLinks() {
+        const qDate = sharedState.date;
+        const qCal = sharedState.calendar;
+        document.querySelectorAll('a[data-context-sync]').forEach((a) => {
+            try {
+                const rawHref = a.getAttribute('href');
+                if (!rawHref) return;
+                const u = new URL(rawHref, window.location.href);
+                if (sharedState.explicitDate || qs('#monthGrid') || qs('#readingsContainer') || qs('#synContainer')) {
+                    u.searchParams.set('date', qDate);
+                } else {
+                    u.searchParams.delete('date');
+                }
+                u.searchParams.set('calendar', qCal);
+                a.setAttribute('href', u.href);
+            } catch (e) {}
+        });
+        const barDateEl = qs('#sharedDateLabel');
+        if (barDateEl) {
+            barDateEl.textContent = `Επιλεγμένη ημερομηνία: ${formatGreekDate(qDate, true)} · Παλαιό: ${formatGreekDate(civilToJulianKey(qDate), false)}`;
+        }
+        const barInput = qs('#sharedDateInput');
+        if (barInput && barInput.value !== qDate) barInput.value = qDate;
+        document.querySelectorAll('[data-shared-cal]').forEach((b) => {
+            b.setAttribute('aria-pressed', b.dataset.sharedCal === qCal ? 'true' : 'false');
+        });
+    }
+
+    function setSharedContext(patch, opts) {
+        const next = { ...sharedState };
+        if (patch.date && isValidDateKey(patch.date)) {
+            next.date = patch.date;
+            next.explicitDate = patch.explicitDate !== undefined ? Boolean(patch.explicitDate) : true;
+        }
+        if (patch.calendar && ['old', 'new', 'both'].includes(patch.calendar)) {
+            next.calendar = patch.calendar;
+            try { localStorage.setItem('athos-pref-calendar', next.calendar); } catch (e) {}
+        }
+        if (patch.service !== undefined) next.service = String(patch.service || '').slice(0, 40);
+        sharedState = next;
+        try {
+            if (window.location.protocol !== 'file:') {
+                const u = new URL(window.location.href);
+                if (sharedState.explicitDate || u.searchParams.has('date')) u.searchParams.set('date', sharedState.date);
+                u.searchParams.set('calendar', sharedState.calendar);
+                if (sharedState.service) u.searchParams.set('service', sharedState.service);
+                else u.searchParams.delete('service');
+                if (opts?.push) window.history.pushState({ ...sharedState }, '', u.toString());
+                else window.history.replaceState({ ...sharedState }, '', u.toString());
+            }
+        } catch (e) {}
+        syncAllContextLinks();
+        contextSubscribers.forEach((fn) => {
+            try { fn({ ...sharedState }); } catch (e) {}
+        });
+    }
+
+    window.addEventListener('popstate', () => {
+        try {
+            const p = new URLSearchParams(window.location.search);
+            const d = p.get('date');
+            const c = p.get('calendar');
+            const s = p.get('service') || '';
+            sharedState = {
+                date: isValidDateKey(d) ? d : athensDateKey(new Date()),
+                calendar: (c === 'old' || c === 'new' || c === 'both') ? c : sharedState.calendar,
+                service: s,
+                explicitDate: isValidDateKey(d)
+            };
+            syncAllContextLinks();
+            contextSubscribers.forEach((fn) => {
+                try { fn({ ...sharedState }); } catch (e) {}
+            });
+        } catch (e) {}
+    });
+
+    // ===== Shared Personal Library v2 (migration from v1, validation, safe storage) =====
+    const LIB_V1_KEY = 'athos-reader-bookmarks-v1';
+    const LIB_V2_KEY = 'athos-library-v2';
+    const ALLOWED_LIB_TYPES = new Set([
+        'Ανάγνωσμα', 'Πατερικό κείμενο', 'Άγιος / Συναξάρι', 'Μονή / Σκήτη',
+        'Ύμνος / Ψαλμός', 'Επικαιρότητα', 'Αρχείο / Φωτογραφία', 'Βιβλιογραφία', 'Σημείωση'
+    ]);
+
+    function readLibraryItems() {
+        try {
+            const rawV2 = localStorage.getItem(LIB_V2_KEY);
+            if (rawV2 !== null) {
+                const arr = JSON.parse(rawV2);
+                return Array.isArray(arr) ? arr.filter((x) => x && typeof x.title === 'string') : [];
+            }
+            // Migrate v1 bookmarks once without losing notes
+            const rawV1 = localStorage.getItem(LIB_V1_KEY);
+            if (rawV1 !== null) {
+                const v1 = JSON.parse(rawV1);
+                const migrated = Array.isArray(v1) ? v1.filter((x) => x && x.title).map((x, idx) => ({
+                    id: `v1-${idx}-${String(x.title).slice(0, 24)}`,
+                    type: ALLOWED_LIB_TYPES.has(x.category) ? x.category : 'Σημείωση',
+                    title: String(x.title).slice(0, 140),
+                    url: '',
+                    civilDate: '',
+                    calendar: '',
+                    source: 'Αποθηκευμένο από Αναγνωστήριο v1',
+                    createdAt: String(x.date || ''),
+                    note: String(x.note || '').slice(0, 320)
+                })) : [];
+                safeStorageSet(LIB_V2_KEY, JSON.stringify(migrated.slice(0, 150)));
+                return migrated;
+            }
+            return [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveLibraryItem(item) {
+        if (!item || !String(item.title || '').trim()) return { ok: false, error: 'Απαιτείται τίτλος.' };
+        const cleanUrl = (u) => {
+            if (!u) return '';
+            const raw = String(u).trim();
+            try {
+                const isAbs = /^https?:\/\//i.test(raw) || raw.startsWith('/');
+                const rootBase = new URL(document.body?.dataset.siteRoot || './', window.location.href);
+                const resolved = isAbs ? new URL(raw, window.location.href) : new URL(raw.replace(/^\.\//, ''), rootBase);
+                if (resolved.protocol === 'https:' || resolved.protocol === 'http:' || resolved.protocol === 'file:') {
+                    return resolved.origin === window.location.origin
+                        ? resolved.pathname + resolved.search + resolved.hash
+                        : resolved.href;
+                }
+            } catch (e) {}
+            return '';
+        };
+        const rec = {
+            id: String(item.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`).slice(0, 80),
+            type: ALLOWED_LIB_TYPES.has(item.type) ? item.type : 'Σημείωση',
+            title: String(item.title).trim().slice(0, 140),
+            url: cleanUrl(item.url),
+            civilDate: isValidDateKey(item.civilDate) ? item.civilDate : '',
+            calendar: ['old', 'new', 'both'].includes(item.calendar) ? item.calendar : '',
+            source: String(item.source || '').trim().slice(0, 80),
+            createdAt: item.createdAt || formatGreekDate(athensDateKey(new Date()), false),
+            note: String(item.note || '').trim().slice(0, 320)
+        };
+        const list = readLibraryItems();
+        const dedupIdx = list.findIndex((x) => x.id === rec.id && x.civilDate === rec.civilDate && x.calendar === rec.calendar);
+        if (dedupIdx >= 0) {
+            list[dedupIdx] = { ...list[dedupIdx], ...rec, note: rec.note || list[dedupIdx].note };
+        } else {
+            list.unshift(rec);
+        }
+        const res = safeStorageSet(LIB_V2_KEY, JSON.stringify(list.slice(0, 150)));
+        if (!res.ok) return res;
+        window.dispatchEvent(new CustomEvent('athos:library-updated'));
+        return { ok: true, item: rec, alreadyExisted: dedupIdx >= 0 };
+    }
+
+    function isInLibrary(id, civilDate, calendar) {
+        return readLibraryItems().some((x) => x.id === id && (x.civilDate || '') === (civilDate || '') && (x.calendar || '') === (calendar || ''));
+    }
+
+    function makeSaveBtn(getItem, cls) {
+        const btn = createEl('button', cls || 'control-btn save-lib-btn', 'Αποθήκευση στη Βιβλιοθήκη');
+        btn.type = 'button';
+        const sync = () => {
+            const it = typeof getItem === 'function' ? getItem() : getItem;
+            if (!it) return;
+            const saved = isInLibrary(it.id, it.civilDate || '', it.calendar || '');
+            btn.textContent = saved ? 'Στη Βιβλιοθήκη ✓' : 'Αποθήκευση στη Βιβλιοθήκη';
+            btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+        };
+        sync();
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const it = typeof getItem === 'function' ? getItem() : getItem;
+            const res = saveLibraryItem(it);
+            if (!res.ok) {
+                btn.textContent = 'Σφάλμα αποθήκευσης';
+                btn.title = res.error;
+                return;
+            }
+            btn.textContent = 'Αποθηκεύτηκε ✓';
+            btn.setAttribute('aria-pressed', 'true');
+        });
+        window.addEventListener('athos:library-updated', sync);
+        return btn;
+    }
+
+    window.AthosContext = {
+        getDate: () => sharedState.date,
+        getCal: () => sharedState.calendar,
+        getState: () => ({ ...sharedState }),
+        setState: setSharedContext,
+        subscribe: (fn) => { contextSubscribers.add(fn); return () => contextSubscribers.delete(fn); },
+        syncLinks: syncAllContextLinks,
+        isValidDateKey,
+        athensDateKey,
+        civilToJulianKey,
+        julianToCivilKey,
+        shiftCivilKey,
+        diffCivilDays,
+        formatGreekDate,
+        orthodoxPaschaCivil,
+        safeStorageSet
+    };
+
+    window.AthosLibrary = {
+        read: readLibraryItems,
+        save: saveLibraryItem,
+        has: isInLibrary,
+        makeSaveBtn,
+        clear: () => {
+            try { localStorage.removeItem(LIB_V2_KEY); localStorage.removeItem(LIB_V1_KEY); } catch (e) {}
+            window.dispatchEvent(new CustomEvent('athos:library-updated'));
+        },
+        removeAt: (idx) => {
+            const arr = readLibraryItems();
+            arr.splice(idx, 1);
+            const r = safeStorageSet(LIB_V2_KEY, JSON.stringify(arr));
+            window.dispatchEvent(new CustomEvent('athos:library-updated'));
+            return r;
+        }
+    };
+
     async function fetchJSONWithTimeout(url, signal, timeoutMs) {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), timeoutMs || 9000);
@@ -598,6 +877,21 @@
                 const stamp = new Date(result.entry.at).toLocaleString('el-GR', { timeZone: TZ });
                 sourceBox.textContent = `Πηγές: Ελληνικό Εορτολόγιο & Orthocal (όχι επίσημο αγιορείτικο τυπικό) · ${statusTxt} · ${stamp}`;
             }
+
+            const firstGrSaint = saintsList?.querySelector('li')?.textContent || `Εορτολόγιο (${calendarKind === 'old' ? 'Παλαιό' : 'Νέο'})`;
+            const saveDayBtn = makeSaveBtn(() => ({
+                id: `day-${calendarKind}-${civilKey}`,
+                type: 'Άγιος / Συναξάρι',
+                title: `${formatGreekDate(calendarKind === 'old' ? oldK : civilKey, false)} — ${firstGrSaint}`,
+                url: `imerologio/anagnosmata/index.html?date=${civilKey}&calendar=${calendarKind}`,
+                civilDate: civilKey,
+                calendar: calendarKind,
+                source: calendarKind === 'old' ? 'Παλαιό Ιουλιανό Εορτολόγιο' : 'Νέο Εκκλησιαστικό Εορτολόγιο',
+                note: d.summary_title || ''
+            }), 'control-btn save-lib-btn day-save-btn');
+            saveDayBtn.style.marginTop = '0.55rem';
+            cardEl.querySelector('.day-save-btn')?.remove();
+            sourceBox?.parentElement?.insertBefore(saveDayBtn, sourceBox.nextSibling);
         } else {
             const row = result.row;
             const fastings = result.i18n?.fastings || { levels: OCMA_FALLBACK_LEVELS, seasons: OCMA_FALLBACK_SEASONS };
@@ -883,38 +1177,14 @@
         const fastFilter = qs('#calFastFilter');
         const calButtons = Array.from(document.querySelectorAll('[data-cal-mode]'));
 
-        let calMode = 'old';
-        let selectedCivil = athensDateKey(new Date());
+        let calMode = AthosContext.getCal() === 'new' ? 'new' : 'old';
+        let selectedCivil = AthosContext.getDate();
         let viewYear = parseKey(selectedCivil).y;
         let viewMonth = parseKey(selectedCivil).m;
         let monthOcmaCache = null;
 
-        try {
-            const urlParams = new URLSearchParams(window.location.search);
-            const qpDate = urlParams.get('date');
-            const qpCal = urlParams.get('calendar');
-            if (qpDate && /^\d{4}-\d{2}-\d{2}$/.test(qpDate) && qpDate >= '1925-01-01' && qpDate <= '2099-12-31') {
-                selectedCivil = qpDate;
-                const qpParts = parseKey(qpDate);
-                viewYear = qpParts.y;
-                viewMonth = qpParts.m;
-            }
-            if (qpCal === 'new' || qpCal === 'old') {
-                calMode = qpCal;
-            } else {
-                const pref = localStorage.getItem('athos-pref-calendar');
-                if (pref === 'new' || pref === 'old') calMode = pref;
-            }
-        } catch (e) {}
-
-        function syncShareUrl() {
-            try {
-                if (window.location.protocol === 'file:') return;
-                const u = new URL(window.location.href);
-                u.searchParams.set('date', selectedCivil);
-                u.searchParams.set('calendar', calMode);
-                window.history.replaceState(null, '', u.toString());
-            } catch (e) {}
+        function syncShareUrl(push) {
+            setSharedContext({ date: selectedCivil, calendar: calMode, explicitDate: true }, { push: Boolean(push) });
         }
 
         function syncModeButtons() {
@@ -1026,7 +1296,7 @@
                 btn.addEventListener('click', () => {
                     selectedCivil = cKey;
                     if (dateInput) dateInput.value = cKey;
-                    syncShareUrl();
+                    syncShareUrl(true);
                     renderMonthGrid();
                     loadDualDayCards(cKey);
                 });
@@ -1037,11 +1307,12 @@
         if (dateInput) {
             dateInput.value = selectedCivil;
             dateInput.addEventListener('change', (e) => {
-                if (!e.target.value) return;
+                if (!isValidDateKey(e.target.value)) return;
                 selectedCivil = e.target.value;
                 const p = parseKey(selectedCivil);
                 viewYear = p.y;
                 viewMonth = p.m;
+                syncShareUrl(true);
                 renderMonthGrid();
                 loadDualDayCards(selectedCivil);
             });
@@ -1072,10 +1343,25 @@
                 viewYear = p.y;
                 viewMonth = p.m;
                 if (dateInput) dateInput.value = selectedCivil;
+                syncShareUrl(true);
                 renderMonthGrid();
                 loadDualDayCards(selectedCivil);
             });
         }
+
+        contextSubscribers.add((st) => {
+            const nextC = st.calendar === 'new' ? 'new' : 'old';
+            if (st.date === selectedCivil && nextC === calMode) return;
+            selectedCivil = st.date;
+            calMode = nextC;
+            const p = parseKey(selectedCivil);
+            viewYear = p.y;
+            viewMonth = p.m;
+            if (dateInput) dateInput.value = selectedCivil;
+            syncModeButtons();
+            renderMonthGrid();
+            loadDualDayCards(selectedCivil);
+        });
 
         if (fastFilter) {
             fastFilter.addEventListener('change', renderMonthGrid);
@@ -1134,10 +1420,18 @@
         const shareBtn = qs('#calShareBtn');
         if (shareBtn) {
             shareBtn.addEventListener('click', async () => {
-                syncShareUrl();
+                syncShareUrl(false);
+                const label = formatGreekDate(selectedCivil, false);
+                if (navigator.share) {
+                    try {
+                        await navigator.share({ title: `Εορτολόγιο ${label}`, url: window.location.href });
+                        setText('liveDayStatus', `Κοινοποιήθηκε η ημέρα ${label}.`);
+                        return;
+                    } catch (e) {}
+                }
                 try {
                     await navigator.clipboard.writeText(window.location.href);
-                    setText('liveDayStatus', `Αντιγράφηκε σύνδεσμος για ${formatGreekDate(selectedCivil, false)}.`);
+                    setText('liveDayStatus', `Αντιγράφηκε σύνδεσμος για ${label}.`);
                 } catch (e) {
                     setText('liveDayStatus', 'Αντιγράψτε τη διεύθυνση από τη γραμμή του browser.');
                 }
@@ -1151,15 +1445,31 @@
 
     // ===== Readings Page (/imerologio/anagnosmata/) + Patristic Text Archive (CC BY 4.0) =====
     const USFM_TO_PTA = {
+        GEN: 'Gen', EXO: 'Exod', LEV: 'Lev', NUM: 'Num', DEU: 'Deut',
+        JOS: 'Josh', JDG: 'Judg', '1SA': '1Sam', '2SA': '2Sam',
+        '1KI': '1Kgs', '2KI': '2Kgs', '1CH': '1Chr', '2CH': '2Chr',
+        EZR: 'Ezra', '1ES': '1Esd', EST: 'Esth', JOB: 'Job', PSA: 'Ps',
+        PRO: 'Prov', ECC: 'Eccl', SNG: 'Song', SOL: 'Song', WIS: 'Wis', SIR: 'Sir',
+        ISA: 'Isa', JER: 'Jer', BAR: 'Bar', EZK: 'Ezek', EZE: 'Ezek', DAN: 'Dan',
+        HOS: 'Hos', JOL: 'Joel', AMO: 'Amos', JON: 'Jonah', MIC: 'Mic',
+        NAM: 'Nah', HAB: 'Hab', ZEP: 'Zeph', HAG: 'Hag', ZEC: 'Zech', MAL: 'Mal',
+        TOB: 'Tob', '1MA': '1Macc', '2MA': '2Macc',
         MAT: 'Mt', MRK: 'Mk', LUK: 'Lk', JHN: 'Jn', ACT: 'Ac',
         ROM: 'Rm', '1CO': '1Co', '2CO': '2Co', GAL: 'Ga', EPH: 'Eph',
         PHP: 'Php', COL: 'Col', '1TH': '1Th', '2TH': '2Th', '1TI': '1Tm',
         '2TI': '2Tm', TIT: 'Tt', PHM: 'Phm', HEB: 'Heb', JAS: 'Jm',
-        '1PE': '1Pe', '2PE': '2Pe', '1JN': '1Jn', '2JN': '2Jn',
-        '3JN': '3Jn', JUD: 'Jud', REV: 'Rv'
+        '1PE': '1Pe', '2PE': '2Pe', '1JN': '1Jn', REV: 'Rv'
     };
 
-    const PTA_AVAILABLE_BOOKS = new Set(['1Jn', '1Th', '2Th', 'Col', 'Eph', 'Heb', 'Jn', 'Lk', 'Mk', 'Mt', 'Phm', 'Tt']);
+    const PTA_AVAILABLE_BOOKS = new Set([
+        '1Chr', '1Co', '1Esd', '1Jn', '1Kgs', '1Macc', '1Pe', '1Sam', '1Th', '1Tm',
+        '2Chr', '2Co', '2Kgs', '2Macc', '2Pe', '2Sam', '2Th', '2Tm', 'Ac', 'Amos',
+        'Bar', 'Col', 'Dan', 'Deut', 'Eccl', 'Eph', 'Esth', 'Exod', 'Ezek', 'Ezra',
+        'Ga', 'Gen', 'Hab', 'Hag', 'Heb', 'Hos', 'Isa', 'Jer', 'Jm', 'Jn', 'Job',
+        'Joel', 'Jonah', 'Josh', 'Judg', 'Lev', 'Lk', 'Mal', 'Mic', 'Mk', 'Mt',
+        'Nah', 'Num', 'Phm', 'Php', 'Prov', 'Ps', 'Rm', 'Rv', 'Sir', 'Song',
+        'Tob', 'Tt', 'Wis', 'Zech', 'Zeph'
+    ]);
     const ptaBookCache = new Map();
 
     async function loadPtaBook(bookCode, ptaBase) {
@@ -1173,30 +1483,41 @@
         return promise;
     }
 
-    async function appendPtaReferences(card, readings, ptaBase, seq, getSeq) {
+    async function appendPtaReferences(card, readings, ptaBase, seq, getSeq, calKey, civilKey) {
         if (!ptaBase || !Array.isArray(readings) || !readings.length) return;
-        const verseSet = new Map(); // bookCode -> Set('c:v')
+        const chapterVerses = new Map(); // bookCode -> Map<ch, Set<v>>
         readings.forEach((r) => {
             if (!Array.isArray(r.passage)) return;
+            const svc = translateReadingSource(r.source, r.book);
             r.passage.forEach((v) => {
                 const ptaBook = USFM_TO_PTA[v.book];
-                if (!ptaBook) return;
-                if (!verseSet.has(ptaBook)) verseSet.set(ptaBook, new Set());
-                verseSet.get(ptaBook).add(`${v.chapter}:${v.verse}`);
+                if (!ptaBook || !PTA_AVAILABLE_BOOKS.has(ptaBook)) return;
+                if (!chapterVerses.has(ptaBook)) chapterVerses.set(ptaBook, new Map());
+                const chMap = chapterVerses.get(ptaBook);
+                if (!chMap.has(v.chapter)) chMap.set(v.chapter, { verses: new Set(), svc });
+                chMap.get(v.chapter).verses.add(Number(v.verse));
             });
         });
-        if (!verseSet.size) return;
+        if (!chapterVerses.size) return;
 
         const matches = [];
         const seen = new Set();
-        await Promise.all(Array.from(verseSet.entries()).map(async ([bk, cvs]) => {
+        await Promise.all(Array.from(chapterVerses.entries()).map(async ([bk, chMap]) => {
             const entries = await loadPtaBook(bk, ptaBase);
             entries.forEach((row) => {
-                if (!cvs.has(`${row.c}:${row.v}`)) return;
-                const dedup = `${row.a}|${row.w}|${row.u}`;
+                const slot = chMap.get(row.c);
+                if (!slot) return;
+                const qStart = Number(row.v);
+                const qEnd = Number(row.e || row.v);
+                let matched = false;
+                for (let vv = qStart; vv <= qEnd; vv++) {
+                    if (slot.verses.has(vv)) { matched = true; break; }
+                }
+                if (!matched) return;
+                const dedup = `${row.a}|${row.w}|${row.u}|${row.c}:${row.v}`;
                 if (seen.has(dedup)) return;
                 seen.add(dedup);
-                matches.push({ book: bk, ...row });
+                matches.push({ book: bk, svc: slot.svc, ...row });
             });
         }));
 
@@ -1206,24 +1527,55 @@
         sum.textContent = `Πατερικές / αρχαίες βιβλικές αναφορές στην περικοπή (${matches.length} από PTA)`;
         det.append(sum);
 
-        const note = createEl('p', 'muted-sub', 'Βιβλικές παραθέσεις/αναφορές από το Patristic Text Archive (CC BY 4.0) — δεν συνιστούν αυτόματα πλήρη ορθόδοξη ερμηνεία της περικοπής.');
+        const note = createEl('p', 'muted-sub', 'Πραγματικές βιβλικές παραπομπές από το Patristic Text Archive (CC BY 4.0) — δεν συνιστούν αυτόματα πλήρη ερμηνεία της περικοπής.');
         note.style.marginTop = '0.45rem';
         det.append(note);
 
         const ul = createEl('ul', 'saints-list');
         ul.style.marginTop = '0.5rem';
-        matches.slice(0, 10).forEach((m) => {
-            const li = document.createElement('li');
-            const a = document.createElement('a');
-            a.href = m.u;
-            a.target = '_blank';
-            a.rel = 'noopener noreferrer';
-            const bkEl = PTA_BOOK_EL[m.book] || m.book;
-            a.textContent = `${m.a}: ${m.w} (${bkEl} ${m.c}:${m.v}${m.ed ? ', ' + m.ed : ''})`;
-            li.append(a);
-            ul.append(li);
-        });
+        let shown = 0;
+        const PAGE = 10;
+
+        function renderMore() {
+            const slice = matches.slice(shown, shown + PAGE);
+            slice.forEach((m) => {
+                const li = document.createElement('li');
+                li.className = 'pta-cite-item';
+                const a = document.createElement('a');
+                a.href = m.u;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                const bkEl = PTA_BOOK_EL[m.book] || m.book;
+                const vRange = m.e && m.e > m.v ? `${m.v}-${m.e}` : String(m.v);
+                a.textContent = `${m.a}: ${m.w} (${bkEl} ${m.c}:${vRange}${m.ed ? ', έκδ. ' + m.ed : ''})`;
+                li.append(a);
+                const savePtaBtn = makeSaveBtn(() => ({
+                    id: `pta-${m.u}`,
+                    type: 'Πατερικό κείμενο',
+                    title: `${m.a} — ${m.w} (${bkEl} ${m.c}:${vRange})`,
+                    url: m.u,
+                    civilDate: civilKey || '',
+                    calendar: calKey || '',
+                    source: 'Patristic Text Archive (CC BY 4.0)',
+                    note: `Ακολουθία: ${m.svc}`
+                }), 'control-btn mini-save-btn');
+                savePtaBtn.textContent = isInLibrary(`pta-${m.u}`, civilKey || '', calKey || '') ? '✓' : 'Αποθήκευση';
+                li.append(' ', savePtaBtn);
+                ul.append(li);
+            });
+            shown += slice.length;
+            moreBtn.hidden = shown >= matches.length;
+            moreBtn.textContent = `Περισσότερες παραπομπές (${shown}/${matches.length})`;
+        }
+
+        const moreBtn = createEl('button', 'control-btn', '');
+        moreBtn.type = 'button';
+        moreBtn.style.marginTop = '0.55rem';
+        moreBtn.addEventListener('click', renderMore);
+
         det.append(ul);
+        det.append(moreBtn);
+        renderMore();
         card.append(det);
     }
 
@@ -1236,13 +1588,17 @@
         const nextBtn = qs('#readNextBtn');
         const todayBtn = qs('#readTodayBtn');
         const ptaBase = container.dataset.ptaBase || '';
-        let currentKey = athensDateKey(new Date());
+        let currentKey = AthosContext.getDate();
         let readAbort = null;
         let readSeq = 0;
 
-        async function loadReadings(civilKey) {
+        async function loadReadings(civilKey, pushUrl) {
+            if (!isValidDateKey(civilKey)) return;
             currentKey = civilKey;
             if (dateInput) dateInput.value = civilKey;
+            if (pushUrl !== false) {
+                setSharedContext({ date: civilKey, explicitDate: true }, { push: pushUrl === 'push' });
+            }
             setText('readDayHeader', `${formatGreekDate(civilKey, true)} · Παλαιό: ${formatGreekDate(civilToJulianKey(civilKey), false)}`);
             container.replaceChildren(createEl('p', 'status-msg', 'Ανάκτηση αναγνωσμάτων…'));
 
@@ -1250,11 +1606,12 @@
             readAbort = new AbortController();
             const seq = ++readSeq;
 
-            const jobs = [
-                { cal: 'old', title: 'Παλαιό · Ιουλιανό (Αγιορείτικο)' },
-                { cal: 'new', title: 'Νέο · Εκκλησιαστικό (Ελλάδος)' }
-            ].map(async ({ cal, title }) => {
-                const card = createEl('article', 'info-card readings-cal-card');
+            const order = AthosContext.getCal() === 'new'
+                ? [{ cal: 'new', title: 'Νέο · Εκκλησιαστικό (Ελλάδος)' }, { cal: 'old', title: 'Παλαιό · Ιουλιανό (Αγιορείτικο)' }]
+                : [{ cal: 'old', title: 'Παλαιό · Ιουλιανό (Αγιορείτικο)' }, { cal: 'new', title: 'Νέο · Εκκλησιαστικό (Ελλάδος)' }];
+
+            const jobs = order.map(async ({ cal, title }) => {
+                const card = createEl('article', `info-card readings-cal-card${cal === 'old' ? ' priority-old' : ''}`);
                 card.append(createEl('p', 'hero-kicker', title));
                 card.append(createEl('h2', '', cal === 'old' ? formatGreekDate(civilToJulianKey(civilKey), false) : formatGreekDate(civilKey, false)));
                 try {
@@ -1267,11 +1624,12 @@
                         card.append(createEl('p', 'fast-main', grTitle || eoList[0]));
                     }
                     if (Array.isArray(d.readings) && d.readings.length) {
-                        d.readings.forEach((r) => {
+                        d.readings.forEach((r, rIdx) => {
                             const det = createEl('details', 'reading-detail');
                             const sum = document.createElement('summary');
                             const src = translateReadingSource(r.source, r.book);
-                            sum.textContent = `${src} — ${translateReadingRef(r.display || r.short_display || '')}`;
+                            const refGr = translateReadingRef(r.display || r.short_display || '');
+                            sum.textContent = `${src} — ${refGr}`;
                             det.append(sum);
                             if (Array.isArray(r.passage) && r.passage.length) {
                                 const text = r.passage.map((v) => `${v.verse}. ${v.content}`).join(' ');
@@ -1279,13 +1637,25 @@
                                 p.lang = 'en';
                                 det.append(p);
                             }
+                            const rSaveBtn = makeSaveBtn(() => ({
+                                id: `reading-${cal}-${civilKey}-${rIdx}`,
+                                type: 'Ανάγνωσμα',
+                                title: `${src}: ${refGr}`,
+                                url: `imerologio/anagnosmata/index.html?date=${civilKey}&calendar=${cal}`,
+                                civilDate: civilKey,
+                                calendar: cal,
+                                source: cal === 'old' ? 'Αναγνώσματα (Παλαιό)' : 'Αναγνώσματα (Νέο)',
+                                note: grTitle || eoList[0] || ''
+                            }), 'control-btn mini-save-btn');
+                            rSaveBtn.style.marginTop = '0.45rem';
+                            det.append(rSaveBtn);
                             card.append(det);
                         });
-                        appendPtaReferences(card, d.readings, ptaBase, seq, () => readSeq);
+                        appendPtaReferences(card, d.readings, ptaBase, seq, () => readSeq, cal, civilKey);
                     } else {
                         card.append(createEl('p', 'muted-sub', 'Δεν διατίθενται περικοπές από την πηγή για αυτή την ημερομηνία.'));
                     }
-                    card.append(createEl('p', 'source-line', 'Πηγή: Orthocal (κείμενα περικοπών στα αγγλικά · χρήση με έλεγχο)'));
+                    card.append(createEl('p', 'source-line', 'Πηγές: Ελληνικά αναγνώσματα & Patristic Text Archive (CC BY 4.0) · πρωτότυπα αγγλικά κείμενα Orthocal προς έλεγχο.'));
                 } catch (err) {
                     if (!readAbort.signal.aborted) {
                         card.append(createEl('p', 'muted-sub', 'Τα αναγνώσματα δεν είναι διαθέσιμα αυτή τη στιγμή.'));
@@ -1300,12 +1670,26 @@
             }
         }
 
-        if (dateInput) dateInput.addEventListener('change', (e) => e.target.value && loadReadings(e.target.value));
-        if (prevBtn) prevBtn.addEventListener('click', () => loadReadings(shiftCivilKey(currentKey, -1)));
-        if (nextBtn) nextBtn.addEventListener('click', () => loadReadings(shiftCivilKey(currentKey, 1)));
-        if (todayBtn) todayBtn.addEventListener('click', () => loadReadings(athensDateKey(new Date())));
+        const fontBtn = qs('#readFontCtrl');
+        if (fontBtn) {
+            let big = false;
+            fontBtn.addEventListener('click', () => {
+                big = !big;
+                container.classList.toggle('large-reading-text', big);
+                fontBtn.textContent = big ? 'Κανονική γραμματοσειρά' : 'Μεγαλύτερη γραμματοσειρά';
+            });
+        }
 
-        loadReadings(currentKey);
+        if (dateInput) dateInput.addEventListener('change', (e) => isValidDateKey(e.target.value) && loadReadings(e.target.value, 'push'));
+        if (prevBtn) prevBtn.addEventListener('click', () => loadReadings(shiftCivilKey(currentKey, -1), 'push'));
+        if (nextBtn) nextBtn.addEventListener('click', () => loadReadings(shiftCivilKey(currentKey, 1), 'push'));
+        if (todayBtn) todayBtn.addEventListener('click', () => loadReadings(athensDateKey(new Date()), 'push'));
+
+        contextSubscribers.add((st) => {
+            if (st.date !== currentKey) loadReadings(st.date, false);
+        });
+
+        loadReadings(currentKey, false);
     }
 
     // ===== Fasting Periods Dynamic Dates (/imerologio/nisteies/) =====
@@ -1339,14 +1723,15 @@
         const statusEl = qs('#synStatus');
         if (!container || !dateInput) return;
 
-        dateInput.value = athensDateKey(new Date());
+        dateInput.value = AthosContext.getDate();
 
         function loadIsolatedSynaxari() {
             const val = dateInput.value;
-            if (!dateInput.checkValidity() || !/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+            if (!dateInput.checkValidity() || !isValidDateKey(val)) {
                 setText(statusEl, 'Επιλέξτε έγκυρη ημερομηνία (1925–2099).');
                 return;
             }
+            setSharedContext({ date: val, explicitDate: true }, { push: true });
             const { y, m, d } = parseKey(val);
             if (y < 1925 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31) return;
 
@@ -1382,6 +1767,12 @@
                 loadIsolatedSynaxari();
             });
         }
+        contextSubscribers.add((st) => {
+            if (dateInput && dateInput.value !== st.date) {
+                dateInput.value = st.date;
+                if (container.childElementCount) loadIsolatedSynaxari();
+            }
+        });
     }
 
     // ===== Weekly Archive Spotlight (Deterministic Zero-Maintenance Rotation) =====
@@ -1607,7 +1998,7 @@
         if (!simDate || !simTime || !simOut || !window.SunCalc) return;
 
         const nowAthens = athensDateKey(new Date());
-        simDate.value = nowAthens;
+        simDate.value = sharedState.explicitDate ? AthosContext.getDate() : nowAthens;
         simTime.value = '20:00';
 
         function computeSim() {
@@ -1653,7 +2044,7 @@
         computeSim();
     }
 
-    // ===== 9. Local Pilgrimage Planner (/proskynima/) =====
+    // ===== 9. Local Pilgrimage Planner (/proskynima/) — Hardened P0 Fixes =====
     function initPilgrimagePlanner() {
         const container = qs('#pilgrimPlanner');
         if (!container) return;
@@ -1662,61 +2053,135 @@
         const arrival = qs('#planArrival');
         const departure = qs('#planDeparture');
         const summaryEl = qs('#planSummary');
+        const pagerBox = qs('#planPager');
         const checks = Array.from(document.querySelectorAll('[data-plan-check]'));
         const monChecks = Array.from(document.querySelectorAll('[data-plan-moni]'));
 
-        function saveState() {
-            const state = {
+        let lastRangeKey = '';
+        let pageOffset = 0;
+        let previewAbort = null;
+        let previewSeq = 0;
+
+        function buildState() {
+            return {
                 arrival: arrival?.value || '',
                 departure: departure?.value || '',
                 checks: checks.filter((c) => c.checked).map((c) => c.dataset.planCheck),
                 monis: monChecks.filter((c) => c.checked).map((c) => c.dataset.planMoni)
             };
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        }
+
+        function saveState(persist) {
+            const state = buildState();
+            if (persist !== false) {
+                const res = safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+                if (!res.ok && summaryEl) {
+                    summaryEl.textContent = res.error;
+                    return;
+                }
+            }
             updateSummary(state);
         }
 
         function updateSummary(state) {
-            if (!summaryEl) return;
-            let durTxt = 'Επιλέξτε ημερομηνίες άφιξης και αναχώρησης.';
-            if (state.arrival && state.departure && state.departure >= state.arrival) {
-                const days = diffCivilDays(state.arrival, state.departure) + 1;
-                durTxt = `Διάρκεια: ${days} ημέρες (${days - 1} διανυκτερεύσεις)`;
+            const box = qs('#planDailyPreview');
+            const validDates = isValidDateKey(state.arrival) && isValidDateKey(state.departure) && state.departure >= state.arrival;
+
+            if (!validDates) {
+                if (previewAbort) previewAbort.abort();
+                previewSeq++;
+                lastRangeKey = '';
+                if (box) box.replaceChildren();
+                if (pagerBox) pagerBox.replaceChildren();
+                if (summaryEl) {
+                    summaryEl.textContent = (state.arrival || state.departure)
+                        ? 'Μη έγκυρο εύρος ημερομηνιών: ελέγξτε ότι η αναχώρηση είναι μετά ή ίση με την άφιξη (1925–2099).'
+                        : 'Επιλέξτε έγκυρες ημερομηνίες άφιξης και αναχώρησης.';
+                }
+                return;
             }
-            summaryEl.textContent = `${durTxt} · Επιλεγμένες Μονές/Σκήτες: ${state.monis.length} · Ολοκληρωμένα βήματα: ${state.checks.length}/${checks.length}. (Αποθηκεύεται μόνο τοπικά στον browser σας.)`;
-            renderTripDailyPreview(state.arrival, state.departure);
+
+            const totalDays = diffCivilDays(state.arrival, state.departure) + 1;
+            const durTxt = `Διάρκεια: ${totalDays} ημέρες (${Math.max(0, totalDays - 1)} διανυκτερεύσεις)`;
+            if (summaryEl) {
+                summaryEl.textContent = `${durTxt} · Επιλεγμένες Μονές/Σκήτες: ${state.monis.length} · Ολοκληρωμένα βήματα: ${state.checks.length}/${checks.length}. (Αποθηκεύεται τοπικά στον browser.)`;
+            }
+
+            const nextRangeKey = `${state.arrival}|${state.departure}`;
+            if (nextRangeKey !== lastRangeKey) {
+                lastRangeKey = nextRangeKey;
+                pageOffset = 0;
+                renderTripDailyPreview(state.arrival, state.departure, 0);
+            }
         }
 
-        async function renderTripDailyPreview(startKey, endKey) {
+        async function renderTripDailyPreview(startKey, endKey, offset) {
             const box = qs('#planDailyPreview');
-            if (!box || !startKey || !endKey || endKey < startKey) return;
-            const total = Math.min(14, diffCivilDays(startKey, endKey) + 1);
-            box.replaceChildren();
+            if (!box || !isValidDateKey(startKey) || !isValidDateKey(endKey) || endKey < startKey) return;
 
-            // Lazy-fetch Orthocal Julian month(s) for trip days
+            const totalDays = diffCivilDays(startKey, endKey) + 1;
+            const startIdx = Math.max(0, Math.min(offset || 0, Math.max(0, totalDays - 1)));
+            const pageLen = Math.min(14, totalDays - startIdx);
+            pageOffset = startIdx;
+
+            if (previewAbort) previewAbort.abort();
+            previewAbort = new AbortController();
+            const signal = previewAbort.signal;
+            const seq = ++previewSeq;
+
+            if (pagerBox) {
+                pagerBox.replaceChildren();
+                if (totalDays > 14) {
+                    pagerBox.append(createEl('span', 'live-note', `Εμφάνιση ημερών ${startIdx + 1}–${startIdx + pageLen} από ${totalDays} (σελιδοποίηση ανά 14 ημέρες)`));
+                    if (startIdx > 0) {
+                        const prev = createEl('button', 'control-btn', '← Προηγούμενες 14');
+                        prev.type = 'button';
+                        prev.addEventListener('click', () => renderTripDailyPreview(startKey, endKey, Math.max(0, startIdx - 14)));
+                        pagerBox.append(prev);
+                    }
+                    if (startIdx + pageLen < totalDays) {
+                        const nxt = createEl('button', 'control-btn', 'Επόμενες 14 →');
+                        nxt.type = 'button';
+                        nxt.addEventListener('click', () => renderTripDailyPreview(startKey, endKey, startIdx + 14));
+                        pagerBox.append(nxt);
+                    }
+                }
+            }
+
+            box.replaceChildren(createEl('p', 'status-msg', 'Ανάκτηση ημερήσιων στοιχείων ταξιδιού…'));
+
             const monthMap = new Map();
             const distinctMonths = new Set();
-            for (let i = 0; i < total; i++) {
-                distinctMonths.add(shiftCivilKey(startKey, i).slice(0, 7));
+            for (let i = 0; i < pageLen; i++) {
+                distinctMonths.add(shiftCivilKey(startKey, startIdx + i).slice(0, 7));
             }
             await Promise.all(Array.from(distinctMonths).map(async (ym) => {
                 const [y, m] = ym.split('-').map(Number);
                 try {
-                    const res = await fetchOrthocalMonth(y, m, 'old', null);
+                    const res = await fetchOrthocalMonth(y, m, 'old', signal);
                     res.value.forEach((r) => monthMap.set(r.julian_day_number, r));
                 } catch (e) {}
             }));
 
-            for (let i = 0; i < total; i++) {
-                const cKey = shiftCivilKey(startKey, i);
+            if (seq !== previewSeq || signal.aborted) return;
+
+            const frag = document.createDocumentFragment();
+            for (let i = 0; i < pageLen; i++) {
+                const dayNum = startIdx + i;
+                const cKey = shiftCivilKey(startKey, dayNum);
                 const oKey = civilToJulianKey(cKey);
                 const { y, m, d } = parseKey(cKey);
                 const jdn = gregorianToJdn(y, m, d);
                 const ortho = monthMap.get(jdn);
 
                 const card = createEl('article', 'hub-card');
-                card.append(createEl('span', 'hub-card-kicker', `Ημέρα ${i + 1} · Παλαιό: ${formatGreekDate(oKey, false)}`));
-                card.append(createEl('h3', '', formatGreekDate(cKey, true)));
+                card.append(createEl('span', 'hub-card-kicker', `Ημέρα ${dayNum + 1} · Παλαιό: ${formatGreekDate(oKey, false)}`));
+                const h3 = document.createElement('h3');
+                const aDay = createEl('a', '', formatGreekDate(cKey, true));
+                aDay.href = `../imerologio/index.html?date=${cKey}&calendar=old`;
+                h3.append(aDay);
+                card.append(h3);
+
                 if (window.SunCalc) {
                     const times = window.SunCalc.getTimes(utcMidday(cKey), ATHOS_LAT, ATHOS_LON);
                     card.append(createEl('p', 'muted-sub', `Ανατολή: ${athensShortFmt.format(times.sunrise)} · Δύση: ${athensShortFmt.format(times.sunset)}`));
@@ -1731,87 +2196,158 @@
                     if (eoFallback.length) card.append(createEl('p', 'fast-main', eoFallback[0]));
                     else card.append(createEl('p', 'muted-sub', 'Ημερήσιο εορτολόγιο Παλαιού ημερολογίου (μη διαθέσιμο).'));
                 }
-                box.append(card);
+                frag.append(card);
             }
+            box.replaceChildren(frag);
         }
 
+        let hadSaved = false;
         try {
             const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
             if (saved && typeof saved === 'object') {
-                if (arrival && saved.arrival) arrival.value = saved.arrival;
-                if (departure && saved.departure) departure.value = saved.departure;
+                hadSaved = true;
+                if (arrival && isValidDateKey(saved.arrival)) arrival.value = saved.arrival;
+                if (departure && isValidDateKey(saved.departure)) departure.value = saved.departure;
                 if (Array.isArray(saved.checks)) checks.forEach((c) => { c.checked = saved.checks.includes(c.dataset.planCheck); });
                 if (Array.isArray(saved.monis)) monChecks.forEach((c) => { c.checked = saved.monis.includes(c.dataset.planMoni); });
             } else if (arrival && departure) {
-                arrival.value = athensDateKey(new Date());
+                arrival.value = sharedState.explicitDate ? AthosContext.getDate() : athensDateKey(new Date());
                 departure.value = shiftCivilKey(arrival.value, 3);
             }
         } catch (e) {}
 
-        [arrival, departure].forEach((el) => el && el.addEventListener('change', saveState));
-        [...checks, ...monChecks].forEach((el) => el.addEventListener('change', saveState));
+        [arrival, departure].forEach((el) => el && el.addEventListener('change', () => saveState(true)));
+        [...checks, ...monChecks].forEach((el) => el.addEventListener('change', () => saveState(true)));
 
         qs('#planPrintBtn')?.addEventListener('click', () => window.print());
         qs('#planIcsBtn')?.addEventListener('click', () => {
-            if (arrival?.value) {
-                const selectedNames = monChecks.filter((c) => c.checked).map((c) => c.dataset.planMoni).join(', ');
-                downloadDayIcs(arrival.value, 'old', 'Προσκύνημα στο Άγιον Όρος', selectedNames || 'Προσωπικό σχέδιο');
+            const st = buildState();
+            if (!isValidDateKey(st.arrival) || !isValidDateKey(st.departure) || st.departure < st.arrival) {
+                if (summaryEl) summaryEl.textContent = 'Επιλέξτε έγκυρες ημερομηνίες άφιξης και αναχώρησης πριν την εξαγωγή .ics.';
+                return;
             }
+            const dStart = st.arrival.replace(/-/g, '');
+            const dEndExcl = shiftCivilKey(st.departure, 1).replace(/-/g, '');
+            const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
+            const selectedNames = st.monis.length ? `Επιλεγμένες Μονές: ${st.monis.join(', ')}` : 'Προσωπικό σχέδιο προσκυνήματος';
+            const escI = (s) => String(s).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+            const ics = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//Agioritiko Proskynima//Pilgrimage Planner//EL',
+                'CALSCALE:GREGORIAN',
+                'BEGIN:VEVENT',
+                `UID:athos-trip-${dStart}-${dEndExcl}@fyleas.github.io`,
+                `DTSTAMP:${stamp}`,
+                `DTSTART;VALUE=DATE:${dStart}`,
+                `DTEND;VALUE=DATE:${dEndExcl}`,
+                `SUMMARY:${escI('Προσκύνημα στο Άγιον Όρος')}`,
+                `DESCRIPTION:${escI(selectedNames + ' | ' + st.arrival + ' έως ' + st.departure + ' (Προσωπικό σχέδιο — απαιτείται Διαμονητήριο)')}`,
+                'END:VEVENT',
+                'END:VCALENDAR'
+            ].join('\r\n');
+            const blob = new Blob([ics + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `athos-proskynima-${st.arrival}-to-${st.departure}.ics`;
+            document.body.append(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1500);
         });
+
         qs('#planClearBtn')?.addEventListener('click', () => {
             checks.forEach((c) => { c.checked = false; });
             monChecks.forEach((c) => { c.checked = false; });
             try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-            saveState();
+            if (arrival) arrival.value = '';
+            if (departure) departure.value = '';
+            updateSummary(buildState());
+            if (summaryEl) summaryEl.textContent = 'Καθαρίστηκαν τα τοπικά αποθηκευμένα στοιχεία. Επιλέξτε νέες ημερομηνίες όταν θέλετε να αποθηκεύσετε νέο σχέδιο.';
         });
-        saveState();
+
+        qs('#planResetBtn')?.addEventListener('click', () => {
+            checks.forEach((c) => { c.checked = false; });
+            monChecks.forEach((c) => { c.checked = false; });
+            if (arrival) arrival.value = athensDateKey(new Date());
+            if (departure && arrival) departure.value = shiftCivilKey(arrival.value, 3);
+            saveState(true);
+        });
+
+        updateSummary(buildState());
+        if (hadSaved) saveState(false);
     }
 
-    // ===== 10. Browser-Local Personal Reading Room (/anagnostirio/) =====
+    // ===== 10. Browser-Local Personal Library v2 (/anagnostirio/) =====
     function initPersonalReader() {
         const listEl = qs('#bmList');
         const addBtn = qs('#bmAddBtn');
         const titleIn = qs('#bmTitle');
         const catIn = qs('#bmCategory');
         const noteIn = qs('#bmNote');
+        const urlIn = qs('#bmUrl');
+        const filterCat = qs('#bmFilterCat');
+        const statusEl = qs('#bmStatus');
+        const importBtn = qs('#bmImportBtn');
+        const importFile = qs('#bmImportFile');
         if (!listEl) return;
 
-        const BM_KEY = 'athos-reader-bookmarks-v1';
-
-        function readItems() {
-            try {
-                const arr = JSON.parse(localStorage.getItem(BM_KEY) || '[]');
-                return Array.isArray(arr) ? arr.filter((x) => x && typeof x.title === 'string') : [];
-            } catch (e) {
-                return [];
-            }
-        }
-
-        function writeItems(arr) {
-            try { localStorage.setItem(BM_KEY, JSON.stringify(arr.slice(0, 60))); } catch (e) {}
-        }
-
         function renderList() {
-            const items = readItems();
+            const all = window.AthosLibrary.read();
+            const wanted = filterCat ? filterCat.value : 'all';
+            const items = wanted === 'all' ? all : all.filter((x) => x.type === wanted);
             listEl.replaceChildren();
+            if (statusEl) {
+                statusEl.textContent = `Συνολικά αποθηκευμένα: ${all.length} (αποκλειστικά στον browser σας · Schema v2).`;
+            }
             if (!items.length) {
-                listEl.append(createEl('p', 'live-note', 'Δεν έχετε προσθέσει ακόμη προσωπικούς σελιδοδείκτες. Όλα αποθηκεύονται αποκλειστικά στον browser σας.'));
+                listEl.append(createEl('p', 'live-note', all.length
+                    ? 'Δεν υπάρχουν αποθηκευμένες καταχωρίσεις σε αυτή την κατηγορία.'
+                    : 'Δεν έχετε προσθέσει ακόμη περιεχόμενο. Πατήστε «Αποθήκευση στη Βιβλιοθήκη» σε αναγνώσματα, Μονές, ειδήσεις, φωτογραφίες ή προσθέστε παραπάνω.'));
                 return;
             }
-            items.forEach((it, idx) => {
+            items.forEach((it) => {
+                const realIdx = all.indexOf(it);
                 const card = createEl('article', 'hub-card');
-                card.append(createEl('span', 'hub-card-kicker', `${it.category || 'Σημείωση'} · ${it.date || ''}`));
-                card.append(createEl('h3', '', it.title));
+                const meta = [it.type, it.civilDate ? formatGreekDate(it.civilDate, false) : it.createdAt, it.calendar === 'old' ? 'Παλαιό' : it.calendar === 'new' ? 'Νέο' : ''].filter(Boolean).join(' · ');
+                card.append(createEl('span', 'hub-card-kicker', meta));
+                if (it.url) {
+                    const h3 = document.createElement('h3');
+                    const a = document.createElement('a');
+                    a.href = it.url;
+                    if (it.url.startsWith('http')) {
+                        a.target = '_blank';
+                        a.rel = 'noopener noreferrer';
+                    }
+                    a.textContent = it.title;
+                    h3.append(a);
+                    card.append(h3);
+                } else {
+                    card.append(createEl('h3', '', it.title));
+                }
+                if (it.source) card.append(createEl('p', 'muted-sub', `Πηγή: ${it.source}`));
                 if (it.note) card.append(createEl('p', '', it.note));
+
+                const actions = createEl('div', 'hero-cta-row');
+                actions.style.justifyContent = 'flex-start';
+                actions.style.marginTop = '0.55rem';
+                if (it.url) {
+                    const goA = createEl('a', 'control-btn', 'Άνοιγμα →');
+                    goA.href = it.url;
+                    if (it.url.startsWith('http')) {
+                        goA.target = '_blank';
+                        goA.rel = 'noopener noreferrer';
+                    }
+                    actions.append(goA);
+                }
                 const del = createEl('button', 'control-btn', 'Διαγραφή');
                 del.type = 'button';
                 del.addEventListener('click', () => {
-                    const next = readItems();
-                    next.splice(idx, 1);
-                    writeItems(next);
+                    window.AthosLibrary.removeAt(realIdx);
                     renderList();
                 });
-                card.append(del);
+                actions.append(del);
+                card.append(actions);
                 listEl.append(card);
             });
         }
@@ -1820,33 +2356,59 @@
             addBtn.addEventListener('click', () => {
                 const t = titleIn.value.trim();
                 if (!t) return;
-                const items = readItems();
-                items.unshift({
-                    title: t.slice(0, 120),
-                    category: catIn?.value || 'Σημείωση',
-                    note: (noteIn?.value || '').trim().slice(0, 280),
-                    date: formatGreekDate(athensDateKey(new Date()), false)
+                const res = window.AthosLibrary.save({
+                    id: `manual-${Date.now()}`,
+                    type: catIn?.value || 'Σημείωση',
+                    title: t,
+                    url: urlIn?.value?.trim() || '',
+                    note: noteIn?.value?.trim() || '',
+                    source: 'Χειροκίνητη καταχώριση'
                 });
-                writeItems(items);
+                if (!res.ok) {
+                    if (statusEl) statusEl.textContent = res.error;
+                    return;
+                }
                 titleIn.value = '';
                 if (noteIn) noteIn.value = '';
+                if (urlIn) urlIn.value = '';
                 renderList();
             });
         }
 
+        filterCat?.addEventListener('change', renderList);
+        window.addEventListener('athos:library-updated', renderList);
+
         qs('#bmExportBtn')?.addEventListener('click', () => {
-            const blob = new Blob([JSON.stringify(readItems(), null, 2)], { type: 'application/json;charset=utf-8' });
+            const payload = { schemaVersion: '2.0', exportedAt: new Date().toISOString(), items: window.AthosLibrary.read() };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
-            a.download = 'agioritiko-anagnostirio.json';
+            a.download = 'agioritiki-vivliothiki.json';
             document.body.append(a);
             a.click();
             a.remove();
             setTimeout(() => URL.revokeObjectURL(a.href), 1500);
         });
 
+        importBtn?.addEventListener('click', () => importFile?.click());
+        importFile?.addEventListener('change', async (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            try {
+                const parsed = JSON.parse(await f.text());
+                const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : []);
+                let count = 0;
+                arr.forEach((it) => { if (it && it.title && window.AthosLibrary.save(it).ok) count++; });
+                if (statusEl) statusEl.textContent = `Εισήχθησαν ${count} καταχωρίσεις στην προσωπική βιβλιοθήκη.`;
+                renderList();
+            } catch (err) {
+                if (statusEl) statusEl.textContent = 'Μη έγκυρο αρχείο JSON.';
+            }
+            importFile.value = '';
+        });
+
         qs('#bmClearBtn')?.addEventListener('click', () => {
-            try { localStorage.removeItem(BM_KEY); } catch (e) {}
+            window.AthosLibrary.clear();
             renderList();
         });
 
@@ -1872,7 +2434,38 @@
     if (qs('#monthGrid')) {
         initMonthlyCalendar();
     } else if (qs('#oldDayCard') && qs('#newDayCard')) {
-        loadDualDayCards(todayKey);
+        const cardDate = qs('#dynamicFastingPeriods') ? AthosContext.getDate() : todayKey;
+        loadDualDayCards(cardDate);
+        if (qs('#dynamicFastingPeriods')) {
+            contextSubscribers.add((st) => loadDualDayCards(st.date));
+        }
+    }
+
+    syncAllContextLinks();
+
+    // Shared contextual study bar (#sharedDateBar) when rendered on page
+    const barInput = qs('#sharedDateInput');
+    if (barInput) {
+        barInput.value = AthosContext.getDate();
+        barInput.addEventListener('change', () => {
+            if (isValidDateKey(barInput.value)) setSharedContext({ date: barInput.value, explicitDate: true }, { push: true });
+        });
+        qs('#sharedPrevBtn')?.addEventListener('click', () => setSharedContext({ date: shiftCivilKey(AthosContext.getDate(), -1), explicitDate: true }, { push: true }));
+        qs('#sharedNextBtn')?.addEventListener('click', () => setSharedContext({ date: shiftCivilKey(AthosContext.getDate(), 1), explicitDate: true }, { push: true }));
+        qs('#sharedTodayBtn')?.addEventListener('click', () => setSharedContext({ date: athensDateKey(new Date()), explicitDate: true }, { push: true }));
+        document.querySelectorAll('[data-shared-cal]').forEach((b) => {
+            b.addEventListener('click', () => setSharedContext({ calendar: b.dataset.sharedCal }, { push: true }));
+        });
+        qs('#sharedShareBtn')?.addEventListener('click', async () => {
+            const label = formatGreekDate(AthosContext.getDate(), false);
+            if (navigator.share) {
+                try { await navigator.share({ title: `Μελέτη ημέρας ${label}`, url: window.location.href }); return; } catch (e) {}
+            }
+            try {
+                await navigator.clipboard.writeText(window.location.href);
+                setText('sharedDateLabel', `Αντιγράφηκε σύνδεσμος για ${label}`);
+            } catch (e) {}
+        });
     }
 
     if (qs('#feastsCountdown') && !qs('#civilClock')) {
@@ -2001,7 +2594,7 @@
         }
     }
 
-    // ===== 13. Live Crossref Bibliography Search (/vivliothiki/) =====
+    // ===== 13. Live Crossref & OpenAlex Bibliography Search (/vivliothiki/) =====
     function initBibSearch() {
         const formBox = qs('#bibSearchBox');
         const qIn = qs('#bibQuery');
@@ -2021,58 +2614,105 @@
             }
             if (bibAbort) bibAbort.abort();
             bibAbort = new AbortController();
-            setText(statusEl, `Αναζήτηση επιστημονικής & ιστορικής βιβλιογραφίας («${label}»)…`);
+            setText(statusEl, `Αναζήτηση σε Crossref & OpenAlex («${label}»)…`);
             out.replaceChildren();
 
-            const url = `https://api.crossref.org/works?query=${encodeURIComponent(cleanQ)}&rows=8&select=DOI,title,author,published,URL,publisher,type`;
-            try {
-                const res = await getCachedJSON(url, bibAbort.signal, (d) => Array.isArray(d?.message?.items), TTL_DAILY);
-                const seenDoi = new Set();
-                const items = res.value.message.items.filter((it) => {
-                    const doi = (it.DOI || '').toLowerCase();
-                    if (!doi || seenDoi.has(doi)) return false;
-                    seenDoi.add(doi);
-                    return true;
-                });
-                if (!items.length) {
-                    setText(statusEl, 'Δεν βρέθηκαν καταχωρίσεις για αυτόν τον όρο.');
-                    return;
-                }
-                setText(statusEl, `Βρέθηκαν ${items.length} επιστημονικές δημοσιεύσεις (Βιβλιογραφική βάση Crossref).`);
-                items.forEach((it) => {
-                    const title = Array.isArray(it.title) ? it.title[0] : (it.title || it.DOI);
-                    const authors = Array.isArray(it.author)
-                        ? it.author.slice(0, 3).map((a) => [a.given, a.family].filter(Boolean).join(' ')).join(', ')
-                        : '';
-                    const yr = it.published?.['date-parts']?.[0]?.[0] || '';
-                    const card = createEl('article', 'hub-card');
-                    card.append(createEl('span', 'hub-card-kicker', `Βιβλιογραφία Crossref${yr ? ' · ' + yr : ''}${it.publisher ? ' · ' + it.publisher : ''}`));
-                    const h3 = document.createElement('h3');
-                    const a = document.createElement('a');
-                    a.href = it.URL || `https://doi.org/${it.DOI}`;
-                    a.target = '_blank';
-                    a.rel = 'noopener noreferrer';
-                    a.textContent = title;
-                    h3.append(a);
-                    card.append(h3);
-                    if (authors) card.append(createEl('p', 'muted-sub', authors));
-                    const copyBtn = createEl('button', 'control-btn', 'Αντιγραφή παραπομπής');
-                    copyBtn.type = 'button';
-                    copyBtn.style.marginTop = '0.5rem';
-                    copyBtn.addEventListener('click', async () => {
-                        try {
-                            await navigator.clipboard.writeText(`${title}${authors ? ' — ' + authors : ''} (${yr}) DOI: ${it.DOI}`);
-                            copyBtn.textContent = 'Αντιγράφηκε ✓';
-                        } catch (e) {}
-                    });
-                    card.append(copyBtn);
-                    out.append(card);
-                });
-            } catch (err) {
-                if (!bibAbort.signal.aborted) {
-                    setText(statusEl, 'Η βιβλιογραφική αναζήτηση δεν είναι προσωρινά διαθέσιμη.');
-                }
+            const crUrl = `https://api.crossref.org/works?query=${encodeURIComponent(cleanQ)}&rows=6&select=DOI,title,author,published,URL,publisher,type`;
+            const oaUrl = `https://api.openalex.org/works?search=${encodeURIComponent(cleanQ)}&per-page=6&select=id,doi,title,publication_year,authorships,primary_location`;
+
+            const results = [];
+            let crCount = 0;
+            let oaCount = 0;
+
+            await Promise.all([
+                getCachedJSON(crUrl, bibAbort.signal, (d) => Array.isArray(d?.message?.items), TTL_DAILY)
+                    .then((res) => {
+                        res.value.message.items.forEach((it) => {
+                            const doi = (it.DOI || '').toLowerCase();
+                            if (!doi) return;
+                            crCount++;
+                            results.push({
+                                key: doi,
+                                src: 'Crossref',
+                                title: Array.isArray(it.title) ? it.title[0] : (it.title || it.DOI),
+                                authors: Array.isArray(it.author) ? it.author.slice(0, 3).map((a) => [a.given, a.family].filter(Boolean).join(' ')).join(', ') : '',
+                                yr: it.published?.['date-parts']?.[0]?.[0] || '',
+                                pub: it.publisher || '',
+                                url: it.URL || `https://doi.org/${it.DOI}`,
+                                doi: it.DOI
+                            });
+                        });
+                    }).catch(() => {}),
+                getCachedJSON(oaUrl, bibAbort.signal, (d) => Array.isArray(d?.results), TTL_DAILY)
+                    .then((res) => {
+                        res.value.results.forEach((it) => {
+                            const rawDoi = (it.doi || '').replace(/^https?:\/\/doi\.org\//i, '');
+                            const key = rawDoi ? rawDoi.toLowerCase() : it.id;
+                            if (!key) return;
+                            oaCount++;
+                            results.push({
+                                key,
+                                src: 'OpenAlex',
+                                title: it.title || it.id,
+                                authors: Array.isArray(it.authorships) ? it.authorships.slice(0, 3).map((a) => a.author?.display_name).filter(Boolean).join(', ') : '',
+                                yr: it.publication_year || '',
+                                pub: it.primary_location?.source?.display_name || '',
+                                url: it.doi || it.id,
+                                doi: rawDoi || it.id
+                            });
+                        });
+                    }).catch(() => {})
+            ]);
+
+            if (bibAbort.signal.aborted) return;
+            const deduped = [];
+            const seen = new Set();
+            results.forEach((r) => {
+                if (seen.has(r.key)) return;
+                seen.add(r.key);
+                deduped.push(r);
+            });
+
+            if (!deduped.length) {
+                setText(statusEl, 'Δεν βρέθηκαν καταχωρίσεις για αυτόν τον όρο.');
+                return;
             }
+            setText(statusEl, `Βρέθηκαν ${deduped.length} μοναδικές δημοσιεύσεις (Crossref: ${crCount}, OpenAlex: ${oaCount}).`);
+            deduped.forEach((it) => {
+                const card = createEl('article', 'hub-card');
+                card.append(createEl('span', 'hub-card-kicker', `${it.src}${it.yr ? ' · ' + it.yr : ''}${it.pub ? ' · ' + it.pub : ''}`));
+                const h3 = document.createElement('h3');
+                const a = document.createElement('a');
+                a.href = it.url;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.textContent = it.title;
+                h3.append(a);
+                card.append(h3);
+                if (it.authors) card.append(createEl('p', 'muted-sub', it.authors));
+                const actions = createEl('div', 'hero-cta-row');
+                actions.style.justifyContent = 'flex-start';
+                actions.style.marginTop = '0.5rem';
+                const copyBtn = createEl('button', 'control-btn', 'Αντιγραφή παραπομπής');
+                copyBtn.type = 'button';
+                copyBtn.addEventListener('click', async () => {
+                    try {
+                        await navigator.clipboard.writeText(`${it.title}${it.authors ? ' — ' + it.authors : ''} (${it.yr}) ${it.url}`);
+                        copyBtn.textContent = 'Αντιγράφηκε ✓';
+                    } catch (e) {}
+                });
+                const saveBtn = makeSaveBtn(() => ({
+                    id: `bib-${it.key}`,
+                    type: 'Βιβλιογραφία',
+                    title: it.title,
+                    url: it.url,
+                    source: it.src,
+                    note: [it.authors, it.yr, it.pub].filter(Boolean).join(' · ')
+                }), 'control-btn save-lib-btn');
+                actions.append(copyBtn, saveBtn);
+                card.append(actions);
+                out.append(card);
+            });
         }
 
         btn?.addEventListener('click', () => {
