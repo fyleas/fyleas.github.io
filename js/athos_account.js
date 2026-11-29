@@ -54,6 +54,7 @@
     let autoSyncTimer = null;
     let isSyncingNow = false;
     let deletingUid = null;
+    const slotGens = {};
     const subscribers = new Set();
 
     try {
@@ -174,6 +175,7 @@
 
     function markDirtySlot(slot) {
         if (activeScope === 'guest' || !FIXED_SLOTS.includes(slot)) return;
+        slotGens[slot] = (slotGens[slot] || 0) + 1;
         const cur = readDirtySlots();
         if (!cur.includes(slot)) {
             cur.push(slot);
@@ -184,6 +186,19 @@
     function clearDirtySlot(slot) {
         const cur = readDirtySlots().filter((s) => s !== slot);
         saveDirtySlots(cur);
+    }
+
+    function getSlotGens() {
+        return { ...slotGens };
+    }
+
+    function clearDirtySlotIfGen(slot, expectedGen) {
+        const curGen = slotGens[slot] || 0;
+        if (curGen === (expectedGen || 0)) {
+            clearDirtySlot(slot);
+            return true;
+        }
+        return false;
     }
 
     function cancelPendingSync() {
@@ -232,6 +247,7 @@
         window.dispatchEvent(new CustomEvent('athos:follows-updated'));
         window.dispatchEvent(new CustomEvent('athos:plan-updated'));
         window.dispatchEvent(new CustomEvent('athos:calendar-updated'));
+        window.dispatchEvent(new CustomEvent('athos:feasts-updated'));
     }
 
     function applySessionTransition(user, reason) {
@@ -548,6 +564,8 @@
         saveDirtySlots,
         markDirtySlot,
         clearDirtySlot,
+        getSlotGens,
+        clearDirtySlotIfGen,
         cancelPendingSync,
         scheduleAutoSync,
         registerSyncHandler: (fn) => { syncHandlerFn = fn; },

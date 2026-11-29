@@ -49,6 +49,17 @@
 
     function pad2(n) { return String(n).padStart(2, '0'); }
 
+    function validateIanaTz(candidate) {
+        const tz = String(candidate || '').trim().slice(0, 48);
+        if (!tz) return 'Europe/Athens';
+        try {
+            new Intl.DateTimeFormat('en-US', { timeZone: tz }).format(new Date());
+            return tz;
+        } catch (e) {
+            return 'Europe/Athens';
+        }
+    }
+
     function isValidTime(t) {
         if (typeof t !== 'string' || !/^\d{2}:\d{2}$/.test(t)) return false;
         const [hh, mm] = t.split(':').map(Number);
@@ -110,7 +121,7 @@
                 };
             }
         });
-        const tz = String(raw.tz || 'Europe/Athens').slice(0, 40);
+        const tz = validateIanaTz(raw.tz);
         const endDate = isStrictlyValidCivilDate(raw.endDate) && raw.endDate >= raw.date ? raw.endDate : '';
         return {
             id,
@@ -126,6 +137,7 @@
             recurrence,
             exceptions,
             overrides,
+            sourceRef: typeof raw.sourceRef === 'string' ? raw.sourceRef.slice(0, 64) : '',
             updatedRev: (Number(prevRev) || Number(raw.updatedRev) || 0) + 1
         };
     }

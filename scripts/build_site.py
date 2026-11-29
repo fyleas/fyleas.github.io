@@ -203,6 +203,8 @@ def live_scripts(route, with_news=False, with_search=False, with_growth_next=Fal
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_workspace.js"))}"></script>')
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_qr.js"))}"></script>')
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_location.js"))}"></script>')
+    parts.append(f'<script defer src="{esc(rel(route, "data/relationships.js"))}"></script>')
+    parts.append(f'<script defer src="{esc(rel(route, "js/athos_companion.js"))}"></script>')
     if with_growth_next:
         parts.append(f'<script defer src="{esc(rel(route, "js/athos_parish_gospel.js"))}"></script>')
     return ''.join(parts)
@@ -471,6 +473,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
         {crumb_html}
         {body_html}
     </main>
+    <aside id="contextualNextStrip" class="contextual-companion-strip" aria-label="Σχετικά επόμενα βήματα" hidden></aside>
     <footer class="main-footer">
         <div class="wrap footer-content">
             <img src="{esc(rel(route, 'photos/hero_icon_cross.jpg'))}" alt="" width="64" height="64" loading="lazy" class="footer-emblem">
@@ -3298,17 +3301,12 @@ Sitemap: https://fyleas.github.io/sitemap.xml
     }
     (ROOT / 'data' / 'monasteries.json').write_text(json.dumps(mon_export, ensure_ascii=False, indent=2), encoding='utf-8')
 
-    rel_export = {
-        'schemaVersion': '1.0',
-        'description': 'Verified saint-to-monastery relationships for Mount Athos Spiritual Atlas',
-        'edges': [
-            {'saintId': 'saint-athanasios', 'saintName': 'Άγιος Αθανάσιος ο Αθωνίτης', 'relation': 'founded', 'targetId': 'moni-01', 'targetName': 'Μεγίστη Λαύρα', 'feastJulian': '07-05'},
-            {'saintId': 'saint-paisios', 'saintName': 'Όσιος Παΐσιος ο Αγιορείτης', 'relation': 'livedAt', 'targetId': 'moni-06', 'targetName': 'Κουτλουμουσίου (Κελλί Παναγούδας)', 'feastJulian': '06-29'},
-            {'saintId': 'saint-silouanos', 'saintName': 'Όσιος Σιλουανός ο Αθωνίτης', 'relation': 'livedAt', 'targetId': 'moni-19', 'targetName': 'Αγίου Παντελεήμονος', 'feastJulian': '09-11'},
-            {'saintId': 'saint-gregory-palamas', 'saintName': 'Άγιος Γρηγόριος ο Παλαμάς', 'relation': 'abbotAt', 'targetId': 'moni-18', 'targetName': 'Εσφιγμένου', 'feastJulian': '11-14'},
-        ],
-    }
-    (ROOT / 'data' / 'relationships.json').write_text(json.dumps(rel_export, ensure_ascii=False, indent=2), encoding='utf-8')
+    rel_export = json.loads((ROOT / 'data' / 'relationships.json').read_text(encoding='utf-8'))
+    (ROOT / 'data' / 'relationships.json').write_text(json.dumps(rel_export, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    (ROOT / 'data' / 'relationships.js').write_text(
+        f'window.ATHOS_RELATIONSHIPS = {json.dumps(rel_export, ensure_ascii=False, separators=(",", ":"))};\n',
+        encoding='utf-8',
+    )
 
     src_export = {
         'schemaVersion': '1.0',

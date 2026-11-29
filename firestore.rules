@@ -13,8 +13,9 @@ service cloud.firestore {
     function hasValidMeta(data) {
       return data.schemaVersion == 2
         && data.revision is int
-        && data.revision >= 0
-        && data.updatedAt == request.time;
+        && data.revision >= 1
+        && data.updatedAt == request.time
+        && (resource == null || data.revision == resource.data.revision + 1);
     }
 
     // Strict owner-only access on the 7 fixed per-user state documents
@@ -54,7 +55,7 @@ service cloud.firestore {
       allow read, delete: if isSignedInOwner(uid);
       allow create, update: if isSignedInOwner(uid)
         && request.resource.data.keys().hasOnly([
-          'schemaVersion', 'revision', 'updatedAt', 'monasteries', 'feasts', 'newsSources', 'mapMarks', 'churches', 'recipes'
+          'schemaVersion', 'revision', 'updatedAt', 'monasteries', 'feasts', 'newsSources', 'newsRead', 'mapMarks', 'churches', 'recipes'
         ])
         && hasValidMeta(request.resource.data)
         && request.resource.data.monasteries is list
@@ -62,6 +63,7 @@ service cloud.firestore {
         && request.resource.data.feasts is list
         && request.resource.data.feasts.size() <= 40
         && (!('newsSources' in request.resource.data) || (request.resource.data.newsSources is list && request.resource.data.newsSources.size() <= 25))
+        && (!('newsRead' in request.resource.data) || (request.resource.data.newsRead is list && request.resource.data.newsRead.size() <= 120))
         && (!('churches' in request.resource.data) || (request.resource.data.churches is list && request.resource.data.churches.size() <= 20))
         && (!('recipes' in request.resource.data) || (request.resource.data.recipes is list && request.resource.data.recipes.size() <= 30));
     }

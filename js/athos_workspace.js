@@ -137,7 +137,10 @@
         const prof = readProfile();
         const cp = readCheckpoints();
         const trip = window.AthosPlan ? window.AthosPlan.getPlan() : readScopedJSON('athos-pilgrimage-plan-v1', null);
-        const hasAny = Boolean(prof.firstName || prof.locality || prof.confirmedFeast || cp.lastReading || cp.lastAudio || (trip && trip.placeIds?.length));
+        const todayK = ctx.athensDateKey(new Date());
+        const nextOccs = window.AthosPersonalCalendar ? window.AthosPersonalCalendar.getOccurrencesInRange(todayK, ctx.shiftCivilKey(todayK, 14)) : [];
+        const hasTrip = Boolean(trip && (trip.placeIds?.length || trip.arrival));
+        const hasAny = Boolean(prof.firstName || prof.locality || prof.confirmedFeast || cp.lastReading || cp.lastAudio || hasTrip || nextOccs.length);
         if (!hasAny) {
             host.hidden = true;
             return;
@@ -160,6 +163,17 @@
             const aCard = createEl('a', 'control-btn mini-save-btn', 'Κάρτα Εορτής →');
             aCard.href = relToRoot(`kartes/index.html?title=${encodeURIComponent(prof.confirmedFeast.title)}`);
             c.append(aCard);
+            grid.append(c);
+        }
+
+        if (nextOccs.length) {
+            const ev = nextOccs[0];
+            const c = createEl('article', 'hub-card');
+            c.append(createEl('span', 'hub-card-kicker', `Επόμενο Γεγονός (${ev.occurrenceDate === todayK ? 'Σήμερα' : ctx.formatGreekDate(ev.occurrenceDate, false)})`));
+            c.append(createEl('h3', '', `${ev.startTime ? ev.startTime + ' · ' : ''}${ev.title}`));
+            const aCal = createEl('a', 'hub-card-link', 'Το Ημερολόγιό μου →');
+            aCal.href = relToRoot('proskynitari/index.html#wsPersonalCalApp');
+            c.append(aCal);
             grid.append(c);
         }
 
@@ -188,10 +202,18 @@
             grid.append(c);
         }
 
-        if (trip?.placeIds?.length) {
+        if (hasTrip) {
             const c = createEl('article', 'hub-card');
-            c.append(createEl('span', 'hub-card-kicker', 'Ενεργό Προσκύνημα'));
-            c.append(createEl('h3', '', `${trip.placeIds.length} επιλεγμένες Μονές`));
+            let stageLbl = 'Ενεργό Προσκύνημα';
+            let stageSub = `${trip.placeIds?.length || 0} επιλεγμένες Μονές`;
+            if (trip.arrival) {
+                const daysToTrip = ctx.diffCivilDays(todayK, trip.arrival);
+                if (daysToTrip > 6) stageLbl = `Προετοιμασία Προσκυνήματος (σε ${daysToTrip} ημέρες)`;
+                else if (daysToTrip >= 0) { stageLbl = 'Άμεσο Προσκύνημα (εντός πρόγνωσης 7 ημ.)'; stageSub += ` · Έτοιμο για καιρό & offline πακέτο`; }
+                else if (trip.departure && todayK <= trip.departure) stageLbl = 'Κατά τη διάρκεια Προσκυνήματος';
+            }
+            c.append(createEl('span', 'hub-card-kicker', stageLbl));
+            c.append(createEl('h3', '', stageSub));
             const aT = createEl('a', 'hub-card-link', 'Σχεδιαστής →');
             aT.href = relToRoot('proskynima/index.html');
             c.append(aT);
@@ -259,22 +281,39 @@
         }
 
         const newsHost = qs('#homeNewsList');
-        if (newsHost && visibleSet.has('news') && !newsHost.dataset.loaded) {
-            newsHost.dataset.loaded = '1';
+        if (newsHost && visibleSet.has('news')) {
             try {
                 let payload = window.ATHOS_NEWS || null;
                 if (!payload) {
                     const r = await fetch(relToRoot('data/news.json'));
                     if (r.ok) payload = await r.json();
                 }
-                const items = (payload?.items || []).slice(0, 3);
+                if (!payload || !Array.isArray(payload.items)) throw new Error('news-unavailable');
+                const followedSet = new Set(readScopedJSON('athos-followed-monasteries-v1', []));
+                const readSet = new Set(readScopedJSON('athos-news-read-v1', []));
+                const prof = readProfile();
+                const interests = new Set(prof.interests || []);
+
+                const scored = payload.items.map((n, origIdx) => {
+                    let score = 0;
+                    const reasons = [];
+                    if (n.monasteryId && followedSet.has(n.monasteryId)) {
+                        score += 50;
+                        reasons.push('Μονή που ακολουθείτε');
+                    }
+                    if (interests.has('agion-oros') && /Αγιορ|Μον/i.test(n.topic || '')) score += 10;
+                    if (!readSet.has(n.id)) score += 5;
+                    return { item: n, score, reason: reasons[0] || n.sourceName || 'Επικαιρότητα', origIdx };
+                }).sort((a, b) => (b.score - a.score) || (a.origIdx - b.origIdx));
+
+                const picked = scored.slice(0, 3);
                 newsHost.replaceChildren();
-                if (!items.length) {
+                if (!picked.length) {
                     newsHost.append(createEl('p', 'live-note', 'Δείτε όλα τα εκκλησιαστικά νέα στη σελίδα Επικαιρότητας.'));
                 } else {
-                    items.forEach((n) => {
+                    picked.forEach(({ item: n, reason }) => {
                         const c = createEl('article', 'hub-card');
-                        c.append(createEl('span', 'hub-card-kicker', n.sourceName || 'Επικαιρότητα'));
+                        c.append(createEl('span', 'hub-card-kicker', `${reason}${!readSet.has(n.id) ? ' · Νέο' : ''}`));
                         const h3 = document.createElement('h3');
                         const a = createEl('a', '', n.title);
                         a.href = n.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
@@ -283,7 +322,11 @@
                         newsHost.append(c);
                     });
                 }
-            } catch (e) {}
+            } catch (e) {
+                if (!newsHost.childNodes.length) {
+                    newsHost.replaceChildren(createEl('p', 'live-note', 'Δείτε τις τελευταίες ειδήσεις στη σελίδα Επικαιρότητας.'));
+                }
+            }
         }
     }
 
@@ -564,6 +607,7 @@
             const mapMarks = readScopedJSON(KEYS.myMap, { visited: [], want: [] });
             const favChurches = readScopedJSON(KEYS.favChurches, []);
             const favRecipes = readScopedJSON(KEYS.favRecipes, []);
+            const newsRead = readScopedJSON('athos-news-read-v1', []);
             const prof = readProfile();
             const cols = readCollections().slice(0, 12);
             const cp = readCheckpoints();
@@ -620,15 +664,17 @@
                         want: Array.isArray(mapMarks?.want) ? mapMarks.want.slice(0, 35) : []
                     },
                     churches: Array.isArray(favChurches) ? favChurches.slice(0, 20) : [],
-                    recipes: Array.isArray(favRecipes) ? favRecipes.slice(0, 30) : []
+                    recipes: Array.isArray(favRecipes) ? favRecipes.slice(0, 30) : [],
+                    newsRead: Array.isArray(newsRead) ? newsRead.slice(-120) : []
                 },
                 collections: { folders: cols },
                 reading: { lastReading: cp.lastReading || null, lastAudio: cp.lastAudio || null },
                 trips: {
-                    currentTrip: trip && (trip.arrival || (trip.placeIds && trip.placeIds.length) || (trip.monis && trip.monis.length))
+                    currentTrip: trip && (trip.arrival || (trip.placeIds && trip.placeIds.length) || (trip.monis && trip.monis.length) || (trip.checks && trip.checks.length))
                         ? {
                             arrival: trip.arrival || '',
                             departure: trip.departure || '',
+                            checks: Array.isArray(trip.checks) ? trip.checks.slice(0, 20) : [],
                             monis: (trip.monis || []).slice(0, 30),
                             placeIds: (trip.placeIds || []).slice(0, 30)
                         }
@@ -709,6 +755,10 @@
                     const curRc = readScopedJSON(KEYS.favRecipes, []);
                     acc.writeKey(KEYS.favRecipes, Array.from(new Set([...curRc, ...cloudData.follows.recipes])).slice(0, 30));
                 }
+                if (Array.isArray(cloudData.follows.newsRead)) {
+                    const curNr = readScopedJSON('athos-news-read-v1', []);
+                    acc.writeKey('athos-news-read-v1', Array.from(new Set([...curNr, ...cloudData.follows.newsRead])).slice(-120));
+                }
                 localRevs.follows = Math.max(localRevs.follows || 0, Number(cloudData.follows.revision) || 0);
                 applied++;
             }
@@ -773,7 +823,7 @@
                     window.AthosPlan.setPlan({
                         arrival: curPlan.arrival || ct.arrival || '',
                         departure: curPlan.departure || ct.departure || '',
-                        checks: curPlan.checks || [],
+                        checks: Array.from(new Set([...(curPlan.checks || []), ...(ct.checks || [])])),
                         monis: mergedMonis,
                         placeIds: mergedIds,
                         itinerary: curPlan.itinerary || []
@@ -875,7 +925,7 @@
                     return;
                 }
 
-                // Push ('push' or debounced 'auto' for dirty slots only!)
+                // Push ('push' or debounced 'auto' for dirty slots only!) — Fail-closed CAS + mutation generation guard
                 const dirty = acc.readDirtySlots();
                 const slotsToWrite = mode === 'auto'
                     ? enabledSlots.filter((s) => dirty.includes(s))
@@ -886,59 +936,82 @@
                     return;
                 }
 
-                // Compare-and-merge if remote revision moved ahead before writing
-                const remoteDocs = {};
-                await Promise.all(slotsToWrite.map(async (slot) => {
-                    const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
-                    try {
-                        const existingSnap = await fsMod.getDoc(ref);
-                        if (existingSnap.exists()) remoteDocs[slot] = existingSnap.data();
-                    } catch (e) {}
-                }));
-                if (acc.isStale(capUid, capEpoch)) return;
-
-                const aheadSlots = slotsToWrite.filter((s) => (Number(remoteDocs[s]?.revision) || 0) > (localRevs[s] || 0));
-                if (aheadSlots.length) {
-                    applyCloudSnapshot(remoteDocs, aheadSlots);
-                }
-
-                const snap = localSnapshotForUpload();
+                const capGens = typeof acc.getSlotGens === 'function' ? acc.getSlotGens() : {};
+                let remoteDocs = {};
                 const nextRevs = { ...readRevs() };
-                const batch = typeof fsMod.writeBatch === 'function' ? fsMod.writeBatch(db) : null;
                 let written = 0;
 
-                slotsToWrite.forEach((slot) => {
-                    const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
-                    const baseRev = Math.max(Number(nextRevs[slot]) || 0, Number(remoteDocs[slot]?.revision) || 0);
-                    const newRev = baseRev + 1;
-                    nextRevs[slot] = newRev;
-                    const payload = {
-                        schemaVersion: 2,
-                        revision: newRev,
-                        updatedAt: fsMod.serverTimestamp(),
-                        ...snap[slot]
-                    };
-                    if (batch) batch.set(ref, payload);
-                    written++;
-                });
+                if (typeof fsMod.runTransaction === 'function') {
+                    await fsMod.runTransaction(db, async (tx) => {
+                        remoteDocs = {};
+                        for (const slot of slotsToWrite) {
+                            const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
+                            const sSnap = await tx.get(ref);
+                            if (sSnap.exists()) remoteDocs[slot] = sSnap.data();
+                        }
+                        if (acc.isStale(capUid, capEpoch)) throw new Error('stale-epoch');
 
-                if (batch && written > 0) {
-                    await batch.commit();
+                        const ahead = slotsToWrite.filter((s) => (Number(remoteDocs[s]?.revision) || 0) > (localRevs[s] || 0));
+                        if (ahead.length) applyCloudSnapshot(remoteDocs, ahead);
+
+                        const snap = localSnapshotForUpload();
+                        slotsToWrite.forEach((slot) => {
+                            const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
+                            const baseRev = Math.max(Number(nextRevs[slot]) || 0, Number(remoteDocs[slot]?.revision) || 0);
+                            nextRevs[slot] = baseRev + 1;
+                            tx.set(ref, { schemaVersion: 2, revision: nextRevs[slot], updatedAt: fsMod.serverTimestamp(), ...snap[slot] });
+                            written++;
+                        });
+                    });
                 } else {
-                    for (const slot of slotsToWrite) {
+                    // Fail-closed pre-read when mock SDK lacks runTransaction
+                    await Promise.all(slotsToWrite.map(async (slot) => {
+                        const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
+                        const existingSnap = await fsMod.getDoc(ref);
+                        if (existingSnap.exists()) remoteDocs[slot] = existingSnap.data();
+                    }));
+                    if (acc.isStale(capUid, capEpoch)) return;
+
+                    const aheadSlots = slotsToWrite.filter((s) => (Number(remoteDocs[s]?.revision) || 0) > (localRevs[s] || 0));
+                    if (aheadSlots.length) applyCloudSnapshot(remoteDocs, aheadSlots);
+
+                    const snap = localSnapshotForUpload();
+                    const batch = typeof fsMod.writeBatch === 'function' ? fsMod.writeBatch(db) : null;
+                    slotsToWrite.forEach((slot) => {
                         const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
                         const baseRev = Math.max(Number(nextRevs[slot]) || 0, Number(remoteDocs[slot]?.revision) || 0);
                         nextRevs[slot] = baseRev + 1;
-                        await fsMod.setDoc(ref, { schemaVersion: 2, revision: nextRevs[slot], updatedAt: fsMod.serverTimestamp(), ...snap[slot] });
+                        const payload = { schemaVersion: 2, revision: nextRevs[slot], updatedAt: fsMod.serverTimestamp(), ...snap[slot] };
+                        if (batch) batch.set(ref, payload);
+                        written++;
+                    });
+                    if (batch && written > 0) await batch.commit();
+                    else {
+                        for (const slot of slotsToWrite) {
+                            const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
+                            await fsMod.setDoc(ref, { schemaVersion: 2, revision: nextRevs[slot], updatedAt: fsMod.serverTimestamp(), ...snap[slot] });
+                        }
                     }
                 }
                 if (acc.isStale(capUid, capEpoch)) return;
 
                 saveRevs(nextRevs);
-                slotsToWrite.forEach((s) => acc.clearDirtySlot(s));
-                acc.writeKey(KEYS.tombstones, {});
+                slotsToWrite.forEach((s) => {
+                    if (typeof acc.clearDirtySlotIfGen === 'function') acc.clearDirtySlotIfGen(s, capGens[s]);
+                    else acc.clearDirtySlot(s);
+                });
+
+                // Selectively clear tombstones ONLY for slots that committed cleanly
+                const curTombs = readScopedJSON(KEYS.tombstones, {});
+                const cleanTombs = curTombs && typeof curTombs === 'object' ? { ...curTombs } : {};
+                if (slotsToWrite.includes('bookmarks')) delete cleanTombs.bookmarkIds;
+                if (slotsToWrite.includes('follows')) delete cleanTombs.feastKeys;
+                if (slotsToWrite.includes('collections')) delete cleanTombs.colIds;
+                if (slotsToWrite.includes('calendar')) delete cleanTombs.eventIds;
+                acc.writeKey(KEYS.tombstones, cleanTombs);
+
                 if (mergePreviewBox) mergePreviewBox.hidden = true;
-                setSyncBadge(`Συγχρονισμένο ✓ (${written} ενότητες, αυτόματα).`);
+                setSyncBadge(`Συγχρονισμένο ✓ (${written} ενότητες).`);
             } catch (err) {
                 if (acc.isStale(capUid, capEpoch)) return;
                 const code = err?.code || '';
@@ -1903,8 +1976,12 @@
 
     applyGlobalPrefs();
     renderHomePersonalSummary();
-    acc.subscribe(() => renderHomePersonalSummary());
+    acc.subscribe(() => { applyGlobalPrefs(readPrefs()); renderHomePersonalSummary(); });
     window.addEventListener('athos:profile-updated', renderHomePersonalSummary);
+    window.addEventListener('athos:calendar-updated', renderHomePersonalSummary);
+    window.addEventListener('athos:plan-updated', renderHomePersonalSummary);
+    window.addEventListener('athos:feasts-updated', renderHomePersonalSummary);
+    window.addEventListener('athos:follows-updated', () => applyGlobalPrefs(readPrefs()));
     initCheckpointsTracker();
     initWorkspacePage();
 })();

@@ -2947,3 +2947,19 @@ html.pref-simple-mode .icon-btn {
     font-size: 0.86rem;
     line-height: 1.55;
 }
+
+.contextual-companion-strip {
+    border-top: 1px solid var(--color-border);
+    padding: 0.95rem 0;
+    background: rgba(23, 19, 15, 0.35);
+}
+
+.contextual-strip-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.contextual-strip-inner .icon-toolbar {
+    margin-top: 0.15rem;
+}
