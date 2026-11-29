@@ -1,6 +1,6 @@
 /* Service Worker for Αγιορείτικο Προσκύνημα (GitHub Pages Root) */
 const SHELL_PREFIX = 'athos-shell-';
-const SHELL_CACHE = 'athos-shell-v6';
+const SHELL_CACHE = 'athos-shell-v7';
 const PACK_CACHE = 'athos-pilgrim-pack-v1';
 
 const PRECACHE_URLS = [
@@ -20,6 +20,8 @@ const PRECACHE_URLS = [
     './js/athos_location.js',
     './js/athos_companion.js',
     './js/athos_parish_gospel.js',
+    './js/athos_analogion.js',
+    './js/athos_guide.js',
     './js/vendor/suncalc.js',
     './data/eortologio-gr.js',
     './data/athos_places.js',
@@ -38,6 +40,8 @@ const PRECACHE_URLS = [
     './proskynitari/index.html',
     './topothesia/index.html',
     './akolouthies/index.html',
+    './analogio/index.html',
+    './odigos/index.html',
     './evangelio/index.html',
     './anagnostirio/index.html',
     './anazitisi/index.html',
