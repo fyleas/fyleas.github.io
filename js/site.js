@@ -244,11 +244,24 @@
                 const item = filtered[currentIndex];
                 if (!item || !photoEl) return;
                 setZoom(false);
-                photoEl.src = item.src;
-                photoEl.alt = item.name;
-                if (captionEl) captionEl.textContent = item.name;
                 if (numberEl) numberEl.textContent = `${currentIndex + 1} / ${filtered.length}`;
                 if (origEl) origEl.href = item.src;
+                if (captionEl) captionEl.textContent = `${item.name} — Παρακαλώ περιμένετε…`;
+                photoEl.style.opacity = '0.35';
+                photoEl.alt = item.name;
+                photoEl.onload = () => {
+                    photoEl.style.opacity = '1';
+                    if (captionEl) captionEl.textContent = item.name;
+                };
+                photoEl.onerror = () => {
+                    photoEl.style.opacity = '1';
+                    if (captionEl) captionEl.textContent = `${item.name} (αδυναμία φόρτωσης εικόνας)`;
+                };
+                photoEl.src = item.src;
+                if (photoEl.complete && photoEl.naturalWidth > 0) {
+                    photoEl.style.opacity = '1';
+                    if (captionEl) captionEl.textContent = item.name;
+                }
             }
 
             function movePhoto(step) {
@@ -270,17 +283,22 @@
                     btn.type = 'button';
                     btn.className = 'photo-card';
                     const thumb = document.createElement('div');
-                    thumb.className = 'photo-thumb';
+                    thumb.className = 'photo-thumb is-loading';
                     const img = document.createElement('img');
                     img.src = item.src;
                     img.alt = item.name;
                     img.loading = (i - start < 8) ? 'eager' : 'lazy';
                     img.decoding = 'async';
+                    img.addEventListener('load', () => {
+                        thumb.classList.remove('is-loading');
+                    });
                     img.addEventListener('error', () => {
+                        thumb.classList.remove('is-loading');
                         if (img.dataset.errHandled) return;
                         img.dataset.errHandled = '1';
                         img.alt = `${item.name} (μη διαθέσιμη εικόνα)`;
                     });
+                    if (img.complete) thumb.classList.remove('is-loading');
                     const cap = document.createElement('span');
                     cap.className = 'photo-caption';
                     cap.textContent = item.name;
@@ -668,6 +686,18 @@
         if (navInFlight) navInFlight.abort();
         navInFlight = new AbortController();
 
+        let navToast = document.getElementById('athosNavLoading');
+        if (!navToast) {
+            navToast = document.createElement('div');
+            navToast.id = 'athosNavLoading';
+            navToast.className = 'athos-nav-loading';
+            navToast.setAttribute('role', 'status');
+            navToast.setAttribute('aria-live', 'polite');
+            navToast.textContent = 'Παρακαλώ περιμένετε…';
+            document.body.appendChild(navToast);
+        }
+        navToast.hidden = false;
+
         try {
             const res = await fetch(resolved.href, { signal: navInFlight.signal, headers: { 'X-Athos-Nav': '1' } });
             if (myToken !== activeNavToken) return;
@@ -777,6 +807,9 @@
             if (err && err.name === 'AbortError') return;
             if (myToken !== activeNavToken) return;
             window.location.href = resolved.href;
+        } finally {
+            const t = document.getElementById('athosNavLoading');
+            if (t && myToken === activeNavToken) t.hidden = true;
         }
     }
 
