@@ -18,6 +18,22 @@ NT_BOOKS = {
 REF_RE = re.compile(r'^([1-3]?[A-Za-z]+):(\d+):(\d+)')
 WORK_URN_RE = re.compile(r'(urn:cts:pta:[^.:\s]+\.[^.:\s]+)')
 
+AUTHOR_GR = {
+    'Severian of Gabala': 'Σεβηριανός Γαβάλων',
+    'Eusebius of Caesarea': 'Ευσέβιος Καισαρείας',
+    'Origen': 'Ωριγένης',
+    'Athanasius of Alexandria': 'Άγιος Αθανάσιος Αλεξανδρείας',
+    'Catenae': 'Ερμηνευτικές Εκλογές (Κατένες)',
+    'Theodoret of Cyrrhus': 'Θεοδώρητος Κύρου',
+    'Ps.-Athanasius of Alexandria': 'Ψευδο-Αθανάσιος Αλεξανδρείας',
+    'Hesychius of Jerusalem': 'Ησύχιος Ιεροσολύμων',
+    'Anonymus (Pseudo-John Chrysostom)': 'Ψευδο-Χρυσόστομος',
+    'Anonymus (Author of Vita Cononis)': 'Ανώνυμος (Βίος Αγ. Κόνωνος)',
+    'Eusebius (“Alexandrinus”)': 'Ευσέβιος Αλεξανδρινός',
+    'Amphilochius of Iconium': 'Άγιος Αμφιλόχιος Ικονίου',
+    'Anonymus (Pseudo-John Chrysostom / Pseudo-Basil of Caesarea)': 'Ψευδο-Χρυσόστομος / Ψευδο-Βασίλειος',
+}
+
 
 def fetch_csv(filename):
     with urllib.request.urlopen(BASE + filename, timeout=25) as r:
@@ -57,10 +73,12 @@ def main():
         if dedup_key in seen:
             continue
         seen.add(dedup_key)
+        raw_author = meta.get('author') or ''
+        author_el = AUTHOR_GR.get(raw_author, raw_author or 'Αρχαίος χριστιανικός συγγραφέας')
         by_book[book].append({
             'c': ch,
             'v': vs,
-            'a': meta.get('author') or 'Αρχαίος χριστιανικός συγγραφέας',
+            'a': author_el,
             'w': meta.get('title') or work_key or 'Πατερικό κείμενο',
             'ed': (row.get('Edition') or '').strip(),
             'u': q_url,

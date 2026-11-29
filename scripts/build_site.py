@@ -128,6 +128,7 @@ def divider_svg():
 
 def live_scripts(route):
     return (
+        f'<script defer src="{esc(rel(route, "data/eortologio-gr.js"))}"></script>'
         f'<script defer src="{esc(rel(route, "js/vendor/suncalc.js"))}"></script>'
         f'<script defer src="{esc(rel(route, "js/athos_live.js"))}"></script>'
     )
@@ -835,9 +836,9 @@ def build():
     # 20 individual monastery pages & 6 skete pages
     ark_virtual_tours = {2, 5, 7, 11, 14, 16}
     loc_manuscripts = {
-        1: ('Χειρόγραφο Λαύρας Ω.141 (LoC)', 'https://www.loc.gov/item/00271051499-ma/'),
-        2: ('Χειρόγραφο Βατοπαιδίου 600 (LoC)', 'https://www.loc.gov/item/00271052017-ma/'),
-        3: ('Χειρόγραφο Ιβήρων 354 (LoC)', 'https://www.loc.gov/item/00271050495-ma/'),
+        1: ('Χειρόγραφο Λαύρας Ω.141 (Βιβλιοθήκη Κογκρέσου)', 'https://www.loc.gov/item/00271051499-ma/'),
+        2: ('Χειρόγραφο Βατοπαιδίου 600 (Βιβλιοθήκη Κογκρέσου)', 'https://www.loc.gov/item/00271052017-ma/'),
+        3: ('Χειρόγραφο Ιβήρων 354 (Βιβλιοθήκη Κογκρέσου)', 'https://www.loc.gov/item/00271050495-ma/'),
     }
     for i, m in enumerate(DATA['monasteries'], 1):
         r = f'mones/moni-{i:02d}/index.html'
@@ -1261,7 +1262,7 @@ def build():
         </div>
         <p class="live-banner-sub" id="readDayHeader"></p>
         <div class="dual-cal-grid" id="readingsContainer" data-pta-base="{esc(rel(anagn_route, 'data/pta/'))}"></div>
-        <p class="live-note centered">Αυτόματη διασύνδεση βιβλικών παραπομπών με το <a href="https://pta.bbaw.de/en/project/data" target="_blank" rel="noopener noreferrer">Patristic Text Archive (CC BY 4.0)</a>. Επίσημες ελληνικές πηγές αναγνωσμάτων και πρωτότυπου κειμένου: <a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία</a> · <a href="https://www.goarch.org/chapel/planner" target="_blank" rel="noopener noreferrer">GOARCH Online Chapel</a> · <a href="https://www.ebible.org/find/details.php?id=grcbyz" target="_blank" rel="noopener noreferrer">Πατριαρχική Καινή Διαθήκη 1904 (eBible)</a> · <a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></p>
+        <p class="live-note centered">Αυτόματη διασύνδεση βιβλικών παραπομπών με το <a href="https://pta.bbaw.de/en/project/data" target="_blank" rel="noopener noreferrer">Πατερικό Αρχείο Κειμένων (PTA, CC BY 4.0)</a>. Επίσημες ελληνικές πηγές αναγνωσμάτων και πρωτότυπου κειμένου: <a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία</a> · <a href="https://www.goarch.org/chapel/planner" target="_blank" rel="noopener noreferrer">Αρχιεπισκοπή Αμερικής</a> · <a href="https://www.ebible.org/find/details.php?id=grcbyz" target="_blank" rel="noopener noreferrer">Πατριαρχική Καινή Διαθήκη 1904 (eBible)</a> · <a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></p>
     </div></section>'''
     write_page(
         anagn_route,
@@ -1434,13 +1435,13 @@ def build():
             <article class="hub-card">
                 <span class="hub-card-kicker">Ονομαστικές Εορτές</span>
                 <h2><a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Εορτολόγιο &amp; Ονόματα</a></h2>
-                <p>Διασταύρωση ονομαστικών εορτών (<a href="https://www.greeknamedays.gr/" target="_blank" rel="noopener noreferrer">GreekNamedays</a> &amp; Αποστολική Διακονία).</p>
+                <p>Διασταύρωση ονομαστικών εορτών (<a href="https://www.greeknamedays.gr/" target="_blank" rel="noopener noreferrer">Ελληνικό Εορτολόγιο Ονομάτων</a> &amp; Αποστολική Διακονία).</p>
                 <a class="hub-card-link" href="{esc(rel(epik_route, 'synaxari/index.html'))}">Συναξάρι Ημέρας →</a>
             </article>
             <article class="hub-card">
                 <span class="hub-card-kicker">Αγιορείτικες &amp; Εκκλησιαστικές Πύλες</span>
                 <h2><a href="https://www.vatopedi.gr/" target="_blank" rel="noopener noreferrer">Ι.Μ. Βατοπαιδίου</a> · <a href="https://www.diakonima.gr/" target="_blank" rel="noopener noreferrer">Διακόνημα</a></h2>
-                <p>Πρωτογενής αγιορείτικη ενημέρωση, <a href="https://www.romfea.gr/" target="_blank" rel="noopener noreferrer">Romfea</a> και <a href="https://ecclesiaradio.gr/" target="_blank" rel="noopener noreferrer">Ecclesia Radio</a> (επίσημοι σύνδεσμοι).</p>
+                <p>Πρωτογενής αγιορείτικη ενημέρωση, <a href="https://www.romfea.gr/" target="_blank" rel="noopener noreferrer">Ρομφαία</a> και <a href="https://ecclesiaradio.gr/" target="_blank" rel="noopener noreferrer">Ραδιόφωνο Εκκλησίας</a> (επίσημοι σύνδεσμοι).</p>
             </article>
             <article class="hub-card">
                 <span class="hub-card-kicker">Οπτικοακουστικό Αρχείο</span>
@@ -1493,7 +1494,7 @@ def build():
             </article>
             <article class="hub-card">
                 <span class="hub-card-kicker">Αρχιεπισκοπή Αμερικής</span>
-                <h3><a href="https://www.goarch.org/chapel" target="_blank" rel="noopener noreferrer">GOARCH Online Chapel</a></h3>
+                <h3><a href="https://www.goarch.org/chapel" target="_blank" rel="noopener noreferrer">Ψηφιακό Παρεκκλήσιο</a></h3>
                 <p>Ημερήσια αγιολογικά και λειτουργικά αναγνώσματα.</p>
                 <a class="hub-card-link" href="https://www.goarch.org/chapel" target="_blank" rel="noopener noreferrer">Μετάβαση →</a>
             </article>
@@ -1685,9 +1686,9 @@ def build():
         <div class="hub-grid">
             <article class="hub-card">
                 <span class="hub-card-kicker">Εσπερινός · Όρθρος · Θ. Λειτουργία</span>
-                <h2><a href="https://www.goarch.org/chapel/dcs" target="_blank" rel="noopener noreferrer">Digital Chant Stand (GOARCH)</a></h2>
-                <p>Λειτουργικά κείμενα, ακολουθίες ανά ημέρα, παρτιτούρες και ηχογραφήσεις. (Νέο ημερολόγιο / παράδοση GOARCH.)</p>
-                <a class="hub-card-link" href="https://dcs.goarch.org/goa/dcs/blank.html" target="_blank" rel="noopener noreferrer">Άνοιγμα DCS →</a>
+                <h2><a href="https://www.goarch.org/chapel/dcs" target="_blank" rel="noopener noreferrer">Ψηφιακό Αναλόγιο (Αρχιεπισκοπή Αμερικής)</a></h2>
+                <p>Λειτουργικά κείμενα, ακολουθίες ανά ημέρα, παρτιτούρες και ηχογραφήσεις. (Νέο ημερολόγιο.)</p>
+                <a class="hub-card-link" href="https://dcs.goarch.org/goa/dcs/blank.html" target="_blank" rel="noopener noreferrer">Άνοιγμα Ψηφιακού Αναλογίου →</a>
             </article>
             <article class="hub-card">
                 <span class="hub-card-kicker">Αθωνική Κιβωτός</span>
@@ -1697,7 +1698,7 @@ def build():
             </article>
             <article class="hub-card">
                 <span class="hub-card-kicker">Βυζαντινή Μουσική</span>
-                <h2><a href="https://analogion.com/site/html/Library.html" target="_blank" rel="noopener noreferrer">Analogion Library</a></h2>
+                <h2><a href="https://analogion.com/site/html/Library.html" target="_blank" rel="noopener noreferrer">Βιβλιοθήκη Βυζαντινής Μουσικής (Analogion)</a></h2>
                 <p>Βιβλιογραφική συλλογή βυζαντινών μουσικών κειμένων και ηχογραφήσεων.</p>
                 <a class="hub-card-link" href="https://analogion.com/site/html/Library.html" target="_blank" rel="noopener noreferrer">Άνοιγμα →</a>
             </article>
@@ -1770,17 +1771,17 @@ def build():
         {page_intro('Ψηφιακή Βιβλιοθήκη', 'Ελληνικά & Διεθνή Αθωνικά Αρχεία, Χειρόγραφα & Βιβλιογραφία', 'Αξιόπιστοι ψηφιακοί κατάλογοι πολιτιστικής τεκμηρίωσης για το Άγιον Όρος και ζωντανή επιστημονική αναζήτηση Crossref.')}
 
         <div class="bm-form" id="bibSearchBox" style="margin-bottom:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Ζωντανή Αναζήτηση Βιβλιογραφίας (Crossref API)</h2>
+            <h2 class="section-title" style="font-size:1.3rem">Ζωντανή Αναζήτηση Βιβλιογραφίας</h2>
             <p class="live-note centered">Ανάκτηση ανοικτών βιβλιογραφικών μεταδεδομένων (τίτλος, συγγραφείς, έτος, DOI) — δεν συνιστά θεολογική έγκριση περιεχομένου.</p>
             <div class="bm-form-row">
-                <input type="search" id="bibQuery" value="Mount Athos" placeholder="Όρος αναζήτησης (π.χ. Mount Athos, Great Lavra, Vatopedi)...">
-                <button type="button" class="btn-ecclesiastical" id="bibSearchBtn">Αναζήτηση Crossref</button>
+                <input type="search" id="bibQuery" value="Άγιον Όρος" placeholder="Όρος αναζήτησης (π.χ. Άγιον Όρος, Μεγίστη Λαύρα, Βατοπέδι)...">
+                <button type="button" class="btn-ecclesiastical" id="bibSearchBtn">Αναζήτηση Βιβλιογραφίας</button>
             </div>
             <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.65rem">
-                <button type="button" class="control-btn" data-bib-preset="Mount Athos">Mount Athos</button>
-                <button type="button" class="control-btn" data-bib-preset="Great Lavra Athos">Μεγίστη Λαύρα</button>
-                <button type="button" class="control-btn" data-bib-preset="Vatopedi Athos">Βατοπέδι</button>
-                <button type="button" class="control-btn" data-bib-preset="Byzantine manuscripts Athos">Αθωνικά Χειρόγραφα</button>
+                <button type="button" class="control-btn" data-bib-preset="Άγιον Όρος" data-bib-api="Mount Athos">Άγιον Όρος</button>
+                <button type="button" class="control-btn" data-bib-preset="Μεγίστη Λαύρα" data-bib-api="Great Lavra Athos">Μεγίστη Λαύρα</button>
+                <button type="button" class="control-btn" data-bib-preset="Βατοπέδι" data-bib-api="Vatopedi Athos">Βατοπέδι</button>
+                <button type="button" class="control-btn" data-bib-preset="Αθωνικά Χειρόγραφα" data-bib-api="Byzantine manuscripts Athos">Αθωνικά Χειρόγραφα</button>
             </div>
             <p class="live-note" id="bibStatus" role="status"></p>
             <div class="hub-grid" id="bibResults" style="margin-top:0.75rem"></div>
@@ -1788,20 +1789,20 @@ def build():
 
         <div class="hub-grid">
             <article class="hub-card">
-                <span class="hub-card-kicker">ΕΚΤ · SearchCulture.gr</span>
+                <span class="hub-card-kicker">Εθνικό Κέντρο Τεκμηρίωσης</span>
                 <h2><a href="https://www.searchculture.gr/aggregator/portal/thematicCollections/agio_oros?language=el" target="_blank" rel="noopener noreferrer">Η Αθέατη Πολιτεία</a></h2>
                 <p>Θεματική ψηφιακή έκθεση του ΕΚΤ με ιστορικές φωτογραφίες, σχέδια και χειρόγραφα του Αγίου Όρους.</p>
                 <a class="hub-card-link" href="https://www.searchculture.gr/aggregator/portal/thematicCollections/agio_oros?language=el" target="_blank" rel="noopener noreferrer">Επίσκεψη →</a>
             </article>
             <article class="hub-card">
                 <span class="hub-card-kicker">Εθνική Τεκμηρίωση</span>
-                <h2><a href="https://www.openarchives.gr/" target="_blank" rel="noopener noreferrer">OpenArchives.gr</a></h2>
+                <h2><a href="https://www.openarchives.gr/" target="_blank" rel="noopener noreferrer">Ανοικτά Ελληνικά Αρχεία</a></h2>
                 <p>Επιστημονικές δημοσιεύσεις, ιστορικές και αρχαιολογικές μελέτες για τον Άθωνα.</p>
                 <a class="hub-card-link" href="https://www.openarchives.gr/" target="_blank" rel="noopener noreferrer">Αναζήτηση →</a>
             </article>
             <article class="hub-card">
-                <span class="hub-card-kicker">Princeton University</span>
-                <h2><a href="https://athoslegacy.project.princeton.edu/32-2/princeton-university-library/" target="_blank" rel="noopener noreferrer">Princeton &amp; Mount Athos Legacy</a></h2>
+                <span class="hub-card-kicker">Πανεπιστήμιο Πρίνστον</span>
+                <h2><a href="https://athoslegacy.project.princeton.edu/32-2/princeton-university-library/" target="_blank" rel="noopener noreferrer">Αθωνικό Αρχείο Πρίνστον</a></h2>
                 <p>Ιστορικό φωτογραφικό υλικό, χάρτες και αρχειακές συλλογές σχετικές με το Άγιον Όρος.</p>
                 <a class="hub-card-link" href="https://athoslegacy.project.princeton.edu/32-2/princeton-university-library/" target="_blank" rel="noopener noreferrer">Άνοιγμα →</a>
             </article>
@@ -1812,8 +1813,8 @@ def build():
                 <a class="hub-card-link" href="https://digitalcollections.nlg.gr/nlg-repo/dl/el/open-data.html" target="_blank" rel="noopener noreferrer">Μετάβαση →</a>
             </article>
             <article class="hub-card">
-                <span class="hub-card-kicker">Library of Congress · Χειρόγραφα Άθωνα</span>
-                <h2><a href="https://www.loc.gov/collections/manuscripts-from-the-monasteries-of-mount-athos/" target="_blank" rel="noopener noreferrer">Επιλεγμένα Τεκμήρια (LoC)</a></h2>
+                <span class="hub-card-kicker">Βιβλιοθήκη του Κογκρέσου · Χειρόγραφα Άθωνα</span>
+                <h2><a href="https://www.loc.gov/collections/manuscripts-from-the-monasteries-of-mount-athos/" target="_blank" rel="noopener noreferrer">Επιλεγμένα Τεκμήρια Χειρογράφων</a></h2>
                 <p><a href="https://www.loc.gov/item/00271051499-ma/" target="_blank" rel="noopener noreferrer">Λαύρας Ω.141 (1328)</a> · <a href="https://www.loc.gov/item/00271050495-ma/" target="_blank" rel="noopener noreferrer">Ιβήρων 354</a> · <a href="https://www.loc.gov/item/00271052017-ma/" target="_blank" rel="noopener noreferrer">Βατοπαιδίου 600</a> · <a href="https://www.loc.gov/item/00271051360-ma/" target="_blank" rel="noopener noreferrer">Λαύρας Γ.72</a>.</p>
             </article>
             <article class="hub-card">
@@ -1844,14 +1845,14 @@ def build():
         {page_intro('Διαφάνεια & Ακρίβεια', 'Κέντρο Αξιοπιστίας Πηγών & Ανοικτά Δεδομένα JSON', 'Κάθε εξωτερικό δεδομένο συνοδεύεται από την πηγή του, το ημερολόγιο που ακολουθεί και τους πραγματικούς περιορισμούς του.')}
         <div class="reading-card" style="max-width:900px;text-align:left">
             <ul class="chronicle-list">
-                <li><span>Εορτολόγιο, Αναγνώσματα &amp; Νηστεία</span><span class="chronicle-value">Orthocal (beta) &amp; OCMA API (CORS, Παλαιό/Νέο)</span></li>
-                <li><span>Πατερικές Παραπομπές (Καινή Διαθήκη)</span><span class="chronicle-value">Patristic Text Archive (BBAW, CC BY 4.0 · 3.036 παραπομπές)</span></li>
-                <li><span>Ελληνικός Συναξαριστής Ημέρας</span><span class="chronicle-value">Μέγας Συναξαριστής (synaxarion.gr · απομονωμένο sandbox)</span></li>
-                <li><span>Βυζαντινή &amp; Αγιορείτικη Ώρα</span><span class="chronicle-value">SunCalc 1.9.0 (40.1583°Β, 24.3267°Α)</span></li>
-                <li><span>Καιρός &amp; Θάλασσα Άθωνα</span><span class="chronicle-value">Open-Meteo Forecast &amp; Marine API (CC BY 4.0)</span></li>
-                <li><span>Ακαδημαϊκή Βιβλιογραφία</span><span class="chronicle-value">Crossref REST API (ανοικτά μεταδεδομένα DOI)</span></li>
+                <li><span>Εορτολόγιο, Αναγνώσματα &amp; Νηστεία</span><span class="chronicle-value">Τοπικό Ελληνικό Εορτολόγιο (ODbL-1.0), Orthocal &amp; OCMA (Παλαιό/Νέο)</span></li>
+                <li><span>Πατερικές Παραπομπές (Καινή Διαθήκη)</span><span class="chronicle-value">Πατερικό Αρχείο Κειμένων (BBAW, CC BY 4.0 · 3.036 παραπομπές)</span></li>
+                <li><span>Ελληνικός Συναξαριστής Ημέρας</span><span class="chronicle-value">Μέγας Συναξαριστής (synaxarion.gr · απομονωμένο πλαίσιο)</span></li>
+                <li><span>Βυζαντινή &amp; Αγιορείτικη Ώρα</span><span class="chronicle-value">Αστρονομικοί υπολογισμοί SunCalc (40.1583°Β, 24.3267°Α)</span></li>
+                <li><span>Καιρός &amp; Θάλασσα Άθωνα</span><span class="chronicle-value">Μετεωρολογική &amp; Θαλάσσια Πρόγνωση Open-Meteo (CC BY 4.0)</span></li>
+                <li><span>Ακαδημαϊκή Βιβλιογραφία</span><span class="chronicle-value">Βιβλιογραφικό Αρχείο Crossref (ανοικτά μεταδεδομένα DOI)</span></li>
                 <li><span>Αγιορείτικα Τεκμήρια &amp; Προσκυνητάρια</span><span class="chronicle-value">Αθωνική Ψηφιακή Κιβωτός &amp; Αθωνικός Λειμών</span></li>
-                <li><span>Λειτουργικά &amp; Πατριαρχικό Κείμενο</span><span class="chronicle-value">GOARCH Digital Chant Stand &amp; eBible 1904 (Public Domain)</span></li>
+                <li><span>Λειτουργικά &amp; Πατριαρχικό Κείμενο</span><span class="chronicle-value">Ψηφιακό Αναλόγιο (Αρχιεπισκοπή Αμερικής) &amp; Πατριαρχική Έκδοση 1904</span></li>
             </ul>
             <p class="fast-main" style="margin-top:1.1rem">Ανοικτά endpoints διαλειτουργικότητας (Read-Only JSON):</p>
             <p class="live-note"><a href="{esc(rel(pig_route, 'data/monasteries.json'))}">data/monasteries.json</a> · <a href="{esc(rel(pig_route, 'data/sources.json'))}">data/sources.json</a> · <a href="{esc(rel(pig_route, 'data/relationships.json'))}">data/relationships.json</a></p>
@@ -2049,6 +2050,7 @@ Sitemap: https://fyleas.github.io/sitemap.xml
     src_export = {
         'schemaVersion': '1.0',
         'providers': [
+            {'id': 'eortologio-gr', 'name': 'Τοπικό Ελληνικό Εορτολόγιο', 'accessType': 'Τοπικό στατικό αρχείο JS/JSON', 'license': 'ODbL-1.0', 'tradition': 'Αγιολόγιο & κινητές εορτές στα ελληνικά'},
             {'id': 'orthocal', 'name': 'Orthocal', 'accessType': 'REST JSON (CORS *)', 'license': 'Open API', 'tradition': 'Greek liturgical (beta, GOA/Antiochian)'},
             {'id': 'ocma', 'name': 'OCMA API', 'accessType': 'Static Annual JSON (CORS *)', 'license': 'Open Data', 'tradition': 'Old & New fasting tables (1924-2099)'},
             {'id': 'pta', 'name': 'Patristic Text Archive (BBAW)', 'accessType': 'Sharded Static JSON (from PTA LOD CSV)', 'license': 'CC BY 4.0', 'tradition': 'Patristic & early Christian biblical references'},

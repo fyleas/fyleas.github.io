@@ -69,8 +69,134 @@
         'Liturgy': 'Θεία Λειτουργία',
         'Gospel': 'Ευαγγέλιο',
         'Epistle': 'Απόστολος',
-        'Apostol': 'Απόστολος'
+        'Apostol': 'Απόστολος',
+        'Matins Gospel': 'Εωθινό Ευαγγέλιο',
+        'Matins Epistle': 'Απόστολος Όρθρου',
+        'Hours': 'Ώρες',
+        'First Hour': 'Α΄ Ώρα',
+        'Third Hour': 'Γ΄ Ώρα',
+        'Sixth Hour': 'ΣΤ΄ Ώρα',
+        'Ninth Hour': 'Θ΄ Ώρα',
+        'Typika': 'Τυπικά',
+        'Compline': 'Απόδειπνο',
+        'Old Testament': 'Παλαιά Διαθήκη',
+        'Prophecy': 'Προφητεία'
     };
+
+    const GREEK_ORDINALS = ['Α΄', 'Β΄', 'Γ΄', 'Δ΄', 'Ε΄', 'ΣΤ΄', 'Ζ΄', 'Η΄', 'Θ΄', 'Ι΄', 'ΙΑ΄'];
+
+    function translateReadingSource(source, book) {
+        const s = String(source || '').trim();
+        if (READING_SOURCE_EL[s]) return READING_SOURCE_EL[s];
+        const m = /^(\d+)(?:st|nd|rd|th)\s+Matins\s+Gospel$/i.exec(s);
+        if (m) {
+            const ord = GREEK_ORDINALS[Number(m[1]) - 1] || `${m[1]}ο`;
+            return `${ord} Εωθινό Ευαγγέλιο`;
+        }
+        if (book && READING_SOURCE_EL[book]) return READING_SOURCE_EL[book];
+        return s || 'Ανάγνωσμα';
+    }
+
+    const PTA_BOOK_EL = {
+        Mt: 'Ματθ.', Mk: 'Μάρκ.', Lk: 'Λουκ.', Jn: 'Ἰω.', Ac: 'Πράξ.',
+        Rm: 'Ῥωμ.', '1Co': 'Α΄ Κορ.', '2Co': 'Β΄ Κορ.', Ga: 'Γαλ.', Eph: 'Ἐφεσ.',
+        Php: 'Φιλιπ.', Col: 'Κολ.', '1Th': 'Α΄ Θεσ.', '2Th': 'Β΄ Θεσ.', '1Tm': 'Α΄ Τιμ.',
+        '2Tm': 'Β΄ Τιμ.', Tt: 'Τίτ.', Phm: 'Φιλ.', Heb: 'Ἑβρ.', Jm: 'Ἰακ.',
+        '1Pe': 'Α΄ Πέτρ.', '2Pe': 'Β΄ Πέτρ.', '1Jn': 'Α΄ Ἰω.', '2Jn': 'Β΄ Ἰω.',
+        '3Jn': 'Γ΄ Ἰω.', Jud: 'Ἰούδ.', Rv: 'Ἀποκ.'
+    };
+
+    const BIBLE_BOOK_PAIRS = [
+        ['Song of Solomon', 'Ἆσμα Ἀσμάτων'], ['Song of Songs', 'Ἆσμα Ἀσμάτων'],
+        ['1 Corinthians', 'Α΄ Κορινθίους'], ['2 Corinthians', 'Β΄ Κορινθίους'],
+        ['1 Thessalonians', 'Α΄ Θεσσαλονικεῖς'], ['2 Thessalonians', 'Β΄ Θεσσαλονικεῖς'],
+        ['1 Timothy', 'Α΄ Τιμόθεον'], ['2 Timothy', 'Β΄ Τιμόθεον'],
+        ['1 Peter', 'Α΄ Πέτρου'], ['2 Peter', 'Β΄ Πέτρου'],
+        ['1 John', 'Α΄ Ἰωάννου'], ['2 John', 'Β΄ Ἰωάννου'], ['3 John', 'Γ΄ Ἰωάννου'],
+        ['1 Kings', 'Γ΄ Βασιλειῶν'], ['2 Kings', 'Δ΄ Βασιλειῶν'],
+        ['1 Samuel', 'Α΄ Βασιλειῶν'], ['2 Samuel', 'Β΄ Βασιλειῶν'],
+        ['1 Chronicles', 'Α΄ Παραλειπομένων'], ['2 Chronicles', 'Β΄ Παραλειπομένων'],
+        ['1 Cor', 'Α΄ Κορινθίους'], ['2 Cor', 'Β΄ Κορινθίους'],
+        ['1 Thess', 'Α΄ Θεσσαλονικεῖς'], ['2 Thess', 'Β΄ Θεσσαλονικεῖς'],
+        ['1 Tim', 'Α΄ Τιμόθεον'], ['2 Tim', 'Β΄ Τιμόθεον'],
+        ['1 Pet', 'Α΄ Πέτρου'], ['2 Pet', 'Β΄ Πέτρου'],
+        ['1 Jn', 'Α΄ Ἰωάννου'], ['2 Jn', 'Β΄ Ἰωάννου'], ['3 Jn', 'Γ΄ Ἰωάννου'],
+        ['Matthew', 'Κατὰ Ματθαῖον'], ['Matt', 'Κατὰ Ματθαῖον'],
+        ['Mark', 'Κατὰ Μᾶρκον'], ['Luke', 'Κατὰ Λουκᾶν'], ['John', 'Κατὰ Ἰωάννην'],
+        ['Acts', 'Πράξεις Ἀποστόλων'], ['Romans', 'Πρὸς Ῥωμαίους'], ['Rom', 'Πρὸς Ῥωμαίους'],
+        ['Galatians', 'Πρὸς Γαλάτας'], ['Gal', 'Πρὸς Γαλάτας'],
+        ['Ephesians', 'Πρὸς Ἐφεσίους'], ['Eph', 'Πρὸς Ἐφεσίους'],
+        ['Philippians', 'Πρὸς Φιλιππησίους'], ['Phil', 'Πρὸς Φιλιππησίους'],
+        ['Colossians', 'Πρὸς Κολοσσαεῖς'], ['Col', 'Πρὸς Κολοσσαεῖς'],
+        ['Titus', 'Πρὸς Τίτον'], ['Philemon', 'Πρὸς Φιλήμονα'],
+        ['Hebrews', 'Πρὸς Ἑβραίους'], ['Heb', 'Πρὸς Ἑβραίους'],
+        ['James', 'Ἐπιστολὴ Ἰακώβου'], ['Jude', 'Ἐπιστολὴ Ἰούδα'],
+        ['Revelation', 'Ἀποκάλυψις'], ['Genesis', 'Γένεσις'], ['Gen', 'Γένεσις'],
+        ['Exodus', 'Ἔξοδος'], ['Exod', 'Ἔξοδος'], ['Leviticus', 'Λευιτικόν'],
+        ['Numbers', 'Ἀριθμοί'], ['Deuteronomy', 'Δευτερονόμιον'], ['Deut', 'Δευτερονόμιον'],
+        ['Joshua', 'Ἰησοῦς Ναυῆ'], ['Judges', 'Κριταί'], ['Ruth', 'Ῥούθ'],
+        ['Proverbs', 'Παροιμίαι'], ['Prov', 'Παροιμίαι'], ['Psalms', 'Ψαλμοί'], ['Psalm', 'Ψαλμός'], ['Ps', 'Ψαλμός'],
+        ['Isaiah', 'Ἠσαΐας'], ['Isa', 'Ἠσαΐας'], ['Jeremiah', 'Ἱερεμίας'], ['Jer', 'Ἱερεμίας'],
+        ['Ezekiel', 'Ἰεζεκιήλ'], ['Daniel', 'Δανιήλ'], ['Dan', 'Δανιήλ'],
+        ['Wisdom', 'Σοφία Σολομῶντος'], ['Sirach', 'Σοφία Σειράχ'], ['Job', 'Ἰώβ']
+    ];
+
+    function translateReadingRef(refStr) {
+        let out = String(refStr || '').trim();
+        for (const [en, el] of BIBLE_BOOK_PAIRS) {
+            const re = new RegExp(`^${en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+            if (re.test(out)) {
+                out = out.replace(re, el).replace(/\./g, ':');
+                break;
+            }
+        }
+        return out;
+    }
+
+    function translateLiturgicalTitle(str) {
+        const s = String(str || '').trim();
+        if (!s) return '';
+        let m = s.match(/^(\d+)(?:st|nd|rd|th)\s+Sunday\s+of\s+Luke$/i);
+        if (m) return `${m[1]}η Κυριακὴ Λουκᾶ`;
+        m = s.match(/^(\d+)(?:st|nd|rd|th)\s+Sunday\s+of\s+Matthew$/i);
+        if (m) return `${m[1]}η Κυριακὴ Ματθαίου`;
+        m = s.match(/^(\d+)(?:st|nd|rd|th)\s+Sunday\s+(?:after|of)\s+Pentecost$/i);
+        if (m) return `${m[1]}η Κυριακὴ ἀπὸ Πεντηκοστῆς`;
+        m = s.match(/^(\d+)(?:st|nd|rd|th)\s+Sunday\s+of\s+Great\s+Lent$/i);
+        if (m) return `${m[1]}η Κυριακὴ Νηστειῶν`;
+        const EXACT = {
+            'Nativity of Our Lord Jesus Christ': 'Ἡ κατὰ σάρκα Γέννησις τοῦ Κυρίου',
+            'Theophany of Our Lord': 'Τὰ Ἅγια Θεοφάνεια',
+            'Annunciation of the Theotokos': 'Ὁ Εὐαγγελισμὸς τῆς Θεοτόκου',
+            'Pascha': 'Τὸ Ἅγιον Πάσχα',
+            'Palm Sunday': 'Κυριακὴ τῶν Βαΐων',
+            'Ascension of Our Lord': 'Ἡ Ἀνάληψις τοῦ Κυρίου',
+            'Pentecost': 'Ἡ Ἁγία Πεντηκοστή',
+            'Transfiguration of Our Lord': 'Ἡ Μεταμόρφωσις τοῦ Σωτῆρος',
+            'Dormition of the Theotokos': 'Ἡ Κοίμησις τῆς Θεοτόκου',
+            'Elevation of the Holy Cross': 'Ἡ Ὕψωσις τοῦ Τιμίου Σταυροῦ',
+            'Entrance of the Theotokos': 'Τὰ Εἰσόδια τῆς Θεοτόκου',
+            'Sunday of Orthodoxy': 'Κυριακὴ τῆς Ὀρθοδοξίας',
+            'Meatfare Sunday': 'Κυριακὴ τῆς Ἀπόκρεω',
+            'Cheesefare Sunday': 'Κυριακὴ τῆς Τυρινῆς'
+        };
+        return EXACT[s] || '';
+    }
+
+    function getGreekEortologioEntries(civilKey, calendarKind, paschaDistance) {
+        const eo = window.ATHOS_EORTOLOGIO;
+        if (!eo) return [];
+        const targetKey = calendarKind === 'old' ? civilToJulianKey(civilKey) : civilKey;
+        const mmdd = targetKey.slice(5, 10);
+        const list = [];
+        if (paschaDistance !== undefined && eo.movable && Array.isArray(eo.movable[String(paschaDistance)])) {
+            list.push(...eo.movable[String(paschaDistance)]);
+        }
+        if (eo.fixed && Array.isArray(eo.fixed[mmdd])) {
+            list.push(...eo.fixed[mmdd]);
+        }
+        return [...new Set(list)];
+    }
 
     const OCMA_LEVEL_META = {
         '1': { label: 'Κατάλυση εις πάντα', cls: 'fast-free', colorLabel: 'Πράσινο' },
@@ -398,6 +524,7 @@
         const saintsList = cardEl.querySelector('[data-day-saints]');
         const readingsBox = cardEl.querySelector('[data-day-readings]');
         const sourceBox = cardEl.querySelector('[data-day-source]');
+        cardEl.querySelectorAll('details.reading-detail').forEach((d) => d.remove());
 
         if (dayTitle) {
             dayTitle.textContent = calendarKind === 'old'
@@ -431,22 +558,35 @@
             }
 
             if (saintsList) {
-                const names = [...new Set([d.summary_title, ...(d.feasts || []), ...(d.saints || [])].filter((x) => typeof x === 'string' && x.trim()))];
-                if (names.length) {
-                    names.forEach((n) => saintsList.append(createEl('li', '', n)));
+                const eoItems = getGreekEortologioEntries(civilKey, calendarKind, d.pascha_distance);
+                const sunTitle = translateLiturgicalTitle(d.summary_title);
+                const combinedGr = [...new Set([...(sunTitle ? [sunTitle] : []), ...eoItems])];
+                if (combinedGr.length) {
+                    combinedGr.forEach((n) => saintsList.append(createEl('li', '', n)));
                 } else {
-                    const emptyLi = createEl('li', 'lang-el', 'Δεν παρέχονται ονομασίες Αγίων από την πηγή.');
-                    emptyLi.lang = 'el';
-                    saintsList.append(emptyLi);
+                    saintsList.append(createEl('li', '', 'Ημερήσια ακολουθία (βλ. Ελληνικό Συναξάρι).'));
+                }
+                const rawEn = [...new Set([d.summary_title, ...(d.feasts || []), ...(d.saints || [])].filter((x) => typeof x === 'string' && x.trim()))];
+                if (rawEn.length) {
+                    const det = createEl('details', 'reading-detail');
+                    det.style.marginTop = '0.5rem';
+                    const sum = document.createElement('summary');
+                    sum.textContent = `Στοιχεία πηγής Orthocal (στα αγγλικά · ${rawEn.length})`;
+                    det.append(sum);
+                    const enUl = createEl('ul', 'saints-list');
+                    enUl.lang = 'en';
+                    rawEn.forEach((n) => enUl.append(createEl('li', '', n)));
+                    det.append(enUl);
+                    saintsList.parentElement?.insertBefore(det, saintsList.nextSibling);
                 }
             }
 
             if (readingsBox && Array.isArray(d.readings) && d.readings.length) {
                 const list = createEl('ul', 'readings-ref-list');
                 d.readings.slice(0, 4).forEach((r) => {
-                    const src = READING_SOURCE_EL[r.source] || READING_SOURCE_EL[r.book] || r.source || 'Ανάγνωσμα';
-                    const ref = r.short_display || r.display || '';
-                    if (ref) list.append(createEl('li', '', `${src}: ${ref}`));
+                    const src = translateReadingSource(r.source, r.book);
+                    const rawRef = r.display || r.short_display || '';
+                    if (rawRef) list.append(createEl('li', '', `${src}: ${translateReadingRef(rawRef)}`));
                 });
                 if (list.childElementCount) readingsBox.append(list);
             }
@@ -456,7 +596,7 @@
                     ? 'παλαιότερο αποθηκευμένο αντίγραφο'
                     : result.entry.cached ? 'αποθηκευμένα δεδομένα' : 'ζωντανή ανάκτηση';
                 const stamp = new Date(result.entry.at).toLocaleString('el-GR', { timeZone: TZ });
-                sourceBox.textContent = `Πηγή: Orthocal (ελληνική λειτουργική παράδοση, beta — όχι επίσημο αγιορείτικο τυπικό) · ${statusTxt} · ${stamp}`;
+                sourceBox.textContent = `Πηγές: Ελληνικό Εορτολόγιο & Orthocal (όχι επίσημο αγιορείτικο τυπικό) · ${statusTxt} · ${stamp}`;
             }
         } else {
             const row = result.row;
@@ -1019,9 +1159,11 @@
         '3JN': '3Jn', JUD: 'Jud', REV: 'Rv'
     };
 
+    const PTA_AVAILABLE_BOOKS = new Set(['1Jn', '1Th', '2Th', 'Col', 'Eph', 'Heb', 'Jn', 'Lk', 'Mk', 'Mt', 'Phm', 'Tt']);
     const ptaBookCache = new Map();
 
     async function loadPtaBook(bookCode, ptaBase) {
+        if (!PTA_AVAILABLE_BOOKS.has(bookCode)) return [];
         if (ptaBookCache.has(bookCode)) return ptaBookCache.get(bookCode);
         const baseClean = ptaBase.endsWith('/') ? ptaBase : `${ptaBase}/`;
         const promise = fetch(`${baseClean}${bookCode}.json`, { credentials: 'omit' })
@@ -1076,7 +1218,8 @@
             a.href = m.u;
             a.target = '_blank';
             a.rel = 'noopener noreferrer';
-            a.textContent = `${m.a}: ${m.w} (${m.book} ${m.c}:${m.v}${m.ed ? ', ' + m.ed : ''})`;
+            const bkEl = PTA_BOOK_EL[m.book] || m.book;
+            a.textContent = `${m.a}: ${m.w} (${bkEl} ${m.c}:${m.v}${m.ed ? ', ' + m.ed : ''})`;
             li.append(a);
             ul.append(li);
         });
@@ -1118,13 +1261,17 @@
                     const entry = await fetchOrthocalDay(civilKey, cal, readAbort.signal);
                     if (seq !== readSeq) return card;
                     const d = entry.value;
-                    if (d.summary_title) card.append(createEl('p', 'fast-main', d.summary_title));
+                    const grTitle = translateLiturgicalTitle(d.summary_title);
+                    const eoList = getGreekEortologioEntries(civilKey, cal, d.pascha_distance);
+                    if (grTitle || eoList.length) {
+                        card.append(createEl('p', 'fast-main', grTitle || eoList[0]));
+                    }
                     if (Array.isArray(d.readings) && d.readings.length) {
                         d.readings.forEach((r) => {
                             const det = createEl('details', 'reading-detail');
                             const sum = document.createElement('summary');
-                            const src = READING_SOURCE_EL[r.source] || r.source || 'Ανάγνωσμα';
-                            sum.textContent = `${src} — ${r.display || r.short_display || ''}`;
+                            const src = translateReadingSource(r.source, r.book);
+                            sum.textContent = `${src} — ${translateReadingRef(r.display || r.short_display || '')}`;
                             det.append(sum);
                             if (Array.isArray(r.passage) && r.passage.length) {
                                 const text = r.passage.map((v) => `${v.verse}. ${v.content}`).join(' ');
@@ -1576,9 +1723,13 @@
                 }
                 if (ortho) {
                     card.append(createEl('p', 'fast-main', `${translateFast(ortho.fast_level_desc)} · ${translateFast(ortho.fast_exception_desc)}`));
-                    if (ortho.summary_title) card.append(createEl('p', '', ortho.summary_title));
+                    const eoNames = getGreekEortologioEntries(cKey, 'old', ortho.pascha_distance);
+                    const grTitle = translateLiturgicalTitle(ortho.summary_title) || eoNames[0];
+                    if (grTitle) card.append(createEl('p', '', grTitle));
                 } else {
-                    card.append(createEl('p', 'muted-sub', 'Ημερήσιο εορτολόγιο Παλαιού ημερολογίου (μη διαθέσιμο).'));
+                    const eoFallback = getGreekEortologioEntries(cKey, 'old', undefined);
+                    if (eoFallback.length) card.append(createEl('p', 'fast-main', eoFallback[0]));
+                    else card.append(createEl('p', 'muted-sub', 'Ημερήσιο εορτολόγιο Παλαιού ημερολογίου (μη διαθέσιμο).'));
                 }
                 box.append(card);
             }
@@ -1861,15 +2012,16 @@
 
         let bibAbort = null;
 
-        async function runBibSearch(query) {
+        async function runBibSearch(query, displayLabel) {
             const cleanQ = String(query || '').trim();
+            const label = displayLabel || cleanQ;
             if (cleanQ.length < 2) {
                 setText(statusEl, 'Εισαγάγετε τουλάχιστον 2 χαρακτήρες.');
                 return;
             }
             if (bibAbort) bibAbort.abort();
             bibAbort = new AbortController();
-            setText(statusEl, `Αναζήτηση επιστημονικής & ιστορικής βιβλιογραφίας («${cleanQ}»)…`);
+            setText(statusEl, `Αναζήτηση επιστημονικής & ιστορικής βιβλιογραφίας («${label}»)…`);
             out.replaceChildren();
 
             const url = `https://api.crossref.org/works?query=${encodeURIComponent(cleanQ)}&rows=8&select=DOI,title,author,published,URL,publisher,type`;
@@ -1886,7 +2038,7 @@
                     setText(statusEl, 'Δεν βρέθηκαν καταχωρίσεις για αυτόν τον όρο.');
                     return;
                 }
-                setText(statusEl, `Βρέθηκαν ${items.length} δημοσιεύσεις (μεταδεδομένα Crossref).`);
+                setText(statusEl, `Βρέθηκαν ${items.length} επιστημονικές δημοσιεύσεις (Βιβλιογραφική βάση Crossref).`);
                 items.forEach((it) => {
                     const title = Array.isArray(it.title) ? it.title[0] : (it.title || it.DOI);
                     const authors = Array.isArray(it.author)
@@ -1894,7 +2046,7 @@
                         : '';
                     const yr = it.published?.['date-parts']?.[0]?.[0] || '';
                     const card = createEl('article', 'hub-card');
-                    card.append(createEl('span', 'hub-card-kicker', `Crossref${yr ? ' · ' + yr : ''}${it.publisher ? ' · ' + it.publisher : ''}`));
+                    card.append(createEl('span', 'hub-card-kicker', `Βιβλιογραφία Crossref${yr ? ' · ' + yr : ''}${it.publisher ? ' · ' + it.publisher : ''}`));
                     const h3 = document.createElement('h3');
                     const a = document.createElement('a');
                     a.href = it.URL || `https://doi.org/${it.DOI}`;
@@ -1904,7 +2056,7 @@
                     h3.append(a);
                     card.append(h3);
                     if (authors) card.append(createEl('p', 'muted-sub', authors));
-                    const copyBtn = createEl('button', 'control-btn', 'Αντιγραφή DOI');
+                    const copyBtn = createEl('button', 'control-btn', 'Αντιγραφή παραπομπής');
                     copyBtn.type = 'button';
                     copyBtn.style.marginTop = '0.5rem';
                     copyBtn.addEventListener('click', async () => {
@@ -1918,22 +2070,26 @@
                 });
             } catch (err) {
                 if (!bibAbort.signal.aborted) {
-                    setText(statusEl, 'Η αναζήτηση Crossref δεν είναι προσωρινά διαθέσιμη.');
+                    setText(statusEl, 'Η βιβλιογραφική αναζήτηση δεν είναι προσωρινά διαθέσιμη.');
                 }
             }
         }
 
-        btn?.addEventListener('click', () => runBibSearch(qIn.value));
+        btn?.addEventListener('click', () => {
+            const raw = String(qIn.value || '').trim();
+            const map = { 'Άγιον Όρος': 'Mount Athos', 'Μεγίστη Λαύρα': 'Great Lavra Athos', 'Βατοπέδι': 'Vatopedi Athos', 'Αθωνικά Χειρόγραφα': 'Byzantine manuscripts Athos' };
+            runBibSearch(map[raw] || raw, raw);
+        });
         qIn.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                runBibSearch(qIn.value);
+                btn?.click();
             }
         });
         document.querySelectorAll('[data-bib-preset]').forEach((chip) => {
             chip.addEventListener('click', () => {
                 qIn.value = chip.dataset.bibPreset;
-                runBibSearch(qIn.value);
+                runBibSearch(chip.dataset.bibApi || chip.dataset.bibPreset, chip.dataset.bibPreset);
             });
         });
     }

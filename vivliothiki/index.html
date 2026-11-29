@@ -64,17 +64,17 @@
         <header class="page-intro"><p class="hero-kicker">Ψηφιακή Βιβλιοθήκη</p><h1>Ελληνικά &amp; Διεθνή Αθωνικά Αρχεία, Χειρόγραφα &amp; Βιβλιογραφία</h1><svg class="ornament-diamond" aria-hidden="true"><use href="#ornament-diamond"/></svg><p class="page-lead">Αξιόπιστοι ψηφιακοί κατάλογοι πολιτιστικής τεκμηρίωσης για το Άγιον Όρος και ζωντανή επιστημονική αναζήτηση Crossref.</p></header>
 
         <div class="bm-form" id="bibSearchBox" style="margin-bottom:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Ζωντανή Αναζήτηση Βιβλιογραφίας (Crossref API)</h2>
+            <h2 class="section-title" style="font-size:1.3rem">Ζωντανή Αναζήτηση Βιβλιογραφίας</h2>
             <p class="live-note centered">Ανάκτηση ανοικτών βιβλιογραφικών μεταδεδομένων (τίτλος, συγγραφείς, έτος, DOI) — δεν συνιστά θεολογική έγκριση περιεχομένου.</p>
             <div class="bm-form-row">
-                <input type="search" id="bibQuery" value="Mount Athos" placeholder="Όρος αναζήτησης (π.χ. Mount Athos, Great Lavra, Vatopedi)...">
-                <button type="button" class="btn-ecclesiastical" id="bibSearchBtn">Αναζήτηση Crossref</button>
+                <input type="search" id="bibQuery" value="Άγιον Όρος" placeholder="Όρος αναζήτησης (π.χ. Άγιον Όρος, Μεγίστη Λαύρα, Βατοπέδι)...">
+                <button type="button" class="btn-ecclesiastical" id="bibSearchBtn">Αναζήτηση Βιβλιογραφίας</button>
             </div>
             <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.65rem">
-                <button type="button" class="control-btn" data-bib-preset="Mount Athos">Mount Athos</button>
-                <button type="button" class="control-btn" data-bib-preset="Great Lavra Athos">Μεγίστη Λαύρα</button>
-                <button type="button" class="control-btn" data-bib-preset="Vatopedi Athos">Βατοπέδι</button>
-                <button type="button" class="control-btn" data-bib-preset="Byzantine manuscripts Athos">Αθωνικά Χειρόγραφα</button>
+                <button type="button" class="control-btn" data-bib-preset="Άγιον Όρος" data-bib-api="Mount Athos">Άγιον Όρος</button>
+                <button type="button" class="control-btn" data-bib-preset="Μεγίστη Λαύρα" data-bib-api="Great Lavra Athos">Μεγίστη Λαύρα</button>
+                <button type="button" class="control-btn" data-bib-preset="Βατοπέδι" data-bib-api="Vatopedi Athos">Βατοπέδι</button>
+                <button type="button" class="control-btn" data-bib-preset="Αθωνικά Χειρόγραφα" data-bib-api="Byzantine manuscripts Athos">Αθωνικά Χειρόγραφα</button>
             </div>
             <p class="live-note" id="bibStatus" role="status"></p>
             <div class="hub-grid" id="bibResults" style="margin-top:0.75rem"></div>
@@ -82,20 +82,20 @@
 
         <div class="hub-grid">
             <article class="hub-card">
-                <span class="hub-card-kicker">ΕΚΤ · SearchCulture.gr</span>
+                <span class="hub-card-kicker">Εθνικό Κέντρο Τεκμηρίωσης</span>
                 <h2><a href="https://www.searchculture.gr/aggregator/portal/thematicCollections/agio_oros?language=el" target="_blank" rel="noopener noreferrer">Η Αθέατη Πολιτεία</a></h2>
                 <p>Θεματική ψηφιακή έκθεση του ΕΚΤ με ιστορικές φωτογραφίες, σχέδια και χειρόγραφα του Αγίου Όρους.</p>
                 <a class="hub-card-link" href="https://www.searchculture.gr/aggregator/portal/thematicCollections/agio_oros?language=el" target="_blank" rel="noopener noreferrer">Επίσκεψη →</a>
             </article>
             <article class="hub-card">
                 <span class="hub-card-kicker">Εθνική Τεκμηρίωση</span>
-                <h2><a href="https://www.openarchives.gr/" target="_blank" rel="noopener noreferrer">OpenArchives.gr</a></h2>
+                <h2><a href="https://www.openarchives.gr/" target="_blank" rel="noopener noreferrer">Ανοικτά Ελληνικά Αρχεία</a></h2>
                 <p>Επιστημονικές δημοσιεύσεις, ιστορικές και αρχαιολογικές μελέτες για τον Άθωνα.</p>
                 <a class="hub-card-link" href="https://www.openarchives.gr/" target="_blank" rel="noopener noreferrer">Αναζήτηση →</a>
             </article>
             <article class="hub-card">
-                <span class="hub-card-kicker">Princeton University</span>
-                <h2><a href="https://athoslegacy.project.princeton.edu/32-2/princeton-university-library/" target="_blank" rel="noopener noreferrer">Princeton &amp; Mount Athos Legacy</a></h2>
+                <span class="hub-card-kicker">Πανεπιστήμιο Πρίνστον</span>
+                <h2><a href="https://athoslegacy.project.princeton.edu/32-2/princeton-university-library/" target="_blank" rel="noopener noreferrer">Αθωνικό Αρχείο Πρίνστον</a></h2>
                 <p>Ιστορικό φωτογραφικό υλικό, χάρτες και αρχειακές συλλογές σχετικές με το Άγιον Όρος.</p>
                 <a class="hub-card-link" href="https://athoslegacy.project.princeton.edu/32-2/princeton-university-library/" target="_blank" rel="noopener noreferrer">Άνοιγμα →</a>
             </article>
@@ -106,8 +106,8 @@
                 <a class="hub-card-link" href="https://digitalcollections.nlg.gr/nlg-repo/dl/el/open-data.html" target="_blank" rel="noopener noreferrer">Μετάβαση →</a>
             </article>
             <article class="hub-card">
-                <span class="hub-card-kicker">Library of Congress · Χειρόγραφα Άθωνα</span>
-                <h2><a href="https://www.loc.gov/collections/manuscripts-from-the-monasteries-of-mount-athos/" target="_blank" rel="noopener noreferrer">Επιλεγμένα Τεκμήρια (LoC)</a></h2>
+                <span class="hub-card-kicker">Βιβλιοθήκη του Κογκρέσου · Χειρόγραφα Άθωνα</span>
+                <h2><a href="https://www.loc.gov/collections/manuscripts-from-the-monasteries-of-mount-athos/" target="_blank" rel="noopener noreferrer">Επιλεγμένα Τεκμήρια Χειρογράφων</a></h2>
                 <p><a href="https://www.loc.gov/item/00271051499-ma/" target="_blank" rel="noopener noreferrer">Λαύρας Ω.141 (1328)</a> · <a href="https://www.loc.gov/item/00271050495-ma/" target="_blank" rel="noopener noreferrer">Ιβήρων 354</a> · <a href="https://www.loc.gov/item/00271052017-ma/" target="_blank" rel="noopener noreferrer">Βατοπαιδίου 600</a> · <a href="https://www.loc.gov/item/00271051360-ma/" target="_blank" rel="noopener noreferrer">Λαύρας Γ.72</a>.</p>
             </article>
             <article class="hub-card">
@@ -152,7 +152,7 @@
         </div>
     </footer>
     
-    <script defer src="../js/vendor/suncalc.js"></script><script defer src="../js/athos_live.js"></script>
+    <script defer src="../data/eortologio-gr.js"></script><script defer src="../js/vendor/suncalc.js"></script><script defer src="../js/athos_live.js"></script>
     <script defer src="../js/site.js"></script>
 </body>
 </html>

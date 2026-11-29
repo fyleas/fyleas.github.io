@@ -2,6 +2,13 @@
   "schemaVersion": "1.0",
   "providers": [
     {
+      "id": "eortologio-gr",
+      "name": "Τοπικό Ελληνικό Εορτολόγιο",
+      "accessType": "Τοπικό στατικό αρχείο JS/JSON",
+      "license": "ODbL-1.0",
+      "tradition": "Αγιολόγιο & κινητές εορτές στα ελληνικά"
+    },
+    {
       "id": "orthocal",
       "name": "Orthocal",
       "accessType": "REST JSON (CORS *)",
