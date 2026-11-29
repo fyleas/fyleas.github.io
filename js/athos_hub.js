@@ -265,7 +265,9 @@
 
     function readFollowedIds() {
         try {
-            const arr = JSON.parse(localStorage.getItem(FOLLOW_KEY) || '[]');
+            const arr = window.AthosAccount
+                ? window.AthosAccount.readKey(FOLLOW_KEY, [])
+                : JSON.parse(localStorage.getItem(FOLLOW_KEY) || '[]');
             return Array.isArray(arr) ? arr.filter((x) => typeof x === 'string') : [];
         } catch (e) {
             return [];
@@ -282,7 +284,9 @@
             list.unshift(id);
             followed = true;
         }
-        ctx.safeStorageSet(FOLLOW_KEY, JSON.stringify(list.slice(0, 26)));
+        const trimmed = list.slice(0, 26);
+        if (window.AthosAccount) window.AthosAccount.writeKey(FOLLOW_KEY, trimmed, 'follows');
+        else ctx.safeStorageSet(FOLLOW_KEY, JSON.stringify(trimmed));
         window.dispatchEvent(new CustomEvent('athos:follows-updated'));
         return followed;
     }
@@ -455,7 +459,9 @@
 
         function getReadSet() {
             try {
-                const a = JSON.parse(localStorage.getItem(READ_KEY) || '[]');
+                const a = window.AthosAccount
+                    ? window.AthosAccount.readKey(READ_KEY, [])
+                    : JSON.parse(localStorage.getItem(READ_KEY) || '[]');
                 return new Set(Array.isArray(a) ? a : []);
             } catch (e) {
                 return new Set();
@@ -465,7 +471,9 @@
         function markRead(id) {
             const set = getReadSet();
             set.add(id);
-            ctx.safeStorageSet(READ_KEY, JSON.stringify(Array.from(set).slice(-120)));
+            const arr = Array.from(set).slice(-120);
+            if (window.AthosAccount) window.AthosAccount.writeKey(READ_KEY, arr);
+            else ctx.safeStorageSet(READ_KEY, JSON.stringify(arr));
         }
 
         function renderSourceChecks() {

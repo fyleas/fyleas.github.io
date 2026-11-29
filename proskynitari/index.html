@@ -64,20 +64,102 @@
         <header class="page-intro"><p class="hero-kicker">Προσωπικός Χώρος</p><h1>Το Προσκυνητάρι μου</h1><svg class="ornament-diamond" aria-hidden="true"><use href="#ornament-diamond"/></svg><p class="page-lead">Προσωπικό ψηφιακό προσκυνητάρι (λειτουργεί πλήρως τοπικά χωρίς εγγραφή, με προαιρετικό συγχρονισμό συσκευών μέσω Google / Firebase Spark).</p></header>
 
         <div class="planner-card" id="wsAuthCard">
-            <h2 class="section-title" style="font-size:1.3rem">Λογαριασμός &amp; Κατάσταση Συγχρονισμού</h2>
+            <h2 class="section-title" style="font-size:1.3rem">Λογαριασμός Google, Απομόνωση Δεδομένων &amp; Αυτόματος Συγχρονισμός</h2>
             <p class="fast-main" id="wsAuthStatus" role="status">Λειτουργία επισκέπτη (Τοπική αποθήκευση στον browser σας).</p>
             <p class="live-note" id="wsSyncStatus" role="status" style="margin-top:0.35rem">Τοπικά μόνο.</p>
-            <p class="live-note" id="wsMergePreview" hidden style="margin-top:0.45rem;color:var(--color-gold)"></p>
+            <div class="live-note" id="wsMergePreview" hidden style="margin-top:0.45rem;color:var(--color-gold)"></div>
+            <div class="hub-card" id="wsGuestMigrationBox" hidden style="margin-top:0.65rem"></div>
             <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.75rem">
                 <button type="button" class="btn-ecclesiastical" id="wsLoginBtn">Σύνδεση με Google (Προαιρετικά)</button>
                 <button type="button" class="control-btn" id="wsLogoutBtn" hidden>Αποσύνδεση</button>
                 <button type="button" class="control-btn" id="wsSyncNowBtn">Συγχρονισμός Τώρα</button>
-                <label class="news-source-chk"><input type="checkbox" id="wsSyncConsent"><span>Συγκατατίθεμαι στον συγχρονισμό επιλεγμένων προτιμήσεων στο Cloud Firestore (μόνο κατόπιν δικής μου επιλογής)</span></label>
-                <label class="news-source-chk"><input type="checkbox" id="wsSharedDevice"><span>Κοινόχρηστη συσκευή (αποσύνδεση με το κλείσιμο)</span></label>
+                <label class="news-source-chk"><input type="checkbox" id="wsSyncConsent"><span>Επιτρέπω αυτόματο συγχρονισμό των επιλεγμένων κατηγοριών μου στο Cloud Firestore (ανά λογαριασμό)</span></label>
+                <label class="news-source-chk"><input type="checkbox" id="wsSharedDevice"><span>Κοινόχρηστη συσκευή (αποσύνδεση &amp; εκκαθάριση συνεδρίας κατά την έξοδο)</span></label>
             </div>
         </div>
 
         <div class="hub-grid" id="wsOverviewGrid" style="margin-top:1.35rem"></div>
+
+        <div class="planner-card" id="wsPersonalCalApp" style="margin-top:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Το Ημερολόγιό μου (Πλήρες Προσωπικό Ημερολόγιο)</h2>
+            <p class="live-note" id="wsCalStatus" role="status">Καταχωρίστε προσωπικά ραντεβού, εορτές, προσκυνήματα, επετείους &amp; επαναλαμβανόμενα γεγονότα. Οι πολιτικές ημερομηνίες δεν μετατοπίζονται από το Παλαιό/Νέο εορτολόγιο.</p>
+            <div class="cal-toolbar" style="justify-content:space-between;margin-top:0.75rem">
+                <div class="cal-controls-group">
+                    <button type="button" class="control-btn" data-ws-cal-view="month" aria-pressed="true">Μήνας</button>
+                    <button type="button" class="control-btn" data-ws-cal-view="week" aria-pressed="false">Εβδομάδα</button>
+                    <button type="button" class="control-btn" data-ws-cal-view="agenda" aria-pressed="false">Ατζέντα</button>
+                </div>
+                <div class="cal-controls-group">
+                    <button type="button" class="control-btn" id="wsCalPrevBtn">←</button>
+                    <button type="button" class="control-btn" id="wsCalTodayBtn">Σήμερα</button>
+                    <button type="button" class="control-btn" id="wsCalNextBtn">→</button>
+                </div>
+                <div class="cal-controls-group">
+                    <select id="wsCalCatFilter" class="cal-select" aria-label="Φίλτρο κατηγορίας">
+                        <option value="all">Όλες οι κατηγορίες</option>
+                        <option value="appointment">Προσωπικό ραντεβού</option>
+                        <option value="pilgrimage">Προγραμματισμένο προσκύνημα</option>
+                        <option value="reminder">Προσωπική υπενθύμιση</option>
+                        <option value="anniversary">Προσωπική επέτειος</option>
+                        <option value="feast">Ονομαστική / Τοπική εορτή</option>
+                        <option value="custom">Άλλη καταχώριση</option>
+                    </select>
+                    <input type="search" id="wsCalSearch" class="search-input" placeholder="Αναζήτηση γεγονότος…" style="max-width:210px">
+                    <button type="button" class="control-btn" id="wsCalIcsBtn">Εξαγωγή .ics</button>
+                    <button type="button" class="control-btn" id="wsCalPrintBtn">Εκτύπωση</button>
+                </div>
+            </div>
+            <h3 class="cal-month-heading" id="wsCalMonthTitle" style="margin-top:0.75rem">—</h3>
+            <div id="wsCalViewHost" style="margin-top:0.5rem"></div>
+
+            <div class="bm-form" id="wsCalFormCard" style="margin-top:1.1rem">
+                <h3 class="subsection-heading" style="margin-top:0">Νέα προσωπική καταχώριση / Επεξεργασία</h3>
+                <div class="bm-form-row">
+                    <input type="text" id="wsEvTitle" placeholder="Τίτλος (π.χ. Ονομαστική εορτή, Προσωπικό ραντεβού…)" maxlength="90">
+                    <div><label for="wsEvDate" class="muted-sub">Έναρξη</label><br><input type="date" id="wsEvDate" min="1925-01-01" max="2099-12-31"></div>
+                    <div><label for="wsEvEndDate" class="muted-sub">Λήξη (προαιρ.)</label><br><input type="date" id="wsEvEndDate" min="1925-01-01" max="2099-12-31"></div>
+                </div>
+                <div class="bm-form-row" style="margin-top:0.5rem">
+                    <label class="news-source-chk"><input type="checkbox" id="wsEvAllDay" checked><span>Ολοήμερο γεγονός</span></label>
+                    <div id="wsEvTimeRow" hidden style="display:flex;gap:0.45rem;align-items:center">
+                        <label for="wsEvStartTime" class="muted-sub">Από</label><input type="time" id="wsEvStartTime" value="09:00">
+                        <label for="wsEvEndTime" class="muted-sub">Έως</label><input type="time" id="wsEvEndTime" value="10:00">
+                    </div>
+                    <select id="wsEvCategory" class="cal-select" aria-label="Κατηγορία">
+                        <option value="appointment">Προσωπικό ραντεβού</option>
+                        <option value="pilgrimage">Προγραμματισμένο προσκύνημα</option>
+                        <option value="reminder">Προσωπική υπενθύμιση</option>
+                        <option value="anniversary">Προσωπική επέτειος</option>
+                        <option value="feast">Ονομαστική / Τοπική εορτή</option>
+                        <option value="custom">Άλλη καταχώριση</option>
+                    </select>
+                    <select id="wsEvRecurrence" class="cal-select" aria-label="Επανάληψη">
+                        <option value="none">Χωρίς επανάληψη</option>
+                        <option value="weekly">Εβδομαδιαία</option>
+                        <option value="monthly">Μηνιαία (έως τελευταίο βήμα μήνα)</option>
+                        <option value="yearly">Ετήσια (29 Φεβ. → 28 Φεβ. σε μη δίσεκτο)</option>
+                    </select>
+                    <select id="wsEvColor" class="cal-select" aria-label="Χρώμα">
+                        <option value="#b99a58">Χρυσό (Προεπιλογή)</option>
+                        <option value="#9e3942">Βυσσινί</option>
+                        <option value="#3a7d5c">Πράσινο</option>
+                        <option value="#3b6ea5">Μπλε</option>
+                        <option value="#7d5ba6">Μωβ</option>
+                    </select>
+                </div>
+                <div class="bm-form-row" style="margin-top:0.5rem">
+                    <input type="text" id="wsEvLocalNote" placeholder="Προσωπική σημείωση (μένει ΜΟΝΟ τοπικά στον browser σας — δεν ανεβαίνει στο cloud)" maxlength="500">
+                    <div id="wsEvEditScopeRow" hidden>
+                        <select id="wsEvEditScope" class="cal-select">
+                            <option value="series">Ενημέρωση ολόκληρης της σειράς</option>
+                            <option value="occurrence">Ενημέρωση ΜΟΝΟ αυτής της ημέρας</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn-ecclesiastical" id="wsEvSaveBtn">Προσθήκη στο ημερολόγιο</button>
+                    <button type="button" class="control-btn" id="wsEvCancelEditBtn" hidden>Ακύρωση</button>
+                </div>
+            </div>
+        </div>
 
         <div class="planner-card" style="margin-top:1.5rem">
             <h2 class="section-title" style="font-size:1.3rem">Οι Προσωπικές μου Εορτές &amp; Υπενθυμίσεις .ics</h2>
@@ -128,7 +210,7 @@
         </div>
 
         <div class="planner-card" style="margin-top:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Διαμόρφωση Αρχικής Σελίδας, Προτιμήσεις &amp; Κατηγορίες Συγχρονισμού</h2>
+            <h2 class="section-title" style="font-size:1.3rem">Διαμόρφωση Αρχικής Σελίδας, Εμφάνιση &amp; Κατηγορίες Συγχρονισμού</h2>
             <div class="bm-form-row" style="margin-top:0.65rem">
                 <div><label for="wsPrefCal" class="muted-sub">Προτιμώμενο Ημερολόγιο:</label><br>
                     <select id="wsPrefCal" class="cal-select">
@@ -137,31 +219,51 @@
                         <option value="both">Και τα δύο ισότιμα</option>
                     </select>
                 </div>
+                <div><label for="wsPrefTheme" class="muted-sub">Θέμα Εμφάνισης:</label><br>
+                    <select id="wsPrefTheme" class="cal-select">
+                        <option value="byzantine-dark">Βυζαντινό Σκούρο (Προεπιλογή)</option>
+                        <option value="parchment-light">Φωτεινή Περγαμηνή</option>
+                        <option value="high-contrast">Υψηλή Αντίθεση</option>
+                    </select>
+                </div>
                 <div><label for="wsPrefFont" class="muted-sub">Μέγεθος Γραμματοσειράς:</label><br>
                     <select id="wsPrefFont" class="cal-select">
                         <option value="normal">Κανονικό (προεπιλογή)</option>
-                        <option value="large">Μεγαλύτερη ευανάγνωστη γραμματοσειρά</option>
+                        <option value="large">Μεγάλο ευανάγνωστο</option>
+                        <option value="xlarge">Πολύ μεγάλο (Προσβασιμότητα)</option>
+                    </select>
+                </div>
+                <div><label for="wsPrefTz" class="muted-sub">Ζώνη Ώρας:</label><br>
+                    <select id="wsPrefTz" class="cal-select">
+                        <option value="Europe/Athens">Άθωνας / Ελλάδος (Europe/Athens)</option>
+                        <option value="local">Τοπική συσκευής</option>
+                    </select>
+                </div>
+                <div><label for="wsPrefLang" class="muted-sub">Γλώσσα:</label><br>
+                    <select id="wsPrefLang" class="cal-select">
+                        <option value="el">Ελληνικά</option>
+                        <option value="en">English (βασικές σελίδες /en/)</option>
                     </select>
                 </div>
             </div>
-            <p class="muted-sub" style="margin-top:0.85rem">Ορατές ενότητες στην αρχική σελίδα:</p>
+            <p class="muted-sub" style="margin-top:0.9rem">Επιλογή, απόκρυψη &amp; σειρά ενοτήτων αρχικής σελίδας (αποθηκεύονται αυτόματα):</p>
+            <div id="wsHomeCustomizer" style="display:flex;flex-direction:column;gap:0.4rem;margin-top:0.45rem"></div>
+            <p class="muted-sub" style="margin-top:0.75rem">Προεπισκόπηση προσωπικής διάταξης:</p>
+            <div class="ws-order-preview" id="wsHomePreview"></div>
+            <p class="muted-sub" style="margin-top:0.85rem">Κατηγορίες προς αυτόματο συγχρονισμό (όταν είστε συνδεδεμένος με Google &amp; συγκατάθεση):</p>
             <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.35rem">
-                <label class="news-source-chk"><input type="checkbox" data-ws-home-sec="clocks" checked><span>Ρολόγια &amp; Βυζαντινή Ώρα</span></label>
-                <label class="news-source-chk"><input type="checkbox" data-ws-home-sec="calendars" checked><span>Διπλό Εορτολόγιο</span></label>
-                <label class="news-source-chk"><input type="checkbox" data-ws-home-sec="spotlight" checked><span>Εποχική Προβολή &amp; Widgets</span></label>
-                <label class="news-source-chk"><input type="checkbox" data-ws-home-sec="feasts" checked><span>Προσεχείς Εορτές</span></label>
-                <label class="news-source-chk"><input type="checkbox" data-ws-home-sec="weather" checked><span>Καιρός Άθωνα</span></label>
-            </div>
-            <p class="muted-sub" style="margin-top:0.85rem">Κατηγορίες προς συγχρονισμό (όταν είστε συνδεδεμένος με Google &amp; συγκατάθεση):</p>
-            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.35rem">
-                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="preferences" checked><span>Προτιμήσεις</span></label>
-                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="bookmarks" checked><span>Αποθηκευμένα (χωρίς σημειώσεις)</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="preferences" checked><span>Προτιμήσεις &amp; Διάταξη</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="bookmarks" checked><span>Βιβλιοθήκη (χωρίς σημειώσεις)</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="follows" checked><span>Μονές &amp; Εορτές</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="collections" checked><span>Φάκελοι Συλλογών</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="calendar"><span>Προσωπικό Ημερολόγιο (χωρίς τοπικές σημειώσεις)</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="reading"><span>Θέση Ανάγνωσης</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="trips"><span>Ημερομηνίες Προσκυνήματος</span></label>
             </div>
-            <button type="button" class="btn-ecclesiastical" id="wsSavePrefsBtn" style="margin-top:0.85rem">Αποθήκευση Προτιμήσεων</button>
+            <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.85rem">
+                <button type="button" class="btn-ecclesiastical" id="wsSavePrefsBtn">Αποθήκευση Προτιμήσεων</button>
+                <button type="button" class="control-btn" id="wsResetPrefsBtn">Επαναφορά προεπιλογών (μόνο ρυθμίσεις)</button>
+            </div>
         </div>
 
         <div class="planner-card" id="privacy" style="margin-top:1.5rem">
@@ -211,7 +313,7 @@
         </div>
     </footer>
     
-    <script defer src="../data/eortologio-gr.js"></script><script defer src="../data/athos_places.js"></script><script defer src="../js/vendor/suncalc.js"></script><script defer src="../data/news.js"></script><script defer src="../data/search-index.js"></script><script defer src="../js/athos_live.js"></script><script defer src="../js/athos_hub.js"></script><script defer src="../js/athos_growth.js"></script><script defer src="../js/athos_workspace.js"></script><script defer src="../js/athos_qr.js"></script><script defer src="../js/athos_location.js"></script>
+    <script defer src="../data/eortologio-gr.js"></script><script defer src="../data/athos_places.js"></script><script defer src="../js/vendor/suncalc.js"></script><script defer src="../data/news.js"></script><script defer src="../data/search-index.js"></script><script defer src="../js/athos_account.js"></script><script defer src="../js/athos_live.js"></script><script defer src="../js/athos_calendar.js"></script><script defer src="../js/athos_hub.js"></script><script defer src="../js/athos_growth.js"></script><script defer src="../js/athos_workspace.js"></script><script defer src="../js/athos_qr.js"></script><script defer src="../js/athos_location.js"></script>
     <script defer src="../js/site.js"></script>
 </body>
 </html>

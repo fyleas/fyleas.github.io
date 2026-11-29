@@ -196,14 +196,17 @@
 
         function readMyMapState() {
             try {
-                const d = JSON.parse(localStorage.getItem(MY_MAP_KEY) || 'null');
+                const d = window.AthosAccount
+                    ? window.AthosAccount.readKey(MY_MAP_KEY, null)
+                    : JSON.parse(localStorage.getItem(MY_MAP_KEY) || 'null');
                 if (d && typeof d === 'object') return { visited: Array.isArray(d.visited) ? d.visited : [], want: Array.isArray(d.want) ? d.want : [] };
             } catch (e) {}
             return { visited: [], want: [] };
         }
 
         function saveMyMapState(st) {
-            ctx.safeStorageSet(MY_MAP_KEY, JSON.stringify(st));
+            if (window.AthosAccount) window.AthosAccount.writeKey(MY_MAP_KEY, st, 'follows');
+            else ctx.safeStorageSet(MY_MAP_KEY, JSON.stringify(st));
         }
 
         function classifyZone(lat, lon) {
@@ -484,6 +487,7 @@
         if (window.AthosPlan) {
             window.AthosPlan.subscribe(() => updateLocationView());
         }
+        window.addEventListener('athos:account-changed', () => updateLocationView());
 
         regionSel?.addEventListener('change', () => {
             const presets = {

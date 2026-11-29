@@ -2234,6 +2234,118 @@ html.pref-large-font body {
     font-size: 1.125rem;
 }
 
+html.pref-xlarge-font body {
+    font-size: 1.25rem;
+}
+
+html.theme-parchment {
+    color-scheme: light;
+    --color-bg: #f6efe2;
+    --color-bg-alt: #ede3cf;
+    --color-surface: #fbf7ee;
+    --color-surface-hover: #f2e8d4;
+    --color-gold: #7f5d20;
+    --color-gold-light: #5c3f11;
+    --color-gold-dark: #946f2b;
+    --color-text: #221911;
+    --color-text-muted: #5a4b39;
+    --color-white: #1b130c;
+    --color-accent: #6c272c;
+    --color-accent-hover: #833238;
+    --color-border: rgba(127, 93, 32, 0.35);
+    --color-border-strong: rgba(127, 93, 32, 0.7);
+    --color-nav-bg: rgba(246, 239, 226, 0.97);
+}
+
+html.theme-parchment .control-btn,
+html.theme-parchment .btn-ecclesiastical {
+    color: var(--color-text);
+}
+
+html.theme-parchment .btn-ecclesiastical {
+    background: #6c272c;
+    color: #fbf7ee;
+    border-color: #6c272c;
+}
+
+html.theme-parchment .btn-ecclesiastical.secondary {
+    background: transparent;
+    color: #221911;
+    border-color: var(--color-gold);
+}
+
+html.theme-contrast {
+    --color-bg: #080705;
+    --color-bg-alt: #0f0d0a;
+    --color-surface: #14110c;
+    --color-surface-hover: #1e1912;
+    --color-gold: #ffd970;
+    --color-gold-light: #fff1b8;
+    --color-text: #ffffff;
+    --color-text-muted: #e6dcc8;
+    --color-border: rgba(255, 217, 112, 0.55);
+    --color-border-strong: #ffd970;
+}
+
+.ws-cal-dot-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #17130f;
+}
+
+.ws-cal-chip {
+    display: block;
+    margin-top: 2px;
+    padding: 1px 4px;
+    border-left: 3px solid var(--color-gold);
+    background: rgba(185, 154, 88, 0.14);
+    font-size: 0.68rem;
+    line-height: 1.25;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ws-home-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-surface);
+}
+
+.ws-home-row-btns {
+    display: flex;
+    gap: 0.35rem;
+}
+
+.ws-order-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+}
+
+.ws-preview-pill {
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-border-strong);
+    background: rgba(185, 154, 88, 0.14);
+    font-size: 0.82rem;
+}
+
 .nav-workspace-btn {
     white-space: nowrap;
     font-size: 0.85rem;

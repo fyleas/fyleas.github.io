@@ -85,50 +85,6 @@
             <p class="live-banner-sub" id="todayBanner">Αυτόματος υπολογισμός ημερομηνίας &amp; ώρας Ελλάδος…</p>
             <p class="live-note centered">Ζωντανή ώρα (τοπικός αστρονομικός υπολογισμός Άθωνα μέσω SunCalc 1.9.0) και ημερήσιο εορτολόγιο/νηστειολόγιο — ενημερωτικά, δεν υποκαθιστούν το επίσημο τυπικό κάθε Ιεράς Μονής.</p>
 
-            <div class="clocks-grid" data-home-sec="clocks">
-                <article class="clock-card">
-                    <p class="hero-kicker">Κοσμική ώρα</p>
-                    <h3>Ώρα Ελλάδος (Europe/Athens)</h3>
-                    <div class="clock-value" id="civilClock">--:--:--</div>
-                    <p class="clock-meta">Συγχρονισμένη σε ώρα Ελλάδος ανεξαρτήτως ζώνης επισκέπτη</p>
-                </article>
-                <article class="clock-card">
-                    <p class="hero-kicker">Αγιορείτικο σύστημα</p>
-                    <h3>Βυζαντινή ώρα (ενδεικτική)</h3>
-                    <div class="clock-value" id="byzClock">--:--:--</div>
-                    <p class="clock-meta" id="byz24h">24ωρη ένδειξη: --:--:--</p>
-                    <p class="clock-meta">12:00 κατά τη δύση του ηλίου στον Άθωνα</p>
-                </article>
-            </div>
-            <div class="solar-strip">
-                <span id="solarSunrise">Ανατολή: —</span>
-                <span id="solarSunset">Δύση: —</span>
-                <span id="ivirClock">Σύστημα Ιβήρων (από ανατολή): —</span>
-                <a href="ora-athonos/index.html">Αναλογικό ρολόι &amp; επεξήγηση →</a>
-            </div>
-
-            <p class="live-note centered" id="liveDayStatus" role="status" aria-live="polite"></p>
-            <div class="dual-cal-grid" data-home-sec="calendars">
-                <article class="live-cal-card priority-old" id="oldDayCard">
-                    <p class="hero-kicker">Παλαιό · Ιουλιανό (Αγιορείτικο)</p>
-                    <h3 data-day-date>Φόρτωση…</h3>
-                    <div class="fast-box" data-day-fast></div>
-                    <p class="live-card-sub">Εορτές και μνήμες Αγίων</p>
-                    <ul class="saints-list" data-day-saints></ul>
-                    <div data-day-readings></div>
-                    <p class="source-line" data-day-source>Ανάκτηση δεδομένων…</p>
-                </article>
-                <article class="live-cal-card" id="newDayCard">
-                    <p class="hero-kicker">Νέο · Εκκλησιαστικό (Ελλάδος)</p>
-                    <h3 data-day-date>Φόρτωση…</h3>
-                    <div class="fast-box" data-day-fast></div>
-                    <p class="live-card-sub">Εορτές και μνήμες Αγίων</p>
-                    <ul class="saints-list" data-day-saints></ul>
-                    <div data-day-readings></div>
-                    <p class="source-line" data-day-source>Ανάκτηση δεδομένων…</p>
-                </article>
-            </div>
-
             <div class="bm-form" style="margin:0 auto 1.25rem;max-width:780px">
                 <div class="bm-form-row">
                     <label for="homeNamedayInput" class="sr-only">Ποιος γιορτάζει;</label>
@@ -138,7 +94,7 @@
                 <div id="homeNamedayOut" class="live-note" style="margin-top:0.5rem"></div>
             </div>
 
-            <div class="hero-cta-row" style="margin-top:1.25rem">
+            <div class="hero-cta-row" style="margin-top:1.25rem;margin-bottom:1.35rem">
                 <a data-context-sync href="imerologio/index.html" class="btn-ecclesiastical">Πλήρες Μηνιαίο Ημερολόγιο</a>
                 <a data-context-sync href="synaxari/index.html" class="btn-ecclesiastical secondary">Ελληνικό Συναξάρι Ημέρας</a>
                 <a data-context-sync href="imerologio/nisteies/index.html" class="btn-ecclesiastical secondary">Νηστειολόγιο</a>
@@ -149,28 +105,113 @@
                 <a href="epikairotita/index.html" class="btn-ecclesiastical secondary">Εκκλησιαστικά Νέα</a>
             </div>
 
-            <div class="dual-cal-grid" data-home-sec="spotlight" style="margin-top:1.35rem">
-                <article class="hub-card" id="seasonalSpotlight"></article>
-                <article class="hub-card">
-                    <span class="hub-card-kicker">Για ενορίες &amp; ορθόδοξες σελίδες</span>
-                    <h3>Δωρεάν Αγιορείτικα Widgets</h3>
-                    <p>Ενσωματώστε δωρεάν το ζωντανό Βυζαντινό Ρολόι ή το Διπλό Εορτολόγιο στην ιστοσελίδα ή το blog σας, με ελαφρύ κώδικα χωρίς παρακολούθηση χρηστών.</p>
-                    <a class="hub-card-link" href="widgets/index.html">Κώδικας Ενσωμάτωσης →</a>
-                </article>
-            </div>
+            <div id="homeSectionsHost">
+                <div class="home-sec" data-home-sec="calendars">
+                    <div class="dual-cal-grid">
+                        <article class="live-cal-card priority-old" id="oldDayCard">
+                            <p class="hero-kicker">Παλαιό · Ιουλιανό (Αγιορείτικο)</p>
+                            <h3 data-day-date>Φόρτωση…</h3>
+                            <div class="fast-box" data-day-fast></div>
+                            <p class="live-card-sub">Εορτές και μνήμες Αγίων</p>
+                            <ul class="saints-list" data-day-saints></ul>
+                            <div data-day-readings></div>
+                            <p class="source-line" data-day-source>Ανάκτηση δεδομένων…</p>
+                        </article>
+                        <article class="live-cal-card" id="newDayCard">
+                            <p class="hero-kicker">Νέο · Εκκλησιαστικό (Ελλάδος)</p>
+                            <h3 data-day-date>Φόρτωση…</h3>
+                            <div class="fast-box" data-day-fast></div>
+                            <p class="live-card-sub">Εορτές και μνήμες Αγίων</p>
+                            <ul class="saints-list" data-day-saints></ul>
+                            <div data-day-readings></div>
+                            <p class="source-line" data-day-source>Ανάκτηση δεδομένων…</p>
+                        </article>
+                    </div>
+                </div>
 
-            <h3 class="live-card-sub" id="feastsCountdownHeading" style="margin-top:1.75rem;text-align:center">Προσεχείς Μεγάλες Εορτές (Παλαιό &amp; Νέο)</h3>
-            <div class="countdown-grid" id="feastsCountdown" data-home-sec="feasts" data-limit="6"></div>
+                <div class="home-sec" data-home-sec="personal-cal" style="margin-top:1.35rem">
+                    <div class="planner-card">
+                        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem">
+                            <h3 class="live-card-sub" style="margin:0">Το Προσωπικό μου Ημερολόγιο (Επόμενες 14 ημέρες)</h3>
+                            <a class="control-btn mini-save-btn" href="proskynitari/index.html#wsPersonalCalApp">Πλήρες Ημερολόγιο &amp; Νέα Καταχώριση →</a>
+                        </div>
+                        <div class="hub-grid" id="homePersonalCalList" style="margin-top:0.75rem"></div>
+                    </div>
+                </div>
 
-            <div style="text-align:center;margin-top:1.75rem">
-                <h3 class="live-card-sub" style="display:inline-block;margin:0 0.75rem 0 0">Από το Αρχείο της Συντροφιάς</h3>
-                <button type="button" class="control-btn" id="archiveShuffleBtn">Ανακαλύψτε κάτι διαφορετικό ↻</button>
-            </div>
-            <div class="dual-cal-grid" id="archiveSpotlight" style="margin-top:0.75rem"></div>
+                <div class="home-sec" data-home-sec="clocks" style="margin-top:1.35rem">
+                    <div class="clocks-grid">
+                        <article class="clock-card">
+                            <p class="hero-kicker">Κοσμική ώρα</p>
+                            <h3>Ώρα Ελλάδος (Europe/Athens)</h3>
+                            <div class="clock-value" id="civilClock">--:--:--</div>
+                            <p class="clock-meta">Συγχρονισμένη σε ώρα Ελλάδος ανεξαρτήτως ζώνης επισκέπτη</p>
+                        </article>
+                        <article class="clock-card">
+                            <p class="hero-kicker">Αγιορείτικο σύστημα</p>
+                            <h3>Βυζαντινή ώρα (ενδεικτική)</h3>
+                            <div class="clock-value" id="byzClock">--:--:--</div>
+                            <p class="clock-meta" id="byz24h">24ωρη ένδειξη: --:--:--</p>
+                            <p class="clock-meta">12:00 κατά τη δύση του ηλίου στον Άθωνα</p>
+                        </article>
+                    </div>
+                    <div class="solar-strip">
+                        <span id="solarSunrise">Ανατολή: —</span>
+                        <span id="solarSunset">Δύση: —</span>
+                        <span id="ivirClock">Σύστημα Ιβήρων (από ανατολή): —</span>
+                        <a href="ora-athonos/index.html">Αναλογικό ρολόι &amp; επεξήγηση →</a>
+                    </div>
+                    <p class="live-note centered" id="liveDayStatus" role="status" aria-live="polite"></p>
+                </div>
 
-            <div class="weather-strip" data-home-sec="weather">
-                <span id="homeWeather">Ανάκτηση πρόγνωσης καιρού Άθωνα (Open-Meteo)…</span>
-                <a href="kairos/index.html">Καρυές · Δάφνη · Κορυφή Άθωνα (7 ημέρες) →</a>
+                <div class="home-sec" data-home-sec="spotlight" style="margin-top:1.35rem">
+                    <div class="dual-cal-grid">
+                        <article class="hub-card" id="seasonalSpotlight"></article>
+                        <article class="hub-card">
+                            <span class="hub-card-kicker">Για ενορίες &amp; ορθόδοξες σελίδες</span>
+                            <h3>Δωρεάν Αγιορείτικα Widgets</h3>
+                            <p>Ενσωματώστε δωρεάν το ζωντανό Βυζαντινό Ρολόι ή το Διπλό Εορτολόγιο στην ιστοσελίδα ή το blog σας, με ελαφρύ κώδικα χωρίς παρακολούθηση χρηστών.</p>
+                            <a class="hub-card-link" href="widgets/index.html">Κώδικας Ενσωμάτωσης →</a>
+                        </article>
+                    </div>
+                </div>
+
+                <div class="home-sec" data-home-sec="feasts" style="margin-top:1.35rem">
+                    <h3 class="live-card-sub" id="feastsCountdownHeading" style="text-align:center">Προσεχείς Μεγάλες Εορτές (Παλαιό &amp; Νέο)</h3>
+                    <div class="countdown-grid" id="feastsCountdown" data-limit="6"></div>
+                </div>
+
+                <div class="home-sec" data-home-sec="monasteries" style="margin-top:1.35rem">
+                    <div class="planner-card">
+                        <h3 class="live-card-sub" style="margin:0 0 0.65rem">Αγαπημένες Ιερές Μονές μου</h3>
+                        <div class="hub-grid" id="homeMonasteriesList"></div>
+                    </div>
+                </div>
+
+                <div class="home-sec" data-home-sec="archive" style="margin-top:1.35rem">
+                    <div style="text-align:center">
+                        <h3 class="live-card-sub" style="display:inline-block;margin:0 0.75rem 0 0">Από το Αρχείο της Συντροφιάς</h3>
+                        <button type="button" class="control-btn" id="archiveShuffleBtn">Ανακαλύψτε κάτι διαφορετικό ↻</button>
+                    </div>
+                    <div class="dual-cal-grid" id="archiveSpotlight" style="margin-top:0.75rem"></div>
+                </div>
+
+                <div class="home-sec" data-home-sec="news" style="margin-top:1.35rem">
+                    <div class="planner-card">
+                        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem">
+                            <h3 class="live-card-sub" style="margin:0">Πρόσφατα Αγιορείτικα Νέα</h3>
+                            <a class="control-btn mini-save-btn" href="epikairotita/index.html">Όλες οι Ειδήσεις →</a>
+                        </div>
+                        <div class="hub-grid" id="homeNewsList" style="margin-top:0.75rem"></div>
+                    </div>
+                </div>
+
+                <div class="home-sec" data-home-sec="weather" style="margin-top:1.35rem">
+                    <div class="weather-strip">
+                        <span id="homeWeather">Ανάκτηση πρόγνωσης καιρού Άθωνα (Open-Meteo)…</span>
+                        <a href="kairos/index.html">Καρυές · Δάφνη · Κορυφή Άθωνα (7 ημέρες) →</a>
+                    </div>
+                </div>
             </div>
         </div>
     </section><section class="page-section"><div class="wrap"><h2 class="section-title">Γνωρίστε το Αγιορείτικο Προσκύνημα</h2><svg class="ornament-diamond" aria-hidden="true"><use href="#ornament-diamond"/></svg><div class="hub-grid"><article class="hub-card" id="about"><span class="hub-card-kicker">Α΄</span><h2><a href="syntrofia/index.html">Η Συντροφιά</a></h2><p>Η ταυτότητα και ο σκοπός της προσκυνηματικής μας συντροφιάς.</p><a class="hub-card-link" href="syntrofia/index.html">Περισσότερα →</a></article><article class="hub-card" id="athos"><span class="hub-card-kicker">Β΄</span><h2><a href="agion-oros/index.html">Το Περιβόλι της Παναγίας</a></h2><p>Ιστορία, γεωγραφία και στατιστικά στοιχεία του Αγίου Όρους.</p><a class="hub-card-link" href="agion-oros/index.html">Περισσότερα →</a></article><article class="hub-card" id="monasteries"><span class="hub-card-kicker">Γ΄</span><h2><a href="mones/index.html">Ιερές Μονές και Σκήτες</a></h2><p>Πλήρης κατάλογος των 20 κυρίαρχων Μονών και των 6 Σκητών με τηλέφωνα και email.</p><a class="hub-card-link" href="mones/index.html">Περισσότερα →</a></article><article class="hub-card" id="posts"><span class="hub-card-kicker">Δ΄</span><h2><a href="pneumatikos-logos/index.html">Πνευματικός Λόγος</a></h2><p>14 πνευματικές αναρτήσεις, αθωνικά αποφθέγματα και προσευχές.</p><a class="hub-card-link" href="pneumatikos-logos/index.html">Περισσότερα →</a></article><article class="hub-card" id="spiritual"><span class="hub-card-kicker">Ε΄</span><h2><a href="odoiporiko/index.html">Αγιορείτικο Οδοιπορικό</a></h2><p>577 φωτογραφίες, αγιογραφίες, χάρτες, 14 βίντεο και προτεινόμενα κανάλια.</p><a class="hub-card-link" href="odoiporiko/index.html">Περισσότερα →</a></article><article class="hub-card" id="access"><span class="hub-card-kicker">ΣΤ΄</span><h2><a href="odigos/index.html">Οδηγός Προσκυνητή</a></h2><p>Διαμονητήριο, πρόσβαση, φιλοξενία και συχνές ερωτήσεις.</p><a class="hub-card-link" href="odigos/index.html">Περισσότερα →</a></article><article class="hub-card" id="apps"><span class="hub-card-kicker">Ζ΄</span><h2><a href="voithimata/index.html">Ψηφιακά βοηθήματα</a></h2><p>Το Λαυριωτικό Εγκόλπιο για Android και λειτουργικοί σύνδεσμοι.</p><a class="hub-card-link" href="voithimata/index.html">Περισσότερα →</a></article><article class="hub-card" id="ymnologia"><span class="hub-card-kicker">Η΄</span><h2><a href="ymnologia/index.html">Βυζαντινή Υμνολογία</a></h2><p>Ακρόαση του ψαλμού «Ἐξομολογεῖσθε τῷ Κυρίῳ».</p><a class="hub-card-link" href="ymnologia/index.html">Περισσότερα →</a></article><article class="hub-card" id="imerologio"><span class="hub-card-kicker">Θ΄</span><h2><a href="imerologio/index.html">Εκκλησιαστικό Ημερολόγιο</a></h2><p>Διπλό Παλαιό &amp; Νέο μηνιαίο ημερολόγιο, νηστειολόγιο, αναγνώσματα και .ics.</p><a class="hub-card-link" href="imerologio/index.html">Περισσότερα →</a></article><article class="hub-card" id="ora"><span class="hub-card-kicker">Ι΄</span><h2><a href="ora-athonos/index.html">Βυζαντινή Ώρα &amp; Καιρός</a></h2><p>Ρολόι Άθωνα (δύση/Ιβήρων) και πρόγνωση Καρυών, Δάφνης, Κορυφής.</p><a class="hub-card-link" href="ora-athonos/index.html">Περισσότερα →</a></article><article class="hub-card" id="epikairotita"><span class="hub-card-kicker">ΙΑ΄</span><h2><a href="epikairotita/index.html">Ενημέρωση &amp; Μεταδόσεις</a></h2><p>Εκκλησιαστικές πηγές, πνευματικά αναγνώσματα και ακρόαση.</p><a class="hub-card-link" href="epikairotita/index.html">Περισσότερα →</a></article></div></div></section>
@@ -244,7 +285,7 @@
             <input type="range" id="chantVolume" class="chant-volume" min="0" max="1" step="0.05" value="0.7" aria-label="Ένταση ήχου">
         </div>
     </div>
-    <script id="archiveSpotlightData" type="application/json">{"monasteries": [{"name": "Ιερά Μονή Μεγίστη Λαύρα", "desc": "Ίδρ. 963 · Η αρχαιότερη και μεγαλύτερη μονή", "href": "mones/moni-01/index.html"}, {"name": "Ιερά Μονή Βατοπέδι", "desc": "Ίδρ. ~972 · Ιστορική βασιλική και πατριαρχική μονή", "href": "mones/moni-02/index.html"}, {"name": "Ιερά Μονή Ιβήρων", "desc": "Ίδρ. ~980 · Γεωργιανής καταγωγής", "href": "mones/moni-03/index.html"}, {"name": "Ιερά Μονή Χιλανδαρίου", "desc": "Ίδρ. 1198 · Σερβικό μοναστήρι", "href": "mones/moni-04/index.html"}, {"name": "Ιερά Μονή Διονυσίου", "desc": "Ίδρ. 1375 · Κτισμένη σε απόκρημνο βράχο", "href": "mones/moni-05/index.html"}, {"name": "Ιερά Μονή Κουτλουμουσίου", "desc": "Ίδρ. ~1363 · Κοντά στις Καρυές", "href": "mones/moni-06/index.html"}, {"name": "Ιερά Μονή Παντοκράτορος", "desc": "Ίδρ. 1363 · Στην ΒΑ ακτή", "href": "mones/moni-07/index.html"}, {"name": "Ιερά Μονή Ξηροποτάμου", "desc": "Ίδρ. ~920 · Κοντά στο λιμάνι της Δάφνης", "href": "mones/moni-08/index.html"}, {"name": "Ιερά Μονή Ζωγράφου", "desc": "Ίδρ. ~971 · Βουλγαρικό μοναστήρι", "href": "mones/moni-09/index.html"}, {"name": "Ιερά Μονή Δοχειαρίου", "desc": "Ίδρ. ~10ος αι. · Στη ΝΔ ακτή", "href": "mones/moni-10/index.html"}, {"name": "Ιερά Μονή Καρακάλλου", "desc": "Ίδρ. ~11ος αι. · Μικρή αλλά ιστορική", "href": "mones/moni-11/index.html"}, {"name": "Ιερά Μονή Φιλοθέου", "desc": "Ίδρ. ~990 · Στην ΝΑ πλευρά", "href": "mones/moni-12/index.html"}, {"name": "Ιερά Μονή Σίμωνος Πέτρας", "desc": "Ίδρ. 1257 · Εντυπωσιακή αρχιτεκτονική", "href": "mones/moni-13/index.html"}, {"name": "Ιερά Μονή Αγίου Παύλου", "desc": "Ίδρ. ~10ος αι. · Στη ΝΔ ακτή", "href": "mones/moni-14/index.html"}, {"name": "Ιερά Μονή Σταυρονικήτα", "desc": "Ίδρ. ~10ος αι. · Η μικρότερη μονή", "href": "mones/moni-15/index.html"}, {"name": "Ιερά Μονή Ξενοφώντος", "desc": "Ίδρ. ~10ος αι. · Δύο καθολικά", "href": "mones/moni-16/index.html"}, {"name": "Ιερά Μονή Γρηγορίου", "desc": "Ίδρ. 1345 · Πάνω στη θάλασσα", "href": "mones/moni-17/index.html"}, {"name": "Ιερά Μονή Εσφιγμένου", "desc": "Ίδρ. ~10ος αι. · Στην ΒΑ ακτή", "href": "mones/moni-18/index.html"}, {"name": "Ιερά Μονή Αγίου Παντελεήμονος", "desc": "Ίδρ. ~11ος αι. · Ρωσικό μοναστήρι", "href": "mones/moni-19/index.html"}, {"name": "Ιερά Μονή Κωνσταμονίτου", "desc": "Ίδρ. ~11ος αι. · Στο εσωτερικό", "href": "mones/moni-20/index.html"}], "photos": [{"src": "photos/nature/nature_001.jpg", "caption": "Καθίδρυμα / Φύση #1", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_002.jpg", "caption": "Καθίδρυμα / Φύση #2", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_003.jpg", "caption": "Καθίδρυμα / Φύση #3", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_004.jpg", "caption": "Καθίδρυμα / Φύση #4", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_005.jpg", "caption": "Καθίδρυμα / Φύση #5", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_006.jpg", "caption": "Καθίδρυμα / Φύση #6", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_007.jpg", "caption": "Καθίδρυμα / Φύση #7", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_008.jpg", "caption": "Καθίδρυμα / Φύση #8", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_009.jpg", "caption": "Καθίδρυμα / Φύση #9", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_010.jpg", "caption": "Καθίδρυμα / Φύση #10", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_011.jpg", "caption": "Καθίδρυμα / Φύση #11", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_012.jpg", "caption": "Καθίδρυμα / Φύση #12", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_013.jpg", "caption": "Καθίδρυμα / Φύση #13", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_014.jpg", "caption": "Καθίδρυμα / Φύση #14", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_015.jpg", "caption": "Καθίδρυμα / Φύση #15", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_016.jpg", "caption": "Καθίδρυμα / Φύση #16", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_017.jpg", "caption": "Καθίδρυμα / Φύση #17", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_018.jpg", "caption": "Καθίδρυμα / Φύση #18", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_019.jpg", "caption": "Καθίδρυμα / Φύση #19", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_020.jpg", "caption": "Καθίδρυμα / Φύση #20", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_021.jpg", "caption": "Καθίδρυμα / Φύση #21", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_022.jpg", "caption": "Καθίδρυμα / Φύση #22", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_023.jpg", "caption": "Καθίδρυμα / Φύση #23", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_024.jpg", "caption": "Καθίδρυμα / Φύση #24", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_025.jpg", "caption": "Καθίδρυμα / Φύση #25", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_026.jpg", "caption": "Καθίδρυμα / Φύση #26", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_027.jpg", "caption": "Καθίδρυμα / Φύση #27", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_028.jpg", "caption": "Καθίδρυμα / Φύση #28", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_029.jpg", "caption": "Καθίδρυμα / Φύση #29", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_030.jpg", "caption": "Καθίδρυμα / Φύση #30", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_031.jpg", "caption": "Καθίδρυμα / Φύση #31", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_032.jpg", "caption": "Καθίδρυμα / Φύση #32", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_033.jpg", "caption": "Καθίδρυμα / Φύση #33", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_034.jpg", "caption": "Καθίδρυμα / Φύση #34", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_035.jpg", "caption": "Καθίδρυμα / Φύση #35", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_036.jpg", "caption": "Καθίδρυμα / Φύση #36", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_037.jpg", "caption": "Καθίδρυμα / Φύση #37", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_038.jpg", "caption": "Καθίδρυμα / Φύση #38", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_039.jpg", "caption": "Καθίδρυμα / Φύση #39", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_040.jpg", "caption": "Καθίδρυμα / Φύση #40", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_041.jpg", "caption": "Καθίδρυμα / Φύση #41", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_042.jpg", "caption": "Καθίδρυμα / Φύση #42", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_043.jpg", "caption": "Καθίδρυμα / Φύση #43", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_044.jpg", "caption": "Καθίδρυμα / Φύση #44", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_045.jpg", "caption": "Καθίδρυμα / Φύση #45", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_046.jpg", "caption": "Καθίδρυμα / Φύση #46", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_047.jpg", "caption": "Καθίδρυμα / Φύση #47", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_048.jpg", "caption": "Καθίδρυμα / Φύση #48", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_049.jpg", "caption": "Καθίδρυμα / Φύση #49", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_050.jpg", "caption": "Καθίδρυμα / Φύση #50", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_051.jpg", "caption": "Καθίδρυμα / Φύση #51", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_052.jpg", "caption": "Καθίδρυμα / Φύση #52", "href": "odoiporiko/fysi/index.html"}]}</script><script defer src="data/eortologio-gr.js"></script><script defer src="data/athos_places.js"></script><script defer src="js/vendor/suncalc.js"></script><script defer src="js/athos_live.js"></script><script defer src="js/athos_hub.js"></script><script defer src="js/athos_growth.js"></script><script defer src="js/athos_workspace.js"></script><script defer src="js/athos_qr.js"></script><script defer src="js/athos_location.js"></script>
+    <script id="archiveSpotlightData" type="application/json">{"monasteries": [{"name": "Ιερά Μονή Μεγίστη Λαύρα", "desc": "Ίδρ. 963 · Η αρχαιότερη και μεγαλύτερη μονή", "href": "mones/moni-01/index.html"}, {"name": "Ιερά Μονή Βατοπέδι", "desc": "Ίδρ. ~972 · Ιστορική βασιλική και πατριαρχική μονή", "href": "mones/moni-02/index.html"}, {"name": "Ιερά Μονή Ιβήρων", "desc": "Ίδρ. ~980 · Γεωργιανής καταγωγής", "href": "mones/moni-03/index.html"}, {"name": "Ιερά Μονή Χιλανδαρίου", "desc": "Ίδρ. 1198 · Σερβικό μοναστήρι", "href": "mones/moni-04/index.html"}, {"name": "Ιερά Μονή Διονυσίου", "desc": "Ίδρ. 1375 · Κτισμένη σε απόκρημνο βράχο", "href": "mones/moni-05/index.html"}, {"name": "Ιερά Μονή Κουτλουμουσίου", "desc": "Ίδρ. ~1363 · Κοντά στις Καρυές", "href": "mones/moni-06/index.html"}, {"name": "Ιερά Μονή Παντοκράτορος", "desc": "Ίδρ. 1363 · Στην ΒΑ ακτή", "href": "mones/moni-07/index.html"}, {"name": "Ιερά Μονή Ξηροποτάμου", "desc": "Ίδρ. ~920 · Κοντά στο λιμάνι της Δάφνης", "href": "mones/moni-08/index.html"}, {"name": "Ιερά Μονή Ζωγράφου", "desc": "Ίδρ. ~971 · Βουλγαρικό μοναστήρι", "href": "mones/moni-09/index.html"}, {"name": "Ιερά Μονή Δοχειαρίου", "desc": "Ίδρ. ~10ος αι. · Στη ΝΔ ακτή", "href": "mones/moni-10/index.html"}, {"name": "Ιερά Μονή Καρακάλλου", "desc": "Ίδρ. ~11ος αι. · Μικρή αλλά ιστορική", "href": "mones/moni-11/index.html"}, {"name": "Ιερά Μονή Φιλοθέου", "desc": "Ίδρ. ~990 · Στην ΝΑ πλευρά", "href": "mones/moni-12/index.html"}, {"name": "Ιερά Μονή Σίμωνος Πέτρας", "desc": "Ίδρ. 1257 · Εντυπωσιακή αρχιτεκτονική", "href": "mones/moni-13/index.html"}, {"name": "Ιερά Μονή Αγίου Παύλου", "desc": "Ίδρ. ~10ος αι. · Στη ΝΔ ακτή", "href": "mones/moni-14/index.html"}, {"name": "Ιερά Μονή Σταυρονικήτα", "desc": "Ίδρ. ~10ος αι. · Η μικρότερη μονή", "href": "mones/moni-15/index.html"}, {"name": "Ιερά Μονή Ξενοφώντος", "desc": "Ίδρ. ~10ος αι. · Δύο καθολικά", "href": "mones/moni-16/index.html"}, {"name": "Ιερά Μονή Γρηγορίου", "desc": "Ίδρ. 1345 · Πάνω στη θάλασσα", "href": "mones/moni-17/index.html"}, {"name": "Ιερά Μονή Εσφιγμένου", "desc": "Ίδρ. ~10ος αι. · Στην ΒΑ ακτή", "href": "mones/moni-18/index.html"}, {"name": "Ιερά Μονή Αγίου Παντελεήμονος", "desc": "Ίδρ. ~11ος αι. · Ρωσικό μοναστήρι", "href": "mones/moni-19/index.html"}, {"name": "Ιερά Μονή Κωνσταμονίτου", "desc": "Ίδρ. ~11ος αι. · Στο εσωτερικό", "href": "mones/moni-20/index.html"}], "photos": [{"src": "photos/nature/nature_001.jpg", "caption": "Καθίδρυμα / Φύση #1", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_002.jpg", "caption": "Καθίδρυμα / Φύση #2", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_003.jpg", "caption": "Καθίδρυμα / Φύση #3", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_004.jpg", "caption": "Καθίδρυμα / Φύση #4", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_005.jpg", "caption": "Καθίδρυμα / Φύση #5", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_006.jpg", "caption": "Καθίδρυμα / Φύση #6", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_007.jpg", "caption": "Καθίδρυμα / Φύση #7", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_008.jpg", "caption": "Καθίδρυμα / Φύση #8", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_009.jpg", "caption": "Καθίδρυμα / Φύση #9", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_010.jpg", "caption": "Καθίδρυμα / Φύση #10", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_011.jpg", "caption": "Καθίδρυμα / Φύση #11", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_012.jpg", "caption": "Καθίδρυμα / Φύση #12", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_013.jpg", "caption": "Καθίδρυμα / Φύση #13", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_014.jpg", "caption": "Καθίδρυμα / Φύση #14", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_015.jpg", "caption": "Καθίδρυμα / Φύση #15", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_016.jpg", "caption": "Καθίδρυμα / Φύση #16", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_017.jpg", "caption": "Καθίδρυμα / Φύση #17", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_018.jpg", "caption": "Καθίδρυμα / Φύση #18", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_019.jpg", "caption": "Καθίδρυμα / Φύση #19", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_020.jpg", "caption": "Καθίδρυμα / Φύση #20", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_021.jpg", "caption": "Καθίδρυμα / Φύση #21", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_022.jpg", "caption": "Καθίδρυμα / Φύση #22", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_023.jpg", "caption": "Καθίδρυμα / Φύση #23", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_024.jpg", "caption": "Καθίδρυμα / Φύση #24", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_025.jpg", "caption": "Καθίδρυμα / Φύση #25", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_026.jpg", "caption": "Καθίδρυμα / Φύση #26", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_027.jpg", "caption": "Καθίδρυμα / Φύση #27", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_028.jpg", "caption": "Καθίδρυμα / Φύση #28", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_029.jpg", "caption": "Καθίδρυμα / Φύση #29", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_030.jpg", "caption": "Καθίδρυμα / Φύση #30", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_031.jpg", "caption": "Καθίδρυμα / Φύση #31", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_032.jpg", "caption": "Καθίδρυμα / Φύση #32", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_033.jpg", "caption": "Καθίδρυμα / Φύση #33", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_034.jpg", "caption": "Καθίδρυμα / Φύση #34", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_035.jpg", "caption": "Καθίδρυμα / Φύση #35", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_036.jpg", "caption": "Καθίδρυμα / Φύση #36", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_037.jpg", "caption": "Καθίδρυμα / Φύση #37", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_038.jpg", "caption": "Καθίδρυμα / Φύση #38", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_039.jpg", "caption": "Καθίδρυμα / Φύση #39", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_040.jpg", "caption": "Καθίδρυμα / Φύση #40", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_041.jpg", "caption": "Καθίδρυμα / Φύση #41", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_042.jpg", "caption": "Καθίδρυμα / Φύση #42", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_043.jpg", "caption": "Καθίδρυμα / Φύση #43", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_044.jpg", "caption": "Καθίδρυμα / Φύση #44", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_045.jpg", "caption": "Καθίδρυμα / Φύση #45", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_046.jpg", "caption": "Καθίδρυμα / Φύση #46", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_047.jpg", "caption": "Καθίδρυμα / Φύση #47", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_048.jpg", "caption": "Καθίδρυμα / Φύση #48", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_049.jpg", "caption": "Καθίδρυμα / Φύση #49", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_050.jpg", "caption": "Καθίδρυμα / Φύση #50", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_051.jpg", "caption": "Καθίδρυμα / Φύση #51", "href": "odoiporiko/fysi/index.html"}, {"src": "photos/nature/nature_052.jpg", "caption": "Καθίδρυμα / Φύση #52", "href": "odoiporiko/fysi/index.html"}]}</script><script defer src="data/eortologio-gr.js"></script><script defer src="data/athos_places.js"></script><script defer src="js/vendor/suncalc.js"></script><script defer src="js/athos_account.js"></script><script defer src="js/athos_live.js"></script><script defer src="js/athos_calendar.js"></script><script defer src="js/athos_hub.js"></script><script defer src="js/athos_growth.js"></script><script defer src="js/athos_workspace.js"></script><script defer src="js/athos_qr.js"></script><script defer src="js/athos_location.js"></script>
     <script defer src="js/site.js"></script>
 </body>
 </html>

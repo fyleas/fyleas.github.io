@@ -454,7 +454,7 @@
             if (qCal === 'old' || qCal === 'new' || qCal === 'both') {
                 sharedState.calendar = qCal;
             } else {
-                const pref = localStorage.getItem('athos-pref-calendar');
+                const pref = window.AthosAccount ? window.AthosAccount.readRaw('athos-pref-calendar') : localStorage.getItem('athos-pref-calendar');
                 if (pref === 'new' || pref === 'old' || pref === 'both') sharedState.calendar = pref;
             }
             const qSvc = p.get('service');
@@ -498,7 +498,8 @@
         }
         if (patch.calendar && ['old', 'new', 'both'].includes(patch.calendar)) {
             next.calendar = patch.calendar;
-            try { localStorage.setItem('athos-pref-calendar', next.calendar); } catch (e) {}
+            if (window.AthosAccount) window.AthosAccount.writeKey('athos-pref-calendar', next.calendar);
+            else try { localStorage.setItem('athos-pref-calendar', next.calendar); } catch (e) {}
         }
         if (patch.service !== undefined) next.service = String(patch.service || '').slice(0, 40);
         sharedState = next;
@@ -546,15 +547,23 @@
         'Ύμνος / Ψαλμός', 'Επικαιρότητα', 'Αρχείο / Φωτογραφία', 'Βιβλιογραφία', 'Σημείωση'
     ]);
 
+    function libReadRaw(k) {
+        return window.AthosAccount ? window.AthosAccount.readRaw(k) : localStorage.getItem(k);
+    }
+
+    function libWrite(k, v, slot) {
+        return window.AthosAccount ? window.AthosAccount.writeKey(k, v, slot) : safeStorageSet(k, typeof v === 'string' ? v : JSON.stringify(v));
+    }
+
     function readLibraryItems() {
         try {
-            const rawV2 = localStorage.getItem(LIB_V2_KEY);
+            const rawV2 = libReadRaw(LIB_V2_KEY);
             if (rawV2 !== null) {
                 const arr = JSON.parse(rawV2);
                 return Array.isArray(arr) ? arr.filter((x) => x && typeof x.title === 'string') : [];
             }
-            // Migrate v1 bookmarks once without losing notes
-            const rawV1 = localStorage.getItem(LIB_V1_KEY);
+            // Migrate v1 bookmarks once in current scope without losing notes
+            const rawV1 = libReadRaw(LIB_V1_KEY);
             if (rawV1 !== null) {
                 const v1 = JSON.parse(rawV1);
                 const migrated = Array.isArray(v1) ? v1.filter((x) => x && x.title).map((x, idx) => ({
@@ -568,7 +577,7 @@
                     createdAt: String(x.date || ''),
                     note: String(x.note || '').slice(0, 320)
                 })) : [];
-                safeStorageSet(LIB_V2_KEY, JSON.stringify(migrated.slice(0, 150)));
+                libWrite(LIB_V2_KEY, migrated.slice(0, 150), 'bookmarks');
                 return migrated;
             }
             return [];
@@ -612,7 +621,7 @@
         } else {
             list.unshift(rec);
         }
-        const res = safeStorageSet(LIB_V2_KEY, JSON.stringify(list.slice(0, 150)));
+        const res = libWrite(LIB_V2_KEY, list.slice(0, 150), 'bookmarks');
         if (!res.ok) return res;
         window.dispatchEvent(new CustomEvent('athos:library-updated'));
         return { ok: true, item: rec, alreadyExisted: dedupIdx >= 0 };
@@ -680,13 +689,27 @@
         has: isInLibrary,
         makeSaveBtn,
         clear: () => {
-            try { localStorage.removeItem(LIB_V2_KEY); localStorage.removeItem(LIB_V1_KEY); } catch (e) {}
+            if (window.AthosAccount) {
+                window.AthosAccount.removeKey(LIB_V2_KEY);
+                window.AthosAccount.removeKey(LIB_V1_KEY);
+                window.AthosAccount.markDirtySlot('bookmarks');
+            } else {
+                try { localStorage.removeItem(LIB_V2_KEY); localStorage.removeItem(LIB_V1_KEY); } catch (e) {}
+            }
             window.dispatchEvent(new CustomEvent('athos:library-updated'));
         },
         removeAt: (idx) => {
             const arr = readLibraryItems();
-            arr.splice(idx, 1);
-            const r = safeStorageSet(LIB_V2_KEY, JSON.stringify(arr));
+            const removed = arr.splice(idx, 1)[0];
+            if (removed?.id && window.AthosAccount) {
+                const t = window.AthosAccount.readKey('athos-ws-tombstones-v1', {});
+                const clean = t && typeof t === 'object' ? { ...t } : {};
+                const bmIds = Array.isArray(clean.bookmarkIds) ? clean.bookmarkIds : [];
+                if (!bmIds.includes(removed.id)) bmIds.unshift(removed.id);
+                clean.bookmarkIds = bmIds.slice(0, 80);
+                window.AthosAccount.writeKey('athos-ws-tombstones-v1', clean);
+            }
+            const r = libWrite(LIB_V2_KEY, arr, 'bookmarks');
             window.dispatchEvent(new CustomEvent('athos:library-updated'));
             return r;
         }
@@ -747,7 +770,9 @@
 
     function readPlan() {
         try {
-            const saved = JSON.parse(localStorage.getItem(PLAN_KEY) || 'null');
+            const saved = window.AthosAccount
+                ? window.AthosAccount.readKey(PLAN_KEY, null)
+                : JSON.parse(localStorage.getItem(PLAN_KEY) || 'null');
             return normalizePlanObject(saved);
         } catch (e) {
             return normalizePlanObject(null);
@@ -756,7 +781,9 @@
 
     function writePlan(next, silent) {
         const clean = normalizePlanObject(next);
-        const res = safeStorageSet(PLAN_KEY, JSON.stringify(clean));
+        const res = window.AthosAccount
+            ? window.AthosAccount.writeKey(PLAN_KEY, clean, 'trips')
+            : safeStorageSet(PLAN_KEY, JSON.stringify(clean));
         if (res.ok && !silent) {
             window.dispatchEvent(new CustomEvent('athos:plan-updated', { detail: clean }));
         }
@@ -814,7 +841,13 @@
             return out;
         },
         clear: () => {
-            try { localStorage.removeItem(PLAN_KEY); } catch (e) {}
+            if (window.AthosAccount) {
+                window.AthosAccount.removeKey(PLAN_KEY);
+                window.AthosAccount.markDirtySlot('trips');
+                window.AthosAccount.scheduleAutoSync();
+            } else {
+                try { localStorage.removeItem(PLAN_KEY); } catch (e) {}
+            }
             const empty = normalizePlanObject(null);
             window.dispatchEvent(new CustomEvent('athos:plan-updated', { detail: empty }));
             return empty;
@@ -1382,6 +1415,38 @@
             const filterVal = fastFilter ? fastFilter.value : 'all';
             const diffStatsEl = qs('#calDiffStats');
 
+            const monthStartK = makeKey(viewYear, viewMonth, 1);
+            const monthEndK = makeKey(viewYear, viewMonth, daysInMonth);
+            const personalByDate = new Map();
+            if (window.AthosPersonalCalendar) {
+                window.AthosPersonalCalendar.getOccurrencesInRange(monthStartK, monthEndK, {}).forEach((ev) => {
+                    if (!personalByDate.has(ev.occurrenceDate)) personalByDate.set(ev.occurrenceDate, []);
+                    personalByDate.get(ev.occurrenceDate).push(ev);
+                });
+            }
+
+            const persSummaryBox = qs('#calPersonalOverlay');
+            if (persSummaryBox && window.AthosPersonalCalendar) {
+                const selEvs = personalByDate.get(selectedCivil) || [];
+                persSummaryBox.replaceChildren();
+                const hdr = createEl('span', 'hub-card-kicker', `Προσωπικό Ημερολόγιο · ${formatGreekDate(selectedCivil, true)} (σταθερή πολιτική ημερομηνία)`);
+                persSummaryBox.append(hdr);
+                if (!selEvs.length) {
+                    persSummaryBox.append(createEl('p', 'live-note', 'Καμία προσωπική καταχώριση για αυτήν την ημέρα.'));
+                } else {
+                    selEvs.forEach((ev) => {
+                        const rowP = createEl('p', 'fast-main', `${ev.allDay ? 'Ολοήμερο' : `${ev.startTime}–${ev.endTime}`} · ${ev.title} (${ev.categoryLabel})`);
+                        rowP.style.borderLeft = `4px solid ${ev.color}`;
+                        rowP.style.paddingLeft = '0.5rem';
+                        persSummaryBox.append(rowP);
+                    });
+                }
+                const manageA = createEl('a', 'control-btn mini-save-btn', 'Διαχείριση στο Προσωπικό Ημερολόγιο →');
+                manageA.href = '../proskynitari/index.html#wsPersonalCalApp';
+                manageA.style.marginTop = '0.45rem';
+                persSummaryBox.append(manageA);
+            }
+
             let yearMap = null;
             let orthoByCivil = null;
             let fastDiffCount = 0;
@@ -1430,6 +1495,14 @@
                     : 'Σύγκριση διαφοράς ημερολογίων προσωρινά μη διαθέσιμη.';
             }
 
+            const existingPersonal = new Map();
+            if (window.AthosPersonalCalendar) {
+                window.AthosPersonalCalendar.getOccurrencesInRange(monthStartK, monthEndK, {}).forEach((ev) => {
+                    if (!existingPersonal.has(ev.occurrenceDate)) existingPersonal.set(ev.occurrenceDate, []);
+                    existingPersonal.get(ev.occurrenceDate).push(ev);
+                });
+            }
+
             grid.replaceChildren();
             for (let i = 0; i < firstDow; i++) {
                 grid.append(createEl('div', 'cal-cell cal-empty', ''));
@@ -1444,6 +1517,7 @@
                 const levelCode = row ? String(row.fasting_laymen_index || '') : '';
                 const levelMeta = OCMA_LEVEL_META[levelCode];
                 const isSun = new Date(Date.UTC(viewYear, viewMonth - 1, d)).getUTCDay() === 0;
+                const dayPersonal = existingPersonal.get(cKey) || [];
 
                 const matches = filterVal === 'all'
                     || (filterVal === 'sunday' && isSun)
@@ -1460,7 +1534,7 @@
                 btn.type = 'button';
                 btn.dataset.civil = cKey;
                 btn.setAttribute('aria-pressed', cKey === selectedCivil ? 'true' : 'false');
-                btn.setAttribute('aria-label', `${formatGreekDate(cKey, true)}, Παλαιό ${formatGreekDate(oKey, false)}${levelMeta ? ', ' + levelMeta.label : ''}${orthoPair?.fDiff ? ', διαφορετική ένδειξη νηστείας Παλαιού–Νέου' : ''}`);
+                btn.setAttribute('aria-label', `${formatGreekDate(cKey, true)}, Παλαιό ${formatGreekDate(oKey, false)}${levelMeta ? ', ' + levelMeta.label : ''}${orthoPair?.fDiff ? ', διαφορετική ένδειξη νηστείας Παλαιού–Νέου' : ''}${dayPersonal.length ? `, ${dayPersonal.length} προσωπικές καταχωρίσεις` : ''}`);
 
                 const topRow = createEl('span', 'cal-day-top');
                 topRow.append(createEl('strong', 'cal-day-num', String(d)));
@@ -1469,6 +1543,11 @@
 
                 if (levelMeta) {
                     btn.append(createEl('span', 'cal-day-fast', levelMeta.label));
+                }
+                if (dayPersonal.length) {
+                    const pChip = createEl('span', 'ws-cal-chip', `${dayPersonal[0].title}${dayPersonal.length > 1 ? ` (+${dayPersonal.length - 1})` : ''}`);
+                    pChip.style.borderLeftColor = dayPersonal[0].color || '#b99a58';
+                    btn.append(pChip);
                 }
 
                 btn.addEventListener('click', () => {
@@ -1617,6 +1696,7 @@
         }
 
         syncModeButtons();
+        window.addEventListener('athos:calendar-updated', renderMonthGrid);
         renderMonthGrid();
         loadDualDayCards(selectedCivil);
     }

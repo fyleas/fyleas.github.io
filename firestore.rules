@@ -17,20 +17,24 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
-    // Strict owner-only access on the 6 fixed per-user state documents
+    // Strict owner-only access on the 7 fixed per-user state documents
     match /users/{uid}/state/preferences {
       allow read, delete: if isSignedInOwner(uid);
       allow create, update: if isSignedInOwner(uid)
         && request.resource.data.keys().hasOnly([
           'schemaVersion', 'revision', 'updatedAt',
-          'calendar', 'fontScale', 'trackCheckpoints', 'homeOrder', 'syncCategories'
+          'calendar', 'fontScale', 'theme', 'language', 'timezone', 'layers',
+          'trackCheckpoints', 'homeOrder', 'syncCategories'
         ])
         && hasValidMeta(request.resource.data)
         && request.resource.data.calendar in ['old', 'new', 'both']
-        && request.resource.data.fontScale in ['normal', 'large']
+        && request.resource.data.fontScale in ['normal', 'large', 'xlarge']
+        && (!('theme' in request.resource.data) || request.resource.data.theme in ['byzantine-dark', 'parchment-light', 'high-contrast'])
+        && (!('language' in request.resource.data) || request.resource.data.language in ['el', 'en'])
+        && (!('timezone' in request.resource.data) || request.resource.data.timezone in ['Europe/Athens', 'local'])
         && request.resource.data.trackCheckpoints is bool
         && request.resource.data.homeOrder is list
-        && request.resource.data.homeOrder.size() <= 8
+        && request.resource.data.homeOrder.size() <= 12
         && request.resource.data.syncCategories is map;
     }
 
@@ -49,13 +53,14 @@ service cloud.firestore {
       allow read, delete: if isSignedInOwner(uid);
       allow create, update: if isSignedInOwner(uid)
         && request.resource.data.keys().hasOnly([
-          'schemaVersion', 'revision', 'updatedAt', 'monasteries', 'feasts'
+          'schemaVersion', 'revision', 'updatedAt', 'monasteries', 'feasts', 'newsSources'
         ])
         && hasValidMeta(request.resource.data)
         && request.resource.data.monasteries is list
         && request.resource.data.monasteries.size() <= 26
         && request.resource.data.feasts is list
-        && request.resource.data.feasts.size() <= 40;
+        && request.resource.data.feasts.size() <= 40
+        && (!('newsSources' in request.resource.data) || (request.resource.data.newsSources is list && request.resource.data.newsSources.size() <= 25));
     }
 
     match /users/{uid}/state/collections {
@@ -87,6 +92,17 @@ service cloud.firestore {
         && hasValidMeta(request.resource.data)
         && request.resource.data.history is list
         && request.resource.data.history.size() <= 10;
+    }
+
+    match /users/{uid}/state/calendar {
+      allow read, delete: if isSignedInOwner(uid);
+      allow create, update: if isSignedInOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'schemaVersion', 'revision', 'updatedAt', 'events'
+        ])
+        && hasValidMeta(request.resource.data)
+        && request.resource.data.events is list
+        && request.resource.data.events.size() <= 150;
     }
   }
 }

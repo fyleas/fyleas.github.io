@@ -141,7 +141,9 @@ def live_scripts(route, with_news=False, with_search=False):
         parts.append(f'<script defer src="{esc(rel(route, "data/news.js"))}"></script>')
     if with_search:
         parts.append(f'<script defer src="{esc(rel(route, "data/search-index.js"))}"></script>')
+    parts.append(f'<script defer src="{esc(rel(route, "js/athos_account.js"))}"></script>')
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_live.js"))}"></script>')
+    parts.append(f'<script defer src="{esc(rel(route, "js/athos_calendar.js"))}"></script>')
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_hub.js"))}"></script>')
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_growth.js"))}"></script>')
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_workspace.js"))}"></script>')
@@ -623,50 +625,6 @@ def build():
             <p class="live-banner-sub" id="todayBanner">Αυτόματος υπολογισμός ημερομηνίας &amp; ώρας Ελλάδος…</p>
             <p class="live-note centered">Ζωντανή ώρα (τοπικός αστρονομικός υπολογισμός Άθωνα μέσω SunCalc 1.9.0) και ημερήσιο εορτολόγιο/νηστειολόγιο — ενημερωτικά, δεν υποκαθιστούν το επίσημο τυπικό κάθε Ιεράς Μονής.</p>
 
-            <div class="clocks-grid" data-home-sec="clocks">
-                <article class="clock-card">
-                    <p class="hero-kicker">Κοσμική ώρα</p>
-                    <h3>Ώρα Ελλάδος (Europe/Athens)</h3>
-                    <div class="clock-value" id="civilClock">--:--:--</div>
-                    <p class="clock-meta">Συγχρονισμένη σε ώρα Ελλάδος ανεξαρτήτως ζώνης επισκέπτη</p>
-                </article>
-                <article class="clock-card">
-                    <p class="hero-kicker">Αγιορείτικο σύστημα</p>
-                    <h3>Βυζαντινή ώρα (ενδεικτική)</h3>
-                    <div class="clock-value" id="byzClock">--:--:--</div>
-                    <p class="clock-meta" id="byz24h">24ωρη ένδειξη: --:--:--</p>
-                    <p class="clock-meta">12:00 κατά τη δύση του ηλίου στον Άθωνα</p>
-                </article>
-            </div>
-            <div class="solar-strip">
-                <span id="solarSunrise">Ανατολή: —</span>
-                <span id="solarSunset">Δύση: —</span>
-                <span id="ivirClock">Σύστημα Ιβήρων (από ανατολή): —</span>
-                <a href="ora-athonos/index.html">Αναλογικό ρολόι &amp; επεξήγηση →</a>
-            </div>
-
-            <p class="live-note centered" id="liveDayStatus" role="status" aria-live="polite"></p>
-            <div class="dual-cal-grid" data-home-sec="calendars">
-                <article class="live-cal-card priority-old" id="oldDayCard">
-                    <p class="hero-kicker">Παλαιό · Ιουλιανό (Αγιορείτικο)</p>
-                    <h3 data-day-date>Φόρτωση…</h3>
-                    <div class="fast-box" data-day-fast></div>
-                    <p class="live-card-sub">Εορτές και μνήμες Αγίων</p>
-                    <ul class="saints-list" data-day-saints></ul>
-                    <div data-day-readings></div>
-                    <p class="source-line" data-day-source>Ανάκτηση δεδομένων…</p>
-                </article>
-                <article class="live-cal-card" id="newDayCard">
-                    <p class="hero-kicker">Νέο · Εκκλησιαστικό (Ελλάδος)</p>
-                    <h3 data-day-date>Φόρτωση…</h3>
-                    <div class="fast-box" data-day-fast></div>
-                    <p class="live-card-sub">Εορτές και μνήμες Αγίων</p>
-                    <ul class="saints-list" data-day-saints></ul>
-                    <div data-day-readings></div>
-                    <p class="source-line" data-day-source>Ανάκτηση δεδομένων…</p>
-                </article>
-            </div>
-
             <div class="bm-form" style="margin:0 auto 1.25rem;max-width:780px">
                 <div class="bm-form-row">
                     <label for="homeNamedayInput" class="sr-only">Ποιος γιορτάζει;</label>
@@ -676,7 +634,7 @@ def build():
                 <div id="homeNamedayOut" class="live-note" style="margin-top:0.5rem"></div>
             </div>
 
-            <div class="hero-cta-row" style="margin-top:1.25rem">
+            <div class="hero-cta-row" style="margin-top:1.25rem;margin-bottom:1.35rem">
                 <a data-context-sync href="imerologio/index.html" class="btn-ecclesiastical">Πλήρες Μηνιαίο Ημερολόγιο</a>
                 <a data-context-sync href="synaxari/index.html" class="btn-ecclesiastical secondary">Ελληνικό Συναξάρι Ημέρας</a>
                 <a data-context-sync href="imerologio/nisteies/index.html" class="btn-ecclesiastical secondary">Νηστειολόγιο</a>
@@ -687,28 +645,113 @@ def build():
                 <a href="epikairotita/index.html" class="btn-ecclesiastical secondary">Εκκλησιαστικά Νέα</a>
             </div>
 
-            <div class="dual-cal-grid" data-home-sec="spotlight" style="margin-top:1.35rem">
-                <article class="hub-card" id="seasonalSpotlight"></article>
-                <article class="hub-card">
-                    <span class="hub-card-kicker">Για ενορίες &amp; ορθόδοξες σελίδες</span>
-                    <h3>Δωρεάν Αγιορείτικα Widgets</h3>
-                    <p>Ενσωματώστε δωρεάν το ζωντανό Βυζαντινό Ρολόι ή το Διπλό Εορτολόγιο στην ιστοσελίδα ή το blog σας, με ελαφρύ κώδικα χωρίς παρακολούθηση χρηστών.</p>
-                    <a class="hub-card-link" href="widgets/index.html">Κώδικας Ενσωμάτωσης →</a>
-                </article>
-            </div>
+            <div id="homeSectionsHost">
+                <div class="home-sec" data-home-sec="calendars">
+                    <div class="dual-cal-grid">
+                        <article class="live-cal-card priority-old" id="oldDayCard">
+                            <p class="hero-kicker">Παλαιό · Ιουλιανό (Αγιορείτικο)</p>
+                            <h3 data-day-date>Φόρτωση…</h3>
+                            <div class="fast-box" data-day-fast></div>
+                            <p class="live-card-sub">Εορτές και μνήμες Αγίων</p>
+                            <ul class="saints-list" data-day-saints></ul>
+                            <div data-day-readings></div>
+                            <p class="source-line" data-day-source>Ανάκτηση δεδομένων…</p>
+                        </article>
+                        <article class="live-cal-card" id="newDayCard">
+                            <p class="hero-kicker">Νέο · Εκκλησιαστικό (Ελλάδος)</p>
+                            <h3 data-day-date>Φόρτωση…</h3>
+                            <div class="fast-box" data-day-fast></div>
+                            <p class="live-card-sub">Εορτές και μνήμες Αγίων</p>
+                            <ul class="saints-list" data-day-saints></ul>
+                            <div data-day-readings></div>
+                            <p class="source-line" data-day-source>Ανάκτηση δεδομένων…</p>
+                        </article>
+                    </div>
+                </div>
 
-            <h3 class="live-card-sub" id="feastsCountdownHeading" style="margin-top:1.75rem;text-align:center">Προσεχείς Μεγάλες Εορτές (Παλαιό &amp; Νέο)</h3>
-            <div class="countdown-grid" id="feastsCountdown" data-home-sec="feasts" data-limit="6"></div>
+                <div class="home-sec" data-home-sec="personal-cal" style="margin-top:1.35rem">
+                    <div class="planner-card">
+                        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem">
+                            <h3 class="live-card-sub" style="margin:0">Το Προσωπικό μου Ημερολόγιο (Επόμενες 14 ημέρες)</h3>
+                            <a class="control-btn mini-save-btn" href="proskynitari/index.html#wsPersonalCalApp">Πλήρες Ημερολόγιο &amp; Νέα Καταχώριση →</a>
+                        </div>
+                        <div class="hub-grid" id="homePersonalCalList" style="margin-top:0.75rem"></div>
+                    </div>
+                </div>
 
-            <div style="text-align:center;margin-top:1.75rem">
-                <h3 class="live-card-sub" style="display:inline-block;margin:0 0.75rem 0 0">Από το Αρχείο της Συντροφιάς</h3>
-                <button type="button" class="control-btn" id="archiveShuffleBtn">Ανακαλύψτε κάτι διαφορετικό ↻</button>
-            </div>
-            <div class="dual-cal-grid" id="archiveSpotlight" style="margin-top:0.75rem"></div>
+                <div class="home-sec" data-home-sec="clocks" style="margin-top:1.35rem">
+                    <div class="clocks-grid">
+                        <article class="clock-card">
+                            <p class="hero-kicker">Κοσμική ώρα</p>
+                            <h3>Ώρα Ελλάδος (Europe/Athens)</h3>
+                            <div class="clock-value" id="civilClock">--:--:--</div>
+                            <p class="clock-meta">Συγχρονισμένη σε ώρα Ελλάδος ανεξαρτήτως ζώνης επισκέπτη</p>
+                        </article>
+                        <article class="clock-card">
+                            <p class="hero-kicker">Αγιορείτικο σύστημα</p>
+                            <h3>Βυζαντινή ώρα (ενδεικτική)</h3>
+                            <div class="clock-value" id="byzClock">--:--:--</div>
+                            <p class="clock-meta" id="byz24h">24ωρη ένδειξη: --:--:--</p>
+                            <p class="clock-meta">12:00 κατά τη δύση του ηλίου στον Άθωνα</p>
+                        </article>
+                    </div>
+                    <div class="solar-strip">
+                        <span id="solarSunrise">Ανατολή: —</span>
+                        <span id="solarSunset">Δύση: —</span>
+                        <span id="ivirClock">Σύστημα Ιβήρων (από ανατολή): —</span>
+                        <a href="ora-athonos/index.html">Αναλογικό ρολόι &amp; επεξήγηση →</a>
+                    </div>
+                    <p class="live-note centered" id="liveDayStatus" role="status" aria-live="polite"></p>
+                </div>
 
-            <div class="weather-strip" data-home-sec="weather">
-                <span id="homeWeather">Ανάκτηση πρόγνωσης καιρού Άθωνα (Open-Meteo)…</span>
-                <a href="kairos/index.html">Καρυές · Δάφνη · Κορυφή Άθωνα (7 ημέρες) →</a>
+                <div class="home-sec" data-home-sec="spotlight" style="margin-top:1.35rem">
+                    <div class="dual-cal-grid">
+                        <article class="hub-card" id="seasonalSpotlight"></article>
+                        <article class="hub-card">
+                            <span class="hub-card-kicker">Για ενορίες &amp; ορθόδοξες σελίδες</span>
+                            <h3>Δωρεάν Αγιορείτικα Widgets</h3>
+                            <p>Ενσωματώστε δωρεάν το ζωντανό Βυζαντινό Ρολόι ή το Διπλό Εορτολόγιο στην ιστοσελίδα ή το blog σας, με ελαφρύ κώδικα χωρίς παρακολούθηση χρηστών.</p>
+                            <a class="hub-card-link" href="widgets/index.html">Κώδικας Ενσωμάτωσης →</a>
+                        </article>
+                    </div>
+                </div>
+
+                <div class="home-sec" data-home-sec="feasts" style="margin-top:1.35rem">
+                    <h3 class="live-card-sub" id="feastsCountdownHeading" style="text-align:center">Προσεχείς Μεγάλες Εορτές (Παλαιό &amp; Νέο)</h3>
+                    <div class="countdown-grid" id="feastsCountdown" data-limit="6"></div>
+                </div>
+
+                <div class="home-sec" data-home-sec="monasteries" style="margin-top:1.35rem">
+                    <div class="planner-card">
+                        <h3 class="live-card-sub" style="margin:0 0 0.65rem">Αγαπημένες Ιερές Μονές μου</h3>
+                        <div class="hub-grid" id="homeMonasteriesList"></div>
+                    </div>
+                </div>
+
+                <div class="home-sec" data-home-sec="archive" style="margin-top:1.35rem">
+                    <div style="text-align:center">
+                        <h3 class="live-card-sub" style="display:inline-block;margin:0 0.75rem 0 0">Από το Αρχείο της Συντροφιάς</h3>
+                        <button type="button" class="control-btn" id="archiveShuffleBtn">Ανακαλύψτε κάτι διαφορετικό ↻</button>
+                    </div>
+                    <div class="dual-cal-grid" id="archiveSpotlight" style="margin-top:0.75rem"></div>
+                </div>
+
+                <div class="home-sec" data-home-sec="news" style="margin-top:1.35rem">
+                    <div class="planner-card">
+                        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem">
+                            <h3 class="live-card-sub" style="margin:0">Πρόσφατα Αγιορείτικα Νέα</h3>
+                            <a class="control-btn mini-save-btn" href="epikairotita/index.html">Όλες οι Ειδήσεις →</a>
+                        </div>
+                        <div class="hub-grid" id="homeNewsList" style="margin-top:0.75rem"></div>
+                    </div>
+                </div>
+
+                <div class="home-sec" data-home-sec="weather" style="margin-top:1.35rem">
+                    <div class="weather-strip">
+                        <span id="homeWeather">Ανάκτηση πρόγνωσης καιρού Άθωνα (Open-Meteo)…</span>
+                        <a href="kairos/index.html">Καρυές · Δάφνη · Κορυφή Άθωνα (7 ημέρες) →</a>
+                    </div>
+                </div>
             </div>
         </div>
     </section>'''
@@ -1288,6 +1331,7 @@ def build():
             <div>Δε</div><div>Τρ</div><div>Τε</div><div>Πε</div><div>Πα</div><div>Σα</div><div>Κυ</div>
         </div>
         <div class="cal-month-grid" id="monthGrid" role="grid" aria-label="Μηνιαίο ημερολόγιο"></div>
+        <div class="hub-card" id="calPersonalOverlay" style="margin-top:0.85rem"></div>
         <p class="live-note centered" id="liveDayStatus" role="status" aria-live="polite" style="margin-top:1rem"></p>
         <div class="dual-cal-grid">
             <article class="live-cal-card priority-old" id="oldDayCard">
@@ -2343,20 +2387,102 @@ def build():
         {page_intro('Προσωπικός Χώρος', 'Το Προσκυνητάρι μου', 'Προσωπικό ψηφιακό προσκυνητάρι (λειτουργεί πλήρως τοπικά χωρίς εγγραφή, με προαιρετικό συγχρονισμό συσκευών μέσω Google / Firebase Spark).')}
 
         <div class="planner-card" id="wsAuthCard">
-            <h2 class="section-title" style="font-size:1.3rem">Λογαριασμός &amp; Κατάσταση Συγχρονισμού</h2>
+            <h2 class="section-title" style="font-size:1.3rem">Λογαριασμός Google, Απομόνωση Δεδομένων &amp; Αυτόματος Συγχρονισμός</h2>
             <p class="fast-main" id="wsAuthStatus" role="status">Λειτουργία επισκέπτη (Τοπική αποθήκευση στον browser σας).</p>
             <p class="live-note" id="wsSyncStatus" role="status" style="margin-top:0.35rem">Τοπικά μόνο.</p>
-            <p class="live-note" id="wsMergePreview" hidden style="margin-top:0.45rem;color:var(--color-gold)"></p>
+            <div class="live-note" id="wsMergePreview" hidden style="margin-top:0.45rem;color:var(--color-gold)"></div>
+            <div class="hub-card" id="wsGuestMigrationBox" hidden style="margin-top:0.65rem"></div>
             <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.75rem">
                 <button type="button" class="btn-ecclesiastical" id="wsLoginBtn">Σύνδεση με Google (Προαιρετικά)</button>
                 <button type="button" class="control-btn" id="wsLogoutBtn" hidden>Αποσύνδεση</button>
                 <button type="button" class="control-btn" id="wsSyncNowBtn">Συγχρονισμός Τώρα</button>
-                <label class="news-source-chk"><input type="checkbox" id="wsSyncConsent"><span>Συγκατατίθεμαι στον συγχρονισμό επιλεγμένων προτιμήσεων στο Cloud Firestore (μόνο κατόπιν δικής μου επιλογής)</span></label>
-                <label class="news-source-chk"><input type="checkbox" id="wsSharedDevice"><span>Κοινόχρηστη συσκευή (αποσύνδεση με το κλείσιμο)</span></label>
+                <label class="news-source-chk"><input type="checkbox" id="wsSyncConsent"><span>Επιτρέπω αυτόματο συγχρονισμό των επιλεγμένων κατηγοριών μου στο Cloud Firestore (ανά λογαριασμό)</span></label>
+                <label class="news-source-chk"><input type="checkbox" id="wsSharedDevice"><span>Κοινόχρηστη συσκευή (αποσύνδεση &amp; εκκαθάριση συνεδρίας κατά την έξοδο)</span></label>
             </div>
         </div>
 
         <div class="hub-grid" id="wsOverviewGrid" style="margin-top:1.35rem"></div>
+
+        <div class="planner-card" id="wsPersonalCalApp" style="margin-top:1.5rem">
+            <h2 class="section-title" style="font-size:1.3rem">Το Ημερολόγιό μου (Πλήρες Προσωπικό Ημερολόγιο)</h2>
+            <p class="live-note" id="wsCalStatus" role="status">Καταχωρίστε προσωπικά ραντεβού, εορτές, προσκυνήματα, επετείους &amp; επαναλαμβανόμενα γεγονότα. Οι πολιτικές ημερομηνίες δεν μετατοπίζονται από το Παλαιό/Νέο εορτολόγιο.</p>
+            <div class="cal-toolbar" style="justify-content:space-between;margin-top:0.75rem">
+                <div class="cal-controls-group">
+                    <button type="button" class="control-btn" data-ws-cal-view="month" aria-pressed="true">Μήνας</button>
+                    <button type="button" class="control-btn" data-ws-cal-view="week" aria-pressed="false">Εβδομάδα</button>
+                    <button type="button" class="control-btn" data-ws-cal-view="agenda" aria-pressed="false">Ατζέντα</button>
+                </div>
+                <div class="cal-controls-group">
+                    <button type="button" class="control-btn" id="wsCalPrevBtn">←</button>
+                    <button type="button" class="control-btn" id="wsCalTodayBtn">Σήμερα</button>
+                    <button type="button" class="control-btn" id="wsCalNextBtn">→</button>
+                </div>
+                <div class="cal-controls-group">
+                    <select id="wsCalCatFilter" class="cal-select" aria-label="Φίλτρο κατηγορίας">
+                        <option value="all">Όλες οι κατηγορίες</option>
+                        <option value="appointment">Προσωπικό ραντεβού</option>
+                        <option value="pilgrimage">Προγραμματισμένο προσκύνημα</option>
+                        <option value="reminder">Προσωπική υπενθύμιση</option>
+                        <option value="anniversary">Προσωπική επέτειος</option>
+                        <option value="feast">Ονομαστική / Τοπική εορτή</option>
+                        <option value="custom">Άλλη καταχώριση</option>
+                    </select>
+                    <input type="search" id="wsCalSearch" class="search-input" placeholder="Αναζήτηση γεγονότος…" style="max-width:210px">
+                    <button type="button" class="control-btn" id="wsCalIcsBtn">Εξαγωγή .ics</button>
+                    <button type="button" class="control-btn" id="wsCalPrintBtn">Εκτύπωση</button>
+                </div>
+            </div>
+            <h3 class="cal-month-heading" id="wsCalMonthTitle" style="margin-top:0.75rem">—</h3>
+            <div id="wsCalViewHost" style="margin-top:0.5rem"></div>
+
+            <div class="bm-form" id="wsCalFormCard" style="margin-top:1.1rem">
+                <h3 class="subsection-heading" style="margin-top:0">Νέα προσωπική καταχώριση / Επεξεργασία</h3>
+                <div class="bm-form-row">
+                    <input type="text" id="wsEvTitle" placeholder="Τίτλος (π.χ. Ονομαστική εορτή, Προσωπικό ραντεβού…)" maxlength="90">
+                    <div><label for="wsEvDate" class="muted-sub">Έναρξη</label><br><input type="date" id="wsEvDate" min="1925-01-01" max="2099-12-31"></div>
+                    <div><label for="wsEvEndDate" class="muted-sub">Λήξη (προαιρ.)</label><br><input type="date" id="wsEvEndDate" min="1925-01-01" max="2099-12-31"></div>
+                </div>
+                <div class="bm-form-row" style="margin-top:0.5rem">
+                    <label class="news-source-chk"><input type="checkbox" id="wsEvAllDay" checked><span>Ολοήμερο γεγονός</span></label>
+                    <div id="wsEvTimeRow" hidden style="display:flex;gap:0.45rem;align-items:center">
+                        <label for="wsEvStartTime" class="muted-sub">Από</label><input type="time" id="wsEvStartTime" value="09:00">
+                        <label for="wsEvEndTime" class="muted-sub">Έως</label><input type="time" id="wsEvEndTime" value="10:00">
+                    </div>
+                    <select id="wsEvCategory" class="cal-select" aria-label="Κατηγορία">
+                        <option value="appointment">Προσωπικό ραντεβού</option>
+                        <option value="pilgrimage">Προγραμματισμένο προσκύνημα</option>
+                        <option value="reminder">Προσωπική υπενθύμιση</option>
+                        <option value="anniversary">Προσωπική επέτειος</option>
+                        <option value="feast">Ονομαστική / Τοπική εορτή</option>
+                        <option value="custom">Άλλη καταχώριση</option>
+                    </select>
+                    <select id="wsEvRecurrence" class="cal-select" aria-label="Επανάληψη">
+                        <option value="none">Χωρίς επανάληψη</option>
+                        <option value="weekly">Εβδομαδιαία</option>
+                        <option value="monthly">Μηνιαία (έως τελευταίο βήμα μήνα)</option>
+                        <option value="yearly">Ετήσια (29 Φεβ. → 28 Φεβ. σε μη δίσεκτο)</option>
+                    </select>
+                    <select id="wsEvColor" class="cal-select" aria-label="Χρώμα">
+                        <option value="#b99a58">Χρυσό (Προεπιλογή)</option>
+                        <option value="#9e3942">Βυσσινί</option>
+                        <option value="#3a7d5c">Πράσινο</option>
+                        <option value="#3b6ea5">Μπλε</option>
+                        <option value="#7d5ba6">Μωβ</option>
+                    </select>
+                </div>
+                <div class="bm-form-row" style="margin-top:0.5rem">
+                    <input type="text" id="wsEvLocalNote" placeholder="Προσωπική σημείωση (μένει ΜΟΝΟ τοπικά στον browser σας — δεν ανεβαίνει στο cloud)" maxlength="500">
+                    <div id="wsEvEditScopeRow" hidden>
+                        <select id="wsEvEditScope" class="cal-select">
+                            <option value="series">Ενημέρωση ολόκληρης της σειράς</option>
+                            <option value="occurrence">Ενημέρωση ΜΟΝΟ αυτής της ημέρας</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn-ecclesiastical" id="wsEvSaveBtn">Προσθήκη στο ημερολόγιο</button>
+                    <button type="button" class="control-btn" id="wsEvCancelEditBtn" hidden>Ακύρωση</button>
+                </div>
+            </div>
+        </div>
 
         <div class="planner-card" style="margin-top:1.5rem">
             <h2 class="section-title" style="font-size:1.3rem">Οι Προσωπικές μου Εορτές &amp; Υπενθυμίσεις .ics</h2>
@@ -2407,7 +2533,7 @@ def build():
         </div>
 
         <div class="planner-card" style="margin-top:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Διαμόρφωση Αρχικής Σελίδας, Προτιμήσεις &amp; Κατηγορίες Συγχρονισμού</h2>
+            <h2 class="section-title" style="font-size:1.3rem">Διαμόρφωση Αρχικής Σελίδας, Εμφάνιση &amp; Κατηγορίες Συγχρονισμού</h2>
             <div class="bm-form-row" style="margin-top:0.65rem">
                 <div><label for="wsPrefCal" class="muted-sub">Προτιμώμενο Ημερολόγιο:</label><br>
                     <select id="wsPrefCal" class="cal-select">
@@ -2416,31 +2542,51 @@ def build():
                         <option value="both">Και τα δύο ισότιμα</option>
                     </select>
                 </div>
+                <div><label for="wsPrefTheme" class="muted-sub">Θέμα Εμφάνισης:</label><br>
+                    <select id="wsPrefTheme" class="cal-select">
+                        <option value="byzantine-dark">Βυζαντινό Σκούρο (Προεπιλογή)</option>
+                        <option value="parchment-light">Φωτεινή Περγαμηνή</option>
+                        <option value="high-contrast">Υψηλή Αντίθεση</option>
+                    </select>
+                </div>
                 <div><label for="wsPrefFont" class="muted-sub">Μέγεθος Γραμματοσειράς:</label><br>
                     <select id="wsPrefFont" class="cal-select">
                         <option value="normal">Κανονικό (προεπιλογή)</option>
-                        <option value="large">Μεγαλύτερη ευανάγνωστη γραμματοσειρά</option>
+                        <option value="large">Μεγάλο ευανάγνωστο</option>
+                        <option value="xlarge">Πολύ μεγάλο (Προσβασιμότητα)</option>
+                    </select>
+                </div>
+                <div><label for="wsPrefTz" class="muted-sub">Ζώνη Ώρας:</label><br>
+                    <select id="wsPrefTz" class="cal-select">
+                        <option value="Europe/Athens">Άθωνας / Ελλάδος (Europe/Athens)</option>
+                        <option value="local">Τοπική συσκευής</option>
+                    </select>
+                </div>
+                <div><label for="wsPrefLang" class="muted-sub">Γλώσσα:</label><br>
+                    <select id="wsPrefLang" class="cal-select">
+                        <option value="el">Ελληνικά</option>
+                        <option value="en">English (βασικές σελίδες /en/)</option>
                     </select>
                 </div>
             </div>
-            <p class="muted-sub" style="margin-top:0.85rem">Ορατές ενότητες στην αρχική σελίδα:</p>
+            <p class="muted-sub" style="margin-top:0.9rem">Επιλογή, απόκρυψη &amp; σειρά ενοτήτων αρχικής σελίδας (αποθηκεύονται αυτόματα):</p>
+            <div id="wsHomeCustomizer" style="display:flex;flex-direction:column;gap:0.4rem;margin-top:0.45rem"></div>
+            <p class="muted-sub" style="margin-top:0.75rem">Προεπισκόπηση προσωπικής διάταξης:</p>
+            <div class="ws-order-preview" id="wsHomePreview"></div>
+            <p class="muted-sub" style="margin-top:0.85rem">Κατηγορίες προς αυτόματο συγχρονισμό (όταν είστε συνδεδεμένος με Google &amp; συγκατάθεση):</p>
             <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.35rem">
-                <label class="news-source-chk"><input type="checkbox" data-ws-home-sec="clocks" checked><span>Ρολόγια &amp; Βυζαντινή Ώρα</span></label>
-                <label class="news-source-chk"><input type="checkbox" data-ws-home-sec="calendars" checked><span>Διπλό Εορτολόγιο</span></label>
-                <label class="news-source-chk"><input type="checkbox" data-ws-home-sec="spotlight" checked><span>Εποχική Προβολή &amp; Widgets</span></label>
-                <label class="news-source-chk"><input type="checkbox" data-ws-home-sec="feasts" checked><span>Προσεχείς Εορτές</span></label>
-                <label class="news-source-chk"><input type="checkbox" data-ws-home-sec="weather" checked><span>Καιρός Άθωνα</span></label>
-            </div>
-            <p class="muted-sub" style="margin-top:0.85rem">Κατηγορίες προς συγχρονισμό (όταν είστε συνδεδεμένος με Google &amp; συγκατάθεση):</p>
-            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.35rem">
-                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="preferences" checked><span>Προτιμήσεις</span></label>
-                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="bookmarks" checked><span>Αποθηκευμένα (χωρίς σημειώσεις)</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="preferences" checked><span>Προτιμήσεις &amp; Διάταξη</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="bookmarks" checked><span>Βιβλιοθήκη (χωρίς σημειώσεις)</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="follows" checked><span>Μονές &amp; Εορτές</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="collections" checked><span>Φάκελοι Συλλογών</span></label>
+                <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="calendar"><span>Προσωπικό Ημερολόγιο (χωρίς τοπικές σημειώσεις)</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="reading"><span>Θέση Ανάγνωσης</span></label>
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="trips"><span>Ημερομηνίες Προσκυνήματος</span></label>
             </div>
-            <button type="button" class="btn-ecclesiastical" id="wsSavePrefsBtn" style="margin-top:0.85rem">Αποθήκευση Προτιμήσεων</button>
+            <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.85rem">
+                <button type="button" class="btn-ecclesiastical" id="wsSavePrefsBtn">Αποθήκευση Προτιμήσεων</button>
+                <button type="button" class="control-btn" id="wsResetPrefsBtn">Επαναφορά προεπιλογών (μόνο ρυθμίσεις)</button>
+            </div>
         </div>
 
         <div class="planner-card" id="privacy" style="margin-top:1.5rem">
