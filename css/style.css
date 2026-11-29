@@ -2205,3 +2205,27 @@ a {
     max-width: 100%;
     flex-wrap: wrap;
 }
+
+.card-preview-canvas {
+    max-width: 100%;
+    height: auto;
+    border-radius: 6px;
+    border: 1px solid var(--color-border);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+
+.bm-form,
+.bm-form-row,
+.bm-form-row > *,
+.info-card,
+.cal-select,
+.search-input,
+.content-grid > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.cal-select {
+    text-overflow: ellipsis;
+}

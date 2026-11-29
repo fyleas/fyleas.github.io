@@ -9,6 +9,7 @@ const PRECACHE_URLS = [
     './js/site.js',
     './js/athos_live.js',
     './js/athos_hub.js',
+    './js/athos_growth.js',
     './js/vendor/suncalc.js',
     './data/eortologio-gr.js',
     './data/monasteries.json',

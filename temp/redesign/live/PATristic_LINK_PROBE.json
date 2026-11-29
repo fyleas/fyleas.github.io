@@ -1,0 +1,216 @@
+{
+  "index_source": "https://raw.githubusercontent.com/PatristicTextArchive/pta_metadata/main/LOD/pta_biblereferences.csv",
+  "index_sha256": "284f59064c0ed08c5c58f5dfd82b8e0e74cf55927ca5583b6bea5141b51926d6",
+  "total_rows": 13602,
+  "supported_na_rows": 4495,
+  "date": "2026-11-29",
+  "calendars": {
+    "gregorian": [
+      {
+        "service": "4th Matins Gospel",
+        "reading": "Luke 24.1-12",
+        "supported": true,
+        "matches": [
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta061.pta-grc1:b20",
+            "reference": "Lk:24:4",
+            "edition": "NA"
+          }
+        ]
+      },
+      {
+        "service": "Epistle",
+        "reading": "Ephesians 5.8-19",
+        "supported": true,
+        "matches": [
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta055.pta-grc1:b68",
+            "reference": "Eph:5:14",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta050.pta-grc1:b12",
+            "reference": "Eph:5:8",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta022.pta-grc1:b47",
+            "reference": "Eph:5:9",
+            "edition": "NA"
+          }
+        ]
+      },
+      {
+        "service": "Gospel",
+        "reading": "Luke 18.18-27",
+        "supported": true,
+        "matches": [
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0003.pta020.pta-grcBibex2:b2023",
+            "reference": "Lk:18:19",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0003.pta020.pta-grcBibex2:b2025",
+            "reference": "Lk:18:19",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0003.pta020.pta-grcBibex2:b2128",
+            "reference": "Lk:18:19",
+            "edition": "NA"
+          }
+        ]
+      }
+    ],
+    "julian": [
+      {
+        "service": "Vespers",
+        "reading": "1 Peter 1.1-2.6",
+        "supported": false,
+        "matches": []
+      },
+      {
+        "service": "Vespers",
+        "reading": "1 Peter 2.21-3.9",
+        "supported": false,
+        "matches": []
+      },
+      {
+        "service": "Vespers",
+        "reading": "1 Peter 4.1-11",
+        "supported": false,
+        "matches": []
+      },
+      {
+        "service": "4th Matins Gospel",
+        "reading": "Luke 24.1-12",
+        "supported": true,
+        "matches": [
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta061.pta-grc1:b20",
+            "reference": "Lk:24:4",
+            "edition": "NA"
+          }
+        ]
+      },
+      {
+        "service": "Epistle",
+        "reading": "1 Corinthians 4.9-16",
+        "supported": false,
+        "matches": []
+      },
+      {
+        "service": "Epistle",
+        "reading": "Romans 10.11-11.2",
+        "supported": false,
+        "matches": []
+      },
+      {
+        "service": "Gospel",
+        "reading": "Matthew 9.9-13",
+        "supported": true,
+        "matches": [
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta034.pta-grc1:b113",
+            "reference": "Mt:9:12",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0003.pta020.pta-grcBibex3:b1534",
+            "reference": "Mt:9:12-Mt:9:13",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0029.pta002.pta-grc2:b20",
+            "reference": "Mt:9:13",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta018.pta-grc1:b127",
+            "reference": "Mt:9:13",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta018.pta-grc1:b127",
+            "reference": "Mt:9:12",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta018.pta-grc1:b128",
+            "reference": "Mt:9:13",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta018.pta-grc1:b128",
+            "reference": "Mt:9:12",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta002.pta-grc1:b7",
+            "reference": "Mt:9:9",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta029.pta-grc1:b3",
+            "reference": "Mt:9:9",
+            "edition": "NA"
+          }
+        ]
+      },
+      {
+        "service": "Gospel",
+        "reading": "Matthew 9.9-13",
+        "supported": true,
+        "matches": [
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta034.pta-grc1:b113",
+            "reference": "Mt:9:12",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0003.pta020.pta-grcBibex3:b1534",
+            "reference": "Mt:9:12-Mt:9:13",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0029.pta002.pta-grc2:b20",
+            "reference": "Mt:9:13",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta018.pta-grc1:b127",
+            "reference": "Mt:9:13",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta018.pta-grc1:b127",
+            "reference": "Mt:9:12",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta018.pta-grc1:b128",
+            "reference": "Mt:9:13",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta018.pta-grc1:b128",
+            "reference": "Mt:9:12",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta002.pta-grc1:b7",
+            "reference": "Mt:9:9",
+            "edition": "NA"
+          },
+          {
+            "url": "https://pta.bbaw.de/text/26d7efb2/urn:cts:pta:pta0001.pta029.pta-grc1:b3",
+            "reference": "Mt:9:9",
+            "edition": "NA"
+          }
+        ]
+      }
+    ]
+  },
+  "limitations": "Simple single-chapter matches only; limited verified book-code mapping; references are not necessarily exegesis. No text reproduced; editorial and rights checks required."
+}

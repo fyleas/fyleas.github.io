@@ -1,0 +1,15 @@
+{
+  "browser": "Microsoft Edge / Chromium (headless)",
+  "pages_visited": 49,
+  "source_public_links_preserved": 70,
+  "page_errors": [],
+  "horizontal_overflows": [],
+  "external_network": "blocked; external media playback not verified",
+  "screenshots": [
+    "01-home-dark.png",
+    "02-home-parchment.png",
+    "03-monasteries.png",
+    "04-icons.png",
+    "05-mobile.png"
+  ]
+}

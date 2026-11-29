@@ -1,0 +1,16 @@
+# Έλεγχοι αποδοχής
+- [ ] Καταγραφή HEAD, git status, αρχικών links/src/href/anchors και media counts. Μην επηρεάσεις μη δεσμευμένες αλλαγές.
+- [ ] 577 εγγραφές εικόνων (459/19/92/7) και 14 βίντεο/playlist ως ελάχιστη βάση, ή περισσότερα εάν προστέθηκαν. Έλεγχος μοναδικών src και πραγματικών αρχείων, διατήρηση αρχικών paths.
+- [ ] 20 Μονές, 6 Σκήτες, 14 posts, 2 κανάλια, εφαρμογή, ψαλμός, επικοινωνία και όλα τα τηλέφωνα/email. Σύγκριση πραγματικών URLs πριν/μετά, όχι μόνο counts.
+- [ ] Όλα τα sections/anchors #top #about #posts #athos #monasteries #spiritual #apps #access, άμεσο URL και ιστορικό browser.
+- [ ] Responsive 320, 375, 540, 768, 960, 961, 1024, 1280, 1440px. Κανένα horizontal overflow ή καλυμμένο περιεχόμενο. 200% zoom.
+- [ ] Chrome/Edge/Firefox και Safari/iOS όπου διαθέσιμα. Καταγραφή μη δοκιμασμένων browsers.
+- [ ] Και τα δύο themes, reload, κλειστό storage, theme-color, 100/115/130% κείμενο, contrast.
+- [ ] Μενού mobile, keyboard Escape, Tab, focus, skip link, reduced motion. Καμία παγίδευση focus.
+- [ ] Tabs με Arrow/Home/End, gallery pagination, τελευταίο/πρώτο item, ορθό count, empty/error state.
+- [ ] Lightbox κλειστό εκτός tab order, modal focus, restore, Escape, βέλη, μεγέθυνση αγιογραφίας/χάρτη χωρίς αρχικό crop.
+- [ ] Audio: μηδέν αρχική λήψη, play/pause, loop, volume, error, mobile, δεν καλύπτει controls. Video facade: no iframe πριν click, 5 YouTube εγγραφές, 9 τοπικά, pause coordination, εξωτερικό fallback, file://.
+- [ ] Favicon πραγματική φόρτωση, title, social preview και metadata, κανένα broken link που εισήχθη.
+- [ ] DevTools console χωρίς exceptions, network χωρίς 404 τοπικών assets. Lighthouse mobile/desktop πριν/μετά ως lab. Καταγραφή LCP/CLS/INP όπου μετρήσιμα.
+- [ ] Καμία τεχνητή ή ανεπιβεβαίωτη ιστορική/θρησκευτική πληροφορία, καμία απώλεια πρωτοτύπων.
+- [ ] git diff review: μόνο συμφωνημένες αλλαγές, temp εκτός deployment, no push/merge χωρίς έγκριση.

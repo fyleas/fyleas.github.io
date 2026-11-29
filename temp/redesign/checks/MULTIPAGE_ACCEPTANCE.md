@@ -1,0 +1,12 @@
+# Πολυσέλιδος έλεγχος αποδοχής
+- [ ] Κάθε route επιστρέφει 200 σε static server, και οι σύνδεσμοι λειτουργούν μέσω file:// όπου υποστηρίζεται.
+- [ ] Ελέγξτε πραγματικά href/src πριν και μετά, όλα τα anchors και 577/14/20/6/14 entries, 2 κανάλια, 1 εφαρμογή, 1 ψαλμός.
+- [ ] Κανένα dead-end, ορθή ενεργή πλοήγηση και breadcrumb. Μη δημιουργούνται άσκοπες σελίδες με ελάχιστο ή διπλό περιεχόμενο.
+- [ ] Αναζήτηση ελληνικών με ή χωρίς τόνους/τελικό σίγμα, κανένα αποτέλεσμα, καθαρισμός, τίτλοι, τηλέφωνα/email.
+- [ ] Gallery pages: πρώτη/τελευταία, κάθε category, pagination, search, full-size, modal focus, no crop icons/maps.
+- [ ] YouTube: click-only embeds, fallback, επιβεβαίωση πραγματικής αναπαραγωγής online, ένας ενεργός player. Local video/audio playback και errors.
+- [ ] Διατήρηση text size και theme μεταξύ υποσελίδων, browser theme-color, viewport 320–1440 και 200% zoom. Safari/Firefox/Chrome/Edge.
+- [ ] No JS: static content + navigation + fallback, χωρίς κενές σελίδες. Keyboard-only και reduced-motion.
+- [ ] Κάθε σελίδα μοναδικό canonical, meta, breadcrumbs, νέα sitemap/llms, legacy hash links. Μην ευρετηριάσεις temp.
+- [ ] FAQ source claims ελεγχόμενες από ιδιοκτήτη, πληροφορίες φιλοξενίας/κανονισμοί επικαιροποιημένοι και τεκμηριωμένοι.
+- [ ] Εγκριση πριν από merge/push. Η μακέτα δεν αλλάζει production.

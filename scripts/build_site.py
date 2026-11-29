@@ -142,6 +142,7 @@ def live_scripts(route, with_news=False, with_search=False):
         parts.append(f'<script defer src="{esc(rel(route, "data/search-index.js"))}"></script>')
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_live.js"))}"></script>')
     parts.append(f'<script defer src="{esc(rel(route, "js/athos_hub.js"))}"></script>')
+    parts.append(f'<script defer src="{esc(rel(route, "js/athos_growth.js"))}"></script>')
     return ''.join(parts)
 
 
@@ -255,15 +256,37 @@ def breadcrumb_ld(route, title, parent=None):
     return {'@type': 'BreadcrumbList', 'itemListElement': elems}
 
 
-def write_page(route, title, description, body_html, group='', parent=None, extra_ld=None, include_player=False, extra_scripts=''):
+HREFLANG_PAIRS = {
+    'index.html': 'en/index.html',
+    'en/index.html': 'index.html',
+    'mones/index.html': 'en/monasteries/index.html',
+    'en/monasteries/index.html': 'mones/index.html',
+    'odigos/index.html': 'en/pilgrim-guide/index.html',
+    'en/pilgrim-guide/index.html': 'odigos/index.html',
+    'ora-athonos/index.html': 'en/byzantine-time/index.html',
+    'en/byzantine-time/index.html': 'ora-athonos/index.html',
+}
+
+
+def write_page(route, title, description, body_html, group='', parent=None, extra_ld=None, include_player=False, extra_scripts='', lang='el'):
     out_path = ROOT / route
     out_path.parent.mkdir(parents=True, exist_ok=True)
     canon = canonical_url(route)
     full_title = (
         'Αγιορείτικο Προσκύνημα | Προσκυνηματική Συντροφιά στο Άγιον Όρος'
         if route == 'index.html'
-        else f'{title} | Αγιορείτικο Προσκύνημα'
+        else (f'{title} | Agioritiko Proskynima' if lang == 'en' else f'{title} | Αγιορείτικο Προσκύνημα')
     )
+    hreflang_tags = ''
+    if route in HREFLANG_PAIRS:
+        other = HREFLANG_PAIRS[route]
+        el_r = route if lang == 'el' else other
+        en_r = other if lang == 'el' else route
+        hreflang_tags = (
+            f'\n    <link rel="alternate" hreflang="el" href="{esc(canonical_url(el_r))}">'
+            f'\n    <link rel="alternate" hreflang="en" href="{esc(canonical_url(en_r))}">'
+            f'\n    <link rel="alternate" hreflang="x-default" href="{esc(canonical_url(el_r))}">'
+        )
 
     nav_links = []
     for label, target in NAV_ITEMS:
@@ -300,7 +323,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
     player_html = chant_player_html(route) if include_player else ''
 
     html_doc = f'''<!DOCTYPE html>
-<html lang="el">
+<html lang="{esc(lang)}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -313,7 +336,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
     <meta name="geo.placename" content="Άγιον Όρος (Άθως), Ελλάδα">
     <meta name="geo.position" content="40.1583;24.3267">
     <meta name="ICBM" content="40.1583, 24.3267">
-    <link rel="canonical" href="{esc(canon)}">
+    <link rel="canonical" href="{esc(canon)}">{hreflang_tags}
     <link rel="alternate" type="text/plain" title="LLM Summary (llms.txt)" href="{SITE_URL}llms.txt">
     <link rel="alternate" type="text/plain" title="LLM Full Context (llms-full.txt)" href="{SITE_URL}llms-full.txt">
     <meta name="theme-color" content="#17130f">
@@ -385,6 +408,10 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
                 <a href="{esc(rel(route, 'epikairotita/index.html'))}">Επικαιρότητα</a>
                 <a href="{esc(rel(route, 'odigos/index.html'))}">Οδηγός Προσκυνητή</a>
                 <a href="{esc(rel(route, 'piges/index.html'))}">Πηγές Αξιοπιστίας</a>
+                <a href="{esc(rel(route, 'kartes/index.html'))}">Κάρτες Ευχών</a>
+                <a href="{esc(rel(route, 'syntages/index.html'))}">Νηστίσιμες Συνταγές</a>
+                <a href="{esc(rel(route, 'widgets/index.html'))}">Δωρεάν Widgets</a>
+                <a href="{esc(rel(route, 'en/index.html'))}" lang="en">English</a>
                 <a href="{esc(rel(route, 'anazitisi/index.html'))}">Αναζήτηση</a>
             </div>
         </div>
@@ -634,13 +661,33 @@ def build():
                 </article>
             </div>
 
+            <div class="bm-form" style="margin:0 auto 1.25rem;max-width:780px">
+                <div class="bm-form-row">
+                    <label for="homeNamedayInput" class="sr-only">Ποιος γιορτάζει;</label>
+                    <input type="search" id="homeNamedayInput" class="search-input" placeholder="Ποιος γιορτάζει; Πληκτρολογήστε όνομα (π.χ. Νικόλαος, Αθανάσιος, Μαρία)...">
+                    <a href="imerologio/eortes/index.html#paschaCalcBox" class="control-btn">Πότε πέφτει το Πάσχα; →</a>
+                </div>
+                <div id="homeNamedayOut" class="live-note" style="margin-top:0.5rem"></div>
+            </div>
+
             <div class="hero-cta-row" style="margin-top:1.25rem">
                 <a data-context-sync href="imerologio/index.html" class="btn-ecclesiastical">Πλήρες Μηνιαίο Ημερολόγιο</a>
                 <a data-context-sync href="synaxari/index.html" class="btn-ecclesiastical secondary">Ελληνικό Συναξάρι Ημέρας</a>
                 <a data-context-sync href="imerologio/nisteies/index.html" class="btn-ecclesiastical secondary">Νηστειολόγιο</a>
                 <a data-context-sync href="imerologio/anagnosmata/index.html" class="btn-ecclesiastical secondary">Αναγνώσματα &amp; Πατέρες</a>
+                <a href="kartes/index.html" class="btn-ecclesiastical secondary">Κάρτες Ευχών</a>
+                <a href="syntages/index.html" class="btn-ecclesiastical secondary">Νηστίσιμες Συνταγές</a>
                 <a href="epikairotita/index.html" class="btn-ecclesiastical secondary">Εκκλησιαστικά Νέα</a>
-                <a href="perihgiseis/index.html" class="btn-ecclesiastical secondary">Ψηφιακή Κιβωτός</a>
+            </div>
+
+            <div class="dual-cal-grid" style="margin-top:1.35rem">
+                <article class="hub-card" id="seasonalSpotlight"></article>
+                <article class="hub-card">
+                    <span class="hub-card-kicker">Για ενορίες &amp; ορθόδοξες σελίδες</span>
+                    <h3>Δωρεάν Αγιορείτικα Widgets</h3>
+                    <p>Ενσωματώστε δωρεάν το ζωντανό Βυζαντινό Ρολόι ή το Διπλό Εορτολόγιο στην ιστοσελίδα ή το blog σας, με ελαφρύ κώδικα χωρίς παρακολούθηση χρηστών.</p>
+                    <a class="hub-card-link" href="widgets/index.html">Κώδικας Ενσωμάτωσης →</a>
+                </article>
             </div>
 
             <h3 class="live-card-sub" style="margin-top:1.75rem;text-align:center">Προσεχείς Μεγάλες Εορτές (Παλαιό &amp; Νέο)</h3>
@@ -1360,9 +1407,26 @@ def build():
     )
     eort_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Εκκλησιαστικό Ημερολόγιο', 'Μεγάλες Εορτές & Πανηγύρεις', 'Αυτόματος υπολογισμός Πασχαλίου, σταθερών δεσποτικών και θεομητορικών εορτών (Παλαιό & Νέο) και σύνδεση με τις 20 Ιερές Μονές.')}
+        {page_intro('Εκκλησιαστικό Ημερολόγιο', 'Μεγάλες Εορτές, Πασχάλιο & Πανηγύρεις', 'Αυτόματος αλγοριθμικός υπολογισμός Πασχαλίου (1925–2099), κινητών εορτών (Τριώδιο, Καθαρά Δευτέρα, Άγιος Γεώργιος, Πεντηκοστή) και σύνδεση με τις 20 Ιερές Μονές.')}
         <h2 class="section-title" style="font-size:1.5rem">Αντίστροφη Μέτρηση Μεγάλων Εορτών</h2>
         <div class="countdown-grid" id="feastsCountdown" data-limit="12"></div>
+
+        <div class="planner-card" id="paschaCalcBox" style="margin-top:2rem">
+            <h2 class="section-title" style="font-size:1.4rem">Υπολογιστής Πάσχα &amp; Κινητών Εορτών (1925–2099)</h2>
+            <p class="live-note centered">Πότε πέφτει το Πάσχα, η Καθαρά Δευτέρα, το Τριώδιο, η Πεντηκοστή, το Αγίου Πνεύματος, ο Άγιος Γεώργιος και τα αγιορείτικα Χριστούγεννα;</p>
+            <div class="cal-toolbar" style="justify-content:center;margin-top:0.75rem">
+                <label for="paschaYearIn" class="muted-sub">Έτος:</label>
+                <input type="number" id="paschaYearIn" class="cal-date-input" min="1925" max="2099" style="width:110px">
+                <button type="button" class="control-btn" data-pascha-yr="2026">2026</button>
+                <button type="button" class="control-btn" data-pascha-yr="2027">2027</button>
+                <button type="button" class="control-btn" data-pascha-yr="2028">2028</button>
+                <button type="button" class="control-btn" data-pascha-yr="2029">2029</button>
+                <button type="button" class="control-btn" data-pascha-yr="2030">2030</button>
+            </div>
+            <p class="live-note centered" id="stGeorgeRuleNote" style="margin-top:0.5rem"></p>
+            <div class="hub-grid" id="paschaCalcGrid" style="margin-top:0.85rem"></div>
+        </div>
+
         <div class="subsection-heading"><h2>Πανηγύρεις &amp; Επικοινωνία Ιερών Μονών</h2></div>
         <p class="live-note" style="margin-bottom:1rem">Κάθε Ιερά Μονή του Αγίου Όρους τελεί την ετήσια πανήγυρή της κατά το Παλαιό (Ιουλιανό) ημερολόγιο και το ιδιαίτερο τυπικό της. Επιλέξτε Μονή για να δείτε τα επίσημα στοιχεία επικοινωνίας και να επιβεβαιώσετε τις ημέρες υποδοχής προσκυνητών.</p>
         <div class="reading-list">{mon_pan_links}</div>
@@ -2033,6 +2097,225 @@ def build():
         group=an_route,
         extra_scripts=live_scripts(an_route, with_news=True, with_search=True),
     )
+
+    # 11B. ΚΑΡΤΕΣ ΕΥΧΩΝ & ΚΟΙΝΟΠΟΙΗΣΗΣ (kartes/index.html)
+    kart_route = 'kartes/index.html'
+    kart_body = f'''
+    <section class="page-section"><div class="wrap" id="cardGenApp">
+        {page_intro('Κοινή Διάδοση & Ευχές', 'Δημιουργία Καρτών Εορτών & Ευχών', 'Δημιουργήστε επιτόπου κάρτες PNG (1080×1350 ή 1200×630) για Facebook, Viber & WhatsApp με αγιορείτικη αισθητική.')}
+        <div class="content-grid">
+            <div class="bm-form">
+                <h2 class="section-title" style="font-size:1.25rem">Στοιχεία Κάρτας</h2>
+                <div class="cal-toolbar" style="justify-content:flex-start;margin:0.5rem 0">
+                    <button type="button" class="control-btn" data-card-preset data-card-title="Άγιος Νικόλαος ο Θαυματουργός" data-card-date="6 Δεκεμβρίου" data-card-wish="Χρόνια πολλά και ευλογημένα! Είθε ο Άγιος Νικόλαος να σκεπάζει εσάς και την οικογένειά σας.">Άγ. Νικόλαος</button>
+                    <button type="button" class="control-btn" data-card-preset data-card-title="Καλή &amp; Ευλογημένη Σαρακοστή" data-card-date="Αγιορείτικο Τυπικό" data-card-wish="Καλό στάδιο και πνευματική καρποφορία.">Σαρακοστή</button>
+                    <button type="button" class="control-btn" data-card-preset data-card-title="Χριστός Ανέστη!" data-card-date="Άγιον Πάσχα" data-card-wish="Αληθώς ανέστη ο Κύριος! Φως Χριστού φαίνει πάσι.">Πάσχα</button>
+                </div>
+                <div class="bm-form-row">
+                    <input type="text" id="cgTitle" value="Άγιος Νικόλαος ο Θαυματουργός" placeholder="Τίτλος εορτής ή Αγίου">
+                    <input type="text" id="cgDate" value="" placeholder="Ημερομηνία">
+                    <input type="text" id="cgWish" value="Χρόνια πολλά και ευλογημένα!" placeholder="Ευχή ή σύντομο ρητό">
+                    <select id="cgStyle" class="cal-select">
+                        <option value="dark">Κατανυκτικό (Σκούρο &amp; Χρυσό)</option>
+                        <option value="parchment">Περγαμηνή (Κρεμ &amp; Πορφυρό)</option>
+                    </select>
+                    <select id="cgFormat" class="cal-select">
+                        <option value="1080x1350">Κάθετη Κάρτα (1080×1350 · Viber/WhatsApp/Stories)</option>
+                        <option value="1200x630">Οριζόντια Κάρτα (1200×630 · Facebook)</option>
+                    </select>
+                </div>
+                <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.85rem">
+                    <button type="button" class="btn-ecclesiastical" id="cgDownloadBtn">Λήψη Εικόνας PNG</button>
+                    <button type="button" class="control-btn" id="cgShareBtn">Κοινοποίηση / Αντιγραφή Ευχής</button>
+                </div>
+                <p class="live-note" id="cgStatus" role="status" style="margin-top:0.5rem"></p>
+            </div>
+            <div class="info-card" style="text-align:center">
+                <canvas id="shareCardCanvas" width="1080" height="1350" class="card-preview-canvas" aria-label="Προεπισκόπηση κάρτας ευχών"></canvas>
+            </div>
+        </div>
+    </div></section>'''
+    write_page(kart_route, 'Κάρτες Ευχών & Εορτών', 'Δημιουργία αγιορείτικων καρτών ευχών και ονομαστικών εορτών σε PNG για Facebook, Viber και WhatsApp.', kart_body, group=kart_route, extra_scripts=live_scripts(kart_route))
+
+    # 11C. ΔΩΡΕΑΝ WIDGETS ΓΙΑ ΙΣΤΟΣΕΛΙΔΕΣ & ΕΝΟΡΙΕΣ (widgets/index.html)
+    wid_route = 'widgets/index.html'
+    wid_body = f'''
+    <section class="page-section"><div class="wrap" id="widgetGenApp">
+        {page_intro('Εργαλεία Διάδοσης', 'Δωρεάν Αγιορείτικα Widgets για Ιστοσελίδες', 'Ενορίες, εκκλησιαστικοί σύλλογοι και ορθόδοξα ιστολόγια μπορούν να ενσωματώσουν δωρεάν το ζωντανό Βυζαντινό Ρολόι και το Διπλό Εορτολόγιο χωρίς διαφημίσεις ή παρακολούθηση χρηστών.')}
+        <div class="content-grid">
+            <div class="bm-form">
+                <h2 class="section-title" style="font-size:1.25rem">Παραμετροποίηση Widget</h2>
+                <div class="bm-form-row">
+                    <label for="wgKind" class="sr-only">Είδος widget</label>
+                    <select id="wgKind" class="cal-select">
+                        <option value="clock">Βυζαντινή &amp; Αγιορείτικη Ώρα (SunCalc)</option>
+                        <option value="day">Διπλό Ημερολόγιο &amp; Εορτολόγιο Ημέρας</option>
+                    </select>
+                    <label for="wgTheme" class="sr-only">Εμφάνιση</label>
+                    <select id="wgTheme" class="cal-select">
+                        <option value="dark">Κατανυκτικό (Σκούρο &amp; Χρυσό)</option>
+                        <option value="light">Περγαμηνή (Ανοικτόχρωμο)</option>
+                    </select>
+                    <label for="wgCal" class="sr-only">Ημερολόγιο</label>
+                    <select id="wgCal" class="cal-select">
+                        <option value="both">Παλαιό &amp; Νέο μαζί</option>
+                        <option value="old">Μόνο Παλαιό (Αγιορείτικο)</option>
+                        <option value="new">Μόνο Νέο (Ελλάδος)</option>
+                    </select>
+                </div>
+                <label for="wgCodeOut" class="muted-sub" style="display:block;margin-top:0.85rem">Κώδικας HTML (iframe):</label>
+                <textarea id="wgCodeOut" rows="4" readonly class="search-input" style="width:100%;font-family:monospace;font-size:0.84rem;margin-top:0.35rem"></textarea>
+                <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.65rem">
+                    <button type="button" class="btn-ecclesiastical" id="wgCopyBtn">Αντιγραφή Κώδικα iframe</button>
+                </div>
+                <p class="live-note" id="wgStatus" role="status" style="margin-top:0.45rem"></p>
+                <p class="muted-sub" style="margin-top:0.65rem">Δωρεάν χρήση με τη διακριτική παραπομπή στο Αγιορείτικο Προσκύνημα (fyleas.github.io). Μηδενικά cookies, χωρίς αυτόματη αναπαραγωγή ήχου.</p>
+            </div>
+            <div class="info-card">
+                <h3>Ζωντανή Προεπισκόπηση</h3>
+                <iframe id="wgPreviewFrame" title="Προεπισκόπηση Widget" width="100%" height="190" loading="lazy" style="border:1px solid #d4b36c;border-radius:8px;margin-top:0.65rem"></iframe>
+            </div>
+        </div>
+    </div></section>'''
+    write_page(wid_route, 'Δωρεάν Αγιορείτικα Widgets', 'Ενσωματώστε δωρεάν το Βυζαντινό Ρολόι και το Διπλό Ορθόδοξο Εορτολόγιο στην ιστοσελίδα ή την ενορία σας.', wid_body, group=wid_route, extra_scripts=live_scripts(wid_route))
+
+    # 11D. ΑΓΙΟΡΕΙΤΙΚΕΣ ΝΗΣΤΗΣΙΜΕΣ ΣΥΝΤΑΓΕΣ (syntages/index.html)
+    syn_rec_route = 'syntages/index.html'
+    recipes_data = [
+        ('ladera,aladora', 'Φασολάδα Αλάδωτη Μεγάλης Τεσσαρακοστής', 'Αλάδωτο · ξηροφαγία', 'Κλασική μοναστηριακή σούπα με κρεμμύδι, σέλινο, καρότο, ντομάτα και ρίγανη χωρίς ελαιόλαδο για Τετάρτες, Παρασκευές και αυστηρές ημέρες νηστείας.', 'Φασόλια μέτρια, κρεμμύδι ψιλοκομμένο, σέλινο, καρότο, ντομάτα, δάφνη, αλάτι, πιπέρι.'),
+        ('ladera', 'Μοναστηριακά Ρεβίθια Φούρνου (Γάστρα)', 'Κατάλυση οίνου & ελαίου', 'Αργοψημένα ρεβίθια από το βράδυ στη γάστρα με ελαιόλαδο, δενδρολίβανο, λεμόνι και κρεμμύδια για Σαββατοκύριακα νηστείας.', 'Ρεβίθια, ελαιόλαδο, 2 κρεμμύδια, λεμόνι, δάφνη, δενδρολίβανο.'),
+        ('ladera', 'Ταχινόσουπα Αγιορείτικη', 'Αλάδωτο · Τονωτικό', 'Παραδοσιακό αγιορείτικο δυναμωτικό πιάτο με αλεύρι, ζωμό λαχανικών ή κριθαράκι και ταχίνι με άφθονο λεμόνι.', 'Ταχίνι, λεμόνι, κριθαράκι ή ρύζι, αλάτι.'),
+        ('fish', 'Μπακαλιάρος Πλακί Αγιορείτικος (Ευαγγελισμός / Βαΐων)', 'Κατάλυση ιχθύος', 'Ψάρι στον φούρνο με πατάτες, σκόρδο, μαϊντανό, ντομάτα, λευκό κρασί και παρθένο ελαιόλαδο για τις ημέρες κατάλυσης ιχθύος.', 'Μπακαλιάρος, πατάτες, ντομάτες, σκόρδο, μαϊντανός, ελαιόλαδο, κρασί.'),
+        ('fish', 'Αγιορείτικη Ψαρόσουπα Μοναστηριακή', 'Κατάλυση ιχθύος', 'Ζεστή ψαρόσουπα με πετρόψαρα ή σκορπίνα, σέλινο, καρότα, πατάτες και λεμονάτο αυγολέμονο με ελαιόλαδο.', 'Φρέσκα ψάρια, πατάτες, καρότα, σέλινο, λεμόνι, ελαιόλαδο.'),
+        ('sweets,aladora', 'Χαλβάς Αγιορείτικος με Ταχίνι & Μούστο / Μέλι', 'Νηστίσιμα γλυκά', 'Απλό νηστίσιμο γλύκισμα τράπεζας χωρίς βούτυρο ή γαλακτοκομικά, με σιμιγδάλι, κανέλα, καρύδια και σταφίδες.', 'Χοντρό σιμιγδάλι, ελαιόλαδο ή νερό/μέλι, καρύδια, κανέλα, γαρύφαλλο, σταφίδες.'),
+    ]
+    rec_cards_html = ''.join(
+        f'<article class="hub-card recipe-card" data-recipe-tags="{esc(tags)}" data-save-host data-save-id="rec-{idx}" data-save-type="Σημείωση" data-save-title="{esc(title)}" data-save-url="syntages/index.html" data-save-source="Αγιορείτικες Συνταγές" data-save-note="{esc(badge)}">'
+        f'<span class="hub-card-kicker">{esc(badge)}</span>'
+        f'<h3>{esc(title)}</h3>'
+        f'<p>{esc(desc)}</p>'
+        f'<p class="muted-sub"><strong>Υλικά:</strong> {esc(ingr)}</p>'
+        f'<div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.55rem"></div>'
+        f'</article>'
+        for idx, (tags, title, badge, desc, ingr) in enumerate(recipes_data, 1)
+    )
+    syn_rec_body = f'''
+    <section class="page-section"><div class="wrap" id="recipesApp">
+        {page_intro('Μοναστηριακή Τράπεζα', 'Αγιορείτικες Νηστίσιμες Συνταγές', 'Παραδοσιακές αγιορείτικες συνταγές ταξινομημένες κατά τη βαθμίδα νηστείας της ημέρας — σε συνδυασμό με το Νηστειολόγιο και το κανάλι Αγιορείτικων Συνταγών.')}
+        <p class="live-note centered" id="recipeTodayStatus" role="status"></p>
+        <div class="cal-toolbar" style="justify-content:center;margin:0.85rem 0 1.25rem">
+            <button type="button" class="control-btn" data-recipe-cat="all" aria-pressed="true">Όλες οι συνταγές</button>
+            <button type="button" class="control-btn" data-recipe-cat="aladora" aria-pressed="false">Αλάδωτες (Ξηροφαγία)</button>
+            <button type="button" class="control-btn" data-recipe-cat="ladera" aria-pressed="false">Όσπρια &amp; Λαδερά</button>
+            <button type="button" class="control-btn" data-recipe-cat="fish" aria-pressed="false">Ψάρια (Κατάλυση Ιχθύος)</button>
+            <button type="button" class="control-btn" data-recipe-cat="sweets" aria-pressed="false">Νηστίσιμα Γλυκά</button>
+            <a href="{esc(rel(syn_rec_route, 'imerologio/nisteies/index.html'))}" class="btn-ecclesiastical secondary">Δείτε το Νηστειολόγιο →</a>
+        </div>
+        <div class="hub-grid">{rec_cards_html}</div>
+        <div class="planner-card" style="margin-top:1.75rem">
+            <h2 class="section-title" style="font-size:1.3rem">Επίσημο Οπτικοακουστικό Κανάλι Μαγειρικής</h2>
+            <p class="live-note">Δείτε περισσότερες παραδοσιακές συνταγές στο προτεινόμενο κανάλι YouTube <a href="https://www.youtube.com/channel/UCY6oQxh7578n48t-5lR2e1w" target="_blank" rel="noopener noreferrer">Αγιορείτικες Συνταγές →</a> (εξωτερικός σύνδεσμος).</p>
+        </div>
+    </div></section>'''
+    write_page(syn_rec_route, 'Αγιορείτικες Νηστίσιμες Συνταγές', 'Παραδοσιακές αγιορείτικες νηστίσιμες συνταγές ανάλογα με το ημερήσιο νηστειολόγιο: αλάδωτα, όσπρια, ψάρια και γλυκά.', syn_rec_body, group=syn_rec_route, extra_scripts=live_scripts(syn_rec_route))
+
+    # 11E. ENGLISH COMPANION PAGES (/en/, /en/monasteries/, /en/pilgrim-guide/, /en/byzantine-time/)
+    en_home_route = 'en/index.html'
+    en_home_body = f'''
+    <section class="page-section"><div class="wrap">
+        {page_intro('English Overview', 'Agioritiko Proskynima — Mount Athos Companion', 'Practical guide to the 20 Sovereign Monasteries of Mount Athos, Old & New Orthodox calendar comparison, Diamonitirion pilgrim permit instructions, and live Byzantine Time.')}
+        <div class="hub-grid">
+            <article class="hub-card">
+                <span class="hub-card-kicker">Directory</span>
+                <h2><a href="{esc(rel(en_home_route, 'en/monasteries/index.html'))}">20 Sovereign Monasteries &amp; 6 Sketes</a></h2>
+                <p>Complete contact directory (telephones and official email addresses) ranked by Sacred Order for hospitality reservations.</p>
+                <a class="hub-card-link" href="{esc(rel(en_home_route, 'en/monasteries/index.html'))}">View Directory →</a>
+            </article>
+            <article class="hub-card">
+                <span class="hub-card-kicker">Pilgrimage Preparation</span>
+                <h2><a href="{esc(rel(en_home_route, 'en/pilgrim-guide/index.html'))}">Mount Athos Pilgrim Permit (Diamonitirion)</a></h2>
+                <p>Entry permit steps, sea departures from Ouranoupoli and Ierissos, hospitality customs, and Avaton regulations.</p>
+                <a class="hub-card-link" href="{esc(rel(en_home_route, 'en/pilgrim-guide/index.html'))}">Read Guide →</a>
+            </article>
+            <article class="hub-card">
+                <span class="hub-card-kicker">Athonite Clock</span>
+                <h2><a href="{esc(rel(en_home_route, 'en/byzantine-time/index.html'))}">Byzantine Time &amp; Iviron Solar System</a></h2>
+                <p>Live local sunset calculation on Mount Athos (40.16°N, 24.33°E) explaining Byzantine sunset-based timekeeping.</p>
+                <a class="hub-card-link" href="{esc(rel(en_home_route, 'en/byzantine-time/index.html'))}">Open Live Clock →</a>
+            </article>
+            <article class="hub-card">
+                <span class="hub-card-kicker">Main Greek Portal</span>
+                <h2><a href="{esc(rel(en_home_route, 'index.html'))}">Ελληνική Έκδοση (Κύρια Σελίδα)</a></h2>
+                <p>Full Greek daily Synaxarion, 13,550+ Patristic Text Archive citations, Fasting Calendar, Greeting Cards, and Photo Archive.</p>
+                <a class="hub-card-link" href="{esc(rel(en_home_route, 'index.html'))}">Switch to Greek →</a>
+            </article>
+        </div>
+    </div></section>'''
+    write_page(en_home_route, 'Mount Athos Pilgrimage Guide & Directory', 'Verified English guide to Mount Athos monasteries, Diamonitirion pilgrim permit, Byzantine timekeeping, and fasting calendars.', en_home_body, group=en_home_route, lang='en')
+
+    en_mon_route = 'en/monasteries/index.html'
+    en_mon_cards_list = []
+    for i, m in enumerate(DATA['monasteries'], 1):
+        t_row = f'<div>Tel: <a href="{esc(m["telHref"])}">{esc(m["tel"])}</a></div>' if m.get('tel') else ''
+        e_row = f'<div>Email: <a href="mailto:{esc(m["email"])}">{esc(m["email"])}</a></div>' if m.get('email') else ''
+        en_mon_cards_list.append(
+            f'<article class="monastery-card"><span class="monastery-rank">{esc(m["rank"])}</span>'
+            f'<h3><a href="{esc(rel(en_mon_route, f"mones/moni-{i:02d}/index.html"))}">{esc(m["name"])}</a></h3>'
+            f'<p>{esc(m["desc"])}</p><div class="monastery-contact">{t_row}{e_row}</div></article>'
+        )
+    en_mon_cards = ''.join(en_mon_cards_list)
+    en_mon_body = f'''
+    <section class="page-section"><div class="wrap">
+        {page_intro('English Directory', 'The 20 Sovereign Monasteries of Mount Athos', 'Ranked according to Athonite Sacred Order (Taxis), with verified guestmaster telephones and email addresses.')}
+        <p class="live-note centered" style="margin-bottom:1.25rem"><a href="{esc(rel(en_mon_route, 'mones/index.html'))}">Δείτε τον πλήρη ελληνικό κατάλογο &amp; Σκήτες →</a></p>
+        <div class="monastery-grid">{en_mon_cards}</div>
+    </div></section>'''
+    write_page(en_mon_route, 'Mount Athos 20 Monasteries Contact Directory', 'Telephones and official emails of all 20 Sovereign Monasteries of Mount Athos ranked by Sacred Order.', en_mon_body, group=en_home_route, parent=(en_home_route, 'English Overview'), lang='en')
+
+    en_guide_route = 'en/pilgrim-guide/index.html'
+    en_guide_body = f'''
+    <section class="page-section"><div class="wrap">
+        {page_intro('Pilgrimage Info', 'Visiting Mount Athos: Diamonitirion & Hospitality', 'Essential steps before visiting the Holy Mountain of Athos.')}
+        <div class="reading-card" style="text-align:left;max-width:860px">
+            <ul class="chronicle-list">
+                <li><span>1. Entry Permit (Diamonitirion)</span><span class="chronicle-value">Mandatory via Pilgrims Office (Thessaloniki / Ouranoupoli)</span></li>
+                <li><span>2. Monastery Confirmation</span><span class="chronicle-value">Contact each monastery guesthouse (Archontariki) directly</span></li>
+                <li><span>3. Sea Access Only</span><span class="chronicle-value">Ferry departures from Ouranoupoli (west) or Ierissos (east)</span></li>
+                <li><span>4. Tradition &amp; Calendar</span><span class="chronicle-value">Julian (Old) Calendar &amp; Byzantine Timekeeping (Sunset = 12:00)</span></li>
+            </ul>
+            <div class="hero-cta-row" style="justify-content:flex-start;margin-top:1.25rem">
+                <a href="{esc(rel(en_guide_route, 'en/monasteries/index.html'))}" class="btn-ecclesiastical">Monastery Directory</a>
+                <a href="{esc(rel(en_guide_route, 'odigos/index.html'))}" class="btn-ecclesiastical secondary">Ελληνικός Οδηγός Προσκυνητή</a>
+            </div>
+        </div>
+    </div></section>'''
+    write_page(en_guide_route, 'Mount Athos Pilgrim Guide (Diamonitirion)', 'How to request a Mount Athos Diamonitirion permit, reach Ouranoupoli, and arrange monastery hospitality.', en_guide_body, group=en_home_route, parent=(en_home_route, 'English Overview'), lang='en')
+
+    en_time_route = 'en/byzantine-time/index.html'
+    en_time_body = f'''
+    <section class="page-section"><div class="wrap">
+        {page_intro('Athonite Timekeeping', 'Live Byzantine Time on Mount Athos', 'Local solar sunset calculation at Mount Athos (40.1583°N, 24.3267°E) via SunCalc.')}
+        <div class="clocks-grid">
+            <article class="clock-card">
+                <p class="hero-kicker">Civil Time</p>
+                <h3>Greece Time (Europe/Athens)</h3>
+                <div class="clock-value" id="civilClock">--:--:--</div>
+            </article>
+            <article class="clock-card">
+                <p class="hero-kicker">Athonite System (Sunset = 12:00)</p>
+                <h3>Byzantine Time (Approx.)</h3>
+                <div class="clock-value" id="byzClock">--:--:--</div>
+                <p class="clock-meta" id="byz24h"></p>
+            </article>
+        </div>
+        <div class="solar-strip">
+            <span id="solarSunrise">Sunrise: —</span>
+            <span id="solarSunset">Sunset: —</span>
+            <span id="ivirClock">Iviron System: —</span>
+            <a href="{esc(rel(en_time_route, 'ora-athonos/index.html'))}">Ελληνική σελίδα &amp; προσομοιωτής →</a>
+        </div>
+    </div></section>'''
+    write_page(en_time_route, 'Live Byzantine Time Calculator — Mount Athos', 'Live Byzantine (sunset-based) clock and Iviron sunrise clock computed astronomically for Mount Athos.', en_time_body, group=en_home_route, parent=(en_home_route, 'English Overview'), extra_scripts=live_scripts(en_time_route), lang='en')
 
     # 12. SITEMAP.XML
     urls_xml = []

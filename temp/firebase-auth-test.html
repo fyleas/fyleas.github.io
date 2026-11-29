@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Fyleas - Δοκιμή σύνδεσης Firebase</title>
+<style>
+body{font:16px/1.6 system-ui,sans-serif;background:#f4f6f9;color:#202124;margin:0;padding:24px}main{max-width:560px;margin:8vh auto;background:white;border:1px solid #dfe3e8;border-radius:12px;padding:24px}button{font:inherit;padding:10px 16px;margin:5px 5px 5px 0;cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f6f9;padding:12px}
+</style>
+</head>
+<body><main>
+<h1>Fyleas: δοκιμή Firebase</h1>
+<p>Συνδεθείτε με τον λογαριασμό Google που θα χρησιμοποιείτε για τη διαχείριση της ιστοσελίδας. Η δοκιμή δεν παρέχει δικαιώματα διαχειριστή και δεν αλλάζει τη βάση δεδομένων.</p>
+<button id="login" disabled>Σύνδεση με Google</button><button id="logout" disabled>Αποσύνδεση</button>
+<pre id="status" role="status">Φόρτωση Firebase...</pre>
+</main>
+<script type="module">
+const status = document.getElementById('status');
+const login = document.getElementById('login');
+const logout = document.getElementById('logout');
+try {
+ const { initializeApp } = await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js');
+ const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js');
+ const app = initializeApp({apiKey:'AIzaSyDvFx5F65wVWs0eZKKDcvpDpau-4EiVYZI',authDomain:'fyleas4.firebaseapp.com',projectId:'fyleas4',storageBucket:'fyleas4.firebasestorage.app',messagingSenderId:'606362130887',appId:'1:606362130887:web:c9db2f26a7c59665b421e2'});
+ const auth = getAuth(app);
+ const provider = new GoogleAuthProvider();
+ provider.setCustomParameters({prompt:'select_account'});
+ onAuthStateChanged(auth, user => {
+   login.disabled = !!user;
+   logout.disabled = !user;
+   status.textContent = user ? 'Επιτυχής σύνδεση\nEmail: ' + (user.email || '') + '\nUID: ' + user.uid : 'Δεν υπάρχει ενεργή σύνδεση.';
+ }, err => { status.textContent = 'Σφάλμα: ' + err.code; });
+ login.addEventListener('click', async () => {
+   login.disabled = true;
+   try { await signInWithPopup(auth, provider); }
+   catch (err) { status.textContent = 'Σφάλμα σύνδεσης: ' + (err.code || err.message); login.disabled = false; }
+ });
+ logout.addEventListener('click', async () => { try { await signOut(auth); } catch (err) { status.textContent = 'Σφάλμα αποσύνδεσης: ' + (err.code || err.message); } });
+} catch(err) { status.textContent = 'Σφάλμα αρχικοποίησης: ' + (err.code || err.message); }
+</script></body></html>
