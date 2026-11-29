@@ -293,11 +293,20 @@
                 actions.style.justifyContent = 'flex-start';
                 actions.style.marginTop = '0.5rem';
 
-                const goCal = createEl('a', 'control-btn', 'Ημερολόγιο →');
-                goCal.href = `${relToRoot('imerologio/index.html')}?date=${m.civilKey}&calendar=${m.calParam}`;
-                const goRead = createEl('a', 'control-btn', 'Αναγνώσματα →');
-                goRead.href = `${relToRoot('imerologio/anagnosmata/index.html')}?date=${m.civilKey}&calendar=${m.calParam}`;
-                const icsBtn = createEl('button', 'control-btn', '.ics');
+                const Ico = window.AthosIcons;
+                actions.className = 'icon-toolbar';
+                actions.style.marginTop = '0.6rem';
+                const goCal = Ico
+                    ? Ico.makeControl({ href: `${relToRoot('imerologio/index.html')}?date=${m.civilKey}&calendar=${m.calParam}`, icon: 'calendar', label: `Ημερολόγιο: ${m.names[0]}`, tooltip: 'Άνοιγμα στο Ημερολόγιο' })
+                    : createEl('a', 'control-btn', 'Ημερολόγιο');
+                if (!Ico) goCal.href = `${relToRoot('imerologio/index.html')}?date=${m.civilKey}&calendar=${m.calParam}`;
+                const goRead = Ico
+                    ? Ico.makeControl({ href: `${relToRoot('imerologio/anagnosmata/index.html')}?date=${m.civilKey}&calendar=${m.calParam}`, icon: 'book-open', label: `Αναγνώσματα: ${m.names[0]}`, tooltip: 'Ημερήσια Αναγνώσματα' })
+                    : createEl('a', 'control-btn', 'Αναγνώσματα');
+                if (!Ico) goRead.href = `${relToRoot('imerologio/anagnosmata/index.html')}?date=${m.civilKey}&calendar=${m.calParam}`;
+                const icsBtn = Ico
+                    ? Ico.makeControl({ icon: 'download', label: `Λήψη .ics: ${m.names[0]}`, tooltip: 'Εξαγωγή στο ημερολόγιο (.ics)' })
+                    : createEl('button', 'control-btn', '.ics');
                 icsBtn.type = 'button';
                 icsBtn.addEventListener('click', () => downloadNamedayIcs(m));
 
@@ -311,7 +320,7 @@
                         civilDate: m.civilKey,
                         calendar: m.calParam,
                         source: 'Ελληνικό Ονομαστικό Εορτολόγιο'
-                    }), 'control-btn mini-save-btn'));
+                    }), 'icon-btn mini-save-btn', { labeled: false }));
                 }
                 card.append(actions);
                 out.append(card);
@@ -359,60 +368,110 @@
         return followed;
     }
 
-    function makeFollowBtn(id, cls) {
-        const btn = createEl('button', cls || 'control-btn follow-moni-btn', '');
+    function makeFollowBtn(id, cls, opts) {
+        const o = opts || {};
+        const Ico = window.AthosIcons;
+        const labeled = Boolean(o.labeled);
+        const btn = createEl('button', cls || `icon-btn${labeled ? ' icon-btn-labeled' : ''} follow-moni-btn`, '');
+        if (!btn.classList.contains('icon-btn')) btn.classList.add('icon-btn');
+        if (!btn.classList.contains('follow-moni-btn')) btn.classList.add('follow-moni-btn');
+        if (labeled) btn.classList.add('icon-btn-labeled');
         btn.type = 'button';
         const sync = () => {
             const on = readFollowedIds().includes(id);
-            btn.textContent = on ? 'Παρακολουθείτε ★' : 'Ακολουθώ ☆';
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            btn.classList.toggle('is-active', on);
+            if (Ico) {
+                const m = Ico.metaFor('follow', on, o.subject || '');
+                btn.dataset.tooltip = m.tooltip;
+                btn.title = m.tooltip;
+                btn.setAttribute('aria-label', m.label);
+                Ico.setIconElement(btn, m.icon, { size: o.size || 20, visibleText: labeled ? m.shortLabel : '', label: m.label });
+            } else {
+                btn.textContent = on ? 'Ακολουθείται' : 'Ακολουθώ';
+            }
         };
         sync();
         btn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            toggleFollowId(id);
+            const nowOn = toggleFollowId(id);
+            if (Ico) {
+                Ico.setCardStatus(btn, nowOn ? 'Ακολουθείτε ενημερώσεις εντός σελίδας' : 'Αφαιρέθηκε από τις παρακολουθήσεις');
+            }
         });
         window.addEventListener('athos:follows-updated', sync);
         return btn;
     }
 
-    function makeTripToggleBtn(placeId, labelName, cls) {
+    function makeTripToggleBtn(placeId, labelName, cls, opts) {
+        const o = opts || {};
+        const Ico = window.AthosIcons;
+        const labeled = Boolean(o.labeled);
         const extraCls = cls ? ` ${cls}` : '';
-        const btn = createEl('button', `control-btn trip-moni-btn${extraCls}`, '');
+        const btn = createEl('button', `icon-btn${labeled ? ' icon-btn-labeled' : ''} trip-moni-btn${extraCls}`, '');
         btn.type = 'button';
         const plan = window.AthosPlan;
         const sync = () => {
             const on = plan ? plan.hasPlace(placeId) : false;
-            btn.textContent = on ? 'Στο προσκύνημα ✓' : '+ Στο προσκύνημά μου';
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            btn.classList.toggle('is-active', on);
+            if (Ico) {
+                const m = Ico.metaFor('trip', on, labelName || '');
+                btn.dataset.tooltip = m.tooltip;
+                btn.title = m.tooltip;
+                btn.setAttribute('aria-label', m.label);
+                Ico.setIconElement(btn, m.icon, { size: o.size || 20, visibleText: labeled ? m.shortLabel : '', label: m.label });
+            } else {
+                btn.textContent = on ? 'Στο πρόγραμμα' : 'Στο πρόγραμμα';
+            }
         };
         sync();
         btn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (plan) plan.togglePlace(placeId, { name: labelName || placeId });
+            if (plan) {
+                const res = plan.togglePlace(placeId, { name: labelName || placeId });
+                if (Ico) {
+                    const isAdded = typeof res?.active === 'boolean' ? res.active : plan.hasPlace(placeId);
+                    Ico.setCardStatus(btn, isAdded ? 'Προστέθηκε στο πρόγραμμα προσκυνήματος' : 'Αφαιρέθηκε από το πρόγραμμα');
+                }
+            }
         });
         if (plan) plan.subscribe(sync);
         return btn;
     }
 
     function initFollowMonasteries() {
-        // Inject Follow toggle, Trip toggle & Map deep link on monastery/skete cards & detail pages
+        const Ico = window.AthosIcons;
+        // Inject Follow, Save, Trip & Map unified icon actions in single bottom toolbar
         document.querySelectorAll('[data-follow-moni]').forEach((host) => {
             const mid = host.dataset.followMoni;
             if (!mid) return;
             const actions = host.querySelector('.moni-card-actions') || host;
+            const titleTxt = host.querySelector('h2, h3, .card-title')?.textContent?.trim() || '';
             if (!host.querySelector('.follow-moni-btn')) {
-                actions.append(makeFollowBtn(mid, 'control-btn follow-moni-btn'));
+                actions.append(makeFollowBtn(mid, 'icon-btn follow-moni-btn', { subject: titleTxt }));
+            }
+            if (lib && host.hasAttribute('data-save-host') && !host.querySelector('.save-lib-btn')) {
+                actions.append(lib.makeSaveBtn(() => ({
+                    id: host.dataset.saveId || mid,
+                    type: host.dataset.saveType || 'Μονή / Σκήτη',
+                    title: host.dataset.saveTitle || titleTxt || mid,
+                    url: host.dataset.saveUrl || (window.location.pathname + window.location.search),
+                    source: host.dataset.saveSource || 'Κατάλογος Αγίου Όρους',
+                    note: host.dataset.saveNote || ''
+                }), 'icon-btn save-lib-btn', { labeled: false }));
             }
             if (window.AthosPlan && !host.querySelector('.trip-moni-btn')) {
-                const titleTxt = host.querySelector('h2, h3, .card-title')?.textContent?.trim() || '';
                 actions.append(makeTripToggleBtn(mid, titleTxt, ''));
             }
             if (!host.querySelector('.map-moni-link') && !window.location.pathname.includes('/topothesia/')) {
-                const mapA = createEl('a', 'control-btn map-moni-link', 'Χάρτης →');
-                mapA.href = `${relToRoot('topothesia/index.html')}?place=${encodeURIComponent(mid)}#locationApp`;
+                const mapHref = `${relToRoot('topothesia/index.html')}?place=${encodeURIComponent(mid)}#locationApp`;
+                const mapA = Ico
+                    ? Ico.makeControl({ href: mapHref, icon: 'map-pin', label: `Προβολή στον χάρτη: ${titleTxt || mid}`, tooltip: 'Προβολή στον χάρτη', className: 'map-moni-link' })
+                    : createEl('a', 'control-btn map-moni-link', 'Χάρτης');
+                if (!Ico) mapA.href = mapHref;
                 actions.append(mapA);
             }
         });
@@ -424,7 +483,7 @@
             const ids = readFollowedIds();
             panel.replaceChildren();
             if (!ids.length) {
-                panel.append(createEl('p', 'live-note', 'Δεν έχετε επιλέξει ακόμη Μονές προς παρακολούθηση. Πατήστε «Ακολουθώ ☆» σε οποιαδήποτε Ιερά Μονή ή Σκήτη για να συγκεντρώνετε εδώ τα στοιχεία, τις ειδήσεις και τα τεκμήριά της.'));
+                panel.append(createEl('p', 'live-note', 'Δεν έχετε επιλέξει ακόμη Μονές προς παρακολούθηση. Πατήστε το εικονίδιο καμπάνας («Ακολουθώ») σε οποιαδήποτε Ιερά Μονή ή Σκήτη για να συγκεντρώνετε εδώ τα στοιχεία, τις ειδήσεις και τα τεκμήριά της.'));
                 return;
             }
 
@@ -485,21 +544,22 @@
                     card.append(pLink);
                 }
 
-                const act = createEl('div', 'hero-cta-row');
-                act.style.justifyContent = 'flex-start';
-                act.style.marginTop = '0.55rem';
-                const goA = createEl('a', 'control-btn', 'Σελίδα Μονής →');
-                goA.href = relToRoot(`mones/${mid}/index.html`);
-                act.append(goA, makeFollowBtn(mid, 'control-btn follow-moni-btn'));
+                const act = createEl('div', 'icon-toolbar');
+                const goUrl = relToRoot(`mones/${mid}/index.html`);
+                const goA = Ico
+                    ? Ico.makeControl({ href: goUrl, icon: 'book-open', label: `Σελίδα: ${info.name}`, tooltip: 'Σελίδα καθιδρύματος' })
+                    : createEl('a', 'control-btn', 'Σελίδα');
+                if (!Ico) goA.href = goUrl;
+                act.append(goA, makeFollowBtn(mid, 'icon-btn follow-moni-btn', { subject: info.name }));
                 if (lib) {
                     act.append(lib.makeSaveBtn(() => ({
-                        id: `moni-${mid}`,
+                        id: mid,
                         type: 'Μονή / Σκήτη',
                         title: info.name,
                         url: `mones/${mid}/index.html`,
                         source: 'Κατάλογος Ιερών Μονών',
                         note: info.desc || ''
-                    }), 'control-btn mini-save-btn'));
+                    }), 'icon-btn mini-save-btn', { labeled: false }));
                 }
                 card.append(act);
                 panel.append(card);
@@ -612,19 +672,21 @@
 
                 if (it.excerpt) card.append(createEl('p', 'muted-sub', it.excerpt));
 
-                const actions = createEl('div', 'hero-cta-row');
-                actions.style.justifyContent = 'flex-start';
-                actions.style.marginTop = '0.5rem';
-                const openA = createEl('a', 'control-btn', 'Ανάγνωση στην πηγή →');
-                openA.href = it.url;
-                openA.target = '_blank';
-                openA.rel = 'noopener noreferrer';
+                const actions = createEl('div', 'icon-toolbar');
+                const Ico = window.AthosIcons;
+                const openA = Ico
+                    ? Ico.makeControl({ href: it.url, external: true, icon: 'external-link', label: `Ανάγνωση στην πηγή: ${it.title}`, tooltip: 'Ανάγνωση στην εξωτερική πηγή' })
+                    : createEl('a', 'control-btn', 'Ανάγνωση');
+                if (!Ico) { openA.href = it.url; openA.target = '_blank'; openA.rel = 'noopener noreferrer'; }
                 openA.addEventListener('click', () => markRead(it.id));
                 actions.append(openA);
 
                 if (it.monasteryId) {
-                    const mA = createEl('a', 'control-btn', 'Σχετική Μονή →');
-                    mA.href = relToRoot(`mones/${it.monasteryId}/index.html`);
+                    const mUrl = relToRoot(`mones/${it.monasteryId}/index.html`);
+                    const mA = Ico
+                        ? Ico.makeControl({ href: mUrl, icon: 'landmark', label: 'Σελίδα σχετικής Μονής', tooltip: 'Σχετική Ιερά Μονή' })
+                        : createEl('a', 'control-btn', 'Σχετική Μονή');
+                    if (!Ico) mA.href = mUrl;
                     actions.append(mA);
                 }
 
@@ -637,7 +699,7 @@
                         civilDate: it.publishedAt ? it.publishedAt.slice(0, 10) : '',
                         source: it.sourceName,
                         note: it.excerpt || ''
-                    }), 'control-btn mini-save-btn'));
+                    }), 'icon-btn mini-save-btn', { labeled: false }));
                 }
                 card.append(actions);
                 listEl.append(card);
@@ -786,24 +848,39 @@
                     h3.append(a);
                     card.append(h3);
                     if (it.desc) card.append(createEl('p', 'muted-sub', it.desc));
-                    const actionRow = createEl('div', 'hero-cta-row');
-                    actionRow.style.justifyContent = 'flex-start';
-                    actionRow.style.marginTop = '0.45rem';
+                    const Ico = window.AthosIcons;
+                    const actionRow = createEl('div', 'icon-toolbar');
                     if (g.key === 'monasteries' && it.id && window.AthosPlan) {
                         actionRow.append(makeTripToggleBtn(it.id, it.name || it.title, 'mini-save-btn'));
-                        const mLink = createEl('a', 'control-btn mini-save-btn', 'Χάρτης →');
-                        mLink.href = `${relToRoot('topothesia/index.html')}?place=${encodeURIComponent(it.id)}#locationApp`;
+                        const mHref = `${relToRoot('topothesia/index.html')}?place=${encodeURIComponent(it.id)}#locationApp`;
+                        const mLink = Ico
+                            ? Ico.makeControl({ href: mHref, icon: 'map-pin', label: `Προβολή στον χάρτη: ${it.title}`, tooltip: 'Προβολή στον χάρτη' })
+                            : createEl('a', 'control-btn mini-save-btn', 'Χάρτης');
+                        if (!Ico) mLink.href = mHref;
                         actionRow.append(mLink);
                     }
                     if (g.key === 'feasts' && it.mmdd) {
                         const already = window.AthosWorkspace ? window.AthosWorkspace.hasPersonalFeast(it.mmdd, it.calParam) : false;
-                        const addF = createEl('button', 'control-btn mini-save-btn', already ? 'Στις εορτές ✓' : '+ Στις εορτές μου');
+                        const meta = Ico ? Ico.metaFor('feast', already, it.feastName || it.title) : null;
+                        const addF = Ico
+                            ? Ico.makeControl({ icon: meta.icon, label: meta.label, tooltip: meta.tooltip, pressed: already })
+                            : createEl('button', 'control-btn mini-save-btn', already ? 'Στις εορτές' : 'Στις εορτές');
                         addF.type = 'button';
                         addF.addEventListener('click', () => {
                             if (window.AthosWorkspace) {
                                 window.AthosWorkspace.addPersonalFeast({ title: it.feastName || it.title, mmdd: it.mmdd, cal: it.calParam });
                             }
-                            addF.textContent = 'Στις εορτές ✓';
+                            if (Ico) {
+                                const onM = Ico.metaFor('feast', true, it.feastName || it.title);
+                                addF.classList.add('is-active');
+                                addF.setAttribute('aria-pressed', 'true');
+                                addF.dataset.tooltip = onM.tooltip;
+                                addF.setAttribute('aria-label', onM.label);
+                                Ico.setIconElement(addF, onM.icon, { label: onM.label });
+                                Ico.setCardStatus(addF, 'Προστέθηκε στις προσωπικές εορτές');
+                            } else {
+                                addF.textContent = 'Στις εορτές';
+                            }
                         });
                         actionRow.append(addF);
                     }
@@ -815,7 +892,7 @@
                             url: it.external ? it.url : it.url,
                             source: g.title,
                             note: it.desc || ''
-                        }), 'control-btn mini-save-btn');
+                        }), 'icon-btn mini-save-btn', { labeled: false });
                         actionRow.append(saveBtn);
                     }
                     if (actionRow.childNodes.length) card.append(actionRow);
@@ -896,6 +973,8 @@
         if (!lib) return;
         document.querySelectorAll('[data-save-host]').forEach((host) => {
             if (host.querySelector('.save-lib-btn')) return;
+            const targetRow = host.querySelector('.moni-card-actions, .hero-cta-row') || host;
+            const inCompact = targetRow.classList.contains('icon-toolbar') || targetRow.classList.contains('moni-card-actions');
             const btn = lib.makeSaveBtn(() => ({
                 id: host.dataset.saveId || window.location.pathname,
                 type: host.dataset.saveType || 'Σημείωση',
@@ -903,8 +982,7 @@
                 url: host.dataset.saveUrl || (window.location.pathname + window.location.search),
                 source: host.dataset.saveSource || 'Αγιορείτικο Προσκύνημα',
                 note: host.dataset.saveNote || ''
-            }), 'control-btn save-lib-btn');
-            const targetRow = host.querySelector('.hero-cta-row, .moni-card-actions') || host;
+            }), inCompact ? 'icon-btn save-lib-btn' : 'icon-btn icon-btn-labeled save-lib-btn', { labeled: !inCompact });
             targetRow.append(btn);
         });
     }

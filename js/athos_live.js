@@ -586,6 +586,13 @@
         }
     }
 
+    function canonicalLibId(id) {
+        const s = String(id || '').trim();
+        if (s.startsWith('moni-moni-')) return `moni-${s.slice(10)}`;
+        if (s.startsWith('moni-skiti-')) return `skiti-${s.slice(11)}`;
+        return s;
+    }
+
     function saveLibraryItem(item) {
         if (!item || !String(item.title || '').trim()) return { ok: false, error: 'Απαιτείται τίτλος.' };
         const cleanUrl = (u) => {
@@ -603,8 +610,9 @@
             } catch (e) {}
             return '';
         };
+        const cid = canonicalLibId(item.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`).slice(0, 80);
         const rec = {
-            id: String(item.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`).slice(0, 80),
+            id: cid,
             type: ALLOWED_LIB_TYPES.has(item.type) ? item.type : 'Σημείωση',
             title: String(item.title).trim().slice(0, 140),
             url: cleanUrl(item.url),
@@ -615,7 +623,7 @@
             note: String(item.note || '').trim().slice(0, 320)
         };
         const list = readLibraryItems();
-        const dedupIdx = list.findIndex((x) => x.id === rec.id && x.civilDate === rec.civilDate && x.calendar === rec.calendar);
+        const dedupIdx = list.findIndex((x) => canonicalLibId(x.id) === rec.id && (x.civilDate || '') === rec.civilDate && (x.calendar || '') === rec.calendar);
         if (dedupIdx >= 0) {
             list[dedupIdx] = { ...list[dedupIdx], ...rec, note: rec.note || list[dedupIdx].note };
         } else {
@@ -627,33 +635,80 @@
         return { ok: true, item: rec, alreadyExisted: dedupIdx >= 0 };
     }
 
-    function isInLibrary(id, civilDate, calendar) {
-        return readLibraryItems().some((x) => x.id === id && (x.civilDate || '') === (civilDate || '') && (x.calendar || '') === (calendar || ''));
+    function removeExactLibraryItem(id, civilDate, calendar) {
+        const cid = canonicalLibId(id);
+        const list = readLibraryItems();
+        const next = list.filter((x) => !(canonicalLibId(x.id) === cid && (x.civilDate || '') === (civilDate || '') && (x.calendar || '') === (calendar || '')));
+        if (next.length === list.length) return { ok: true, removed: false };
+        if (window.AthosAccount) {
+            const t = window.AthosAccount.readKey('athos-ws-tombstones-v1', {});
+            const clean = t && typeof t === 'object' ? { ...t } : {};
+            const bmIds = Array.isArray(clean.bookmarkIds) ? clean.bookmarkIds : [];
+            if (!bmIds.includes(cid)) bmIds.unshift(cid);
+            if (cid !== id && !bmIds.includes(id)) bmIds.unshift(id);
+            clean.bookmarkIds = bmIds.slice(0, 80);
+            window.AthosAccount.writeKey('athos-ws-tombstones-v1', clean);
+        }
+        const res = libWrite(LIB_V2_KEY, next, 'bookmarks');
+        if (res.ok) window.dispatchEvent(new CustomEvent('athos:library-updated'));
+        return { ok: res.ok, removed: true };
     }
 
-    function makeSaveBtn(getItem, cls) {
-        const btn = createEl('button', cls || 'control-btn save-lib-btn', 'Αποθήκευση στη Βιβλιοθήκη');
+    function isInLibrary(id, civilDate, calendar) {
+        const cid = canonicalLibId(id);
+        return readLibraryItems().some((x) => canonicalLibId(x.id) === cid && (x.civilDate || '') === (civilDate || '') && (x.calendar || '') === (calendar || ''));
+    }
+
+    function makeSaveBtn(getItem, cls, opts) {
+        const o = opts || {};
+        const ico = window.AthosIcons;
+        const labeled = typeof o.labeled === 'boolean' ? o.labeled : (cls ? !cls.includes('icon-only') && !cls.includes('mini-save-btn') && !cls.includes('icon-btn') : false);
+        const btn = createEl('button', cls || `icon-btn${labeled ? ' icon-btn-labeled' : ''} save-lib-btn`, '');
+        if (!btn.classList.contains('icon-btn')) btn.classList.add('icon-btn');
+        if (!btn.classList.contains('save-lib-btn')) btn.classList.add('save-lib-btn');
+        if (labeled) btn.classList.add('icon-btn-labeled');
         btn.type = 'button';
+
         const sync = () => {
             const it = typeof getItem === 'function' ? getItem() : getItem;
             if (!it) return;
             const saved = isInLibrary(it.id, it.civilDate || '', it.calendar || '');
-            btn.textContent = saved ? 'Στη Βιβλιοθήκη ✓' : 'Αποθήκευση στη Βιβλιοθήκη';
             btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+            btn.classList.toggle('is-active', saved);
+            if (ico) {
+                const m = ico.metaFor('save', saved, it.title || '');
+                btn.dataset.tooltip = m.tooltip;
+                btn.title = m.tooltip;
+                btn.setAttribute('aria-label', m.label);
+                ico.setIconElement(btn, m.icon, {
+                    size: o.size || 20,
+                    visibleText: labeled ? m.shortLabel : '',
+                    label: m.label
+                });
+            } else {
+                btn.textContent = saved ? 'Στη Βιβλιοθήκη' : 'Αποθήκευση';
+            }
         };
         sync();
         btn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
             const it = typeof getItem === 'function' ? getItem() : getItem;
-            const res = saveLibraryItem(it);
-            if (!res.ok) {
-                btn.textContent = 'Σφάλμα αποθήκευσης';
-                btn.title = res.error;
+            if (!it) return;
+            const cDate = it.civilDate || '';
+            const cCal = it.calendar || '';
+            if (isInLibrary(it.id, cDate, cCal)) {
+                const r = removeExactLibraryItem(it.id, cDate, cCal);
+                if (r.ok && ico) ico.setCardStatus(btn, 'Αφαιρέθηκε από τη Βιβλιοθήκη');
                 return;
             }
-            btn.textContent = 'Αποθηκεύτηκε ✓';
-            btn.setAttribute('aria-pressed', 'true');
+            const res = saveLibraryItem(it);
+            if (!res.ok) {
+                btn.title = res.error;
+                if (ico) ico.setCardStatus(btn, res.error);
+                return;
+            }
+            if (ico) ico.setCardStatus(btn, 'Αποθηκεύτηκε στη Βιβλιοθήκη');
         });
         window.addEventListener('athos:library-updated', sync);
         return btn;
@@ -1061,7 +1116,7 @@
                 calendar: calendarKind,
                 source: calendarKind === 'old' ? 'Παλαιό Ιουλιανό Εορτολόγιο' : 'Νέο Εκκλησιαστικό Εορτολόγιο',
                 note: d.summary_title || ''
-            }), 'control-btn save-lib-btn day-save-btn');
+            }), 'icon-btn icon-btn-labeled save-lib-btn day-save-btn', { labeled: true });
             saveDayBtn.style.marginTop = '0.55rem';
             cardEl.querySelector('.day-save-btn')?.remove();
             sourceBox?.parentElement?.insertBefore(saveDayBtn, sourceBox.nextSibling);
@@ -1816,8 +1871,7 @@
                     calendar: calKey || '',
                     source: 'Patristic Text Archive (CC BY 4.0)',
                     note: `Ακολουθία: ${m.svc}`
-                }), 'control-btn mini-save-btn');
-                savePtaBtn.textContent = isInLibrary(`pta-${m.u}`, civilKey || '', calKey || '') ? '✓' : 'Αποθήκευση';
+                }), 'icon-btn mini-save-btn', { labeled: false });
                 li.append(' ', savePtaBtn);
                 ul.append(li);
             });
@@ -1904,7 +1958,7 @@
                                 calendar: cal,
                                 source: cal === 'old' ? 'Αναγνώσματα (Παλαιό)' : 'Αναγνώσματα (Νέο)',
                                 note: grTitle || eoList[0] || ''
-                            }), 'control-btn mini-save-btn');
+                            }), 'icon-btn icon-btn-labeled mini-save-btn', { labeled: true });
                             rSaveBtn.style.marginTop = '0.45rem';
                             det.append(rSaveBtn);
                             card.append(det);
@@ -2359,18 +2413,24 @@
                 if (pl.email) contacts.push(`Email: ${pl.email}`);
                 if (contacts.length) card.append(createEl('p', 'live-note', contacts.join(' · ')));
 
-                const row = createEl('div', 'hero-cta-row');
-                row.style.justifyContent = 'flex-start';
-                row.style.marginTop = '0.5rem';
+                const row = createEl('div', 'icon-toolbar');
+                const Ico = window.AthosIcons;
                 if (pl.tel) {
-                    const telA = createEl('a', 'control-btn mini-save-btn', 'Κλήση ☎');
-                    telA.href = `tel:${pl.tel.replace(/\s+/g, '')}`;
+                    const telA = Ico
+                        ? Ico.makeControl({ href: `tel:${pl.tel.replace(/\s+/g, '')}`, icon: 'phone', label: `Τηλέφωνο: ${pl.name} (${pl.tel})`, tooltip: `Κλήση: ${pl.tel}`, labeled: true, shortLabel: pl.tel })
+                        : createEl('a', 'control-btn mini-save-btn', pl.tel);
+                    if (!Ico) telA.href = `tel:${pl.tel.replace(/\s+/g, '')}`;
                     row.append(telA);
                 }
-                const mapA = createEl('a', 'control-btn mini-save-btn', 'Χάρτης & Απόσταση →');
-                mapA.href = `../topothesia/index.html?place=${encodeURIComponent(pl.id)}#locationApp`;
+                const mapUrl = `../topothesia/index.html?place=${encodeURIComponent(pl.id)}#locationApp`;
+                const mapA = Ico
+                    ? Ico.makeControl({ href: mapUrl, icon: 'map-pin', label: `Προβολή στον χάρτη: ${pl.name}`, tooltip: 'Προβολή στον χάρτη' })
+                    : createEl('a', 'control-btn mini-save-btn', 'Χάρτης');
+                if (!Ico) mapA.href = mapUrl;
                 row.append(mapA);
-                const remBtn = createEl('button', 'control-btn mini-save-btn', 'Αφαίρεση ✕');
+                const remBtn = Ico
+                    ? Ico.makeControl({ icon: 'x', label: `Αφαίρεση από το πρόγραμμα: ${pl.name}`, tooltip: 'Αφαίρεση από τη λίστα' })
+                    : createEl('button', 'control-btn mini-save-btn', 'Αφαίρεση');
                 remBtn.type = 'button';
                 remBtn.addEventListener('click', () => {
                     window.AthosPlan.removePlace(pl.id);
@@ -3088,15 +3148,22 @@
                 h3.append(a);
                 card.append(h3);
                 if (it.authors) card.append(createEl('p', 'muted-sub', it.authors));
-                const actions = createEl('div', 'hero-cta-row');
-                actions.style.justifyContent = 'flex-start';
-                actions.style.marginTop = '0.5rem';
-                const copyBtn = createEl('button', 'control-btn', 'Αντιγραφή παραπομπής');
+                const actions = createEl('div', 'icon-toolbar');
+                const Ico = window.AthosIcons;
+                const copyBtn = Ico
+                    ? Ico.makeControl({ icon: 'copy', label: `Αντιγραφή παραπομπής: ${it.title}`, tooltip: 'Αντιγραφή παραπομπής' })
+                    : createEl('button', 'control-btn', 'Αντιγραφή παραπομπής');
                 copyBtn.type = 'button';
                 copyBtn.addEventListener('click', async () => {
                     try {
                         await navigator.clipboard.writeText(`${it.title}${it.authors ? ' — ' + it.authors : ''} (${it.yr}) ${it.url}`);
-                        copyBtn.textContent = 'Αντιγράφηκε ✓';
+                        if (Ico) {
+                            copyBtn.classList.add('is-active');
+                            Ico.setIconElement(copyBtn, 'check', { label: 'Αντιγράφηκε' });
+                            Ico.setCardStatus(copyBtn, 'Αντιγράφηκε η παραπομπή');
+                        } else {
+                            copyBtn.textContent = 'Αντιγράφηκε';
+                        }
                     } catch (e) {}
                 });
                 const saveBtn = makeSaveBtn(() => ({
@@ -3106,7 +3173,7 @@
                     url: it.url,
                     source: it.src,
                     note: [it.authors, it.yr, it.pub].filter(Boolean).join(' · ')
-                }), 'control-btn save-lib-btn');
+                }), 'icon-btn save-lib-btn', { labeled: false });
                 actions.append(copyBtn, saveBtn);
                 card.append(actions);
                 out.append(card);

@@ -86,11 +86,18 @@
             return;
         }
 
-        const playBtn = createEl('button', 'control-btn', 'Ακρόαση Κειμένου 🔊');
+        const Ico = window.AthosIcons;
+        const playBtn = Ico
+            ? Ico.makeControl({ icon: 'headphones', label: 'Ακρόαση Κειμένου', tooltip: 'Ακρόαση κειμένου', labeled: true, shortLabel: 'Ακρόαση' })
+            : createEl('button', 'control-btn', 'Ακρόαση Κειμένου');
         playBtn.type = 'button';
-        const pauseBtn = createEl('button', 'control-btn', 'Παύση');
+        const pauseBtn = Ico
+            ? Ico.makeControl({ icon: 'pause', label: 'Παύση ακρόασης', tooltip: 'Παύση', labeled: true, shortLabel: 'Παύση' })
+            : createEl('button', 'control-btn', 'Παύση');
         pauseBtn.type = 'button';
-        const stopBtn = createEl('button', 'control-btn', 'Διακοπή');
+        const stopBtn = Ico
+            ? Ico.makeControl({ icon: 'square', label: 'Διακοπή ακρόασης', tooltip: 'Διακοπή', labeled: true, shortLabel: 'Διακοπή' })
+            : createEl('button', 'control-btn', 'Διακοπή');
         stopBtn.type = 'button';
         const rateSel = document.createElement('select');
         rateSel.className = 'cal-select';
@@ -150,12 +157,24 @@
             return splitOut;
         }
 
+        function setPauseVisual(isPaused) {
+            if (Ico) {
+                Ico.setIconElement(pauseBtn, isPaused ? 'play' : 'pause', {
+                    size: 18,
+                    visibleText: isPaused ? 'Συνέχιση' : 'Παύση',
+                    label: isPaused ? 'Συνέχιση ακρόασης' : 'Παύση ακρόασης'
+                });
+            } else {
+                pauseBtn.textContent = isPaused ? 'Συνέχιση' : 'Παύση';
+            }
+        }
+
         function stopSpeech() {
             activeSession++;
             window.speechSynthesis.cancel();
             pauseBtn.disabled = true;
             stopBtn.disabled = true;
-            pauseBtn.textContent = 'Παύση';
+            setPauseVisual(false);
             progEl.textContent = 'Συνθετική φωνή browser (Web Speech API) — ολοκληρώθηκε ή διακόπηκε.';
         }
 
@@ -189,7 +208,7 @@
             const synth = window.speechSynthesis;
             if (synth.paused) {
                 synth.resume();
-                pauseBtn.textContent = 'Παύση';
+                setPauseVisual(false);
                 return;
             }
             chunks = extractChunks();
@@ -206,8 +225,8 @@
 
         pauseBtn.addEventListener('click', () => {
             const synth = window.speechSynthesis;
-            if (synth.paused) { synth.resume(); pauseBtn.textContent = 'Παύση'; }
-            else if (synth.speaking) { synth.pause(); pauseBtn.textContent = 'Συνέχιση'; }
+            if (synth.paused) { synth.resume(); setPauseVisual(false); }
+            else if (synth.speaking) { synth.pause(); setPauseVisual(true); }
         });
 
         stopBtn.addEventListener('click', stopSpeech);
@@ -231,7 +250,10 @@
             const svg = window.AthosQR.createSvg(fullUrl, Number(host.dataset.qrSize || 148));
             const wrap = createEl('div', 'qr-card-inner');
             const lbl = createEl('p', 'muted-sub', `QR: ${fullUrl}`);
-            const dl = createEl('button', 'control-btn mini-save-btn', 'Λήψη QR (SVG)');
+            const Ico = window.AthosIcons;
+            const dl = Ico
+                ? Ico.makeControl({ icon: 'download', label: `Λήψη κωδικού QR (SVG) για ${fullUrl}`, tooltip: 'Λήψη QR (SVG)', labeled: true, shortLabel: 'QR (SVG)' })
+                : createEl('button', 'control-btn mini-save-btn', 'Λήψη QR (SVG)');
             dl.type = 'button';
             dl.addEventListener('click', () => {
                 const xml = new XMLSerializer().serializeToString(svg);
@@ -610,7 +632,17 @@
                     const fPl = placesData.find((p) => p.id === focusedPlaceId);
                     if (fPl && window.AthosPlan) {
                         const onTrip = window.AthosPlan.hasPlace(fPl.id);
-                        const tBtn = createEl('button', 'control-btn', onTrip ? 'Στο προσκύνημά μου ✓' : `+ Προσθήκη (${fPl.name}) στο προσκύνημα`);
+                        const Ico = window.AthosIcons;
+                        const tBtn = Ico
+                            ? Ico.makeControl({
+                                icon: onTrip ? 'calendar-check' : 'calendar-plus',
+                                label: onTrip ? `Στο προσκύνημά μου (${fPl.name})` : `Προσθήκη (${fPl.name}) στο προσκύνημα`,
+                                tooltip: onTrip ? 'Στο προσκύνημα' : 'Προσθήκη στο πρόγραμμα',
+                                pressed: onTrip,
+                                labeled: true,
+                                shortLabel: onTrip ? `Στο πρόγραμμα (${fPl.name})` : `Προσθήκη (${fPl.name})`
+                            })
+                            : createEl('button', 'control-btn', onTrip ? 'Στο προσκύνημά μου' : `Προσθήκη (${fPl.name})`);
                         tBtn.type = 'button';
                         tBtn.addEventListener('click', () => window.AthosPlan.togglePlace(fPl.id, { name: fPl.name }));
                         linksRow.append(tBtn);
@@ -697,16 +729,19 @@
                     if (pl.desc) card.append(createEl('p', 'muted-sub', pl.desc));
                     if (mapNotes[pl.id]) card.append(createEl('p', 'live-note', `Τοπική σημείωση: ${mapNotes[pl.id]}`));
 
-                    const row = createEl('div', 'hero-cta-row');
-                    row.style.justifyContent = 'flex-start';
-                    row.style.marginTop = '0.5rem';
+                    const row = createEl('div', 'icon-toolbar');
+                    const Ico = window.AthosIcons;
 
-                    const gMaps = createEl('a', 'control-btn mini-save-btn', 'Οδηγίες Maps ↗');
-                    gMaps.href = mapsDirUrl(pl.lat, pl.lon);
-                    gMaps.target = '_blank'; gMaps.rel = 'noopener noreferrer';
+                    const gMaps = Ico
+                        ? Ico.makeControl({ href: mapsDirUrl(pl.lat, pl.lon), external: true, icon: 'navigation', label: `Οδηγίες μετάβασης: ${pl.name}`, tooltip: 'Οδηγίες μετάβασης (Maps)' })
+                        : createEl('a', 'control-btn mini-save-btn', 'Οδηγίες Maps');
+                    if (!Ico) { gMaps.href = mapsDirUrl(pl.lat, pl.lon); gMaps.target = '_blank'; gMaps.rel = 'noopener noreferrer'; }
 
-                    const wantBtn = createEl('button', 'control-btn mini-save-btn', isWant ? 'Θέλω ★' : 'Θέλω');
-                    wantBtn.type = 'button';
+                    const wantM = Ico ? Ico.metaFor('favorite', isWant, pl.name) : null;
+                    const wantBtn = Ico
+                        ? Ico.makeControl({ icon: wantM.icon, label: isWant ? `Θέλω να επισκεφθώ (επιλεγμένο): ${pl.name}` : `Θέλω να επισκεφθώ: ${pl.name}`, tooltip: 'Θέλω να επισκεφθώ', pressed: isWant })
+                        : createEl('button', 'control-btn mini-save-btn', isWant ? 'Θέλω' : 'Θέλω');
+                    wantBtn.dataset.iconFill = '1';
                     wantBtn.addEventListener('click', () => {
                         const st = readMyMapState();
                         st.want = st.want.includes(pl.id) ? st.want.filter((x) => x !== pl.id) : [...st.want, pl.id];
@@ -714,8 +749,10 @@
                         updateLocationView(false);
                     });
 
-                    const visBtn = createEl('button', 'control-btn mini-save-btn', isVisited ? 'Επισκέφθηκα ✓' : 'Επισκέφθηκα');
-                    visBtn.type = 'button';
+                    const visM = Ico ? Ico.metaFor('visited', isVisited, pl.name) : null;
+                    const visBtn = Ico
+                        ? Ico.makeControl({ icon: visM.icon, label: visM.label, tooltip: visM.tooltip, pressed: isVisited })
+                        : createEl('button', 'control-btn mini-save-btn', isVisited ? 'Επισκέφθηκα' : 'Επισκέφθηκα');
                     visBtn.addEventListener('click', () => {
                         const st = readMyMapState();
                         st.visited = st.visited.includes(pl.id) ? st.visited.filter((x) => x !== pl.id) : [...st.visited, pl.id];
@@ -723,8 +760,10 @@
                         updateLocationView(false);
                     });
 
-                    const noteBtn = createEl('button', 'control-btn mini-save-btn', mapNotes[pl.id] ? 'Σημείωση ✎' : '+ Σημείωση');
-                    noteBtn.type = 'button';
+                    const noteM = Ico ? Ico.metaFor('note', Boolean(mapNotes[pl.id]), pl.name) : null;
+                    const noteBtn = Ico
+                        ? Ico.makeControl({ icon: noteM.icon, label: noteM.label, tooltip: noteM.tooltip, pressed: Boolean(mapNotes[pl.id]) })
+                        : createEl('button', 'control-btn mini-save-btn', mapNotes[pl.id] ? 'Σημείωση' : 'Σημείωση');
                     noteBtn.addEventListener('click', () => {
                         const curNote = readMapNotes()[pl.id] || '';
                         const nextNote = window.prompt(`Τοπική σημείωση επίσκεψης για ${pl.name} (μένει μόνο στον browser):`, curNote);
@@ -968,16 +1007,30 @@
                     card.append(createEl('span', 'hub-card-kicker', `${r.dist.toFixed(1)} χλμ · OpenStreetMap`));
                     card.append(createEl('h3', '', r.name));
                     if (r.addr) card.append(createEl('p', 'muted-sub', r.addr));
-                    const cRow = createEl('div', 'hero-cta-row');
-                    cRow.style.justifyContent = 'flex-start';
-                    cRow.style.marginTop = '0.45rem';
-                    const gA = createEl('a', 'control-btn mini-save-btn', 'Google Maps ↗');
-                    gA.href = mapsDirUrl(r.lat, r.lon); gA.target = '_blank'; gA.rel = 'noopener noreferrer';
-                    const favBtn = createEl('button', 'control-btn mini-save-btn', favIds.has(r.id) ? 'Αγαπημένος Ναός ★' : '+ Αγαπημένος Ναός');
-                    favBtn.type = 'button';
+                    const cRow = createEl('div', 'icon-toolbar');
+                    const Ico = window.AthosIcons;
+                    const gA = Ico
+                        ? Ico.makeControl({ href: mapsDirUrl(r.lat, r.lon), external: true, icon: 'navigation', label: `Οδηγίες μετάβασης: ${r.name}`, tooltip: 'Οδηγίες μετάβασης (Maps)' })
+                        : createEl('a', 'control-btn mini-save-btn', 'Google Maps');
+                    if (!Ico) { gA.href = mapsDirUrl(r.lat, r.lon); gA.target = '_blank'; gA.rel = 'noopener noreferrer'; }
+                    const isFavCh = favIds.has(r.id);
+                    const favM = Ico ? Ico.metaFor('favorite', isFavCh, r.name) : null;
+                    const favBtn = Ico
+                        ? Ico.makeControl({ icon: 'heart', label: favM.label, tooltip: favM.tooltip, pressed: isFavCh })
+                        : createEl('button', 'control-btn mini-save-btn', isFavCh ? 'Αγαπημένος Ναός' : 'Αγαπημένος Ναός');
+                    favBtn.dataset.iconFill = '1';
                     favBtn.addEventListener('click', () => {
                         const on = toggleFavChurch(r);
-                        favBtn.textContent = on ? 'Αγαπημένος Ναός ★' : '+ Αγαπημένος Ναός';
+                        if (Ico) {
+                            const nextM = Ico.metaFor('favorite', on, r.name);
+                            favBtn.classList.toggle('is-active', on);
+                            favBtn.setAttribute('aria-pressed', String(on));
+                            favBtn.setAttribute('aria-label', nextM.label);
+                            favBtn.dataset.tooltip = nextM.tooltip;
+                            favBtn.title = nextM.tooltip;
+                        } else {
+                            favBtn.textContent = on ? 'Αγαπημένος Ναός' : 'Αγαπημένος Ναός';
+                        }
                     });
                     cRow.append(gA, favBtn);
                     card.append(cRow);

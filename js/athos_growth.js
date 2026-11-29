@@ -454,18 +454,30 @@
             filterBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.recipeCat === activeCat)));
         }
 
-        // Inject favorite toggle on every recipe card
+        // Inject unified heart favorite toggle on every recipe card inside a compact .icon-toolbar
+        const Ico = window.AthosIcons;
         cards.forEach((c) => {
             const rid = c.dataset.saveId || '';
             if (!rid || c.querySelector('.fav-recipe-btn')) return;
-            const btn = createEl('button', 'control-btn mini-save-btn fav-recipe-btn', '');
+            const titleTxt = c.querySelector('h2, h3')?.textContent?.trim() || 'Συνταγή';
+            const toolbar = c.querySelector('.icon-toolbar, .moni-card-actions, .hero-cta-row') || createEl('div', 'icon-toolbar');
+            if (!toolbar.parentElement) c.append(toolbar);
+            const btn = createEl('button', 'icon-btn fav-recipe-btn', '');
             btn.type = 'button';
-            btn.style.marginTop = '0.45rem';
-            btn.style.marginRight = '0.4rem';
+            btn.dataset.iconFill = '1';
             const syncBtn = () => {
                 const on = readFavs().includes(rid);
-                btn.textContent = on ? 'Αγαπημένη Συνταγή ★' : '+ Στις Αγαπημένες';
                 btn.setAttribute('aria-pressed', String(on));
+                btn.classList.toggle('is-active', on);
+                if (Ico) {
+                    const m = Ico.metaFor('favorite', on, titleTxt);
+                    btn.setAttribute('aria-label', m.label);
+                    btn.dataset.tooltip = m.tooltip;
+                    btn.title = m.tooltip;
+                    Ico.setIconElement(btn, m.icon, { size: 20, label: m.label });
+                } else {
+                    btn.textContent = on ? 'Αγαπημένη Συνταγή' : 'Αγαπημένη';
+                }
             };
             syncBtn();
             btn.addEventListener('click', () => {
@@ -477,12 +489,14 @@
                 syncBtn();
                 applyFilter();
             });
-            c.append(btn);
+            toolbar.append(btn);
         });
 
         const firstFilterBar = filterBtns[0]?.parentElement;
         if (firstFilterBar && !firstFilterBar.querySelector('[data-recipe-cat="fav"]')) {
-            const favFilter = createEl('button', 'control-btn', 'Αγαπημένες ★');
+            const favFilter = Ico
+                ? Ico.makeControl({ icon: 'heart', label: 'Φίλτρο: Αγαπημένες συνταγές', tooltip: 'Μόνο αγαπημένες συνταγές', labeled: true, shortLabel: 'Αγαπημένες' })
+                : createEl('button', 'control-btn', 'Αγαπημένες');
             favFilter.type = 'button';
             favFilter.dataset.recipeCat = 'fav';
             favFilter.setAttribute('aria-pressed', 'false');

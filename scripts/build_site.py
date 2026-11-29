@@ -97,8 +97,62 @@ SPRITE = (
     '<symbol id="ornament-diamond" viewBox="0 0 300 24">'
     '<g fill="none" stroke="currentColor" stroke-width="1.2">'
     '<path d="M0 12H130L150 2L170 12H300M130 12L150 22L170 12"/><circle cx="150" cy="12" r="3"/></g></symbol>'
+    '<symbol id="ico-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>'
+    '<symbol id="ico-bell-ring" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/><path d="M22 8c0-2.3-.8-4.3-2-6"/></symbol>'
+    '<symbol id="ico-bookmark" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></symbol>'
+    '<symbol id="ico-bookmark-check" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/><path d="m9 10 2 2 4-4"/></symbol>'
+    '<symbol id="ico-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>'
+    '<symbol id="ico-calendar-plus" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M10 16h4"/><path d="M12 14v4"/></symbol>'
+    '<symbol id="ico-calendar-check" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol>'
+    '<symbol id="ico-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></symbol>'
+    '<symbol id="ico-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>'
+    '<symbol id="ico-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>'
+    '<symbol id="ico-navigation" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></symbol>'
+    '<symbol id="ico-locate-fixed" viewBox="0 0 24 24"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></symbol>'
+    '<symbol id="ico-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></symbol>'
+    '<symbol id="ico-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>'
+    '<symbol id="ico-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>'
+    '<symbol id="ico-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>'
+    '<symbol id="ico-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>'
+    '<symbol id="ico-share-2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></symbol>'
+    '<symbol id="ico-qr-code" viewBox="0 0 24 24"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></symbol>'
+    '<symbol id="ico-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>'
+    '<symbol id="ico-cloud-download" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m8 17 4 4 4-4"/></symbol>'
+    '<symbol id="ico-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></symbol>'
+    '<symbol id="ico-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>'
+    '<symbol id="ico-book-open" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>'
+    '<symbol id="ico-headphones" viewBox="0 0 24 24"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></symbol>'
+    '<symbol id="ico-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>'
+    '<symbol id="ico-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol>'
+    '<symbol id="ico-square" viewBox="0 0 24 24"><rect width="14" height="14" x="5" y="5" rx="2"/></symbol>'
+    '<symbol id="ico-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>'
+    '<symbol id="ico-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>'
+    '<symbol id="ico-trash-2" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></symbol>'
+    '<symbol id="ico-layout-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>'
+    '<symbol id="ico-list" viewBox="0 0 24 24"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></symbol>'
+    '<symbol id="ico-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>'
+    '<symbol id="ico-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>'
+    '<symbol id="ico-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>'
+    '<symbol id="ico-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>'
+    '<symbol id="ico-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>'
+    '<symbol id="ico-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>'
+    '<symbol id="ico-file-pen" viewBox="0 0 24 24"><path d="M12.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v9.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M13.378 15.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></symbol>'
+    '<symbol id="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>'
+    '<symbol id="ico-calendar" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></symbol>'
+    '<symbol id="ico-landmark" viewBox="0 0 24 24"><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/></symbol>'
+    '<symbol id="ico-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>'
+    '<symbol id="ico-more-horizontal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>'
     '</svg>'
 )
+
+
+def ico_svg(name, size=20):
+    return (
+        f'<svg class="athos-ico" width="{size}" height="{size}" viewBox="0 0 24 24" '
+        f'fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" '
+        f'stroke-linejoin="round" aria-hidden="true" focusable="false">'
+        f'<use href="#ico-{esc(name)}"/></svg>'
+    )
 
 CREATED = []
 
@@ -158,15 +212,15 @@ def shared_date_bar_html(route):
             <div class="shared-date-top">
                 <strong id="sharedDateLabel">Επιλεγμένη ημερομηνία: —</strong>
                 <div class="shared-date-controls">
-                    <button type="button" class="control-btn" id="sharedPrevBtn" aria-label="Προηγούμενη ημέρα">←</button>
+                    <button type="button" class="icon-btn" id="sharedPrevBtn" aria-label="Προηγούμενη ημέρα" data-tooltip="Προηγούμενη ημέρα" title="Προηγούμενη ημέρα">{ico_svg('chevron-left', 20)}</button>
                     <label class="sr-only" for="sharedDateInput">Κοινή ημερομηνία μελέτης</label>
                     <input type="date" id="sharedDateInput" class="cal-date-input" min="1925-01-01" max="2099-12-31">
-                    <button type="button" class="control-btn" id="sharedNextBtn" aria-label="Επόμενη ημέρα">→</button>
+                    <button type="button" class="icon-btn" id="sharedNextBtn" aria-label="Επόμενη ημέρα" data-tooltip="Επόμενη ημέρα" title="Επόμενη ημέρα">{ico_svg('chevron-right', 20)}</button>
                     <button type="button" class="control-btn" id="sharedTodayBtn">Σήμερα</button>
                     <button type="button" class="control-btn" data-shared-cal="old" aria-pressed="true">Παλαιό</button>
                     <button type="button" class="control-btn" data-shared-cal="new" aria-pressed="false">Νέο</button>
                     <button type="button" class="control-btn" data-shared-cal="both" aria-pressed="false">Και τα δύο</button>
-                    <button type="button" class="control-btn" id="sharedShareBtn">Κοινοποίηση</button>
+                    <button type="button" class="icon-btn" id="sharedShareBtn" aria-label="Κοινοποίηση ημερομηνίας" data-tooltip="Κοινοποίηση" title="Κοινοποίηση">{ico_svg('share-2', 20)}</button>
                 </div>
             </div>
             <div class="shared-date-links">
@@ -249,17 +303,17 @@ def chant_player_html(route):
             <label class="sr-only" for="chantVolume">Ένταση ήχου</label>
             <input type="range" id="chantVolume" class="chant-volume" min="0" max="1" step="0.05" value="0.7" aria-label="Ένταση ήχου">
         </div>
-        <button type="button" id="chantCollapseBtn" class="control-btn chant-collapse-btn" aria-label="Σύμπτυξη / ανάπτυξη player" aria-expanded="true">▾</button>
+        <button type="button" id="chantCollapseBtn" class="control-btn chant-collapse-btn" aria-label="Σύμπτυξη / ανάπτυξη player" aria-expanded="true">{ico_svg('chevron-down', 18)}</button>
     </div>'''
 
 
 def mobile_bottom_nav(route, group):
     tabs = [
-        ('Σήμερα', 'index.html', 'today', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'),
-        ('Ημερολόγιο', 'imerologio/index.html', 'imerologio', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>'),
-        ('Άθως', 'mones/index.html', 'mones', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v4M10 4h4M4 21h16M6 21V11a6 6 0 0 1 12 0v10"/></svg>'),
-        ('Βιβλιοθήκη', 'anagnostirio/index.html', 'anagnostirio', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>'),
-        ('Εγώ', 'proskynitari/index.html', 'proskynitari', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'),
+        ('Σήμερα', 'index.html', 'today', ico_svg('sun', 20)),
+        ('Ημερολόγιο', 'imerologio/index.html', 'imerologio', ico_svg('calendar', 20)),
+        ('Άθως', 'mones/index.html', 'mones', ico_svg('landmark', 20)),
+        ('Βιβλιοθήκη', 'anagnostirio/index.html', 'anagnostirio', ico_svg('book-open', 20)),
+        ('Εγώ', 'proskynitari/index.html', 'proskynitari', ico_svg('user', 20)),
     ]
     links = []
     for lbl, target, tid, icon in tabs:
@@ -452,6 +506,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
     </footer>
     {mobile_bottom_nav(route, group)}
     {player_html}
+    <script defer src="{esc(rel(route, 'js/athos_icons.js'))}"></script>
     {extra_scripts}
     <script defer src="{esc(rel(route, 'js/site.js'))}"></script>
 </body>
@@ -462,39 +517,63 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
 
 def monastery_card_html(route, item, detail_route=None, show_detail_link=True, inst_id=''):
     rank_html = f'<span class="monastery-rank">{esc(item["rank"])}</span>' if item.get('rank') else ''
-    tel_html = (
-        f'<div class="monastery-contact-row"><span>Τηλ.</span> '
-        f'<a href="{esc(item["telHref"])}" class="contact-link">{esc(item["tel"])}</a></div>'
-        if item.get('tel')
-        else ''
-    )
-    email_html = (
-        f'<div class="monastery-contact-row"><span>Email</span> '
-        f'<a href="mailto:{esc(item["email"])}" class="contact-link">{esc(item["email"])}</a></div>'
-        if item.get('email')
-        else ''
-    )
-    det_html = (
-        f'<a href="{esc(rel(route, detail_route))}" class="detail-link">Σελίδα καθιδρύματος →</a>'
+    name_esc = esc(item['name'])
+    title_html = (
+        f'<h3><a href="{esc(rel(route, detail_route))}">{name_esc}</a></h3>'
         if (show_detail_link and detail_route)
-        else ''
+        else f'<h3>{name_esc}</h3>'
     )
+    tel_val = item.get('tel') or ''
+    email_val = item.get('email') or ''
+    if show_detail_link:
+        tel_html = (
+            f'<a href="{esc(item["telHref"])}" class="moni-phone-link" aria-label="Τηλεφωνική επικοινωνία: {name_esc} ({esc(tel_val)})">'
+            f'{ico_svg("phone", 16)}<span>{esc(tel_val)}</span></a>'
+            if tel_val else ''
+        )
+        email_btns = (
+            f'<a href="mailto:{esc(email_val)}" class="icon-btn" data-tooltip="Αποστολή email φιλοξενίας" title="Αποστολή email: {esc(email_val)}" aria-label="Αποστολή email φιλοξενίας: {name_esc}">{ico_svg("mail", 18)}</a>'
+            f'<button type="button" class="icon-btn js-email-toggle" aria-expanded="false" data-tooltip="Προβολή &amp; αντιγραφή email" title="Προβολή &amp; αντιγραφή email" aria-label="Προβολή email: {esc(email_val)}">{ico_svg("copy", 18)}</button>'
+            if email_val else ''
+        )
+        email_drawer = (
+            f'<div class="moni-email-drawer" hidden>'
+            f'<a href="mailto:{esc(email_val)}" class="contact-link">{esc(email_val)}</a>'
+            f'<button type="button" class="icon-btn js-copy-text" data-copy-value="{esc(email_val)}" data-tooltip="Αντιγραφή email" title="Αντιγραφή email" aria-label="Αντιγραφή {esc(email_val)}">{ico_svg("copy", 16)}</button>'
+            f'</div>'
+            if email_val else ''
+        )
+        contact_inner = f'<div class="moni-contact-strip">{tel_html}{email_btns}</div>{email_drawer}'
+    else:
+        tel_html = (
+            f'<div class="monastery-contact-row"><span class="moni-contact-label">{ico_svg("phone", 16)} Τηλ.</span> '
+            f'<a href="{esc(item["telHref"])}" class="contact-link">{esc(tel_val)}</a></div>'
+            if tel_val else ''
+        )
+        email_html = (
+            f'<div class="monastery-contact-row"><span class="moni-contact-label">{ico_svg("mail", 16)} Email</span> '
+            f'<a href="mailto:{esc(email_val)}" class="contact-link">{esc(email_val)}</a> '
+            f'<button type="button" class="icon-btn js-copy-text" data-copy-value="{esc(email_val)}" data-tooltip="Αντιγραφή email" title="Αντιγραφή email" aria-label="Αντιγραφή {esc(email_val)}">{ico_svg("copy", 16)}</button></div>'
+            if email_val else ''
+        )
+        contact_inner = f'{tel_html}{email_html}'
+
     follow_attr = f' data-follow-moni="{esc(inst_id)}"' if inst_id else ''
     save_attr = (
-        f' data-save-host data-save-id="moni-{esc(inst_id)}" data-save-type="Μονή / Σκήτη"'
-        f' data-save-title="{esc(item["name"])}" data-save-url="{esc(detail_route or route)}"'
+        f' data-save-host data-save-id="{esc(inst_id)}" data-save-type="Μονή / Σκήτη"'
+        f' data-save-title="{name_esc}" data-save-url="{esc(detail_route or route)}"'
         f' data-save-source="Κατάλογος Αγίου Όρους" data-save-note="{esc(item["desc"])}"'
         if inst_id else ''
     )
-    search_attr = esc(f"{item['name']} {item['desc']} {item.get('tel') or ''} {item.get('email') or ''}")
+    search_attr = esc(f"{item['name']} {item['desc']} {tel_val} {email_val}")
     return (
         f'<article class="monastery-card" data-filter-item data-search="{search_attr}"{follow_attr}{save_attr}>'
         f'{rank_html}'
-        f'<h3>{esc(item["name"])}</h3>'
+        f'{title_html}'
         f'<p>{esc(item["desc"])}</p>'
-        f'<div class="monastery-contact">{tel_html}{email_html}</div>'
-        f'{det_html}'
-        f'<div class="moni-card-actions hero-cta-row" style="justify-content:flex-start;margin-top:0.6rem"></div>'
+        f'<div class="monastery-contact">{contact_inner}</div>'
+        f'<div class="moni-card-actions icon-toolbar"></div>'
+        f'<p class="moni-action-status" data-action-status aria-live="polite">Επίλεξε μια προσωπική ενέργεια</p>'
         f'</article>'
     )
 
@@ -984,8 +1063,8 @@ def build():
             <label for="filterInput" class="sr-only">Αναζήτηση Μονής ή Σκήτης</label>
             <input type="search" id="filterInput" class="search-input" placeholder="Αναζήτηση Μονής ή Σκήτης (π.χ. Λαύρα, Βατοπέδι, Αγίας Άννας)...">
             <div class="view-toggle-group" role="group" aria-label="Τρόπος προβολής καταλόγου">
-                <button type="button" class="control-btn" id="viewCardsBtn" aria-pressed="true">Κάρτες</button>
-                <button type="button" class="control-btn" id="viewCompactBtn" aria-pressed="false">Συμπαγής Κατάλογος</button>
+                <button type="button" class="icon-btn icon-btn-labeled is-active" id="viewCardsBtn" aria-pressed="true" data-tooltip="Προβολή καρτών" title="Προβολή καρτών">{ico_svg('layout-grid', 18)}<span>Κάρτες</span></button>
+                <button type="button" class="icon-btn icon-btn-labeled" id="viewCompactBtn" aria-pressed="false" data-tooltip="Προβολή καταλόγου" title="Προβολή καταλόγου">{ico_svg('list', 18)}<span>Κατάλογος</span></button>
             </div>
         </div>
         <p id="filterCount" class="status-line" aria-live="polite"></p>
@@ -1133,25 +1212,25 @@ def build():
             </div>
             <div class="gallery-grid" id="galleryGrid"></div>
             <div class="pager">
-                <button type="button" class="control-btn" id="prevPage">← Προηγούμενη</button>
+                <button type="button" class="icon-btn icon-btn-labeled" id="prevPage" aria-label="Προηγούμενη σελίδα" title="Προηγούμενη">{ico_svg('chevron-left', 18)}<span>Προηγούμενη</span></button>
                 <span id="pageCount"></span>
-                <button type="button" class="control-btn" id="nextPage">Επόμενη →</button>
+                <button type="button" class="icon-btn icon-btn-labeled" id="nextPage" aria-label="Επόμενη σελίδα" title="Επόμενη"><span>Επόμενη</span>{ico_svg('chevron-right', 18)}</button>
             </div>
             <noscript><p class="detail-note">Απαιτείται ενεργοποιημένη JavaScript για τη σελιδοποιημένη προβολή των εικόνων.</p></noscript>
             <dialog id="galleryDialog" class="dialog-lightbox" aria-label="Προβολή εικόνας">
                 <div class="dialog-top">
                     <span id="dialogNumber"></span>
                     <div class="dialog-top-actions">
-                        <button type="button" class="control-btn" id="dialogZoom" aria-pressed="false" aria-label="Μεγέθυνση εικόνας">2×</button>
-                        <button type="button" class="control-btn" id="dialogClose" autofocus>Κλείσιμο ✕</button>
+                        <button type="button" class="icon-btn" id="dialogZoom" aria-pressed="false" aria-label="Μεγέθυνση εικόνας" title="Μεγέθυνση 2×">2×</button>
+                        <button type="button" class="icon-btn" id="dialogClose" aria-label="Κλείσιμο προβολής" title="Κλείσιμο" autofocus>{ico_svg('x', 20)}</button>
                     </div>
                 </div>
                 <div class="dialog-stage"><img id="dialogPhoto" alt=""></div>
                 <p id="dialogCaption" class="dialog-caption"></p>
                 <div class="hero-cta-row">
-                    <button type="button" class="control-btn" id="dialogPrev">← Προηγούμενη</button>
-                    <button type="button" class="control-btn" id="dialogNext">Επόμενη →</button>
-                    <a class="control-btn" id="dialogOriginal" target="_blank" rel="noopener noreferrer">Πλήρης εικόνα</a>
+                    <button type="button" class="icon-btn icon-btn-labeled" id="dialogPrev" aria-label="Προηγούμενη εικόνα">{ico_svg('chevron-left', 18)}<span>Προηγούμενη</span></button>
+                    <button type="button" class="icon-btn icon-btn-labeled" id="dialogNext" aria-label="Επόμενη εικόνα"><span>Επόμενη</span>{ico_svg('chevron-right', 18)}</button>
+                    <a class="icon-btn icon-btn-labeled" id="dialogOriginal" target="_blank" rel="noopener noreferrer">{ico_svg('external-link', 18)}<span>Πλήρης εικόνα</span></a>
                 </div>
             </dialog>
         </div></section>'''
@@ -2361,12 +2440,19 @@ def build():
     en_mon_route = 'en/monasteries/index.html'
     en_mon_cards_list = []
     for i, m in enumerate(DATA['monasteries'], 1):
-        t_row = f'<div>Tel: <a href="{esc(m["telHref"])}">{esc(m["tel"])}</a></div>' if m.get('tel') else ''
-        e_row = f'<div>Email: <a href="mailto:{esc(m["email"])}">{esc(m["email"])}</a></div>' if m.get('email') else ''
+        t_row = (
+            f'<a href="{esc(m["telHref"])}" class="moni-phone-link" aria-label="Telephone {esc(m["name"])}: {esc(m["tel"])}">'
+            f'{ico_svg("phone", 16)}<span>{esc(m["tel"])}</span></a>'
+            if m.get('tel') else ''
+        )
+        e_row = (
+            f'<a href="mailto:{esc(m["email"])}" class="icon-btn" data-tooltip="Send hospitality email" title="{esc(m["email"])}" aria-label="Email {esc(m["name"])}: {esc(m["email"])}">{ico_svg("mail", 18)}</a>'
+            if m.get('email') else ''
+        )
         en_mon_cards_list.append(
             f'<article class="monastery-card"><span class="monastery-rank">{esc(m["rank"])}</span>'
             f'<h3><a href="{esc(rel(en_mon_route, f"mones/moni-{i:02d}/index.html"))}">{esc(m["name"])}</a></h3>'
-            f'<p>{esc(m["desc"])}</p><div class="monastery-contact">{t_row}{e_row}</div></article>'
+            f'<p>{esc(m["desc"])}</p><div class="monastery-contact"><div class="moni-contact-strip">{t_row}{e_row}</div></div></article>'
         )
     en_mon_cards = ''.join(en_mon_cards_list)
     en_mon_body = f'''

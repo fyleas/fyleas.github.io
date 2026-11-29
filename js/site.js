@@ -106,7 +106,9 @@
             if (monasteryGrid) monasteryGrid.classList.toggle('compact-view', compact);
             if (sketeGrid) sketeGrid.classList.toggle('compact-view', compact);
             viewCardsBtn.setAttribute('aria-pressed', compact ? 'false' : 'true');
+            viewCardsBtn.classList.toggle('is-active', !compact);
             viewCompactBtn.setAttribute('aria-pressed', compact ? 'true' : 'false');
+            viewCompactBtn.classList.toggle('is-active', compact);
         }
         viewCardsBtn.addEventListener('click', () => setCompact(false));
         viewCompactBtn.addEventListener('click', () => setCompact(true));
@@ -449,15 +451,24 @@
         const collapseBtn = qs('#chantCollapseBtn');
         const playerBox = qs('#chantPlayer');
         if (collapseBtn && playerBox) {
+            const setCollapseIcon = (col) => {
+                if (window.AthosIcons) {
+                    window.AthosIcons.setIconElement(collapseBtn, col ? 'chevron-left' : 'chevron-down', { size: 18, label: col ? 'Ανάπτυξη player' : 'Σύμπτυξη player' });
+                } else {
+                    collapseBtn.textContent = col ? '▴' : '▾';
+                }
+            };
             if (window.matchMedia('(max-width: 640px)').matches) {
                 playerBox.classList.add('is-collapsed');
                 collapseBtn.setAttribute('aria-expanded', 'false');
-                collapseBtn.textContent = '▴';
+                setCollapseIcon(true);
+            } else {
+                setCollapseIcon(false);
             }
             collapseBtn.addEventListener('click', () => {
                 const col = playerBox.classList.toggle('is-collapsed');
                 collapseBtn.setAttribute('aria-expanded', col ? 'false' : 'true');
-                collapseBtn.textContent = col ? '▴' : '▾';
+                setCollapseIcon(col);
             });
         }
     }
@@ -472,11 +483,15 @@
             head.className = 'athos-sheet-head';
             const h = document.createElement('h3');
             h.textContent = opts?.title || 'Επιλογές';
-            const closeBtn = document.createElement('button');
-            closeBtn.type = 'button';
-            closeBtn.className = 'control-btn mini-save-btn';
-            closeBtn.textContent = 'Κλείσιμο ✕';
-            closeBtn.setAttribute('aria-label', 'Κλείσιμο');
+            const closeBtn = window.AthosIcons
+                ? window.AthosIcons.makeControl({ icon: 'x', label: 'Κλείσιμο', tooltip: 'Κλείσιμο' })
+                : document.createElement('button');
+            if (!window.AthosIcons) {
+                closeBtn.type = 'button';
+                closeBtn.className = 'icon-btn';
+                closeBtn.textContent = 'Κλείσιμο';
+                closeBtn.setAttribute('aria-label', 'Κλείσιμο');
+            }
             head.append(h, closeBtn);
 
             const body = document.createElement('div');
