@@ -62,7 +62,9 @@
         'athos-study-planner-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: false },
         'athos-pantry-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: true },
         'athos-feast-checklists-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: true },
-        'athos-pilgrimage-readiness-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: true }
+        'athos-pilgrimage-readiness-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: true },
+        'athos-analogion-prefs-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: false },
+        'athos-pilgrim-office-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: true }
     };
 
     const HOME_SECTIONS_META = [
@@ -690,24 +692,19 @@
         if (enabledSlots.includes('calendar') && Array.isArray(cloudData.calendar?.events)) {
             const delEvs = new Set(tombs.eventIds || []);
             const prevEvs = new Set(prevSyncedIds.events || []);
-            if (typeof window.AthosPersonalCalendar?.mergeRemoteEvents === 'function') {
-                const merged = window.AthosPersonalCalendar.mergeRemoteEvents(cloudData.calendar.events, Array.from(delEvs));
-                acc.writeKey(KEYS.events, merged);
-            } else {
-                const curEv = readScopedJSON(KEYS.events, []);
-                const mergedEvs = mergeListThreeWay(
-                    cloudData.calendar.events,
-                    curEv,
-                    (e) => e?.id || '',
-                    delEvs,
-                    prevEvs,
-                    150,
-                    {
-                        mergePair: (localEv, remoteEv) => ((Number(remoteEv.updatedRev) || 1) >= (Number(localEv.updatedRev) || 1) ? remoteEv : localEv)
-                    }
-                );
-                acc.writeKey(KEYS.events, mergedEvs);
-            }
+            const curEv = readScopedJSON(KEYS.events, []);
+            const mergedEvs = mergeListThreeWay(
+                cloudData.calendar.events,
+                curEv,
+                (e) => e?.id || '',
+                delEvs,
+                prevEvs,
+                150,
+                {
+                    mergePair: (localEv, remoteEv) => ((Number(remoteEv.updatedRev) || 1) >= (Number(localEv.updatedRev) || 1) ? remoteEv : localEv)
+                }
+            );
+            acc.writeKey(KEYS.events, mergedEvs);
             localRevs.calendar = Math.max(localRevs.calendar || 0, Number(cloudData.calendar.revision) || 0);
             applied++;
         }

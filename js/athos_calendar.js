@@ -417,6 +417,7 @@
         let searchQuery = '';
         let editingId = '';
         let editingOccDate = '';
+        let editingSeriesDate = '';
 
         const statusEl = qs('#wsCalStatus');
         const monthLbl = qs('#wsCalMonthTitle');
@@ -441,6 +442,8 @@
         function setDefaultForm(dateOverride) {
             editingId = '';
             editingOccDate = '';
+            editingSeriesDate = '';
+            if (formBox) delete formBox.dataset.seriesDate;
             if (titleIn) titleIn.value = '';
             if (dateIn) dateIn.value = dateOverride && isStrictlyValidCivilDate(dateOverride) ? dateOverride : anchorDate;
             if (endDateIn) endDateIn.value = '';
@@ -462,6 +465,8 @@
             if (!raw) return;
             editingId = raw.id;
             editingOccDate = occ.occurrenceDate;
+            editingSeriesDate = raw.date;
+            if (formBox) formBox.dataset.seriesDate = raw.date;
             if (titleIn) titleIn.value = occ.title;
             if (dateIn) dateIn.value = occ.occurrenceDate;
             if (endDateIn) endDateIn.value = raw.endDate || '';
@@ -688,17 +693,28 @@
         }, { signal });
 
         saveBtn?.addEventListener('click', () => {
+            const isSeriesEdit = Boolean(editingId && scopeSel?.value !== 'occurrence');
+            const orig = isSeriesEdit ? readRawEvents().find((e) => e.id === editingId) : null;
+            const userDate = dateIn?.value || '';
+            const resolvedDate = (orig && userDate === editingOccDate)
+                ? (editingSeriesDate || formBox?.dataset.seriesDate || orig.date)
+                : userDate;
             const payload = {
                 id: editingId || undefined,
                 title: titleIn?.value || '',
-                date: dateIn?.value || '',
+                date: resolvedDate,
                 endDate: endDateIn?.value || '',
                 allDay: allDayCb ? allDayCb.checked : true,
                 startTime: startIn?.value || '09:00',
                 endTime: endIn?.value || '10:00',
                 category: catSel?.value || 'custom',
                 recurrence: recSel?.value || 'none',
-                color: colorSel?.value || '#b99a58'
+                color: colorSel?.value || '#b99a58',
+                ...(orig ? {
+                    exceptions: orig.exceptions,
+                    overrides: orig.overrides,
+                    sourceRef: orig.sourceRef
+                } : {})
             };
 
             if (editingId && scopeSel?.value === 'occurrence' && editingOccDate) {
@@ -796,18 +812,20 @@
     }
 
     function feastDaysRemaining(mmdd) {
-        const today = new Date();
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const y = today.getFullYear();
         const [mm, dd] = mmdd.split('-').map(Number);
         let target = new Date(y, mm - 1, dd);
         if (target < today) target = new Date(y + 1, mm - 1, dd);
-        const diff = Math.ceil((target - today) / 86400000);
+        const diff = Math.round((target - today) / 86400000);
         return diff;
     }
 
     function feastAutoReset(checklists) {
         let changed = false;
-        const today = new Date();
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const y = today.getFullYear();
         Object.keys(checklists).forEach((fid) => {
             const f = checklists[fid];
@@ -835,13 +853,17 @@
     function exportFeastToIcs(feast) {
         if (!feast || !feast.date) return;
         const [mm, dd] = feast.date.split('-').map(Number);
-        const y = new Date().getFullYear();
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const y = today.getFullYear();
         let target = new Date(y, mm - 1, dd);
-        if (target < new Date()) target = new Date(y + 1, mm - 1, dd);
-        const dStr = `${target.getFullYear()}${pad2(target.getMonth() + 1)}${pad2(target.getDate())}`;
-        const stamp = new Date().toISOString().replace(/[-:]|\.\\d{3}/g, '');
+        if (target < today) target = new Date(y + 1, mm - 1, dd);
+        const dCivil = `${target.getFullYear()}-${pad2(target.getMonth() + 1)}-${pad2(target.getDate())}`;
+        const dStr = dCivil.replace(/-/g, '');
+        const dEndStr = ctx.shiftCivilKey(dCivil, 1).replace(/-/g, '');
+        const stamp = now.toISOString().replace(/[-:]|\.\d{3}/g, '');
         const escI = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
-        const taskList = (feast.tasks || []).map((t) => `${t.done ? '☑' : '☐'} ${t.text}`).join('\\n');
+        const taskList = (feast.tasks || []).map((t) => `${t.done ? '☑' : '☐'} ${t.text}`).join('\n');
         const lines = [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
@@ -851,10 +873,10 @@
             `UID:athos-feast-${Date.now()}@fyleas.github.io`,
             `DTSTAMP:${stamp}`,
             `DTSTART;VALUE=DATE:${dStr}`,
-            `DTEND;VALUE=DATE:${dStr}`,
+            `DTEND;VALUE=DATE:${dEndStr}`,
             'RRULE:FREQ=YEARLY',
             `SUMMARY:${escI(feast.name)}`,
-            `DESCRIPTION:${escI(taskList + (feast.notes ? '\\n\\nΣημειώσεις: ' + feast.notes : ''))}`,
+            `DESCRIPTION:${escI(taskList + (feast.notes ? '\n\nΣημειώσεις: ' + feast.notes : ''))}`,
         ];
         if (feast.advanceDays) {
             lines.push(`BEGIN:VALARM`, `TRIGGER:-P${feast.advanceDays}D`, `ACTION:DISPLAY`, `DESCRIPTION:Προετοιμασία: ${escI(feast.name)}`, `END:VALARM`);
@@ -1253,7 +1275,8 @@
                 if (!name) { statusMsg.textContent = 'Εισάγετε όνομα εορτής.'; return; }
                 if (!/^\d{2}-\d{2}$/.test(dateVal)) { statusMsg.textContent = 'Εισάγετε ημερομηνία σε μορφή ΜΜ-ΗΗ (π.χ. 12-06).'; return; }
                 const [mm, dd] = dateVal.split('-').map(Number);
-                if (mm < 1 || mm > 12 || dd < 1 || dd > 31) { statusMsg.textContent = 'Μη έγκυρη ημερομηνία.'; return; }
+                const dt = new Date(2024, mm - 1, dd);
+                if (mm < 1 || mm > 12 || dd < 1 || dt.getMonth() !== mm - 1 || dt.getDate() !== dd) { statusMsg.textContent = 'Μη έγκυρη ημερομηνία.'; return; }
                 const fid = generateFeastId(name, dateVal);
                 const prev = checklists[fid];
                 checklists[fid] = {

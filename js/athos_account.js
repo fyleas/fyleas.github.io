@@ -47,7 +47,9 @@
         'athos-study-planner-v1',
         'athos-pantry-v1',
         'athos-feast-checklists-v1',
-        'athos-pilgrimage-readiness-v1'
+        'athos-pilgrimage-readiness-v1',
+        'athos-analogion-prefs-v1',
+        'athos-pilgrim-office-v1'
     ];
 
     // Keys that may be written without Google sign-in (device accessibility & public UI preference only)
@@ -675,9 +677,11 @@
         let count = 0;
 
         if (cats.includes('bookmarks')) {
-            const gBm = parseJsonSafe(rawRead('athos-library-v2', 'guest'), []);
-            const uBm = readKey('athos-library-v2', []);
-            if (Array.isArray(gBm) && gBm.length) {
+            const rawGBm = parseJsonSafe(rawRead('athos-library-v2', 'guest'), []);
+            const gBm = Array.isArray(rawGBm) ? rawGBm : [];
+            const rawUBm = readKey('athos-library-v2', []);
+            const uBm = Array.isArray(rawUBm) ? rawUBm : [];
+            if (gBm.length) {
                 const seen = new Set(uBm.map((x) => `${x.id}|${x.civilDate || ''}|${x.calendar || ''}`));
                 const merged = [...uBm];
                 gBm.forEach((it) => {
@@ -693,16 +697,20 @@
         }
 
         if (cats.includes('follows')) {
-            const gM = parseJsonSafe(rawRead('athos-followed-monasteries-v1', 'guest'), []);
-            const uM = readKey('athos-followed-monasteries-v1', []);
-            if (Array.isArray(gM) && gM.length) {
+            const rawGM = parseJsonSafe(rawRead('athos-followed-monasteries-v1', 'guest'), []);
+            const gM = Array.isArray(rawGM) ? rawGM : [];
+            const rawUM = readKey('athos-followed-monasteries-v1', []);
+            const uM = Array.isArray(rawUM) ? rawUM : [];
+            if (gM.length) {
                 const mergedM = Array.from(new Set([...uM, ...gM])).slice(0, 26);
                 count += Math.max(0, mergedM.length - uM.length);
                 writeKey('athos-followed-monasteries-v1', mergedM, 'follows');
             }
-            const gF = parseJsonSafe(rawRead('athos-personal-feasts-v1', 'guest'), []);
-            const uF = readKey('athos-personal-feasts-v1', []);
-            if (Array.isArray(gF) && gF.length) {
+            const rawGF = parseJsonSafe(rawRead('athos-personal-feasts-v1', 'guest'), []);
+            const gF = Array.isArray(rawGF) ? rawGF : [];
+            const rawUF = readKey('athos-personal-feasts-v1', []);
+            const uF = Array.isArray(rawUF) ? rawUF : [];
+            if (gF.length) {
                 const seenF = new Set(uF.map((x) => `${x.mmdd}|${x.cal}`));
                 const nextF = [...uF];
                 gF.forEach((f) => {

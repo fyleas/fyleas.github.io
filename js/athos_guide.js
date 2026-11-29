@@ -86,7 +86,7 @@
         sessionState = normalizeState(state);
         const acc = getAccount();
         if (acc && acc.isSignedIn()) {
-            return acc.writeKey(STORAGE_KEY, sessionState, DIRTY_SLOT);
+            return acc.writeKey(STORAGE_KEY, sessionState, null);
         }
         if (explicitSave && acc && typeof acc.requireAuth === 'function') {
             acc.requireAuth('pilgrim-office');

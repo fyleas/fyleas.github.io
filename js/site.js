@@ -295,6 +295,7 @@
                     frag.appendChild(btn);
                 }
 
+                if (!grid) return;
                 grid.replaceChildren(frag);
                 if (galleryCount) {
                     galleryCount.textContent = filtered.length
@@ -554,18 +555,19 @@
             try { fn(); } catch (e) { console.error('[AthosPageNav unmount]', e); }
         });
     }
-    if (Array.isArray(window.__ATHOS_MOUNTS)) {
-        window.__ATHOS_MOUNTS.forEach(([id, fn]) => {
-            if (id && typeof fn === 'function') mounts.set(id, fn);
+    function registerQueuedCallbacks(arr, map, fallbackPrefix) {
+        if (!Array.isArray(arr)) return;
+        arr.forEach((entry, idx) => {
+            if (Array.isArray(entry) && entry[0] && typeof entry[1] === 'function') {
+                map.set(entry[0], entry[1]);
+            } else if (typeof entry === 'function') {
+                map.set(`${fallbackPrefix}-${idx}`, entry);
+            }
         });
-        window.__ATHOS_MOUNTS.length = 0;
+        arr.length = 0;
     }
-    if (Array.isArray(window.__ATHOS_UNMOUNTS)) {
-        window.__ATHOS_UNMOUNTS.forEach(([id, fn]) => {
-            if (id && typeof fn === 'function') unmounts.set(id, fn);
-        });
-        window.__ATHOS_UNMOUNTS.length = 0;
-    }
+    registerQueuedCallbacks(window.__ATHOS_MOUNTS, mounts, 'queued-mount');
+    registerQueuedCallbacks(window.__ATHOS_UNMOUNTS, unmounts, 'queued-unmount');
     mounts.set('site-features', mountSitePageFeatures);
     unmounts.set('site-features', unmountSitePageFeatures);
 

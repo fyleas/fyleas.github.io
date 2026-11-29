@@ -1717,7 +1717,7 @@
                     });
                 }
                 const manageA = createEl('a', 'control-btn mini-save-btn', 'Διαχείριση στο Προσωπικό Ημερολόγιο →');
-                manageA.href = '../proskynitari/index.html#wsPersonalCalApp';
+                manageA.href = relToRoot('proskynitari/index.html#wsPersonalCalApp');
                 manageA.style.marginTop = '0.45rem';
                 persSummaryBox.append(manageA);
             }
@@ -1733,7 +1733,20 @@
                         const ySample = makeKey(viewYear, viewMonth, 15);
                         const lookupYr = parseKey(calMode === 'old' ? civilToJulianKey(ySample) : ySample).y;
                         const ocmaRes = await fetchOcmaYear(lookupYr, calMode, ySample, null);
-                        return ocmaRes.value;
+                        let merged = ocmaRes.value;
+                        if (viewMonth === 1 && calMode === 'old' && viewYear - 1 >= 1925) {
+                            const prevSample = makeKey(viewYear, 1, 1);
+                            const prevLookupYr = parseKey(civilToJulianKey(prevSample)).y;
+                            if (prevLookupYr !== lookupYr) {
+                                try {
+                                    const prevRes = await fetchOcmaYear(prevLookupYr, 'old', prevSample, null);
+                                    if (prevRes?.value?.[prevLookupYr]) {
+                                        merged = Object.assign({}, merged, { [prevLookupYr]: prevRes.value[prevLookupYr] });
+                                    }
+                                } catch (e) {}
+                            }
+                        }
+                        return merged;
                     } catch (e) { return null; }
                 })()
                 : Promise.resolve(null);
@@ -1881,7 +1894,7 @@
             });
         }
 
-        contextSubscribers.add((st) => {
+        const calSubFn = (st) => {
             const nextC = st.calendar === 'new' ? 'new' : 'old';
             if (st.date === selectedCivil && nextC === calMode) return;
             selectedCivil = st.date;
@@ -1893,7 +1906,9 @@
             syncModeButtons();
             renderMonthGrid();
             loadDualDayCards(selectedCivil);
-        });
+        };
+        contextSubscribers.add(calSubFn);
+        liveUnsubs.push(() => contextSubscribers.delete(calSubFn));
 
         if (fastFilter) {
             fastFilter.addEventListener('change', renderMonthGrid);
@@ -1971,7 +1986,7 @@
         }
 
         syncModeButtons();
-        window.addEventListener('athos:calendar-updated', renderMonthGrid);
+        window.addEventListener('athos:calendar-updated', renderMonthGrid, liveAbort ? { signal: liveAbort.signal } : undefined);
         renderMonthGrid();
         loadDualDayCards(selectedCivil);
     }
@@ -2197,9 +2212,11 @@
         if (nextBtn) nextBtn.addEventListener('click', () => loadReadings(shiftCivilKey(currentKey, 1), 'push'));
         if (todayBtn) todayBtn.addEventListener('click', () => loadReadings(athensDateKey(new Date()), 'push'));
 
-        contextSubscribers.add((st) => {
+        const readSubFn = (st) => {
             if (st.date !== currentKey) loadReadings(st.date, false);
-        });
+        };
+        contextSubscribers.add(readSubFn);
+        liveUnsubs.push(() => contextSubscribers.delete(readSubFn));
 
         loadReadings(currentKey, false);
     }
@@ -2309,12 +2326,14 @@
                 loadIsolatedSynaxari();
             });
         }
-        contextSubscribers.add((st) => {
+        const synSubFn = (st) => {
             if (dateInput && dateInput.value !== st.date) {
                 dateInput.value = st.date;
                 if (container.childElementCount) loadIsolatedSynaxari();
             }
-        });
+        };
+        contextSubscribers.add(synSubFn);
+        liveUnsubs.push(() => contextSubscribers.delete(synSubFn));
     }
 
     // ===== Weekly Archive Spotlight (Deterministic Zero-Maintenance Rotation) =====
@@ -2389,7 +2408,7 @@
 
         const yearInput = qs('#cycleYearInput');
         const calSelect = qs('#cycleCalSelect');
-        const calBaseHref = grid.dataset.calHref || '../index.html';
+        const calBaseHref = grid.dataset.calHref || relToRoot('imerologio/index.html');
         const todayCivil = athensDateKey(new Date());
 
         if (yearInput) yearInput.value = String(parseKey(todayCivil).y);
@@ -2634,7 +2653,7 @@
                 card.append(createEl('span', 'hub-card-kicker', `${idx + 1}η Στάση · ${pl.rank || 'Άγιον Όρος'}`));
                 const h3 = document.createElement('h3');
                 const aMon = createEl('a', '', pl.name);
-                aMon.href = `../${pl.url}`;
+                aMon.href = relToRoot(pl.url);
                 h3.append(aMon);
                 card.append(h3);
                 if (pl.desc) card.append(createEl('p', 'muted-sub', pl.desc));
@@ -2652,7 +2671,7 @@
                     if (!Ico) telA.href = `tel:${pl.tel.replace(/\s+/g, '')}`;
                     row.append(telA);
                 }
-                const mapUrl = `../topothesia/index.html?place=${encodeURIComponent(pl.id)}#locationApp`;
+                const mapUrl = relToRoot(`topothesia/index.html?place=${encodeURIComponent(pl.id)}#locationApp`);
                 const mapA = Ico
                     ? Ico.makeControl({ href: mapUrl, icon: 'map-pin', label: `Προβολή στον χάρτη: ${pl.name}`, tooltip: 'Προβολή στον χάρτη' })
                     : createEl('a', 'control-btn mini-save-btn', 'Χάρτης');
@@ -2677,7 +2696,7 @@
             routeCard.append(createEl('h3', '', `Προβολή ${places.length} στάσεων στον Χάρτη & Πυξίδα`));
             routeCard.append(createEl('p', 'muted-sub', 'Δείτε ευθείες αποστάσεις, θαλάσσια πρόγνωση και λειτουργία επιτόπου στο Άγιον Όρος (με χειροκίνητη επιλογή ή GPS).'));
             const mapAll = createEl('a', 'btn-ecclesiastical', 'Άνοιγμα Χάρτη Προσκυνήματος →');
-            mapAll.href = '../topothesia/index.html#locationApp';
+            mapAll.href = relToRoot('topothesia/index.html#locationApp');
             mapAll.style.marginTop = '0.5rem';
             routeCard.append(mapAll);
             host.append(routeCard);
@@ -2850,7 +2869,7 @@
                 card.append(createEl('span', 'hub-card-kicker', `Ημέρα ${dayNum + 1} · Παλαιό: ${formatGreekDate(oKey, false)}`));
                 const h3 = document.createElement('h3');
                 const aDay = createEl('a', '', formatGreekDate(cKey, true));
-                aDay.href = `../imerologio/index.html?date=${cKey}&calendar=old`;
+                aDay.href = relToRoot(`imerologio/index.html?date=${cKey}&calendar=old`);
                 h3.append(aDay);
                 card.append(h3);
 
@@ -2951,7 +2970,7 @@
         }
         applyPlannerFromScope();
 
-        window.AthosPlan.subscribe((updated) => {
+        const unsubPlan = window.AthosPlan.subscribe((updated) => {
             const box = qs('#pilgrimPlanner');
             if (!box || !document.contains(box)) return;
             if (!updated || !window.AthosAccount || !window.AthosAccount.readRaw(PLAN_KEY)) {
@@ -2963,6 +2982,7 @@
             applyStateToCheckboxes(updated);
             updateSummary(updated);
         });
+        if (typeof unsubPlan === 'function') liveUnsubs.push(unsubPlan);
         if (!document.body.dataset.plannerAccBound) {
             document.body.dataset.plannerAccBound = '1';
             window.addEventListener('athos:account-changed', () => {
@@ -3244,7 +3264,7 @@
         }
 
         filterCat?.addEventListener('change', renderList);
-        window.addEventListener('athos:library-updated', renderList);
+        window.addEventListener('athos:library-updated', renderList, liveAbort ? { signal: liveAbort.signal } : undefined);
 
         qs('#bmExportBtn')?.addEventListener('click', () => {
             const payload = { schemaVersion: '2.0', exportedAt: new Date().toISOString(), items: window.AthosLibrary.read() };
@@ -3619,7 +3639,7 @@
                     calDate: '5 Ιουλίου (Παλαιό · 18 Ιουλίου πολ.)',
                     isoExample: '2026-07-18',
                     rel: 'Ιδρυτής της Ιεράς Μονής Μεγίστης Λαύρας — πρωτοπόρος του οργανωμένου κοινοβιακού μοναχισμού στον Άθωνα.',
-                    moniHref: '../mones/moni-01/index.html',
+                    moniHref: relToRoot('mones/moni-01/index.html'),
                     moniLabel: 'Ι.Μ. Μεγίστης Λαύρας'
                 },
                 {
@@ -3628,7 +3648,7 @@
                     calDate: '29 Ιουνίου / 12 Ιουλίου (Νέο) · 29 Ιουνίου (Παλαιό)',
                     isoExample: '2026-07-12',
                     rel: 'Ασκήτευσε στην Ι.Μ. Εσφιγμένου, στην Ι.Μ. Φιλοθέου, στη Μονή Στομίου και στο Κελλί Παναγούδας (Ι.Μ. Κουτλουμουσίου).',
-                    moniHref: '../mones/moni-06/index.html',
+                    moniHref: relToRoot('mones/moni-06/index.html'),
                     moniLabel: 'Ι.Μ. Κουτλουμουσίου & Φιλοθέου'
                 },
                 {
@@ -3637,7 +3657,7 @@
                     calDate: '11 Σεπτεμβρίου (Παλαιό · 24 Σεπτεμβρίου πολ.)',
                     isoExample: '2026-09-24',
                     rel: 'Μοναχός της Ιεράς Μονής Αγίου Παντελεήμονος (Ρωσικό), διδάσκαλος της προσευχής υπέρ παντός του κόσμου.',
-                    moniHref: '../mones/moni-19/index.html',
+                    moniHref: relToRoot('mones/moni-19/index.html'),
                     moniLabel: 'Ι.Μ. Αγίου Παντελεήμονος'
                 },
                 {
@@ -3646,7 +3666,7 @@
                     calDate: 'Β΄ Κυριακή Νηστειών & 14 Νοεμβρίου',
                     isoExample: '2026-11-27',
                     rel: 'Ασκήτευσε στη Μεγίστη Λαύρα, στη Σκήτη Γλωσσίας και διετέλεσε ηγούμενος στην Ι.Μ. Εσφιγμένου (ησυχαστική παράδοση).',
-                    moniHref: '../mones/moni-18/index.html',
+                    moniHref: relToRoot('mones/moni-18/index.html'),
                     moniLabel: 'Ι.Μ. Εσφιγμένου & Λαύρα'
                 }
             ];
@@ -3661,7 +3681,7 @@
                 const aMon = createEl('a', 'hub-card-link', `${e.moniLabel} →`);
                 aMon.href = e.moniHref;
                 const aCal = createEl('a', 'hub-card-link', 'Ημερολόγιο →');
-                aCal.href = `../imerologio/index.html?date=${e.isoExample}&calendar=old`;
+                aCal.href = relToRoot(`imerologio/index.html?date=${e.isoExample}&calendar=old`);
                 row.append(aMon, aCal);
                 card.append(row);
                 atlasList.append(card);
@@ -3985,7 +4005,7 @@
                 goR.href = `?date=${it.civilOld}`;
                 row.append(goR);
                 const evgLink = createEl('a', 'control-btn', 'Μελέτη 1904 →');
-                evgLink.href = `../../evangelio/index.html?q=${encodeURIComponent(it.refQ)}`;
+                evgLink.href = relToRoot(`evangelio/index.html?q=${encodeURIComponent(it.refQ)}`);
                 row.append(evgLink);
                 if (window.AthosPersonalCalendar) {
                     const addCal = createEl('button', 'control-btn', '+ Στο Ημερολόγιό μου');
@@ -4032,13 +4052,12 @@
         if (!toggleBtn || !banner) return;
 
         const ARCHIVE_PHOTOS = [
-            { src: '../photos/hero_icon_cross.jpg', cap: 'Άγιον Όρος — Κορυφή & Σταυρός Άθωνα (Δημόσιο Αρχείο)' },
-            { src: '../photos/18.jpg', cap: 'Αθωνικά Καθιδρύματα — Φύση & Ησυχία (Προσκυνηματικό Αρχείο)' },
-            { src: '../photos/19.jpg', cap: 'Ιερές Μονές Άθωνα — Παραδοσιακή Αρχιτεκτονική' },
-            { src: '../photos/20.jpg', cap: 'Περιβόλι της Παναγίας — Άποψη Αγίου Όρους' }
+            { src: relToRoot('photos/hero_icon_cross.jpg'), cap: 'Άγιον Όρος — Κορυφή & Σταυρός Άθωνα (Δημόσιο Αρχείο)' },
+            { src: relToRoot('photos/18.jpg'), cap: 'Αθωνικά Καθιδρύματα — Φύση & Ησυχία (Προσκυνηματικό Αρχείο)' },
+            { src: relToRoot('photos/19.jpg'), cap: 'Ιερές Μονές Άθωνα — Παραδοσιακή Αρχιτεκτονική' },
+            { src: relToRoot('photos/20.jpg'), cap: 'Περιβόλι της Παναγίας — Άποψη Αγίου Όρους' }
         ];
         let pIdx = 0;
-        let slideTimer = null;
         let wakeSentinel = null;
         let isKiosk = false;
 
@@ -4070,12 +4089,12 @@
             toggleBtn.textContent = isKiosk ? 'Ενεργή Αγιορείτικη Οθόνη (Δημόσια)' : 'Λειτουργία Πλήρους Οθόνης (Αγιορείτικη Οθόνη / Tablet / Ενορία)';
             if (isKiosk) {
                 await loadPublicTodayInfo();
-                if (!slideTimer) slideTimer = setInterval(rotatePhoto, 20000);
+                if (!liveSlideTimer) liveSlideTimer = setInterval(rotatePhoto, 20000);
                 if (document.fullscreenEnabled && !document.fullscreenElement && document.documentElement.requestFullscreen) {
                     document.documentElement.requestFullscreen().catch(() => {});
                 }
             } else {
-                if (slideTimer) { clearInterval(slideTimer); slideTimer = null; }
+                if (liveSlideTimer) { clearInterval(liveSlideTimer); liveSlideTimer = null; }
                 if (wakeSentinel) { try { await wakeSentinel.release(); } catch (e) {} wakeSentinel = null; }
                 if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
             }
@@ -4083,7 +4102,7 @@
 
         toggleBtn.addEventListener('click', () => setKioskMode(!isKiosk));
         exitBtn?.addEventListener('click', () => setKioskMode(false));
-        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isKiosk) setKioskMode(false); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isKiosk) setKioskMode(false); }, liveAbort ? { signal: liveAbort.signal } : undefined);
         wakeBtn?.addEventListener('click', async () => {
             if (!('wakeLock' in navigator)) {
                 wakeBtn.textContent = 'Ο browser δεν υποστηρίζει Wake Lock';
@@ -4152,12 +4171,36 @@
         });
     }
 
+    let liveAbort = null;
+    let liveUnsubs = [];
+    let liveSlideTimer = null;
+
+    function unmountLivePage() {
+        if (liveAbort) {
+            liveAbort.abort();
+            liveAbort = null;
+        }
+        if (liveUnsubs.length) {
+            liveUnsubs.forEach((fn) => { try { if (typeof fn === 'function') fn(); } catch (e) {} });
+            liveUnsubs = [];
+        }
+        if (liveSlideTimer) {
+            clearInterval(liveSlideTimer);
+            liveSlideTimer = null;
+        }
+    }
+
     function mountLivePage() {
+        unmountLivePage();
+        liveAbort = new AbortController();
         try {
             const p = new URLSearchParams(window.location.search);
             const qpDate = p.get('date');
             const qpCal = p.get('calendar');
-            if (qpDate && isValidDateKey(qpDate)) sharedState.date = qpDate;
+            if (qpDate && isValidDateKey(qpDate)) {
+                sharedState.date = qpDate;
+                sharedState.explicitDate = true;
+            }
             if (qpCal === 'old' || qpCal === 'new' || qpCal === 'both') sharedState.calendar = qpCal;
         } catch (e) {}
 
@@ -4177,6 +4220,8 @@
         if (qs('#bmList')) initPersonalReader();
     }
     mountLivePage();
-    if (window.AthosPageNav) window.AthosPageNav.onMount('live', mountLivePage);
-    else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['live', mountLivePage]);
+    if (window.AthosPageNav) {
+        window.AthosPageNav.onMount('live', mountLivePage);
+        window.AthosPageNav.onUnmount?.('live', unmountLivePage);
+    } else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['live', mountLivePage]);
 })();

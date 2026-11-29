@@ -298,7 +298,8 @@
     // Hydrate copy buttons and contact disclosure controls on static HTML cards
     function hydrateStaticIconActions() {
         document.querySelectorAll('.js-copy-text').forEach((btn) => {
-            if (btn.dataset.copyBound === '1') return;
+            if (btn.dataset.icoBound === '1' || btn.dataset.copyBound === '1') return;
+            btn.dataset.icoBound = '1';
             btn.dataset.copyBound = '1';
             btn.addEventListener('click', async (e) => {
                 e.preventDefault();
@@ -328,7 +329,8 @@
 
         // Monastery card email disclosure toggle (compact reveal & copy without stretching 4-col grid)
         document.querySelectorAll('.js-email-toggle').forEach((btn) => {
-            if (btn.dataset.emailBound === '1') return;
+            if (btn.dataset.icoBound === '1' || btn.dataset.emailBound === '1') return;
+            btn.dataset.icoBound = '1';
             btn.dataset.emailBound = '1';
             btn.addEventListener('click', (e) => {
                 e.preventDefault();
@@ -348,6 +350,12 @@
         document.addEventListener('DOMContentLoaded', hydrateStaticIconActions);
     } else {
         hydrateStaticIconActions();
+    }
+
+    if (window.AthosPageNav && typeof window.AthosPageNav.onMount === 'function') {
+        window.AthosPageNav.onMount('icons', hydrateStaticIconActions);
+    } else {
+        (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['icons', hydrateStaticIconActions]);
     }
 
     window.AthosIcons = {

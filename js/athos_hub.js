@@ -7,6 +7,9 @@
     if (!ctx) return;
 
     const qs = (sel) => document.querySelector(sel);
+    let hubAbort = null;
+    let swRegistered = false;
+    let swRegRef = null;
 
     function createEl(tag, cls, text) {
         const el = document.createElement(tag);
@@ -1298,26 +1301,48 @@
     }
 
     function renderElderSimpleMode() {
+        var existingHost = qs('#elderSimpleHost');
         var prefs;
         try {
             prefs = window.AthosAccount ? window.AthosAccount.readKey('athos-workspace-prefs-v1', {}) : {};
         } catch (e) {
             prefs = {};
         }
-        if (!prefs || !prefs.simpleMode) return false;
+        if (!prefs || !prefs.simpleMode) {
+            if (existingHost) {
+                var parentWrap = existingHost.parentElement;
+                existingHost.remove();
+                if (parentWrap) {
+                    parentWrap.querySelectorAll('[data-elder-hidden="1"]').forEach(function (el) {
+                        el.hidden = false;
+                        delete el.dataset.elderHidden;
+                    });
+                }
+            }
+            return false;
+        }
 
-        var container = qs('#homePersonalCalList') || qs('.hub-grid');
+        var container = qs('#homePersonalCalList');
         if (!container) return false;
 
-        // Find the page-section parent so we replace its full content
+        // Find the page-section parent so we toggle its content cleanly without destroying it
         var section = container.closest('.page-section') || container.parentElement;
         if (!section) return false;
 
         var wrap = section.querySelector('.wrap') || section;
-        wrap.replaceChildren();
+        if (existingHost) existingHost.remove();
+        Array.from(wrap.children).forEach(function (child) {
+            if (!child.hidden) {
+                child.dataset.elderHidden = '1';
+                child.hidden = true;
+            }
+        });
+
+        var host = createEl('div', '');
+        host.id = 'elderSimpleHost';
 
         var heading = createEl('h2', 'section-heading', 'Σήμερα Εορτάζει...');
-        wrap.append(heading);
+        host.append(heading);
 
         var grid = createEl('div', 'hub-grid');
         grid.id = 'elderSimpleGrid';
@@ -1380,7 +1405,8 @@
         }
         grid.append(feastCard);
 
-        wrap.append(grid);
+        host.append(grid);
+        wrap.append(host);
         return true;
     }
 
@@ -1627,9 +1653,10 @@
         renderTracker();
 
         // Listen for relevant events to refresh
-        document.addEventListener('athos:account-changed', renderTracker);
-        document.addEventListener('athos:plan-updated', renderTracker);
-        window.addEventListener('athos:follows-updated', renderTracker);
+        const sig = hubAbort ? { signal: hubAbort.signal } : undefined;
+        window.addEventListener('athos:account-changed', renderTracker, sig);
+        window.addEventListener('athos:plan-updated', renderTracker, sig);
+        window.addEventListener('athos:follows-updated', renderTracker, sig);
     }
 
     // ===== 6. IndexedDB Offline Store (athos-offline-v1) & Hardened Service Worker / Pack Builder =====
@@ -1683,7 +1710,7 @@
         const packSaveBtn = qs('#offlinePackSaveBtn');
         const packClearBtn = qs('#offlinePackClearBtn');
         const PACK_META_KEY = 'athos-offline-pack-v1';
-        let regRef = null;
+        const sig = hubAbort ? { signal: hubAbort.signal } : undefined;
         let userTriggeredUpdate = false;
         let reloading = false;
         let busy = false;
@@ -1706,10 +1733,11 @@
             document.body.prepend(bar);
         }
 
-        if (swSupported) {
+        if (swSupported && !swRegistered) {
+            swRegistered = true;
             navigator.serviceWorker.register(relToRoot('sw.js'), { scope: relToRoot('') })
                 .then((reg) => {
-                    regRef = reg;
+                    swRegRef = reg;
                     if (reg.waiting) showUpdateNotice(reg);
                     reg.addEventListener('updatefound', () => {
                         const nw = reg.installing;
@@ -1734,12 +1762,15 @@
         }
 
         if (packBox && packStatus) {
+            packBox.querySelectorAll('[data-pack-plan-note], .pr-bar-outer').forEach((el) => el.remove());
+
             const getPlanMoniIds = () => {
                 const pids = window.AthosPlan?.getPlan()?.placeIds;
                 return Array.isArray(pids) ? pids.filter((pid) => /^(moni|skiti)-\d{2}$/.test(pid)) : [];
             };
 
             const packPlanNote = createEl('p', 'live-note', '');
+            packPlanNote.dataset.packPlanNote = '1';
             packPlanNote.hidden = true;
             packPlanNote.style.marginTop = '0.35rem';
 
@@ -1875,7 +1906,7 @@
                         trip: window.AthosPlan ? window.AthosPlan.getPlan() : null
                     });
 
-                    const target = navigator.serviceWorker.controller || regRef?.active;
+                    const target = navigator.serviceWorker.controller || swRegRef?.active;
                     let result = null;
                     if (target) {
                         result = await new Promise((resolve) => {
@@ -1934,7 +1965,7 @@
                     busy = false;
                     packSaveBtn.disabled = false;
                 }
-            });
+            }, sig);
 
             packClearBtn?.addEventListener('click', async () => {
                 if (busy) return;
@@ -1943,7 +1974,7 @@
                     if (window.AthosAccount) window.AthosAccount.removeKey(PACK_META_KEY);
                     else try { localStorage.removeItem(PACK_META_KEY); } catch (e) {}
                     await clearPackFromIdb();
-                    const target = navigator.serviceWorker.controller || regRef?.active;
+                    const target = navigator.serviceWorker.controller || swRegRef?.active;
                     if (target) {
                         await new Promise((resolve) => {
                             const ch = new MessageChannel();
@@ -1958,7 +1989,7 @@
                 } finally {
                     busy = false;
                 }
-            });
+            }, sig);
         }
     }
 
@@ -1970,6 +2001,8 @@
     };
 
     function mountHub() {
+        if (hubAbort) hubAbort.abort();
+        hubAbort = new AbortController();
         var simpleModeActive = renderElderSimpleMode();
         if (!simpleModeActive) {
             initNamedayFinder();
@@ -1980,11 +2013,11 @@
         initUnifiedSearch();
         initQuickSaveButtons();
         initProgressTracker();
+        initServiceWorkerAndOfflinePack();
     }
     mountHub();
     window.addEventListener('athos:date-rollover', renderElderSimpleMode);
     window.addEventListener('athos:account-changed', renderElderSimpleMode);
-    initServiceWorkerAndOfflinePack();
     if (window.AthosPageNav) window.AthosPageNav.onMount('hub', mountHub);
     else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['hub', mountHub]);
 })();

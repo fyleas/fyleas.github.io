@@ -27,6 +27,8 @@ const PRECACHE_URLS = [
     './data/relationships.js',
     './data/relationships.json',
     './data/sources.json',
+    './data/search-index.js',
+    './data/news.js',
     './imerologio/index.html',
     './imerologio/anagnosmata/index.html',
     './imerologio/nisteies/index.html',
@@ -76,11 +78,11 @@ function offlineFallbackHtml(requestedPath) {
         + `<body><main><h1>Δεν υπάρχει σύνδεση στο διαδίκτυο</h1>`
         + `<p>Η σελίδα <code>${safePath}</code> δεν βρίσκεται αποθηκευμένη στην τοπική μνήμη εκτός σύνδεσης.</p>`
         + `<p>Μπορείτε να μεταβείτε στις διαθέσιμες αποθηκευμένες ενότητες:</p><ul>`
-        + `<li><a href="./index.html">Αρχική σελίδα</a></li>`
-        + `<li><a href="./imerologio/index.html">Εκκλησιαστικό Ημερολόγιο</a></li>`
-        + `<li><a href="./mones/index.html">Ιερές Μονές &amp; Επικοινωνία</a></li>`
-        + `<li><a href="./proskynima/index.html">Σχεδιαστής Προσκυνήματος &amp; Offline Πακέτο</a></li>`
-        + `<li><a href="./topothesia/index.html">Τοποθεσία &amp; Κατάλογος Άθωνα</a></li>`
+        + `<li><a href="/index.html">Αρχική σελίδα</a></li>`
+        + `<li><a href="/imerologio/index.html">Εκκλησιαστικό Ημερολόγιο</a></li>`
+        + `<li><a href="/mones/index.html">Ιερές Μονές &amp; Επικοινωνία</a></li>`
+        + `<li><a href="/proskynima/index.html">Σχεδιαστής Προσκυνήματος &amp; Offline Πακέτο</a></li>`
+        + `<li><a href="/topothesia/index.html">Τοποθεσία &amp; Κατάλογος Άθωνα</a></li>`
         + `</ul></main></body></html>`,
         { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
     );
@@ -111,7 +113,7 @@ self.addEventListener('fetch', (event) => {
     if (url.origin !== self.location.origin) return;
 
     // Navigation requests: network-first, preserving query/directory routes, honest 503 fallback if uncached
-    if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
+    if (req.mode === 'navigate' || req.headers.get('X-Athos-Nav') === '1' || (req.headers.get('accept') || '').includes('text/html')) {
         event.respondWith(
             fetch(req)
                 .then((res) => {

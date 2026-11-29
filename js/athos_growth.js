@@ -8,6 +8,10 @@
 
     const qs = (sel) => document.querySelector(sel);
 
+    function relToRoot(path) {
+        return (document.body?.dataset.siteRoot || './') + String(path || '').replace(/^\/+/, '');
+    }
+
     let growthAbort = null;
     let growthCtxUnsub = null;
     let growthFastAbort = null;
@@ -409,7 +413,7 @@
             }
         }
         syncPilgrimageCards();
-        window.addEventListener('athos:account-changed', syncPilgrimageCards);
+        window.addEventListener('athos:account-changed', syncPilgrimageCards, { signal });
 
         if (!subIn.value) {
             const tk = ctx.athensDateKey(new Date());
@@ -1478,6 +1482,7 @@
         }
         growthCtxUnsub = ctx.subscribe?.(() => { renderMealPlannerUI(); refreshVerifiedFasting(); }) || null;
         window.addEventListener('athos:account-changed', () => { renderMealPlannerUI(); applyFilter(); }, { signal });
+        window.addEventListener('athos:meal-updated', () => { renderMealPlannerUI(); }, { signal });
         renderMealPlannerUI();
         refreshVerifiedFasting();
     }
@@ -1733,8 +1738,11 @@
                         const mp = rawMp && typeof rawMp === 'object' && Array.isArray(rawMp.days)
                             ? { ...rawMp, days: [...rawMp.days] }
                             : { servings: 4, planStartDate: todayK, days: [], checkedItems: [] };
-                        const targetDate = ctx.isValidDateKey?.(mp.planStartDate) ? mp.planStartDate : todayK;
-                        mp.planStartDate = targetDate;
+                        const plannerDaySel = qs('#mealPlannerHost select[aria-label="Επιλογή ημέρας προσθήκης στο πρόγραμμα"]')?.value;
+                        const targetDate = ctx.isValidDateKey?.(plannerDaySel)
+                            ? plannerDaySel
+                            : (ctx.isValidDateKey?.(mp.planStartDate) ? mp.planStartDate : todayK);
+                        if (!ctx.isValidDateKey?.(mp.planStartDate)) mp.planStartDate = targetDate;
                         // Remove existing entry for same date, add new
                         mp.days = (mp.days || []).filter((x) => x.date !== targetDate);
                         mp.days.push({ date: targetDate, recipeId: r.rid, title: r.title });
@@ -1749,6 +1757,7 @@
                             statusSpan.textContent = res?.error || 'Αποτυχία αποθήκευσης στο πρόγραμμα.';
                             return;
                         }
+                        window.dispatchEvent(new CustomEvent('athos:meal-updated'));
                         statusSpan.textContent = `Προστέθηκε (${ctx.formatGreekDate(targetDate, false)})`;
                     });
                     btnBar.append(addBtn, statusSpan);
@@ -1908,7 +1917,7 @@
                 bar.style.marginTop = '0.55rem';
 
                 const link = createEl('a', 'control-btn mini-save-btn', 'Όλες οι Συνταγές →');
-                link.href = '../../syntages/index.html';
+                link.href = relToRoot('syntages/index.html');
 
                 const addBtn = createEl('button', 'btn-ecclesiastical', 'Προσθήκη στο Πλάνο Ημέρας');
                 addBtn.type = 'button';
@@ -1957,10 +1966,12 @@
             if (!domFallback) renderRecipes(inferFastingFromDom(calPref), targetK, calPref);
         }
 
+        let bridgeUnsub = null;
+        let observer = null;
         if (host.dataset.bridgeBound !== '1') {
             host.dataset.bridgeBound = '1';
-            ctx.subscribe?.(() => { refreshBridge(); });
-            const observer = new MutationObserver(() => {
+            bridgeUnsub = ctx.subscribe?.(() => { refreshBridge(); }) || null;
+            observer = new MutationObserver(() => {
                 const calPref = (ctx.getCal && ctx.getCal() === 'new') ? 'new' : 'old';
                 const targetK = ctx.getDate ? ctx.getDate() : ctx.athensDateKey(new Date());
                 const domInfo = inferFastingFromDom(calPref);
@@ -1974,7 +1985,18 @@
 
         refreshBridge();
         const bridgeTimer = setTimeout(refreshBridge, 600);
-        signal?.addEventListener('abort', () => clearTimeout(bridgeTimer), { once: true });
+        signal?.addEventListener('abort', () => {
+            clearTimeout(bridgeTimer);
+            if (bridgeUnsub) {
+                try { bridgeUnsub(); } catch (e) {}
+                bridgeUnsub = null;
+            }
+            if (observer) {
+                observer.disconnect();
+                observer = null;
+            }
+            host.dataset.bridgeBound = '';
+        }, { once: true });
     }
 
     function mountGrowth() {

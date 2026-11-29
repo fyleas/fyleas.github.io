@@ -650,14 +650,26 @@
                     card.append(createEl('h3', '', r.name));
                     card.append(createEl('p', 'muted-sub', 'Μη επιβεβαιωμένο ωράριο (απαιτείται επικοινωνία ή αρχείο .ics ενορίας).'));
                     const bar = createEl('div', 'icon-toolbar');
-                    const navA = Ico
-                        ? Ico.makeControl({ href: `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}`, external: true, icon: 'navigation', label: `Οδηγίες Maps: ${r.name}`, tooltip: 'Οδηγίες μετάβασης' })
-                        : createEl('a', 'control-btn', 'Maps');
+                    let navA;
+                    if (Ico) {
+                        navA = Ico.makeControl({ href: `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}`, external: true, icon: 'navigation', label: `Οδηγίες Maps: ${r.name}`, tooltip: 'Οδηγίες μετάβασης' });
+                    } else {
+                        navA = createEl('a', 'control-btn', 'Maps');
+                        navA.href = `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}`;
+                        navA.target = '_blank';
+                        navA.rel = 'noopener noreferrer';
+                    }
                     bar.append(navA);
                     if (r.website && /^https?:\/\//i.test(r.website)) {
-                        const webA = Ico
-                            ? Ico.makeControl({ href: r.website, external: true, icon: 'external-link', label: `Επίσημη ιστοσελίδα: ${r.name}`, tooltip: 'Ιστοσελίδα ναού' })
-                            : createEl('a', 'control-btn', 'Ιστοσελίδα');
+                        let webA;
+                        if (Ico) {
+                            webA = Ico.makeControl({ href: r.website, external: true, icon: 'external-link', label: `Επίσημη ιστοσελίδα: ${r.name}`, tooltip: 'Ιστοσελίδα ναού' });
+                        } else {
+                            webA = createEl('a', 'control-btn', 'Ιστοσελίδα');
+                            webA.href = r.website;
+                            webA.target = '_blank';
+                            webA.rel = 'noopener noreferrer';
+                        }
                         bar.append(webA);
                     }
                     card.append(bar);
@@ -903,7 +915,7 @@
             textBox.querySelectorAll('.gospel-word-btn').forEach((b) => {
                 const lemma = b.dataset.lemma || '';
                 const word = (b.dataset.word || b.textContent || '').replace(/[.,;·]/g, '');
-                const isKnown = Boolean(lemma && saved.some((x) => x.lemma === lemma));
+                const isKnown = Boolean(lemma && saved.some((x) => x.lemma === lemma && x.known === true));
                 b.classList.toggle('is-vocab-known', isKnown);
                 if (isKnown) {
                     b.title = 'Γνωστή λέξη από το λεξιλόγιό σας';
@@ -1037,7 +1049,7 @@
                 b.dataset.lemma = tok.l;
                 b.dataset.word = tok.w;
                 b.setAttribute('aria-pressed', activeTok === idx ? 'true' : 'false');
-                if (savedVocab.some((x) => x.lemma === tok.l)) {
+                if (savedVocab.some((x) => x.lemma === tok.l && x.known === true)) {
                     b.classList.add('is-vocab-known');
                     b.title = 'Γνωστή λέξη από το λεξιλόγιό σας';
                     b.setAttribute('aria-label', `${tok.w.replace(/[.,;·]/g, '')} (Γνωστή λέξη από το λεξιλόγιό σας)`);

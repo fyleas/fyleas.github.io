@@ -112,11 +112,12 @@
     /* ===== Helper: days until a given MM-DD ===== */
     function daysUntilMmdd(mmdd) {
         const now = new Date();
-        const yr = now.getFullYear();
+        const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const yr = todayMid.getFullYear();
         const parts = mmdd.split('-');
         const target = new Date(yr, parseInt(parts[0], 10) - 1, parseInt(parts[1], 10));
-        if (target < now) target.setFullYear(yr + 1);
-        return Math.ceil((target - now) / 86400000);
+        if (target < todayMid) target.setFullYear(yr + 1);
+        return Math.ceil((target - todayMid) / 86400000);
     }
 
     /* ===== Feast-aware cards for today ===== */
@@ -127,17 +128,18 @@
         const places = window.ATHOS_PLACES?.places || [];
         if (!eort) return cards;
 
-        // Get today's MM-DD
-        const now = new Date();
-        const mmdd = String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-        const todayFeasts = eort.fixed?.[mmdd] || [];
+        // Get today's MM-DD (civil/new and Julian/old)
+        const todayCivilKey = ctx.athensDateKey(new Date());
+        const mmddNew = todayCivilKey.slice(5, 10);
+        const mmddJulian = ctx.civilToJulianKey ? ctx.civilToJulianKey(todayCivilKey).slice(5, 10) : mmddNew;
+        const todayFeasts = eort.fixed?.[mmddNew] || [];
 
         // Check each feast against relationships
         const seenPlaces = new Set();
         todayFeasts.forEach(function (feastText) {
             rels.forEach(function (edge) {
-                const matchesJulian = edge.feastJulian === mmdd;
-                const matchesNew = edge.feastNew === mmdd;
+                const matchesJulian = edge.feastJulian === mmddJulian;
+                const matchesNew = edge.feastNew === mmddNew;
                 if (matchesJulian || matchesNew) {
                     const place = places.find(function (p) { return p.id === edge.targetId; });
                     if (place && !seenPlaces.has(place.id)) {

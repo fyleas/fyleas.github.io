@@ -234,7 +234,15 @@
         }
 
         function saveMyMapState(st) {
-            scopedWrite(MY_MAP_KEY, st, 'follows');
+            const res = scopedWrite(MY_MAP_KEY, st, 'follows');
+            if (acc) {
+                if (!res?.ok) {
+                    acc.requireAuth('save-map-state');
+                    return { ok: false, error: res?.error || 'write-failed' };
+                }
+                return res;
+            }
+            return res === false ? { ok: false } : { ok: true };
         }
 
         function readMapNotes() {
@@ -265,7 +273,12 @@
                 list.unshift({ id: ch.id, name: String(ch.name).slice(0, 80), lat: Number(ch.lat.toFixed(4)), lon: Number(ch.lon.toFixed(4)) });
                 added = true;
             }
-            scopedWrite(FAV_CHURCHES_KEY, list.slice(0, 20), 'follows');
+            const res = scopedWrite(FAV_CHURCHES_KEY, list.slice(0, 20), 'follows');
+            if (acc && !res?.ok) {
+                acc.requireAuth('save-favorite-church');
+                return false;
+            }
+            if (!acc && res === false) return false;
             return added;
         }
 
@@ -545,7 +558,7 @@
 
             var rH = Math.floor(remMin / 60);
             var rM = remMin % 60;
-            var fmt = new Intl.DateTimeFormat('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit' });
+            var fmt = new Intl.DateTimeFormat('el-GR', { timeZone: activePos.tz || 'Europe/Athens', hour: '2-digit', minute: '2-digit' });
 
             ensureSunsetBanner(mapDiv);
             if (remMin <= 60) {
@@ -939,7 +952,8 @@
                     wantBtn.addEventListener('click', () => {
                         const st = readMyMapState();
                         st.want = st.want.includes(pl.id) ? st.want.filter((x) => x !== pl.id) : [...st.want, pl.id];
-                        saveMyMapState(st);
+                        const res = saveMyMapState(st);
+                        if (!res?.ok) return;
                         updateLocationView(false);
                     });
 
@@ -950,7 +964,8 @@
                     visBtn.addEventListener('click', () => {
                         const st = readMyMapState();
                         st.visited = st.visited.includes(pl.id) ? st.visited.filter((x) => x !== pl.id) : [...st.visited, pl.id];
-                        saveMyMapState(st);
+                        const res = saveMyMapState(st);
+                        if (!res?.ok) return;
                         updateLocationView(false);
                     });
 

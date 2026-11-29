@@ -707,6 +707,7 @@
         const readBox = qs('#readingsContainer') || qs('#synaxariDayContent') || qs('#evangelioApp') || qs('.reading-card');
         if (readBox && !readBox.dataset.cpBound) {
             readBox.dataset.cpBound = '1';
+            wsUnsubs.push(() => { delete readBox.dataset.cpBound; });
             readBox.addEventListener('toggle', (e) => {
                 if (!readPrefs().trackCheckpoints || acc.isStale(capUid, capEpoch)) return;
                 const det = e.target;
@@ -724,7 +725,7 @@
                     };
                     writeCheckpoints(cur);
                 }
-            }, true);
+            }, { capture: true, signal: wsAbort?.signal });
         }
 
         const audios = Array.from(document.querySelectorAll('audio'));
@@ -742,6 +743,7 @@
         audios.forEach((audioEl) => {
             if (audioEl.dataset.cpAudioBound) return;
             audioEl.dataset.cpAudioBound = '1';
+            wsUnsubs.push(() => { delete audioEl.dataset.cpAudioBound; });
             const tId = normTrackId(audioEl);
             const saveAudioPos = (forceReset) => {
                 if (!readPrefs().trackCheckpoints || acc.isStale(capUid, capEpoch)) return;
@@ -769,9 +771,9 @@
                 };
                 writeCheckpoints(cur);
             };
-            audioEl.addEventListener('timeupdate', () => saveAudioPos(false));
-            audioEl.addEventListener('pause', () => saveAudioPos(false));
-            audioEl.addEventListener('ended', () => saveAudioPos(true));
+            audioEl.addEventListener('timeupdate', () => saveAudioPos(false), { signal: wsAbort?.signal });
+            audioEl.addEventListener('pause', () => saveAudioPos(false), { signal: wsAbort?.signal });
+            audioEl.addEventListener('ended', () => saveAudioPos(true), { signal: wsAbort?.signal });
         });
 
         function renderResumeAudioBtn() {
@@ -808,15 +810,12 @@
         }
 
         renderResumeAudioBtn();
-        if (!window.__athosCpAccBound) {
-            window.__athosCpAccBound = true;
-            acc.subscribe(() => {
-                capUid = acc.getUid();
-                capEpoch = acc.getEpoch();
-                lastSavedSec = -1;
-                renderResumeAudioBtn();
-            });
-        }
+        wsUnsubs.push(acc.subscribe(() => {
+            capUid = acc.getUid();
+            capEpoch = acc.getEpoch();
+            lastSavedSec = -1;
+            renderResumeAudioBtn();
+        }));
     }
 
     // ===== Personal Feasts =====
@@ -1312,6 +1311,7 @@
             if (qs('#wsPrefTheme')) qs('#wsPrefTheme').value = prefs.theme;
             if (qs('#wsPrefLang')) qs('#wsPrefLang').value = prefs.language;
             if (qs('#wsPrefTz')) qs('#wsPrefTz').value = prefs.timezone;
+            if (qs('#wsSimpleMode')) qs('#wsSimpleMode').checked = Boolean(prefs.simpleMode);
             renderHomeCustomizer(prefs);
             document.querySelectorAll('[data-ws-sync-cat]').forEach((cb) => {
                 cb.checked = Boolean(prefs.syncCategories[cb.dataset.wsSyncCat]);
@@ -1345,8 +1345,8 @@
                     cityOut.textContent = 'Δεν έχει επιλεγεί πόλη κατοικίας (προαιρετικό — χρησιμοποιείται προεπιλογή Καρυές Άθωνα).';
                 }
             }
-            if (presetSel && prof.locality?.source === 'preset') {
-                presetSel.value = prof.locality.id;
+            if (presetSel) {
+                presetSel.value = prof.locality?.source === 'preset' ? (prof.locality.id || '') : '';
             }
 
             if (nameDayBox) {
@@ -2690,11 +2690,11 @@
             return TOPIC_LABELS[topic] || topic;
         }
 
-        function makeBtn(text, cls, onClick) {
+        function makeBtn(text, cls, onClick, icon) {
             let btn;
             if (Ico?.makeControl) {
                 try {
-                    btn = Ico.makeControl({ label: text, tooltip: text });
+                    btn = Ico.makeControl({ icon: icon || 'check', label: text, tooltip: text, labeled: true, shortLabel: text });
                     if (cls) btn.className += ' ' + cls;
                 } catch (e) {
                     btn = createEl('button', cls || 'control-btn', text);
@@ -2904,7 +2904,7 @@
                     return;
                 }
                 render();
-            });
+            }, 'check');
             actRow.append(doneBtn);
 
             const skipBtn = makeBtn('Παράλειψη σήμερα', 'control-btn', () => {
@@ -2915,7 +2915,7 @@
                     return;
                 }
                 render();
-            });
+            }, 'chevron-right');
             actRow.append(skipBtn);
 
             card.append(actRow, spStatus);

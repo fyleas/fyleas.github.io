@@ -30,7 +30,10 @@
     let prefs = { fontSize: 'normal', lineHeight: 'normal', lastSection: 'eortes' };
     let unsubContext = null;
     let accountListenerBound = false;
-    let ttsState = 'idle'; // 'idle' | 'speaking' | 'paused'
+
+    function relToRoot(path) {
+        return (document.body?.dataset.siteRoot || './') + String(path || '').replace(/^\/+/, '');
+    }
 
     function qs(sel, root) {
         return (root || document).querySelector(sel);
@@ -75,9 +78,13 @@
             }
             return false;
         }
-        acc.writeKey(PREFS_KEY, { ...prefs }, DIRTY_SLOT);
+        const res = acc.writeKey(PREFS_KEY, { ...prefs }, null);
+        if (!res || !res.ok) {
+            if (showFeedback) setStatus('Δεν αποθηκεύτηκαν οι προτιμήσεις.');
+            return false;
+        }
         if (showFeedback) {
-            setStatus('Οι προτιμήσεις ανάγνωσης και η τελευταία ενότητα αποθηκεύτηκαν.');
+            setStatus('Οι προτιμήσεις ανάγνωσης και η τελευταία ενότητα αποθηκεύτηκαν τοπικά στον λογαριασμό σας.');
         }
         return true;
     }
@@ -85,52 +92,6 @@
     function setStatus(msg) {
         const el = qs('#analogionSaveStatus');
         if (el) el.textContent = msg || '';
-    }
-
-    function stopTts() {
-        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-            try { window.speechSynthesis.cancel(); } catch (e) {}
-        }
-        ttsState = 'idle';
-        updateTtsButtons();
-    }
-
-    function updateTtsButtons() {
-        const playBtn = qs('#analogionTtsPlay');
-        const pauseBtn = qs('#analogionTtsPause');
-        const stopBtn = qs('#analogionTtsStop');
-        const statusEl = qs('#analogionTtsStatus');
-        if (playBtn) playBtn.setAttribute('aria-pressed', ttsState === 'speaking' ? 'true' : 'false');
-        if (pauseBtn) {
-            pauseBtn.disabled = ttsState === 'idle';
-            pauseBtn.textContent = ttsState === 'paused' ? 'Συνέχιση' : 'Παύση';
-        }
-        if (stopBtn) stopBtn.disabled = ttsState === 'idle';
-        if (statusEl) {
-            statusEl.textContent =
-                ttsState === 'speaking' ? 'Ανάγνωση σε εξέλιξη (el-GR)…' :
-                ttsState === 'paused' ? 'Η ανάγνωση είναι σε παύση.' : '';
-        }
-    }
-
-    function speakText(text) {
-        if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-            setStatus('Η φωνητική ανάγνωση (speechSynthesis) δεν υποστηρίζεται από αυτόν τον περιηγητή.');
-            return;
-        }
-        const bgMusic = qs('#bgMusic');
-        if (bgMusic && !bgMusic.paused) {
-            try { bgMusic.pause(); } catch (e) {}
-        }
-        stopTts();
-        const utt = new SpeechSynthesisUtterance(text);
-        utt.lang = 'el-GR';
-        utt.rate = 0.94;
-        utt.onend = () => { ttsState = 'idle'; updateTtsButtons(); };
-        utt.onerror = () => { ttsState = 'idle'; updateTtsButtons(); };
-        ttsState = 'speaking';
-        updateTtsButtons();
-        window.speechSynthesis.speak(utt);
     }
 
     function getTraditionLabel(cal) {
@@ -200,27 +161,6 @@
         }
 
         return { civilKey, cal, julianKey, civilText, julianText, movableFeasts, groups };
-    }
-
-    function buildTtsSummaryText(summary) {
-        const parts = [
-            `Ψηφιακό Αναλόγιο Ημέρας. Επιλεγμένη ημερομηνία: ${summary.civilText}.`,
-            `Παράδοση: ${getTraditionLabel(summary.cal)}.`
-        ];
-        if (summary.movableFeasts.length) {
-            parts.push(`Κινητή εορτή: ${summary.movableFeasts.join(', ')}.`);
-        }
-        summary.groups.forEach((g) => {
-            if (g.feasts.length) {
-                parts.push(`${g.title}: ${g.feasts.join(', ')}.`);
-            }
-            if (g.edges.length) {
-                const edgeStr = g.edges.map((e) => `${e.saintName} (${e.targetName})`).join(', ');
-                parts.push(`Αγιορείτικες συνδέσεις: ${edgeStr}.`);
-            }
-        });
-        parts.push(`Ψαλμός 135ος: ${PSALM_135_EXCERPT}`);
-        return parts.join(' ');
     }
 
     function applyReadingStyles(container) {
@@ -388,7 +328,7 @@
             }
 
             const monesLink = createEl('a', 'hub-card-link', 'Ιερές Μονές & Σκήτες →');
-            monesLink.href = '../mones/index.html';
+            monesLink.href = relToRoot('mones/index.html');
             card.append(monesLink);
 
             grid.append(card);
@@ -438,39 +378,9 @@
         const ttsControls = createEl('div', 'cal-toolbar');
         ttsControls.style.justifyContent = 'flex-start';
 
-        const playTtsBtn = createEl('button', 'btn-ecclesiastical', 'Φωνητική Ανάγνωση Ημέρας (TTS)');
-        playTtsBtn.type = 'button';
-        playTtsBtn.id = 'analogionTtsPlay';
-        playTtsBtn.addEventListener('click', () => {
-            speakText(buildTtsSummaryText(summary));
-        });
-
-        const pauseTtsBtn = createEl('button', 'control-btn', 'Παύση');
-        pauseTtsBtn.type = 'button';
-        pauseTtsBtn.id = 'analogionTtsPause';
-        pauseTtsBtn.disabled = ttsState === 'idle';
-        pauseTtsBtn.addEventListener('click', () => {
-            if (!('speechSynthesis' in window)) return;
-            if (ttsState === 'speaking') {
-                window.speechSynthesis.pause();
-                ttsState = 'paused';
-            } else if (ttsState === 'paused') {
-                window.speechSynthesis.resume();
-                ttsState = 'speaking';
-            }
-            updateTtsButtons();
-        });
-
-        const stopTtsBtn = createEl('button', 'control-btn', 'Διακοπή');
-        stopTtsBtn.type = 'button';
-        stopTtsBtn.id = 'analogionTtsStop';
-        stopTtsBtn.disabled = ttsState === 'idle';
-        stopTtsBtn.addEventListener('click', stopTts);
-
-        const chantBtn = createEl('button', 'control-btn', 'Ακρόαση Ψαλμού 135 (#chantPlayer)');
+        const chantBtn = createEl('button', 'btn-ecclesiastical', 'Ακρόαση Ψαλμού ρλε΄');
         chantBtn.type = 'button';
         chantBtn.addEventListener('click', () => {
-            stopTts();
             const musicToggle = qs('#musicToggle');
             const chantPlayer = qs('#chantPlayer');
             if (chantPlayer) {
@@ -481,14 +391,8 @@
             }
         });
 
-        ttsControls.append(playTtsBtn, pauseTtsBtn, stopTtsBtn, chantBtn);
+        ttsControls.append(chantBtn);
         ttsSection.append(ttsControls);
-
-        const ttsStatus = createEl('p', 'live-note');
-        ttsStatus.id = 'analogionTtsStatus';
-        ttsStatus.setAttribute('role', 'status');
-        ttsStatus.style.marginTop = '0.4rem';
-        ttsSection.append(ttsStatus);
 
         readingBody.append(ttsSection);
 
@@ -503,10 +407,10 @@
         linksRow.append(createEl('span', 'muted-sub', 'Άμεση μελέτη ημέρας:'));
 
         const deepLinks = [
-            { href: '../imerologio/anagnosmata/index.html', label: 'Αναγνώσματα & Πατέρες', sync: true },
-            { href: '../synaxari/index.html', label: 'Συναξάρι Ημέρας', sync: true },
-            { href: '../evangelio/index.html', label: 'Ευαγγέλιο', sync: true },
-            { href: '../ymnologia/index.html', label: 'Υμνολογία (Ψαλμός ρλε΄)', sync: false }
+            { href: relToRoot('imerologio/anagnosmata/index.html'), label: 'Αναγνώσματα & Πατέρες', sync: true },
+            { href: relToRoot('synaxari/index.html'), label: 'Συναξάρι Ημέρας', sync: true },
+            { href: relToRoot('evangelio/index.html'), label: 'Ευαγγέλιο', sync: true },
+            { href: relToRoot('ymnologia/index.html'), label: 'Υμνολογία (Ψαλμός ρλε΄)', sync: false }
         ];
 
         deepLinks.forEach((item) => {
@@ -524,7 +428,6 @@
         if (ctx && typeof ctx.syncLinks === 'function') {
             ctx.syncLinks();
         }
-        updateTtsButtons();
     }
 
     function mountAnalogion() {
@@ -538,7 +441,6 @@
         if (ctx && typeof ctx.subscribe === 'function') {
             if (unsubContext) unsubContext();
             unsubContext = ctx.subscribe(() => {
-                stopTts();
                 render();
             });
         }
@@ -553,7 +455,6 @@
     }
 
     function unmountAnalogion() {
-        stopTts();
         if (unsubContext) {
             unsubContext();
             unsubContext = null;
@@ -563,6 +464,9 @@
     if (window.AthosPageNav) {
         window.AthosPageNav.onMount('analogion', mountAnalogion);
         window.AthosPageNav.onUnmount('analogion', unmountAnalogion);
+    } else {
+        (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['analogion', mountAnalogion]);
+        (window.__ATHOS_UNMOUNTS = window.__ATHOS_UNMOUNTS || []).push(['analogion', unmountAnalogion]);
     }
 
     if (document.readyState === 'loading') {
