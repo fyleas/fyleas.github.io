@@ -8,6 +8,22 @@
     const navLinks = qs('#navLinks');
     if (navLinks) navLinks.hidden = false;
 
+    // Mobile: hide the top bar while scrolling down, reveal it on scroll up.
+    const mobileNavMq = window.matchMedia('(max-width: 820px)');
+    let lastNavY = window.scrollY;
+    window.addEventListener('scroll', () => {
+        const y = window.scrollY;
+        const popoverOpen = document.querySelector('.account-popover:not([hidden])');
+        if (!mobileNavMq.matches || y < 80 || popoverOpen) {
+            root.classList.remove('nav-scrolled-away');
+            lastNavY = y;
+            return;
+        }
+        if (Math.abs(y - lastNavY) < 8) return;
+        root.classList.toggle('nav-scrolled-away', y > lastNavY);
+        lastNavY = y;
+    }, { passive: true });
+
     // ===== 2. Page-Scoped UI Initializers (Filter, View Toggle, Gallery, Video Facades) =====
     function normalizeGreek(str) {
         return (str || '')
