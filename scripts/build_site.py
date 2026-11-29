@@ -2260,6 +2260,8 @@ def build():
                 <li><span>Αγιορείτικα Τεκμήρια &amp; Προσκυνητάρια</span><span class="chronicle-value">Αθωνική Ψηφιακή Κιβωτός &amp; Αθωνικός Λειμών</span></li>
                 <li><span>Λειτουργικά &amp; Πατριαρχικό Κείμενο</span><span class="chronicle-value">Ψηφιακό Αναλόγιο (Αρχιεπισκοπή Αμερικής) &amp; Πατριαρχική Έκδοση 1904</span></li>
             </ul>
+            <p class="fast-main" style="margin-top:1.1rem">Κανόνας Ελληνορθόδοξης Παράδοσης:</p>
+            <p class="live-note">Η ιστοσελίδα ακολουθεί πιστά την Ελληνορθόδοξη και Αγιορείτικη εκκλησιαστική παράδοση (Οικουμενικό Πατριαρχείο, Εκκλησία της Ελλάδος, Ιερά Κοινότης Αγίου Όρους), χρησιμοποιώντας το Πατριαρχικό Κείμενο Καινής Διαθήκης του 1904 και έγκριτες ελληνικές πηγές (Αποστολική Διακονία, Μέγας Συναξαριστής, Ψηφιακό Αναλόγιο GOARCH, Αθωνική Κιβωτός). Αποκλείονται κριτικές/ετερόδοξες εκδόσεις Γραφής και σχισματικές ομάδες.</p>
             <p class="fast-main" style="margin-top:1.1rem">Ανοικτά endpoints διαλειτουργικότητας (Read-Only JSON):</p>
             <p class="live-note"><a href="{esc(rel(pig_route, 'data/monasteries.json'))}">data/monasteries.json</a> · <a href="{esc(rel(pig_route, 'data/sources.json'))}">data/sources.json</a> · <a href="{esc(rel(pig_route, 'data/relationships.json'))}">data/relationships.json</a></p>
             <p class="live-note" style="margin-top:0.75rem">Τα δυναμικά δεδομένα δεν αντικαθιστούν το ιδιαίτερο Τυπικό κάθε Ιεράς Μονής ούτε την πνευματική καθοδήγηση. Εάν εντοπίσετε απόκλιση ή πρόβλημα φόρτωσης, ειδοποιήστε μας στο <a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a>.</p>
@@ -2979,7 +2981,7 @@ def build():
                 <article class="hub-card"><span class="hub-card-kicker">Μηνιαίο Πρόγραμμα</span><h3><a href="https://www.inmm.gr/index.php/el/leitourgiki-zoi/ieres-akolouthies" target="_blank" rel="noopener noreferrer">Ι.Ν. Μεταμορφώσεως Μοσχάτου ↗</a></h3><p>Δημοσιευμένα μηνιαία προγράμματα ακολουθιών.</p></article>
                 <article class="hub-card"><span class="hub-card-kicker">iCalendar Διασποράς</span><h3><a href="https://stjohngoc.org/schedule/" target="_blank" rel="noopener noreferrer">St. John Greek Orthodox Church (iCal) ↗</a></h3><p>Ενορία εξωτερικού με δημόσια συνδρομή ημερολογίου iCalendar.</p></article>
                 <article class="hub-card"><span class="hub-card-kicker">Ελληνική Πλατφόρμα</span><h3><a href="https://www.enoriadrasis.gr/" target="_blank" rel="noopener noreferrer">Ενορία Δράσης ↗</a></h3><p>Γεωγραφική αναζήτηση εκκλησιαστικών ακολουθιών &amp; δραστηριοτήτων.</p></article>
-                <article class="hub-card"><span class="hub-card-kicker">Διεθνής Κατάλογος</span><h3><a href="https://orthodoxatlas.org/" target="_blank" rel="noopener noreferrer">Orthodox Atlas ↗</a></h3><p>Παγκόσμιος κατάλογος Ορθοδόξων ναών (υποψήφιος εταίρος διασύνδεσης).</p></article>
+                <article class="hub-card"><span class="hub-card-kicker">Αναζήτηση Ναών (Διεθνώς)</span><h3><a href="https://orthodoxatlas.org/" target="_blank" rel="noopener noreferrer">Orthodox Atlas ↗</a></h3><p>Γενικός κατάλογος ναών (ελέγχετε πάντα τη δικαιοδοσία: Οικουμενικό Πατριαρχείο / Εκκλησία της Ελλάδος).</p></article>
             </div>
         </div>
 
@@ -3049,7 +3051,7 @@ def build():
             <p class="live-note">Αποθηκεύεται τοπικά στον λογαριασμό σας &amp; στη Βιβλιοθήκη.</p>
             <div id="gospelVocabList" style="margin-top:0.65rem"></div>
             <hr style="border:none;border-top:1px solid var(--color-border);margin:0.85rem 0">
-            <p class="muted-sub">Επίσημες &amp; επιστημονικές πηγές αναφοράς: <a href="https://github.com/STEPBible/STEPBible-Data" target="_blank" rel="noopener noreferrer">STEPBible Data (CC BY 4.0) ↗</a> · <a href="https://greekwordnet.chs.harvard.edu/api" target="_blank" rel="noopener noreferrer">Ancient Greek WordNet ↗</a> · <a href="https://perseids.org/en/libraries-tools/" target="_blank" rel="noopener noreferrer">Perseids Project (LSJ) ↗</a> · <a href="https://github.com/Clear-Bible/macula-greek" target="_blank" rel="noopener noreferrer">MACULA Greek ↗</a>.</p>
+            <p class="muted-sub">Επίσημες Ελληνορθόδοξες &amp; φιλολογικές πηγές: <a href="https://onlinechapel.goarch.org/biblegreek/" target="_blank" rel="noopener noreferrer">Πατριαρχικό Κείμενο 1904 (GOARCH / Οικ. Πατριαρχείο) ↗</a> · <a href="https://apostoliki-diakonia.gr/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία ↗</a> · <a href="https://pta.bbaw.de/en/project/data" target="_blank" rel="noopener noreferrer">Πατερικό Αρχείο (PTA) ↗</a> · <a href="https://greekwordnet.chs.harvard.edu/api" target="_blank" rel="noopener noreferrer">Ancient Greek WordNet ↗</a> · <a href="https://scaife.perseus.org/" target="_blank" rel="noopener noreferrer">Λεξικό LSJ (Perseids/Perseus) ↗</a>.</p>
         </div>
     </div></section>'''
     write_page(evg_route, 'Διαδραστικό Ευαγγέλιο (Γραμματική & Λεξικό)', 'Διαδραστική μελέτη του Πατριαρχικού Κειμένου 1904 ανά λέξη: λήμμα, γραμματική μορφή, λεξικογραφικές σημασίες και προσωπικό λεξιλόγιο.', evg_body, group=evg_route, extra_scripts=live_scripts(evg_route, with_growth_next=True))
