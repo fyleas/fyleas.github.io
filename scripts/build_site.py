@@ -1527,6 +1527,15 @@ def build():
     <section class="page-section"><div class="wrap">
         {page_intro('Καιρός Αγίου Όρους', 'Πρόγνωση Καιρού: Καρυές, Δάφνη, Κορυφή Άθωνα', 'Ζωντανή πρόγνωση 7 ημερών για τρία χαρακτηριστικά υψομετρικά σημεία της Αθωνικής Χερσονήσου.')}
         <div class="weather-grid" id="weatherGrid" data-full="true"></div>
+        <div class="planner-card" id="kairosPlaceBox" style="margin-top:1.75rem">
+            <h2 class="section-title" style="font-size:1.35rem">Πρόγνωση 7 Ημερών ανά Ιερά Μονή, Σκήτη ή Λιμένα (Open-Meteo)</h2>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.55rem">
+                <label for="kairosPlaceSelect" class="sr-only">Επιλογή Μονής ή Σημείου</label>
+                <select id="kairosPlaceSelect" class="cal-select"></select>
+                <button type="button" class="control-btn" id="kairosPlaceBtn">Ανανέωση πρόγνωσης ↻</button>
+            </div>
+            <div id="kairosPlaceOut" style="margin-top:0.75rem"></div>
+        </div>
         <div class="planner-card" style="margin-top:1.75rem">
             <h2 class="section-title" style="font-size:1.35rem">Θαλάσσια Πρόγνωση Άθωνα (Open-Meteo Marine)</h2>
             <div id="marineWeatherBox" style="margin-top:0.65rem">Ανάκτηση θαλάσσιας πρόγνωσης…</div>

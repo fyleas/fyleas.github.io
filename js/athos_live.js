@@ -1085,6 +1085,44 @@
             });
             await Promise.all(jobs);
         }
+
+        const placeSel = qs('#kairosPlaceSelect');
+        const placeBtn = qs('#kairosPlaceBtn');
+        const placeOut = qs('#kairosPlaceOut');
+        if (placeSel && placeOut && window.ATHOS_PLACES?.places) {
+            if (!placeSel.options.length) {
+                window.ATHOS_PLACES.places.forEach((pl) => placeSel.append(new Option(pl.name, pl.id)));
+            }
+            const loadPlaceWeather = async () => {
+                const pl = window.ATHOS_PLACES.places.find((x) => x.id === placeSel.value) || window.ATHOS_PLACES.places[0];
+                if (!pl) return;
+                placeOut.replaceChildren(createEl('p', 'live-note', `Ανάκτηση πρόγνωσης για ${pl.name}…`));
+                try {
+                    const res = await fetchPointWeather({ lat: pl.lat.toFixed(2), lon: pl.lon.toFixed(2) }, true);
+                    const d = res.value;
+                    placeOut.replaceChildren();
+                    if (res.stale) {
+                        placeOut.append(createEl('p', 'live-note', 'Παλαιότερη πρόγνωση — ελέγξτε ξανά όταν είστε online.'));
+                        return;
+                    }
+                    placeOut.append(createEl('p', 'fast-main', `${pl.name}: ${d.current.temperature_2m} °C · Άνεμος ${d.current.wind_speed_10m} km/h (μοντέλο Open-Meteo ${d.current.time.replace('T', ' ')})`));
+                    if (Array.isArray(d.daily?.time)) {
+                        const ul = createEl('ul', 'chronicle-list');
+                        d.daily.time.forEach((dk, idx) => {
+                            const li = document.createElement('li');
+                            li.append(createEl('span', '', formatGreekDate(dk, true)), createEl('span', 'chronicle-value', `${d.daily.temperature_2m_min[idx]}° / ${d.daily.temperature_2m_max[idx]}°C · ${d.daily.precipitation_probability_max[idx] ?? '—'}%`));
+                            ul.append(li);
+                        });
+                        placeOut.append(ul);
+                    }
+                } catch (e) {
+                    placeOut.replaceChildren(createEl('p', 'live-note', 'Η πρόγνωση για τη Μονή δεν είναι προσωρινά διαθέσιμη.'));
+                }
+            };
+            placeSel.onchange = loadPlaceWeather;
+            if (placeBtn) placeBtn.onclick = loadPlaceWeather;
+            loadPlaceWeather();
+        }
     }
 
     // ===== ICS Calendar Export =====

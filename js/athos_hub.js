@@ -778,7 +778,48 @@
         });
     }
 
-    // ===== 6. Service Worker Registration, Update Banner & Opt-In Offline Pilgrimage Pack =====
+    // ===== 6. IndexedDB Offline Store (athos-offline-v1) & Hardened Service Worker / Pack Builder =====
+    function openOfflineIdb() {
+        return new Promise((resolve, reject) => {
+            if (!('indexedDB' in window)) { reject(new Error('no-idb')); return; }
+            const req = window.indexedDB.open('athos-offline-v1', 1);
+            req.onupgradeneeded = () => {
+                const db = req.result;
+                if (!db.objectStoreNames.contains('packs')) db.createObjectStore('packs', { keyPath: 'id' });
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error || new Error('idb-err'));
+        });
+    }
+
+    async function savePackToIdb(rec) {
+        try {
+            const db = await openOfflineIdb();
+            return await new Promise((resolve) => {
+                const tx = db.transaction('packs', 'readwrite');
+                tx.objectStore('packs').put({ id: 'pilgrim-pack', schemaVersion: 1, ...rec });
+                tx.oncomplete = () => { db.close(); resolve(true); };
+                tx.onerror = () => { db.close(); resolve(false); };
+            });
+        } catch (e) {
+            return false;
+        }
+    }
+
+    async function clearPackFromIdb() {
+        try {
+            const db = await openOfflineIdb();
+            return await new Promise((resolve) => {
+                const tx = db.transaction('packs', 'readwrite');
+                tx.objectStore('packs').delete('pilgrim-pack');
+                tx.oncomplete = () => { db.close(); resolve(true); };
+                tx.onerror = () => { db.close(); resolve(false); };
+            });
+        } catch (e) {
+            return false;
+        }
+    }
+
     function initServiceWorkerAndOfflinePack() {
         const swSupported = 'serviceWorker' in navigator && window.location.protocol !== 'file:';
         const packBox = qs('#offlinePackBox');
@@ -787,6 +828,9 @@
         const packClearBtn = qs('#offlinePackClearBtn');
         const PACK_META_KEY = 'athos-offline-pack-v1';
         let regRef = null;
+        let userTriggeredUpdate = false;
+        let reloading = false;
+        let busy = false;
 
         function showUpdateNotice(reg) {
             if (qs('#swUpdateBanner')) return;
@@ -797,6 +841,8 @@
             const upd = createEl('button', 'control-btn', 'Ενημέρωση τώρα');
             upd.type = 'button';
             upd.addEventListener('click', () => {
+                upd.disabled = true;
+                userTriggeredUpdate = true;
                 if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
                 else window.location.reload();
             });
@@ -819,99 +865,179 @@
                         });
                     });
                 })
-                .catch(() => {});
+                .catch((err) => {
+                    if (packStatus) packStatus.textContent = `Το Service Worker δεν εγκαταστάθηκε (${err?.message || 'σφάλμα'}).`;
+                });
 
             navigator.serviceWorker.addEventListener('controllerchange', () => {
-                // Reload cleanly when user triggers skipWaiting
+                if (userTriggeredUpdate && !reloading) {
+                    reloading = true;
+                    window.location.reload();
+                }
             });
         }
 
         if (packBox && packStatus) {
-            const renderMeta = () => {
+            const renderMeta = async () => {
+                let quotaNote = '';
+                try {
+                    if (navigator.storage?.estimate) {
+                        const est = await navigator.storage.estimate();
+                        if (est.quota) {
+                            const usedMb = ((est.usage || 0) / 1048576).toFixed(1);
+                            const quotaMb = (est.quota / 1048576).toFixed(0);
+                            quotaNote = ` [Χρήση αποθήκευσης: ${usedMb} MB από ${quotaMb} MB]`;
+                        }
+                    }
+                } catch (e) {}
+
                 try {
                     const meta = JSON.parse(localStorage.getItem(PACK_META_KEY) || 'null');
-                    if (meta) {
-                        packStatus.textContent = `Αποθηκευμένο πακέτο εκτός σύνδεσης: ${meta.count} σελίδες & δεδομένα (${meta.at}). Σημείωση: Ο καιρός και τα ακτοπλοϊκά δρομολόγια απαιτούν ζωντανή σύνδεση και δεν αποθηκεύονται ως επίκαιρα.`;
+                    if (meta && meta.count > 0) {
+                        const partStr = meta.partial ? ` (μερική επιτυχία: ${meta.count}/${meta.total})` : `${meta.count}/${meta.total || meta.count}`;
+                        packStatus.textContent = `Αποθηκευμένο πακέτο εκτός σύνδεσης: ${partStr} πόροι (${meta.at})${meta.idb ? ' · IndexedDB ✓' : ''}${quotaNote}. Ο καιρός και τα πλοία απαιτούν ζωντανή σύνδεση.`;
                         return;
                     }
                 } catch (e) {}
+
                 packStatus.textContent = swSupported
-                    ? 'Επιλέξτε «Αποθήκευση για το προσκύνημά μου» για να διατηρήσετε τοπικά τις σελίδες των Μονών, τα τηλέφωνα, το εορτολόγιο και τη λίστα σας (χωρίς πρόγνωση καιρού).'
-                    : 'Η εγκατάσταση εκτός σύνδεσης μέσω Service Worker απαιτεί φόρτωση μέσω HTTPS/HTTP (π.χ. GitHub Pages).';
+                    ? `Επιλέξτε «Αποθήκευση για το προσκύνημά μου» για τοπική διατήρηση Μονών, επαφών, χαρτών & εορτολογίου${quotaNote}.`
+                    : 'Η εγκατάσταση εκτός σύνδεσης μέσω Service Worker απαιτεί φόρτωση μέσω HTTPS/HTTP (π.χ. fyleas.github.io).';
             };
             renderMeta();
 
             packSaveBtn?.addEventListener('click', async () => {
+                if (busy) return;
                 if (!swSupported) {
                     packStatus.textContent = 'Μη διαθέσιμο σε τοπικό αρχείο (file://) — ενεργοποιείται αυτόματα στο fyleas.github.io.';
                     return;
                 }
-                const rootUrl = siteRootUrl();
-                const urls = [
-                    '',
-                    'index.html',
-                    'imerologio/index.html',
-                    'imerologio/nisteies/index.html',
-                    'imerologio/anagnosmata/index.html',
-                    'mones/index.html',
-                    'odigos/index.html',
-                    'odoiporiko/xartes/index.html',
-                    'proskynima/index.html',
-                    'anagnostirio/index.html',
-                    'data/monasteries.json',
-                    'data/relationships.json',
-                    'data/eortologio-gr.js'
-                ].map((p) => new URL(p, rootUrl).href);
-
-                // Include currently checked pilgrimage monasteries + followed monasteries
-                document.querySelectorAll('[data-plan-moni]:checked').forEach((cb) => {
-                    const link = cb.closest('label')?.querySelector('a')?.getAttribute('href');
-                    if (link) {
-                        try { urls.push(new URL(link, window.location.href).href); } catch (e) {}
+                busy = true;
+                packSaveBtn.disabled = true;
+                try {
+                    if (navigator.storage?.persist) {
+                        await navigator.storage.persist().catch(() => false);
                     }
-                });
-                readFollowedIds().forEach((mid) => {
-                    urls.push(new URL(`mones/${mid}/index.html`, rootUrl).href);
-                });
+                    const rootUrl = siteRootUrl();
+                    const urls = [
+                        '',
+                        'index.html',
+                        'css/style.css',
+                        'js/site.js',
+                        'js/athos_live.js',
+                        'js/athos_hub.js',
+                        'js/athos_location.js',
+                        'js/athos_qr.js',
+                        'imerologio/index.html',
+                        'imerologio/nisteies/index.html',
+                        'imerologio/anagnosmata/index.html',
+                        'mones/index.html',
+                        'odigos/index.html',
+                        'odoiporiko/xartes/index.html',
+                        'proskynima/index.html',
+                        'topothesia/index.html',
+                        'anagnostirio/index.html',
+                        'data/monasteries.json',
+                        'data/relationships.json',
+                        'data/athos_places.js',
+                        'data/eortologio-gr.js'
+                    ].map((p) => new URL(p, rootUrl).href);
 
-                const uniq = Array.from(new Set(urls));
-                packStatus.textContent = 'Αποθήκευση προσωπικού πακέτου εκτός σύνδεσης…';
-                const target = navigator.serviceWorker.controller || regRef?.active;
-                if (target) {
-                    const ch = new MessageChannel();
-                    ch.port1.onmessage = (ev) => {
-                        const d = ev.data || {};
-                        const stamp = new Date().toLocaleString('el-GR');
-                        ctx.safeStorageSet(PACK_META_KEY, JSON.stringify({ count: d.count || uniq.length, at: stamp }));
-                        renderMeta();
-                    };
-                    target.postMessage({ type: 'CACHE_PACK', urls: uniq }, [ch.port2]);
-                } else {
-                    try {
+                    document.querySelectorAll('[data-plan-moni]:checked').forEach((cb) => {
+                        const link = cb.closest('label')?.querySelector('a')?.getAttribute('href');
+                        if (link) {
+                            try { urls.push(new URL(link, window.location.href).href); } catch (e) {}
+                        }
+                    });
+                    readFollowedIds().forEach((mid) => {
+                        urls.push(new URL(`mones/${mid}/index.html`, rootUrl).href);
+                    });
+
+                    const uniq = Array.from(new Set(urls));
+                    packStatus.textContent = `Αποθήκευση ${uniq.length} πόρων εκτός σύνδεσης…`;
+
+                    // Persist structured Geo/Eortologio/Trip snapshot to IndexedDB
+                    const idbOk = await savePackToIdb({
+                        updatedAt: new Date().toISOString(),
+                        places: window.ATHOS_PLACES?.places || [],
+                        eortologio: window.ATHOS_EORTOLOGIO || null,
+                        followed: readFollowedIds(),
+                        trip: JSON.parse(localStorage.getItem('athos-pilgrimage-plan-v1') || 'null')
+                    });
+
+                    const target = navigator.serviceWorker.controller || regRef?.active;
+                    let result = null;
+                    if (target) {
+                        result = await new Promise((resolve) => {
+                            const ch = new MessageChannel();
+                            const timer = setTimeout(() => {
+                                try { ch.port1.close(); } catch (e) {}
+                                resolve({ ok: false, count: 0, total: uniq.length, timedOut: true });
+                            }, 15000);
+                            ch.port1.onmessage = (ev) => {
+                                clearTimeout(timer);
+                                try { ch.port1.close(); } catch (e) {}
+                                resolve(ev.data || { ok: false, count: 0, total: uniq.length });
+                            };
+                            target.postMessage({ type: 'CACHE_PACK', urls: uniq }, [ch.port2]);
+                        });
+                    } else {
                         const cache = await caches.open('athos-pilgrim-pack-v1');
                         let ok = 0;
                         for (const u of uniq) {
                             try {
-                                const r = await fetch(u);
+                                const r = await fetch(u, { cache: 'reload' });
                                 if (r.ok) { await cache.put(u, r); ok++; }
                             } catch (e) {}
                         }
-                        ctx.safeStorageSet(PACK_META_KEY, JSON.stringify({ count: ok, at: new Date().toLocaleString('el-GR') }));
-                        renderMeta();
-                    } catch (e) {
-                        packStatus.textContent = 'Δεν κατέστη δυνατή η αποθήκευση εκτός σύνδεσης σε αυτόν τον browser.';
+                        result = { ok: ok === uniq.length, partial: ok > 0 && ok < uniq.length, count: ok, total: uniq.length };
                     }
+
+                    if (!result || result.count === 0) {
+                        try { localStorage.removeItem(PACK_META_KEY); } catch (e) {}
+                        packStatus.textContent = result?.timedOut
+                            ? 'Η αποθήκευση εκτός σύνδεσης έληξε (timeout). Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.'
+                            : 'Αποτυχία αποθήκευσης εκτός σύνδεσης (0 πόροι αποθηκεύτηκαν).';
+                    } else {
+                        const stamp = new Date().toLocaleString('el-GR');
+                        ctx.safeStorageSet(PACK_META_KEY, JSON.stringify({
+                            count: result.count,
+                            total: result.total || uniq.length,
+                            partial: Boolean(result.partial),
+                            idb: idbOk,
+                            at: stamp
+                        }));
+                        await renderMeta();
+                    }
+                } catch (e) {
+                    packStatus.textContent = 'Δεν κατέστη δυνατή η αποθήκευση εκτός σύνδεσης σε αυτόν τον browser.';
+                } finally {
+                    busy = false;
+                    packSaveBtn.disabled = false;
                 }
             });
 
             packClearBtn?.addEventListener('click', async () => {
-                try { localStorage.removeItem(PACK_META_KEY); } catch (e) {}
-                const target = navigator.serviceWorker.controller || regRef?.active;
-                if (target) target.postMessage({ type: 'CLEAR_PACK' });
-                else if ('caches' in window) {
-                    try { await caches.delete('athos-pilgrim-pack-v1'); } catch (e) {}
+                if (busy) return;
+                busy = true;
+                try {
+                    try { localStorage.removeItem(PACK_META_KEY); } catch (e) {}
+                    await clearPackFromIdb();
+                    const target = navigator.serviceWorker.controller || regRef?.active;
+                    if (target) {
+                        await new Promise((resolve) => {
+                            const ch = new MessageChannel();
+                            const timer = setTimeout(() => { try { ch.port1.close(); } catch (e) {} resolve(false); }, 5000);
+                            ch.port1.onmessage = () => { clearTimeout(timer); try { ch.port1.close(); } catch (e) {} resolve(true); };
+                            target.postMessage({ type: 'CLEAR_PACK' }, [ch.port2]);
+                        });
+                    } else if ('caches' in window) {
+                        await caches.delete('athos-pilgrim-pack-v1').catch(() => false);
+                    }
+                    await renderMeta();
+                } finally {
+                    busy = false;
                 }
-                renderMeta();
             });
         }
     }

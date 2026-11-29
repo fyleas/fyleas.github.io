@@ -1,5 +1,6 @@
 /* Service Worker for Αγιορείτικο Προσκύνημα (GitHub Pages Root) */
-const SHELL_CACHE = 'athos-shell-v1';
+const SHELL_PREFIX = 'athos-shell-';
+const SHELL_CACHE = 'athos-shell-v2';
 const PACK_CACHE = 'athos-pilgrim-pack-v1';
 
 const PRECACHE_URLS = [
@@ -40,21 +41,49 @@ const NO_CACHE_HOSTS = new Set([
     'overpass-api.de',
     'tile.openstreetmap.org',
     'el.wikipedia.org',
+    'en.wikipedia.org',
+    'www.googleapis.com',
+    'firestore.googleapis.com',
+    'identitytoolkit.googleapis.com',
 ]);
+
+function normalizeNavRequest(reqUrl) {
+    const u = new URL(reqUrl);
+    if (u.pathname.endsWith('/')) u.pathname += 'index.html';
+    return u.origin + u.pathname;
+}
+
+function offlineFallbackHtml(requestedPath) {
+    const safePath = String(requestedPath || '').replace(/[<>&"']/g, '');
+    return new Response(
+        `<!doctype html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
+        + `<title>Εκτός σύνδεσης — Αγιορείτικο Προσκύνημα</title>`
+        + `<style>body{background:#17130f;color:#f2e8d4;font-family:Georgia,serif;padding:2rem;line-height:1.6}main{max-width:620px;margin:6vh auto;border:1px solid #d4b36c;border-radius:8px;padding:1.5rem}h1{color:#e0ca92;margin-top:0}a{color:#d4b36c}li{margin:0.4rem 0}</style></head>`
+        + `<body><main><h1>Δεν υπάρχει σύνδεση στο διαδίκτυο</h1>`
+        + `<p>Η σελίδα <code>${safePath}</code> δεν βρίσκεται αποθηκευμένη στην τοπική μνήμη εκτός σύνδεσης.</p>`
+        + `<p>Μπορείτε να μεταβείτε στις διαθέσιμες αποθηκευμένες ενότητες:</p><ul>`
+        + `<li><a href="./index.html">Αρχική σελίδα</a></li>`
+        + `<li><a href="./imerologio/index.html">Εκκλησιαστικό Ημερολόγιο</a></li>`
+        + `<li><a href="./mones/index.html">Ιερές Μονές &amp; Επικοινωνία</a></li>`
+        + `<li><a href="./proskynima/index.html">Σχεδιαστής Προσκυνήματος &amp; Offline Πακέτο</a></li>`
+        + `<li><a href="./topothesia/index.html">Τοποθεσία &amp; Κατάλογος Άθωνα</a></li>`
+        + `</ul></main></body></html>`,
+        { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+    );
+}
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(SHELL_CACHE)
-            .then((cache) => cache.addAll(PRECACHE_URLS).catch(() => null))
-            .then(() => self.skipWaiting())
+        caches.open(SHELL_CACHE).then((cache) => cache.addAll(PRECACHE_URLS))
     );
 });
 
 self.addEventListener('activate', (event) => {
-    const keep = new Set([SHELL_CACHE, PACK_CACHE]);
     event.waitUntil(
         caches.keys()
-            .then((keys) => Promise.all(keys.map((k) => (keep.has(k) ? null : caches.delete(k)))))
+            .then((keys) => Promise.all(
+                keys.map((k) => (k.startsWith(SHELL_PREFIX) && k !== SHELL_CACHE ? caches.delete(k) : null))
+            ))
             .then(() => self.clients.claim())
     );
 });
@@ -64,45 +93,51 @@ self.addEventListener('fetch', (event) => {
     if (req.method !== 'GET') return;
     const url = new URL(req.url);
 
-    // Never cache live weather, marine, bibliographic APIs, or third-party widgets
     if (NO_CACHE_HOSTS.has(url.hostname)) return;
-
-    // Cross-origin liturgical APIs: network first, fallback only if handled by app
     if (url.origin !== self.location.origin) return;
+    if (url.pathname.endsWith('/firebase-auth-test.html')) return;
 
-    // Navigation requests: network-first with cached HTML fallback
+    // Navigation requests: network-first, preserving query/directory routes, honest 503 fallback if uncached
     if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
         event.respondWith(
             fetch(req)
                 .then((res) => {
                     if (res && res.ok) {
                         const copy = res.clone();
-                        caches.open(SHELL_CACHE).then((c) => c.put(req, copy)).catch(() => {});
+                        const normUrl = normalizeNavRequest(req.url);
+                        event.waitUntil(caches.open(SHELL_CACHE).then((c) => c.put(normUrl, copy)).catch(() => {}));
                     }
                     return res;
                 })
                 .catch(async () => {
-                    const packHit = await caches.match(req, { cacheName: PACK_CACHE, ignoreSearch: true });
+                    const normUrl = normalizeNavRequest(req.url);
+                    const packHit = await caches.match(normUrl, { cacheName: PACK_CACHE, ignoreSearch: true })
+                        || await caches.match(req, { cacheName: PACK_CACHE, ignoreSearch: true });
                     if (packHit) return packHit;
-                    const shellHit = await caches.match(req, { cacheName: SHELL_CACHE, ignoreSearch: true });
-                    return shellHit || caches.match('./index.html', { cacheName: SHELL_CACHE });
+                    const shellHit = await caches.match(normUrl, { cacheName: SHELL_CACHE, ignoreSearch: true })
+                        || await caches.match(req, { cacheName: SHELL_CACHE, ignoreSearch: true });
+                    return shellHit || offlineFallbackHtml(url.pathname);
                 })
         );
         return;
     }
 
-    // Same-origin static assets & datasets: cache-first / stale-while-revalidate
+    // Static same-origin JS/CSS/JSON/images: network-first so new deployments take effect cleanly while staying offline-capable
     event.respondWith(
-        caches.match(req, { ignoreSearch: true }).then((cached) => {
-            const netFetch = fetch(req).then((res) => {
+        fetch(req)
+            .then((res) => {
                 if (res && res.ok) {
                     const copy = res.clone();
-                    caches.open(SHELL_CACHE).then((c) => c.put(req, copy)).catch(() => {});
+                    event.waitUntil(caches.open(SHELL_CACHE).then((c) => c.put(req, copy)).catch(() => {}));
                 }
                 return res;
-            }).catch(() => cached);
-            return cached || netFetch;
-        })
+            })
+            .catch(async () => {
+                const packHit = await caches.match(req, { cacheName: PACK_CACHE });
+                if (packHit) return packHit;
+                const shellHit = await caches.match(req, { cacheName: SHELL_CACHE });
+                return shellHit || new Response('', { status: 504, statusText: 'Offline' });
+            })
     );
 });
 
@@ -116,25 +151,48 @@ self.addEventListener('message', (event) => {
     }
 
     if (data.type === 'CACHE_PACK' && Array.isArray(data.urls)) {
-        const cleanUrls = data.urls
-            .filter((u) => typeof u === 'string' && u.startsWith(self.location.origin))
-            .slice(0, 45);
+        const cleanUrls = [];
+        const seen = new Set();
+        for (const raw of data.urls) {
+            if (typeof raw !== 'string') continue;
+            try {
+                const parsed = new URL(raw, self.location.origin);
+                if (parsed.origin !== self.location.origin) continue;
+                if (parsed.pathname.endsWith('/firebase-auth-test.html')) continue;
+                const href = parsed.href;
+                if (!seen.has(href)) { seen.add(href); cleanUrls.push(href); }
+            } catch (e) {}
+            if (cleanUrls.length >= 80) break;
+        }
         event.waitUntil((async () => {
             try {
                 const cache = await caches.open(PACK_CACHE);
                 let okCount = 0;
+                const failed = [];
                 for (const u of cleanUrls) {
                     try {
                         const r = await fetch(u, { cache: 'reload' });
                         if (r && r.ok) {
                             await cache.put(u, r);
                             okCount++;
+                        } else {
+                            failed.push(u);
                         }
-                    } catch (e) {}
+                    } catch (e) {
+                        failed.push(u);
+                    }
                 }
-                if (port) port.postMessage({ ok: true, count: okCount });
+                if (port) {
+                    port.postMessage({
+                        ok: okCount === cleanUrls.length && cleanUrls.length > 0,
+                        partial: okCount > 0 && failed.length > 0,
+                        count: okCount,
+                        total: cleanUrls.length,
+                        failed
+                    });
+                }
             } catch (err) {
-                if (port) port.postMessage({ ok: false, count: 0 });
+                if (port) port.postMessage({ ok: false, partial: false, count: 0, total: cleanUrls.length, failed: cleanUrls });
             }
         })());
         return;
@@ -142,9 +200,9 @@ self.addEventListener('message', (event) => {
 
     if (data.type === 'CLEAR_PACK') {
         event.waitUntil(
-            caches.delete(PACK_CACHE).then((ok) => {
-                if (port) port.postMessage({ ok });
-            })
+            caches.delete(PACK_CACHE)
+                .then((ok) => { if (port) port.postMessage({ ok: Boolean(ok) }); })
+                .catch(() => { if (port) port.postMessage({ ok: false }); })
         );
     }
 });
