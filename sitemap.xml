@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://fyleas.github.io/</loc>
     <lastmod>2026-11-29</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>daily</changefreq>
     <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="el" href="https://fyleas.github.io/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fyleas.github.io/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fyleas.github.io/"/>
+    <image:image><image:loc>https://fyleas.github.io/photos/hero_icon_cross.jpg</image:loc><image:title>Σταυρός κορυφής Άθωνα — Αγιορείτικο Προσκύνημα</image:title></image:image>
   </url>
   <url>
     <loc>https://fyleas.github.io/syntrofia/</loc>
@@ -47,6 +53,9 @@
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="el" href="https://fyleas.github.io/mones/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fyleas.github.io/en/monasteries/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fyleas.github.io/mones/"/>
   </url>
   <url>
     <loc>https://fyleas.github.io/mones/kyriarches/</loc>
@@ -227,12 +236,14 @@
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
+    <image:image><image:loc>https://fyleas.github.io/photos/hero_icon_cross.jpg</image:loc><image:title>Καθιδρύματα και φύση του Αγίου Όρους</image:title></image:image>
   </url>
   <url>
     <loc>https://fyleas.github.io/odoiporiko/agiografies/</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
+    <image:image><image:loc>https://fyleas.github.io/photos/hero_icon_cross.jpg</image:loc><image:title>Ιερές Εικόνες και Αγιογραφίες Άθωνα</image:title></image:image>
   </url>
   <url>
     <loc>https://fyleas.github.io/odoiporiko/syntrofia/</loc>
@@ -269,6 +280,9 @@
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="el" href="https://fyleas.github.io/odigos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fyleas.github.io/en/pilgrim-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fyleas.github.io/odigos/"/>
   </url>
   <url>
     <loc>https://fyleas.github.io/odigos/erotiseis/</loc>
@@ -291,19 +305,19 @@
   <url>
     <loc>https://fyleas.github.io/imerologio/</loc>
     <lastmod>2026-11-29</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://fyleas.github.io/imerologio/nisteies/</loc>
     <lastmod>2026-11-29</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>daily</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://fyleas.github.io/imerologio/anagnosmata/</loc>
     <lastmod>2026-11-29</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>daily</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
@@ -317,23 +331,26 @@
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="el" href="https://fyleas.github.io/ora-athonos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fyleas.github.io/en/byzantine-time/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fyleas.github.io/ora-athonos/"/>
   </url>
   <url>
     <loc>https://fyleas.github.io/kairos/</loc>
     <lastmod>2026-11-29</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://fyleas.github.io/epikairotita/</loc>
     <lastmod>2026-11-29</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://fyleas.github.io/synaxari/</loc>
     <lastmod>2026-11-29</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
@@ -407,24 +424,36 @@
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="el" href="https://fyleas.github.io/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fyleas.github.io/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fyleas.github.io/"/>
   </url>
   <url>
     <loc>https://fyleas.github.io/en/monasteries/</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="el" href="https://fyleas.github.io/mones/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fyleas.github.io/en/monasteries/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fyleas.github.io/mones/"/>
   </url>
   <url>
     <loc>https://fyleas.github.io/en/pilgrim-guide/</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="el" href="https://fyleas.github.io/odigos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fyleas.github.io/en/pilgrim-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fyleas.github.io/odigos/"/>
   </url>
   <url>
     <loc>https://fyleas.github.io/en/byzantine-time/</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="el" href="https://fyleas.github.io/ora-athonos/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fyleas.github.io/en/byzantine-time/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fyleas.github.io/ora-athonos/"/>
   </url>
   <url>
     <loc>https://fyleas.github.io/proskynitari/</loc>
@@ -437,17 +466,5 @@
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://fyleas.github.io/llms.txt</loc>
-    <lastmod>2026-11-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>https://fyleas.github.io/llms-full.txt</loc>
-    <lastmod>2026-11-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.5</priority>
   </url>
 </urlset>

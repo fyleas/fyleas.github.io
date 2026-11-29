@@ -343,6 +343,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
     <meta name="geo.position" content="40.1583;24.3267">
     <meta name="ICBM" content="40.1583, 24.3267">
     <link rel="canonical" href="{esc(canon)}">{hreflang_tags}
+    <link rel="alternate" type="application/rss+xml" title="Αγιορείτικο Προσκύνημα — RSS Feed" href="{SITE_URL}feed.xml">
     <link rel="alternate" type="text/plain" title="LLM Summary (llms.txt)" href="{SITE_URL}llms.txt">
     <link rel="alternate" type="text/plain" title="LLM Full Context (llms-full.txt)" href="{SITE_URL}llms-full.txt">
     <meta name="theme-color" content="#17130f">
@@ -421,6 +422,8 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
                 <a href="{esc(rel(route, 'widgets/index.html'))}">Δωρεάν Widgets</a>
                 <a href="{esc(rel(route, 'en/index.html'))}" lang="en">English</a>
                 <a href="{esc(rel(route, 'anazitisi/index.html'))}">Αναζήτηση</a>
+                <a href="{esc(rel(route, 'sitemap.xml'))}">Sitemap (XML)</a>
+                <a href="{esc(rel(route, 'feed.xml'))}">RSS Feed</a>
             </div>
         </div>
     </footer>
@@ -486,6 +489,11 @@ def build():
                 'inLanguage': 'el',
                 'description': 'Ορθόδοξη προσκυνηματική συντροφιά στο Άγιον Όρος.',
                 'publisher': {'@id': SITE_URL + '#organization'},
+                'potentialAction': {
+                    '@type': 'SearchAction',
+                    'target': {'@type': 'EntryPoint', 'urlTemplate': SITE_URL + 'anazitisi/?q={search_term_string}'},
+                    'query-input': 'required name=search_term_string',
+                },
             },
             {
                 '@type': 'Organization',
@@ -2705,24 +2713,119 @@ def build():
     </div></section>'''
     write_page(top_route, 'Τοποθεσία, Χάρτης & Ορθόδοξοι Ναοί', 'Προαιρετική τοποθεσία GPS, διαδραστικός χάρτης Άθωνα, αναζήτηση Ορθοδόξων Ναών κοντά σας, ψηφιακή πυξίδα, GPX και QR.', top_body, group=top_route, extra_scripts=live_scripts(top_route))
 
-    # 12. SITEMAP.XML
+    # 12. SITEMAP.XML (Clean Search-Console compliant XML with hreflang + image tags)
+    from datetime import datetime, timezone
+    today_iso = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    rfc_date = datetime.now(timezone.utc).strftime('%a, %d %b %Y %H:%M:%S +0000')
     urls_xml = []
+    daily_routes = {'index.html', 'imerologio/index.html', 'imerologio/anagnosmata/index.html', 'imerologio/nisteies/index.html', 'synaxari/index.html', 'kairos/index.html', 'epikairotita/index.html'}
+    featured_imgs = {
+        'index.html': ('photos/hero_icon_cross.jpg', 'Σταυρός κορυφής Άθωνα — Αγιορείτικο Προσκύνημα'),
+        'odoiporiko/fysi/index.html': ('photos/hero_icon_cross.jpg', 'Καθιδρύματα και φύση του Αγίου Όρους'),
+        'odoiporiko/agiografies/index.html': ('photos/hero_icon_cross.jpg', 'Ιερές Εικόνες και Αγιογραφίες Άθωνα'),
+    }
     for r, t, _ in CREATED:
         prio = '1.0' if r == 'index.html' else ('0.8' if r.count('/') == 1 else '0.6')
-        urls_xml.append(
-            f'  <url>\n    <loc>{esc(canonical_url(r))}</loc>\n    <lastmod>2026-11-29</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>{prio}</priority>\n  </url>'
-        )
-    for extra in ['llms.txt', 'llms-full.txt']:
-        urls_xml.append(
-            f'  <url>\n    <loc>{SITE_URL}{extra}</loc>\n    <lastmod>2026-11-29</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.5</priority>\n  </url>'
-        )
+        freq = 'daily' if r in daily_routes else 'weekly'
+        lines_u = [
+            '  <url>',
+            f'    <loc>{esc(canonical_url(r))}</loc>',
+            f'    <lastmod>{today_iso}</lastmod>',
+            f'    <changefreq>{freq}</changefreq>',
+            f'    <priority>{prio}</priority>',
+        ]
+        if r in HREFLANG_PAIRS:
+            other = HREFLANG_PAIRS[r]
+            el_r = other if r.startswith('en/') else r
+            en_r = r if r.startswith('en/') else other
+            lines_u.append(f'    <xhtml:link rel="alternate" hreflang="el" href="{esc(canonical_url(el_r))}"/>')
+            lines_u.append(f'    <xhtml:link rel="alternate" hreflang="en" href="{esc(canonical_url(en_r))}"/>')
+            lines_u.append(f'    <xhtml:link rel="alternate" hreflang="x-default" href="{esc(canonical_url(el_r))}"/>')
+        if r in featured_imgs:
+            img_rel, img_title = featured_imgs[r]
+            lines_u.append(f'    <image:image><image:loc>{SITE_URL}{img_rel}</image:loc><image:title>{esc(img_title)}</image:title></image:image>')
+        lines_u.append('  </url>')
+        urls_xml.append('\n'.join(lines_u))
     sitemap = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n'
+        '        xmlns:xhtml="http://www.w3.org/1999/xhtml"\n'
+        '        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'
         + '\n'.join(urls_xml)
         + '\n</urlset>\n'
     )
     (ROOT / 'sitemap.xml').write_text(sitemap, encoding='utf-8')
+
+    # 12B. FEED.XML (RSS 2.0 Discovery Feed for Readers, Aggregators & Search Engines)
+    feed_routes = [
+        'index.html', 'imerologio/index.html', 'imerologio/eortes/index.html',
+        'imerologio/anagnosmata/index.html', 'imerologio/nisteies/index.html',
+        'mones/index.html', 'odigos/index.html', 'proskynima/index.html',
+        'topothesia/index.html', 'kairos/index.html', 'ora-athonos/index.html',
+        'kartes/index.html', 'syntages/index.html', 'widgets/index.html', 'proskynitari/index.html'
+    ]
+    created_map = {r: (t, d) for r, t, d in CREATED}
+    rss_items = []
+    for fr in feed_routes:
+        if fr not in created_map:
+            continue
+        ft, fd = created_map[fr]
+        furl = canonical_url(fr)
+        rss_items.append(
+            f'  <item>\n'
+            f'    <title>{esc(ft)}</title>\n'
+            f'    <link>{esc(furl)}</link>\n'
+            f'    <guid isPermaLink="true">{esc(furl)}</guid>\n'
+            f'    <pubDate>{rfc_date}</pubDate>\n'
+            f'    <description>{esc(fd)}</description>\n'
+            f'  </item>'
+        )
+    rss_xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n'
+        '<channel>\n'
+        '  <title>Αγιορείτικο Προσκύνημα — Άγιον Όρος</title>\n'
+        f'  <link>{SITE_URL}</link>\n'
+        '  <description>Διπλό αγιορείτικο εορτολόγιο, ημερήσια αναγνώσματα, 20 Ιερές Μονές, βυζαντινή ώρα, καιρός, χάρτης, συνταγές και οδηγός προσκυνητή.</description>\n'
+        '  <language>el</language>\n'
+        f'  <lastBuildDate>{rfc_date}</lastBuildDate>\n'
+        f'  <atom:link href="{SITE_URL}feed.xml" rel="self" type="application/rss+xml"/>\n'
+        + '\n'.join(rss_items)
+        + '\n</channel>\n</rss>\n'
+    )
+    (ROOT / 'feed.xml').write_text(rss_xml, encoding='utf-8')
+
+    # 12C. CUSTOM 404.HTML (Not included in sitemap; guides lost visitors back cleanly)
+    not_found_html = f'''<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Η σελίδα δεν βρέθηκε | Αγιορείτικο Προσκύνημα</title>
+    <meta name="robots" content="noindex, follow">
+    <link rel="icon" href="/favicon.ico?v=2" sizes="any">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <main class="page-section"><div class="wrap" style="max-width:720px;margin:2rem auto;text-align:center">
+        <p class="hero-kicker">Σφάλμα 404</p>
+        <h1 class="section-title">Η σελίδα δεν βρέθηκε</h1>
+        <p class="editorial-prose">Ο σύνδεσμος που ακολουθήσατε ενδέχεται να έχει μετακινηθεί. Χρησιμοποιήστε την αναζήτηση ή επιλέξτε μία από τις κύριες ενότητες παρακάτω.</p>
+        <form action="/anazitisi/index.html" method="get" class="bm-form-row" style="justify-content:center;margin:1.25rem 0">
+            <label for="errSearchInput" class="sr-only">Αναζήτηση</label>
+            <input type="search" id="errSearchInput" name="q" class="search-input" placeholder="Αναζήτηση σε Μονές, Αγίους, Εορτές...">
+            <button type="submit" class="btn-ecclesiastical">Αναζήτηση</button>
+        </form>
+        <div class="hero-cta-row">
+            <a href="/" class="btn-ecclesiastical secondary">Αρχική Σελίδα</a>
+            <a href="/imerologio/" class="btn-ecclesiastical secondary">Ημερολόγιο &amp; Εορτές</a>
+            <a href="/mones/" class="btn-ecclesiastical secondary">Ιερές Μονές</a>
+            <a href="/odigos/" class="btn-ecclesiastical secondary">Οδηγός Προσκυνητή</a>
+        </div>
+    </div></main>
+</body>
+</html>'''
+    (ROOT / '404.html').write_text(not_found_html, encoding='utf-8')
 
     # 13. ROBOTS.TXT (Disallow /temp/ + allow search/AI crawlers)
     robots = '''# Search Engines & AI Crawlers Welcome
