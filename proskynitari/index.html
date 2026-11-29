@@ -2,7 +2,7 @@
 <html lang="el">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Το Προσκυνητάρι μου (Προσωπικός Χώρος) | Αγιορείτικο Προσκύνημα</title>
     <meta name="description" content="Προσωπικό ψηφιακό προσκυνητάρι: αγαπημένες εορτές, συλλογές, παρακολούθηση Μονών, προτιμήσεις και προαιρετικός συγχρονισμός Firebase.">
     <meta name="keywords" content="Αγιορείτικο Προσκύνημα, Άγιον Όρος, Άθως, Περιβόλι της Παναγίας, Προσκυνηματική Συντροφιά, Ιερές Μονές Αγίου Όρους, τηλέφωνα μονών Αγίου Όρους, email μονών Αγίου Όρους, Ιερές Σκήτες Αγίου Όρους, Διαμονητήριο Άγιον Όρος, επίσκεψη Άγιον Όρος, Ουρανούπολη, Ιερισσός, Μεγίστη Λαύρα, Βατοπέδι, Ιβήρων, Χιλανδαρίου, Διονυσίου, Κουτλουμουσίου, Παντοκράτορος, Ξηροποτάμου, Ζωγράφου, Δοχειαρίου, Καρακάλλου, Φιλοθέου, Σίμωνος Πέτρας, Αγίου Παύλου, Σταυρονικήτα, Ξενοφώντος, Γρηγορίου, Εσφιγμένου, Αγίου Παντελεήμονος, Κωνσταμονίτου, Σκήτη Αγίας Άννας, Νέα Σκήτη, Καυσοκαλύβια, Σκήτη Προφήτη Ηλία, Σκήτη Τιμίου Προδρόμου, Σκήτη Αγίου Ανδρέου, αγιογραφίες Αγίου Όρους, χάρτες Αγίου Όρους, αθωνικά αποφθέγματα, βυζαντινοί ψαλμοί, Εξομολογείσθε τω Κυρίω, Mount Athos pilgrimage, Mount Athos monasteries contact">
@@ -316,9 +316,11 @@
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="trips"><span>Ημερομηνίες Προσκυνήματος</span></label>
             </div>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.85rem">
+                <label class="news-source-chk" style="width:100%"><input type="checkbox" id="wsSimpleMode"><span>Απλή Προβολή (Μεγαλύτερα γράμματα, λιγότερα μενού &amp; άμεσες συντομεύσεις στην αρχική)</span></label>
                 <button type="button" class="btn-ecclesiastical" id="wsSavePrefsBtn">Αποθήκευση Προτιμήσεων</button>
                 <button type="button" class="control-btn" id="wsResetPrefsBtn">Επαναφορά προεπιλογών (μόνο ρυθμίσεις)</button>
             </div>
+            <div id="pwaInstallBox" style="margin-top:1.1rem;padding-top:0.85rem;border-top:1px solid var(--color-border)"></div>
         </div>
 
         <div class="planner-card" id="privacy" style="margin-top:1.5rem">
@@ -369,6 +371,7 @@
             </div>
         </div>
     </footer>
+    <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Κύρια πλοήγηση κινητού"><a href="../index.html" class="mobile-bottom-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><span>Σήμερα</span></a><a href="../imerologio/index.html" class="mobile-bottom-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Ημερολόγιο</span></a><a href="../mones/index.html" class="mobile-bottom-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v4M10 4h4M4 21h16M6 21V11a6 6 0 0 1 12 0v10"/></svg><span>Άθως</span></a><a href="../anagnostirio/index.html" class="mobile-bottom-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>Βιβλιοθήκη</span></a><a href="index.html" class="mobile-bottom-link" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Εγώ</span></a></nav>
     
     <script defer src="../data/eortologio-gr.js"></script><script defer src="../data/athos_places.js"></script><script defer src="../js/vendor/suncalc.js"></script><script defer src="../data/news.js"></script><script defer src="../data/search-index.js"></script><script defer src="../js/athos_account.js"></script><script defer src="../js/athos_live.js"></script><script defer src="../js/athos_calendar.js"></script><script defer src="../js/athos_hub.js"></script><script defer src="../js/athos_growth.js"></script><script defer src="../js/athos_workspace.js"></script><script defer src="../js/athos_qr.js"></script><script defer src="../js/athos_location.js"></script>
     <script defer src="../js/site.js"></script>

@@ -472,6 +472,29 @@
                         anchorDate = cK;
                         if (dateIn && !editingId) dateIn.value = cK;
                         renderCalendar();
+                        if (window.innerWidth <= 768 && window.AthosUI?.openSheet) {
+                            window.AthosUI.openSheet({
+                                title: `${ctx.formatGreekDate(cK, true)}`,
+                                buildBody: (bEl, closeSheet) => {
+                                    bEl.append(createEl('p', 'muted-sub', `Παλαιό: ${ctx.formatGreekDate(ctx.civilToJulianKey(cK), false)} (οι προσωπικές καταχωρίσεις μένουν στην πολιτική ημερομηνία).`));
+                                    if (!dayOccs.length) {
+                                        bEl.append(createEl('p', 'live-note', 'Καμία προσωπική καταχώριση για αυτή την ημέρα.'));
+                                    } else {
+                                        dayOccs.forEach((o) => bEl.append(buildEventCard(o)));
+                                    }
+                                    const addBtn = createEl('button', 'btn-ecclesiastical', '+ Νέα καταχώριση για την ημέρα');
+                                    addBtn.type = 'button';
+                                    addBtn.style.marginTop = '0.75rem';
+                                    addBtn.addEventListener('click', () => {
+                                        closeSheet();
+                                        setDefaultForm(cK);
+                                        formBox?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                        titleIn?.focus();
+                                    });
+                                    bEl.append(addBtn);
+                                }
+                            });
+                        }
                     });
                     grid.append(btn);
                 }

@@ -24,11 +24,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'schemaVersion', 'revision', 'updatedAt',
           'calendar', 'fontScale', 'theme', 'language', 'timezone', 'layers',
-          'trackCheckpoints', 'homeOrder', 'syncCategories', 'profile'
+          'trackCheckpoints', 'simpleMode', 'homeOrder', 'syncCategories', 'profile'
         ])
         && hasValidMeta(request.resource.data)
         && request.resource.data.calendar in ['old', 'new', 'both']
         && request.resource.data.fontScale in ['normal', 'large', 'xlarge']
+        && (!('simpleMode' in request.resource.data) || request.resource.data.simpleMode is bool)
         && (!('theme' in request.resource.data) || request.resource.data.theme in ['byzantine-dark', 'parchment-light', 'high-contrast'])
         && (!('language' in request.resource.data) || request.resource.data.language in ['el', 'en'])
         && (!('timezone' in request.resource.data) || request.resource.data.timezone in ['Europe/Athens', 'local'])

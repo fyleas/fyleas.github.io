@@ -445,5 +445,64 @@
                 bgMusic.pause();
             }
         });
+
+        const collapseBtn = qs('#chantCollapseBtn');
+        const playerBox = qs('#chantPlayer');
+        if (collapseBtn && playerBox) {
+            if (window.matchMedia('(max-width: 640px)').matches) {
+                playerBox.classList.add('is-collapsed');
+                collapseBtn.setAttribute('aria-expanded', 'false');
+                collapseBtn.textContent = '▴';
+            }
+            collapseBtn.addEventListener('click', () => {
+                const col = playerBox.classList.toggle('is-collapsed');
+                collapseBtn.setAttribute('aria-expanded', col ? 'false' : 'true');
+                collapseBtn.textContent = col ? '▴' : '▾';
+            });
+        }
     }
+
+    // ===== 7. Accessible Native <dialog> Bottom Sheet Utility =====
+    window.AthosUI = {
+        openSheet: (opts) => {
+            const dlg = document.createElement('dialog');
+            dlg.className = 'athos-bottom-sheet';
+            const prevFocus = document.activeElement;
+            const head = document.createElement('div');
+            head.className = 'athos-sheet-head';
+            const h = document.createElement('h3');
+            h.textContent = opts?.title || 'Επιλογές';
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'control-btn mini-save-btn';
+            closeBtn.textContent = 'Κλείσιμο ✕';
+            closeBtn.setAttribute('aria-label', 'Κλείσιμο');
+            head.append(h, closeBtn);
+
+            const body = document.createElement('div');
+            if (typeof opts?.buildBody === 'function') opts.buildBody(body, () => closeSheet());
+
+            dlg.append(head, body);
+            document.body.append(dlg);
+
+            function closeSheet() {
+                if (dlg.open) dlg.close();
+                dlg.remove();
+                if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+                if (typeof opts?.onClose === 'function') opts.onClose();
+            }
+
+            closeBtn.addEventListener('click', closeSheet);
+            dlg.addEventListener('cancel', (e) => {
+                e.preventDefault();
+                closeSheet();
+            });
+            dlg.addEventListener('click', (e) => {
+                if (e.target === dlg) closeSheet();
+            });
+            if (typeof dlg.showModal === 'function') dlg.showModal();
+            else dlg.setAttribute('open', '');
+            return { close: closeSheet, dialog: dlg };
+        }
+    };
 })();

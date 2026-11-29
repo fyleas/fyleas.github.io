@@ -78,6 +78,7 @@
             language: 'el',
             timezone: 'Europe/Athens',
             trackCheckpoints: false,
+            simpleMode: false,
             layers: { feasts: true, fasting: true, personalCal: true },
             homeOrder: [...DEFAULT_HOME_ORDER],
             syncCategories: {
@@ -214,6 +215,7 @@
             language: saved.language === 'en' ? 'en' : 'el',
             timezone: saved.timezone === 'local' ? 'local' : 'Europe/Athens',
             trackCheckpoints: Boolean(saved.trackCheckpoints),
+            simpleMode: Boolean(saved.simpleMode),
             layers: { ...def.layers, ...(saved.layers || {}) },
             homeOrder: Array.from(new Set(order)),
             syncCategories: { ...def.syncCategories, ...(saved.syncCategories || {}) }
@@ -290,8 +292,12 @@
         const root = document.documentElement;
         root.classList.toggle('pref-large-font', p.fontScale === 'large');
         root.classList.toggle('pref-xlarge-font', p.fontScale === 'xlarge');
+        root.classList.toggle('pref-simple-mode', Boolean(p.simpleMode));
         root.classList.toggle('theme-parchment', p.theme === 'parchment-light');
         root.classList.toggle('theme-contrast', p.theme === 'high-contrast');
+
+        const simpleBar = qs('#homeSimpleBar');
+        if (simpleBar) simpleBar.hidden = !p.simpleMode;
 
         // Public calendar layers toggle cleanly
         document.body?.classList.toggle('hide-layer-fasting', p.layers?.fasting === false);
@@ -590,6 +596,7 @@
                 timezone: prefs.timezone,
                 layers: prefs.layers,
                 trackCheckpoints: prefs.trackCheckpoints,
+                simpleMode: Boolean(prefs.simpleMode),
                 homeOrder: prefs.homeOrder,
                 syncCategories: prefs.syncCategories
             };
@@ -649,6 +656,7 @@
                     timezone: cp.timezone === 'local' ? 'local' : curP.timezone,
                     layers: cp.layers ? { ...curP.layers, ...cp.layers } : curP.layers,
                     trackCheckpoints: typeof cp.trackCheckpoints === 'boolean' ? cp.trackCheckpoints : curP.trackCheckpoints,
+                    simpleMode: typeof cp.simpleMode === 'boolean' ? cp.simpleMode : curP.simpleMode,
                     homeOrder: Array.isArray(cp.homeOrder) && cp.homeOrder.length ? cp.homeOrder : curP.homeOrder,
                     syncCategories: { ...curP.syncCategories, ...(cp.syncCategories || {}) }
                 };
@@ -1644,6 +1652,51 @@
                 savePrefs(p);
                 renderResumeUI();
             });
+
+            const simpleCb = qs('#wsSimpleMode');
+            if (simpleCb) {
+                simpleCb.checked = Boolean(readPrefs().simpleMode);
+                simpleCb.addEventListener('change', () => {
+                    const p = readPrefs();
+                    p.simpleMode = Boolean(simpleCb.checked);
+                    savePrefs(p);
+                    setSyncBadge(p.simpleMode ? 'Ενεργοποιήθηκε η Απλή Προβολή (μεγαλύτερα γράμματα & άμεσες συντομεύσεις).' : 'Επαναφορά κανονικής προβολής.');
+                });
+            }
+
+            // Conditional PWA Install Helper (beforeinstallprompt on Android/Desktop, native guide on iOS, zero fake native button)
+            const pwaHost = qs('#pwaInstallBox');
+            if (pwaHost) {
+                const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+                const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+                pwaHost.replaceChildren(createEl('h3', 'subsection-heading', 'Εγκατάσταση ως Εφαρμογή Κινητού (PWA)'));
+                pwaHost.style.marginTop = '0';
+                if (isStandalone) {
+                    pwaHost.append(createEl('p', 'fast-main', 'Η εφαρμογή εκτελείται ήδη ως εγκατεστημένη εφαρμογή (Standalone PWA).'));
+                } else if (isIos) {
+                    pwaHost.append(createEl('p', 'live-note', 'Σε iPhone / iPad (Safari): πατήστε το εικονίδιο Κοινοποίησης (Share ↗) στο κάτω μενού και επιλέξτε «Προσθήκη στην Αφετηρία» (Add to Home Screen).'));
+                } else {
+                    const pStatus = createEl('p', 'live-note', 'Σε Android (Chrome / Edge): αν ο browser υποστηρίζει εγκατάσταση PWA, θα εμφανιστεί το κουμπί εγκατάστασης ή επιλέξτε «Εγκατάσταση εφαρμογής» από το μενού ⋮ του browser.');
+                    const instBtn = createEl('button', 'btn-ecclesiastical', 'Εγκατάσταση Εφαρμογής Κινητού');
+                    instBtn.type = 'button';
+                    instBtn.hidden = true;
+                    instBtn.style.marginTop = '0.5rem';
+                    let deferredEvt = null;
+                    window.addEventListener('beforeinstallprompt', (ev) => {
+                        ev.preventDefault();
+                        deferredEvt = ev;
+                        instBtn.hidden = false;
+                    });
+                    instBtn.addEventListener('click', async () => {
+                        if (!deferredEvt) return;
+                        deferredEvt.prompt();
+                        try { await deferredEvt.userChoice; } catch (e) {}
+                        deferredEvt = null;
+                        instBtn.hidden = true;
+                    });
+                    pwaHost.append(pStatus, instBtn);
+                }
+            }
 
             ['#wsPrefCal', '#wsPrefFont', '#wsPrefTheme', '#wsPrefLang', '#wsPrefTz'].forEach((selId) => {
                 qs(selId)?.addEventListener('change', () => {

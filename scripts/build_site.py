@@ -249,7 +249,30 @@ def chant_player_html(route):
             <label class="sr-only" for="chantVolume">Ένταση ήχου</label>
             <input type="range" id="chantVolume" class="chant-volume" min="0" max="1" step="0.05" value="0.7" aria-label="Ένταση ήχου">
         </div>
+        <button type="button" id="chantCollapseBtn" class="control-btn chant-collapse-btn" aria-label="Σύμπτυξη / ανάπτυξη player" aria-expanded="true">▾</button>
     </div>'''
+
+
+def mobile_bottom_nav(route, group):
+    tabs = [
+        ('Σήμερα', 'index.html', 'today', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>'),
+        ('Ημερολόγιο', 'imerologio/index.html', 'imerologio', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>'),
+        ('Άθως', 'mones/index.html', 'mones', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v4M10 4h4M4 21h16M6 21V11a6 6 0 0 1 12 0v10"/></svg>'),
+        ('Βιβλιοθήκη', 'anagnostirio/index.html', 'anagnostirio', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>'),
+        ('Εγώ', 'proskynitari/index.html', 'proskynitari', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'),
+    ]
+    links = []
+    for lbl, target, tid, icon in tabs:
+        is_curr = (
+            (tid == 'today' and route == 'index.html')
+            or (tid == 'imerologio' and (route.startswith('imerologio/') or route.startswith('synaxari/')))
+            or (tid == 'mones' and (route.startswith('mones/') or route.startswith('topothesia/') or route.startswith('proskynima/') or route.startswith('odigos/')))
+            or (tid == 'anagnostirio' and (route.startswith('anagnostirio/') or route.startswith('vivliothiki/') or route.startswith('analogio/') or route.startswith('ymnologia/')))
+            or (tid == 'proskynitari' and (route.startswith('proskynitari/') or group == 'proskynitari/index.html'))
+        )
+        curr_attr = ' aria-current="page"' if is_curr else ''
+        links.append(f'<a href="{esc(rel(route, target))}" class="mobile-bottom-link"{curr_attr}>{icon}<span>{esc(lbl)}</span></a>')
+    return '<nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Κύρια πλοήγηση κινητού">' + ''.join(links) + '</nav>'
 
 
 def breadcrumb_ld(route, title, parent=None):
@@ -332,7 +355,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
 <html lang="{esc(lang)}">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{esc(full_title)}</title>
     <meta name="description" content="{esc(description)}">
     <meta name="keywords" content="{esc(KEYWORDS)}">
@@ -427,6 +450,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
             </div>
         </div>
     </footer>
+    {mobile_bottom_nav(route, group)}
     {player_html}
     {extra_scripts}
     <script defer src="{esc(rel(route, 'js/site.js'))}"></script>
@@ -653,6 +677,15 @@ def build():
                 <a href="epikairotita/index.html" class="btn-ecclesiastical secondary">Εκκλησιαστικά Νέα</a>
             </div>
 
+            <div class="planner-card" id="homeSimpleBar" hidden style="margin:0 auto 1.15rem">
+                <span class="hub-card-kicker">Απλή Προβολή — Άμεσες Συντομεύσεις</span>
+                <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.45rem">
+                    <a data-context-sync href="imerologio/index.html" class="btn-ecclesiastical">Ποιος γιορτάζει &amp; Νηστεία</a>
+                    <a data-context-sync href="imerologio/anagnosmata/index.html" class="btn-ecclesiastical secondary">Το Ευαγγέλιο της ημέρας</a>
+                    <a data-context-sync href="synaxari/index.html" class="btn-ecclesiastical secondary">Οι Άγιοι της ημέρας</a>
+                    <a href="ymnologia/index.html" class="btn-ecclesiastical secondary">Ακούστε Ψαλμωδίες</a>
+                </div>
+            </div>
             <div class="hub-card" id="homePersonalSummary" hidden style="margin:0 auto 1.25rem"></div>
             <div id="homeSectionsHost">
                 <div class="home-sec" data-home-sec="calendars">
@@ -2647,9 +2680,11 @@ def build():
                 <label class="news-source-chk"><input type="checkbox" data-ws-sync-cat="trips"><span>Ημερομηνίες Προσκυνήματος</span></label>
             </div>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.85rem">
+                <label class="news-source-chk" style="width:100%"><input type="checkbox" id="wsSimpleMode"><span>Απλή Προβολή (Μεγαλύτερα γράμματα, λιγότερα μενού &amp; άμεσες συντομεύσεις στην αρχική)</span></label>
                 <button type="button" class="btn-ecclesiastical" id="wsSavePrefsBtn">Αποθήκευση Προτιμήσεων</button>
                 <button type="button" class="control-btn" id="wsResetPrefsBtn">Επαναφορά προεπιλογών (μόνο ρυθμίσεις)</button>
             </div>
+            <div id="pwaInstallBox" style="margin-top:1.1rem;padding-top:0.85rem;border-top:1px solid var(--color-border)"></div>
         </div>
 
         <div class="planner-card" id="privacy" style="margin-top:1.5rem">
@@ -2855,7 +2890,7 @@ def build():
 <html lang="el">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Η σελίδα δεν βρέθηκε | Αγιορείτικο Προσκύνημα</title>
     <meta name="robots" content="noindex, follow">
     <link rel="icon" href="/favicon.ico?v=2" sizes="any">
