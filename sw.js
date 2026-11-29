@@ -1,6 +1,6 @@
 /* Service Worker for Αγιορείτικο Προσκύνημα (GitHub Pages Root) */
 const SHELL_PREFIX = 'athos-shell-';
-const SHELL_CACHE = 'athos-shell-v9';
+const SHELL_CACHE = 'athos-shell-v10';
 const PACK_CACHE = 'athos-pilgrim-pack-v1';
 
 const PRECACHE_URLS = [

@@ -8,12 +8,52 @@
     const navLinks = qs('#navLinks');
     if (navLinks) navLinks.hidden = false;
 
+    // Mobile: hamburger button that opens the main links as a dropdown panel.
+    const mainNav = qs('#mainNav');
+    const navControls = qs('.nav-controls');
+    if (mainNav && navLinks && navControls && !qs('#navMenuBtn')) {
+        const menuBtn = document.createElement('button');
+        menuBtn.type = 'button';
+        menuBtn.id = 'navMenuBtn';
+        menuBtn.className = 'control-btn nav-menu-btn';
+        menuBtn.setAttribute('aria-controls', 'navLinks');
+        menuBtn.setAttribute('aria-expanded', 'false');
+        menuBtn.setAttribute('aria-label', 'Μενού');
+        menuBtn.innerHTML = '<span class="nav-menu-bars" aria-hidden="true"><span></span><span></span><span></span></span>';
+        navControls.append(menuBtn);
+
+        const setMenuOpen = (open) => {
+            mainNav.classList.toggle('nav-open', open);
+            menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            menuBtn.setAttribute('aria-label', open ? 'Κλείσιμο μενού' : 'Μενού');
+        };
+        menuBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setMenuOpen(!mainNav.classList.contains('nav-open'));
+        });
+        navLinks.addEventListener('click', (e) => {
+            if (e.target.closest('a')) setMenuOpen(false);
+        });
+        document.addEventListener('click', (e) => {
+            if (mainNav.classList.contains('nav-open') && !mainNav.contains(e.target)) setMenuOpen(false);
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && mainNav.classList.contains('nav-open')) {
+                setMenuOpen(false);
+                menuBtn.focus();
+            }
+        });
+        window.matchMedia('(max-width: 820px)').addEventListener('change', (ev) => {
+            if (!ev.matches) setMenuOpen(false);
+        });
+    }
+
     // Mobile: hide the top bar while scrolling down, reveal it on scroll up.
     const mobileNavMq = window.matchMedia('(max-width: 820px)');
     let lastNavY = window.scrollY;
     window.addEventListener('scroll', () => {
         const y = window.scrollY;
-        const popoverOpen = document.querySelector('.account-popover:not([hidden])');
+        const popoverOpen = document.querySelector('.account-popover:not([hidden]), .main-nav.nav-open');
         if (!mobileNavMq.matches || y < 80 || popoverOpen) {
             root.classList.remove('nav-scrolled-away');
             lastNavY = y;
