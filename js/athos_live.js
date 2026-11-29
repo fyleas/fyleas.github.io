@@ -771,7 +771,9 @@
                 allowFish: layIdx === 1,
                 noMeat: layIdx >= 1
             };
-        }
+        },
+        getGreekEortologioEntries,
+        queryReverseReadings: (q, yr) => queryReverseReadingsImpl(q, yr)
     };
 
     window.AthosLibrary = {
@@ -3323,9 +3325,354 @@
         });
     }
 
+    // ===== Canonical Reverse Ecclesiastical Readings Index (Algorithmic Pascha / Fixed Dates) =====
+    const REVERSE_READINGS_INDEX = [
+        { id: 'telonou', title: 'Κυριακή Τελώνου & Φαρισαίου (Άνοιγμα Τριωδίου)', ref: 'Λουκ. 18:10-14', refQ: 'Λουκ. 18:10', keywords: 'τελωνου φαρισαιου ανοιγμα τριωδιου ταπεινωση λουκ 18 10', movableOffset: -70 },
+        { id: 'asotou', title: 'Κυριακή του Ασώτου Υιού (Παραβολή)', ref: 'Λουκ. 15:11-32', refQ: 'Λουκ. 15:11', keywords: 'ασωτου υιου παραβολη πατερικη επιστροφη λουκ 15 11', movableOffset: -63 },
+        { id: 'apokreo', title: 'Κυριακή της Απόκρεω (Μέλλοντος Κρίσεως)', ref: 'Ματθ. 25:31-46', refQ: 'Ματθ. 25:31', keywords: 'αποκρεω μελλουσης κρισεως πεινων διψων ματθ 25 31', movableOffset: -56 },
+        { id: 'tyrofagou', title: 'Κυριακή της Τυροφάγου (Συγχώρησης)', ref: 'Ματθ. 6:14-21', refQ: 'Ματθ. 6:14', keywords: 'τυροφαγου συγχωρησεως θησαυρος ουρανος ματθ 6 14', movableOffset: -49 },
+        { id: 'kathara-devtera', title: 'Καθαρά Δευτέρα (Αρχή Μεγάλης Τεσσαρακοστής)', ref: 'Ησαΐας 1:1-20 · Μ. Απόδειπνον', refQ: 'Ησαΐας 1', keywords: 'καθαρα δευτερα μεγαλη τεσσαρακοστη σαρακοστη αρχη νηστειας', movableOffset: -48 },
+        { id: 'orthodoxias', title: 'Α΄ Κυριακή Νηστειών — Της Ορθοδοξίας', ref: 'Ιωάν. 1:43-51', refQ: 'Ιωάν. 1:43', keywords: 'ορθοδοξιας εικονων πρωτη κυριακη νηστειων φιλιππος ναθαναηλ ιωαν 1 43', movableOffset: -42 },
+        { id: 'palamas', title: 'Β΄ Κυριακή Νηστειών — Αγίου Γρηγορίου Παλαμά', ref: 'Μάρκ. 2:1-12', refQ: 'Μάρκ. 2:1', keywords: 'γρηγοριου παλαμα δευτερα κυριακη νηστειων παραλυτικος καπερναουμ μαρκ 2 1', movableOffset: -35 },
+        { id: 'stavroproskynisi', title: 'Γ΄ Κυριακή Νηστειών — Σταυροπροσκυνήσεως', ref: 'Μάρκ. 8:34–9:1', refQ: 'Μάρκ. 8:34', keywords: 'σταυροπροσκυνησεως σταυρο τιμιος σταυρος απαρνησασθω εαυτον μαρκ 8 34', movableOffset: -28 },
+        { id: 'klimakos', title: 'Δ΄ Κυριακή Νηστειών — Οσίου Ιωάννου της Κλίμακος', ref: 'Μάρκ. 9:17-31', refQ: 'Μάρκ. 9:17', keywords: 'ιωαννου κλιμακος κλιμαξ δαιμονιζομενος νηστεια προσευχη μαρκ 9 17', movableOffset: -21 },
+        { id: 'akathistos', title: 'Σάββατο του Ακαθίστου Ύμνου (Ε΄ Εβδ. Νηστειών / Χαιρετισμοί)', ref: 'Ψαλμ. & Ακάθιστος (Χαίρε Νύμφη Ανύμφευτε)', refQ: 'Λουκ. 1:26', keywords: 'ακαθιστος υμνος χαιρετισμοι θεοτοκου παντων χαρα μαριας', movableOffset: -15 },
+        { id: 'aigyptias', title: 'Ε΄ Κυριακή Νηστειών — Οσίας Μαρίας της Αιγυπτίας', ref: 'Μάρκ. 10:32-45', refQ: 'Μάρκ. 10:32', keywords: 'μαριας αιγυπτιας μετανοια ποτηριον μαρκ 10 32', movableOffset: -14 },
+        { id: 'vaion', title: 'Κυριακή των Βαΐων (Είσοδος στα Ιεροσόλυμα)', ref: 'Ιωάν. 12:1-18', refQ: 'Ιωάν. 12:1', keywords: 'βαιων λαζαρου ωσαννα ιεροσολυμα ιωαν 12 1', movableOffset: -7 },
+        { id: 'pascha', title: 'Αγία & Μεγάλη Κυριακή του Πάσχα', ref: 'Ιωάν. 1:1-17 (Εν αρχή ην ο Λόγος)', refQ: 'Ιωάν. 1:1', keywords: 'πασχα ανασταση εν αρχη ην ο λογος ιωαν 1 1 αγιο φως', movableOffset: 0 },
+        { id: 'thoma', title: 'Κυριακή του Θωμά (Αντίπασχα)', ref: 'Ιωάν. 20:19-31', refQ: 'Ιωάν. 20:19', keywords: 'θωμα αντιπασχα ψηλαφηση πιστος ιωαν 20 19', movableOffset: 7 },
+        { id: 'samaritidos', title: 'Κυριακή της Σαμαρείτιδος (Φωτεινής)', ref: 'Ιωάν. 4:5-42', refQ: 'Ιωάν. 4:5', keywords: 'σαμαρειτιδος φρεαρ ιακωβ υδωρ ζων ιωαν 4 5', movableOffset: 28 },
+        { id: 'pateron', title: 'Κυριακή Αγίων Πατέρων Α΄ Οικουμενικής Συνόδου', ref: 'Ιωάν. 17:1-13 (Αρχιερατική προσευχή)', refQ: 'Ιωάν. 17:1', keywords: 'αγιων πατερων οικουμενικη συνοδος ιν ωσιν εν ιωαν 17 1', movableOffset: 42 },
+        { id: 'pentikosti', title: 'Κυριακή της Πεντηκοστής', ref: 'Ιωάν. 7:37-52, 8:12', refQ: 'Ιωάν. 7:37', keywords: 'πεντηκοστη αγιο πνευμα υδωρ ιωαν 7 37 πραξεις 2', movableOffset: 49 },
+        { id: 'agion-panton', title: 'Κυριακή Αγίων Πάντων', ref: 'Ματθ. 10:32-38, 19:27-30', refQ: 'Ματθ. 10:32', keywords: 'αγιων παντων ομολογηση αρκη ματθ 10 32', movableOffset: 56 },
+        { id: 'kalos-samaritis', title: 'Παραβολή του Καλού Σαμαρείτη (Κυριακή Η΄ Λουκά)', ref: 'Λουκ. 10:25-37', refQ: 'Λουκ. 10:25', keywords: 'καλου σαμαρειτη σαμαρειτης πλησιον ελεος λουκ 10 25', fixedNew: '11-15', seasonNote: 'Συνήθως αναγιγνώσκεται Νοέμβριο (Κυριακή Η΄ Λουκά)' },
+        { id: 'gennisi', title: 'Γέννηση του Χριστού (Χριστούγεννα)', ref: 'Ματθ. 2:1-12', refQ: 'Ματθ. 2:1', keywords: 'χριστουγεννα γεννηση μαγοι βηθλεεμ αστηρ ματθ 2 1', fixedNew: '12-25', fixedOldSameJulian: true },
+        { id: 'theofaneia', title: 'Άγια Θεοφάνεια (Βάπτιση του Κυρίου)', ref: 'Ματθ. 3:13-17 · Ιορδάνης', refQ: 'Ματθ. 3:13', keywords: 'θεοφανεια βαπτιση ιορδανης αγιασμος ματθ 3 13', fixedNew: '01-06', fixedOldSameJulian: true },
+        { id: 'evangelismos', title: 'Ευαγγελισμός της Υπεραγίας Θεοτόκου', ref: 'Λουκ. 1:24-38', refQ: 'Λουκ. 1:24', keywords: 'ευαγγελισμος γαβριηλ χαιρε κεχαριτωμενη λουκ 1 24 λουκ 1 26', fixedNew: '03-25', fixedOldSameJulian: true },
+        { id: 'koimisi', title: 'Κοίμηση της Υπεραγίας Θεοτόκου', ref: 'Λουκ. 10:38-42, 11:27-28', refQ: 'Λουκ. 10:38', keywords: 'κοιμηση θεοτοκου δεκαπενταυγουστος μαρθα μαρια λουκ 10 38', fixedNew: '08-15', fixedOldSameJulian: true },
+        { id: 'nicodemus-night', title: 'Ευαγγέλιο Ιωάν. 3:16 (Ούτω γαρ ηγάπησεν ο Θεός τον κόσμον)', ref: 'Ιωάν. 3:16 (Δευτέρα Διακαινησίμου / Ύψωση Τιμίου Σταυρού)', refQ: 'Ιωάν. 3:16', keywords: 'ιωαν 3 16 ιωαννην 3 16 κατα ιωαννην ουτω γαρ ηγαπησεν νικοδημος σταυρος υψωση', fixedNew: '09-14', fixedOldSameJulian: true, movableOffset: 1 }
+    ];
+
+    function normGreekText(s) {
+        return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ').replace(/[:.;,/]/g, ' ').trim();
+    }
+
+    function queryReverseReadingsImpl(queryRaw, yearIn) {
+        const y = Math.min(2099, Math.max(1925, Number(yearIn) || Number(athensDateKey(new Date()).slice(0, 4))));
+        const pascha = orthodoxPaschaCivil(y);
+        const q = normGreekText(queryRaw);
+        const tokens = q.split(/\s+/).filter(Boolean);
+        return REVERSE_READINGS_INDEX.filter((item) => {
+            if (!tokens.length) return true;
+            const hay = normGreekText(`${item.title} ${item.ref} ${item.keywords}`);
+            return tokens.every((tk) => hay.includes(tk));
+        }).map((item) => {
+            let civilNew = '';
+            let civilOld = '';
+            if (typeof item.movableOffset === 'number') {
+                civilNew = shiftCivilKey(pascha, item.movableOffset);
+                civilOld = civilNew; // Movable Paschalion is shared!
+            } else if (item.fixedNew) {
+                civilNew = `${y}-${item.fixedNew}`;
+                civilOld = item.fixedOldSameJulian ? julianToCivilKey(civilNew) : civilNew;
+            }
+            return { ...item, year: y, civilNew, civilOld };
+        });
+    }
+
+    // ===== Birthdate / Historical Date Explorer (/imerologio/) — ZERO STORAGE =====
+    function initBirthdateExplorer() {
+        const box = qs('#birthdateExplorerBox');
+        const textIn = qs('#birthDateText');
+        const pickIn = qs('#birthDatePicker');
+        const btn = qs('#birthExploreBtn');
+        const out = qs('#birthExplorerResult');
+        if (!box || !out) return;
+
+        function parseFlexibleDate(raw) {
+            const s = String(raw || '').trim();
+            if (isValidDateKey(s)) return s;
+            const m = s.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2}|\d{4})$/);
+            if (!m) return null;
+            const d = Number(m[1]);
+            const mo = Number(m[2]);
+            let y = Number(m[3]);
+            if (m[3].length === 2) y += y >= 25 ? 1900 : 2000;
+            if (y < 1925 || y > 2099) return null;
+            const k = makeKey(y, mo, d);
+            return isValidDateKey(k) ? k : null;
+        }
+
+        async function runExplore(rawInput) {
+            const civilKey = parseFlexibleDate(rawInput);
+            out.replaceChildren();
+            if (!civilKey) {
+                out.append(createEl('p', 'live-note', 'Εισαγάγετε έγκυρη ημερομηνία μεταξύ 1925 και 2099 (π.χ. 15/05/1984).'));
+                return;
+            }
+            if (pickIn) pickIn.value = civilKey;
+            const oldKey = civilToJulianKey(civilKey);
+            const yr = Number(civilKey.slice(0, 4));
+            const pascha = orthodoxPaschaCivil(yr);
+            const paschaDist = diffCivilDays(pascha, civilKey);
+            const eoNew = getGreekEortologioEntries(civilKey, 'new', paschaDist);
+            const eoOld = getGreekEortologioEntries(civilKey, 'old', paschaDist);
+
+            let seasonTxt = 'Κανονική περίοδος έτους';
+            if (paschaDist >= -70 && paschaDist <= -49) seasonTxt = 'Περίοδος Τριωδίου';
+            else if (paschaDist >= -48 && paschaDist <= -8) seasonTxt = 'Αγία & Μεγάλη Τεσσαρακοστή';
+            else if (paschaDist >= -7 && paschaDist <= -1) seasonTxt = 'Αγία & Μεγάλη Εβδομάδα';
+            else if (paschaDist === 0) seasonTxt = 'Κυριακή του Πάσχα!';
+            else if (paschaDist > 0 && paschaDist <= 49) seasonTxt = 'Περίοδος Πεντηκοσταρίου (Διακαινήσιμος / Αναστάσιμη περίοδος)';
+
+            const card = createEl('article', 'hub-card');
+            card.append(createEl('span', 'hub-card-kicker', `Ιστορικός Υπολογισμός (1925–2099) · Χωρίς αποθήκευση · ${seasonTxt}`));
+            card.append(createEl('h3', '', `${formatGreekDate(civilKey, true)}`));
+            card.append(createEl('p', 'countdown-date', `Παλαιό Ιουλιανό (Αγιορείτικο): ${formatGreekDate(oldKey, false)} (η Ελλάδα υιοθέτησε το Νέο το 1924)`));
+            card.append(createEl('p', 'muted-sub', `Μνήμες (Νέο): ${eoNew.length ? eoNew.join(', ') : 'Δείτε το πλήρες Συναξάρι/Orthocal'} · (Παλαιό): ${eoOld.length ? eoOld.join(', ') : '—'}`));
+
+            const statusLine = createEl('p', 'live-note', 'Έλεγχος νηστείας ημέρας (OCMA / Orthocal)…');
+            card.append(statusLine);
+
+            const row = createEl('div', 'hero-cta-row');
+            row.style.justifyContent = 'flex-start';
+            row.style.marginTop = '0.55rem';
+            const goCal = createEl('a', 'control-btn', 'Άνοιγμα Ημερολογίου για αυτή τη μέρα →');
+            goCal.href = `?date=${civilKey}#liveDayStatus`;
+            const goRead = createEl('a', 'control-btn', 'Αναγνώσματα ημέρας →');
+            goRead.href = `anagnosmata/index.html?date=${civilKey}`;
+            row.append(goCal, goRead);
+            card.append(row);
+            out.append(card);
+
+            try {
+                const daySt = await fetchDayWithFallback(civilKey, 'old', null);
+                const inf = window.AthosContext.translateFastInfo(daySt);
+                statusLine.textContent = inf
+                    ? `Νηστεία (Παλαιό / πηγή ${inf.provider.toUpperCase()}): ${inf.levelDesc} — ${inf.exceptionDesc}`
+                    : 'Τοπικός υπολογισμός ολοκληρώθηκε.';
+            } catch (e) {
+                statusLine.textContent = 'Υπολογισμός ημέρας εβδομάδας & Πασχαλίου ολοκληρώθηκε (εκτός δικτύου για πίνακα νηστείας).';
+            }
+        }
+
+        btn?.addEventListener('click', () => runExplore(textIn?.value?.trim() || pickIn?.value || ''));
+        pickIn?.addEventListener('change', () => {
+            if (textIn) textIn.value = pickIn.value.split('-').reverse().join('/');
+            runExplore(pickIn.value);
+        });
+        textIn?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); runExplore(textIn.value); }
+        });
+    }
+
+    // ===== Reverse Readings UI (/imerologio/anagnosmata/) =====
+    function initReverseReadingsExplorer() {
+        const box = qs('#reverseReadingsBox');
+        const qIn = qs('#revReadQuery');
+        const yrIn = qs('#revReadYear');
+        const out = qs('#revReadResults');
+        if (!box || !out) return;
+
+        const nowYr = Number(athensDateKey(new Date()).slice(0, 4));
+        if (yrIn && !yrIn.value) yrIn.value = String(nowYr);
+
+        function render() {
+            const yr = Number(yrIn?.value) || nowYr;
+            const hits = queryReverseReadingsImpl(qIn?.value || '', yr);
+            out.replaceChildren();
+            if (!hits.length) {
+                out.append(createEl('p', 'live-note', 'Δεν βρέθηκε αντίστοιχη παραβολή ή εορτή στο τοπικό ευρετήριο αναγνωσμάτων.'));
+                return;
+            }
+            hits.slice(0, 12).forEach((it) => {
+                const card = createEl('article', 'hub-card');
+                card.append(createEl('span', 'hub-card-kicker', `${it.ref} · Έτος ${it.year}`));
+                card.append(createEl('h3', '', it.title));
+                const dTxt = it.civilNew === it.civilOld
+                    ? `Ημερομηνία (Παλαιό & Νέο): ${formatGreekDate(it.civilNew, true)}`
+                    : `Νέο: ${formatGreekDate(it.civilNew, true)} · Παλαιό (Αγιορ.): ${formatGreekDate(it.civilOld, true)}`;
+                card.append(createEl('p', 'countdown-date', dTxt));
+                if (it.seasonNote) card.append(createEl('p', 'muted-sub', it.seasonNote));
+                const row = createEl('div', 'hero-cta-row');
+                row.style.justifyContent = 'flex-start';
+                row.style.marginTop = '0.5rem';
+                const goR = createEl('a', 'control-btn', 'Αναγνώσματα ημέρας →');
+                goR.href = `?date=${it.civilOld}`;
+                row.append(goR);
+                const evgLink = createEl('a', 'control-btn', 'Μελέτη 1904 →');
+                evgLink.href = `../../evangelio/index.html?q=${encodeURIComponent(it.refQ)}`;
+                row.append(evgLink);
+                if (window.AthosPersonalCalendar) {
+                    const addCal = createEl('button', 'control-btn', '+ Στο Ημερολόγιό μου');
+                    addCal.type = 'button';
+                    addCal.addEventListener('click', () => {
+                        window.AthosPersonalCalendar.saveEvent({
+                            title: it.title,
+                            date: it.civilOld,
+                            category: 'feast',
+                            allDay: true,
+                            color: '#b99a58'
+                        });
+                        addCal.textContent = 'Προστέθηκε ✓';
+                        addCal.disabled = true;
+                    });
+                    row.append(addCal);
+                }
+                card.append(row);
+                out.append(card);
+            });
+        }
+
+        qIn?.addEventListener('input', render);
+        yrIn?.addEventListener('change', render);
+        document.querySelectorAll('[data-rev-preset]').forEach((b) => {
+            b.addEventListener('click', () => {
+                if (qIn) qIn.value = b.dataset.revPreset;
+                render();
+            });
+        });
+        render();
+    }
+
+    // ===== Public Fullscreen Kiosk Display (/ora-athonos/?display=kiosk) =====
+    function initKioskDisplay() {
+        const toggleBtn = qs('#kioskToggleBtn');
+        const wakeBtn = qs('#kioskWakeBtn');
+        const exitBtn = qs('#kioskExitBtn');
+        const banner = qs('#kioskPublicBanner');
+        const photoImg = qs('#kioskPhotoImg');
+        const photoCap = qs('#kioskPhotoCaption');
+        if (!toggleBtn || !banner) return;
+
+        const ARCHIVE_PHOTOS = [
+            { src: '../photos/hero_icon_cross.jpg', cap: 'Άγιον Όρος — Κορυφή & Σταυρός Άθωνα (Δημόσιο Αρχείο)' },
+            { src: '../photos/18.jpg', cap: 'Αθωνικά Καθιδρύματα — Φύση & Ησυχία (Προσκυνηματικό Αρχείο)' },
+            { src: '../photos/19.jpg', cap: 'Ιερές Μονές Άθωνα — Παραδοσιακή Αρχιτεκτονική' },
+            { src: '../photos/20.jpg', cap: 'Περιβόλι της Παναγίας — Άποψη Αγίου Όρους' }
+        ];
+        let pIdx = 0;
+        let slideTimer = null;
+        let wakeSentinel = null;
+        let isKiosk = false;
+
+        async function loadPublicTodayInfo() {
+            const todayK = athensDateKey(new Date());
+            const pascha = orthodoxPaschaCivil(Number(todayK.slice(0, 4)));
+            const saints = getGreekEortologioEntries(todayK, 'old', diffCivilDays(pascha, todayK));
+            setText('kioskSaintsSummary', saints.length ? saints.slice(0, 3).join(' · ') : 'Ημερήσια μνήμη Αγίων (Δείτε Ημερολόγιο)');
+            try {
+                const st = await fetchDayWithFallback(todayK, 'old', null);
+                const fi = window.AthosContext.translateFastInfo(st);
+                if (fi) setText('kioskFastBadge', `Παλαιό Ημερολόγιο · ${fi.levelDesc} (${fi.exceptionDesc})`);
+            } catch (e) {}
+        }
+
+        function rotatePhoto() {
+            if (!photoImg) return;
+            pIdx = (pIdx + 1) % ARCHIVE_PHOTOS.length;
+            photoImg.src = ARCHIVE_PHOTOS[pIdx].src;
+            if (photoCap) photoCap.textContent = ARCHIVE_PHOTOS[pIdx].cap;
+        }
+
+        async function setKioskMode(on) {
+            isKiosk = Boolean(on);
+            document.body.classList.toggle('athos-kiosk-mode', isKiosk);
+            banner.hidden = !isKiosk;
+            if (wakeBtn) wakeBtn.hidden = !isKiosk;
+            if (exitBtn) exitBtn.hidden = !isKiosk;
+            toggleBtn.textContent = isKiosk ? 'Ενεργή Αγιορείτικη Οθόνη (Δημόσια)' : 'Λειτουργία Πλήρους Οθόνης (Αγιορείτικη Οθόνη / Tablet / Ενορία)';
+            if (isKiosk) {
+                await loadPublicTodayInfo();
+                if (!slideTimer) slideTimer = setInterval(rotatePhoto, 20000);
+                if (document.fullscreenEnabled && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                }
+            } else {
+                if (slideTimer) { clearInterval(slideTimer); slideTimer = null; }
+                if (wakeSentinel) { try { await wakeSentinel.release(); } catch (e) {} wakeSentinel = null; }
+                if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        toggleBtn.addEventListener('click', () => setKioskMode(!isKiosk));
+        exitBtn?.addEventListener('click', () => setKioskMode(false));
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isKiosk) setKioskMode(false); });
+        wakeBtn?.addEventListener('click', async () => {
+            if (!('wakeLock' in navigator)) {
+                wakeBtn.textContent = 'Ο browser δεν υποστηρίζει Wake Lock';
+                return;
+            }
+            try {
+                wakeSentinel = await navigator.wakeLock.request('screen');
+                wakeBtn.textContent = 'Οθόνη Ενεργή (Wake Lock) ✓';
+            } catch (e) {
+                wakeBtn.textContent = 'Αδύνατη η δέσμευση Wake Lock';
+            }
+        });
+
+        try {
+            if (new URLSearchParams(window.location.search).get('display') === 'kiosk') setKioskMode(true);
+        } catch (e) {}
+    }
+
+    // ===== Read-Only Source Freshness & Health Panel (/piges/) =====
+    function initPigesFreshness() {
+        const box = qs('#pigesHealthBox');
+        const sum = qs('#pigesFreshnessSummary');
+        const grid = qs('#pigesHealthGrid');
+        if (!box || !grid) return;
+
+        const news = window.ATHOS_NEWS;
+        const ts = news?.generatedAt ? new Date(news.generatedAt) : null;
+        const tsValid = ts && !Number.isNaN(ts.getTime());
+        const ageHours = tsValid ? Math.round((Date.now() - ts.getTime()) / 3600000) : null;
+        const isStale = ageHours === null || ageHours > 72;
+        if (sum) {
+            sum.textContent = tsValid
+                ? `Τελευταίο snapshot ειδήσεων: ${ts.toLocaleString('el-GR', { timeZone: 'Europe/Athens' })} (${ageHours} ώρες πριν · ${isStale ? 'παλαιότερο snapshot >72 ώρες — ενημέρωση με το χέρι/Build' : 'πρόσφατο snapshot'}).`
+                : 'Δεν βρέθηκε τοπικό snapshot ειδήσεων στο τρέχον φόρτωμα.';
+        }
+
+        const cards = [
+            {
+                k: 'Στατικό RSS Snapshot (data/news.json)',
+                t: tsValid ? `${(news.items || []).length} άρθρα από ${(news.sources || []).filter((s) => s.ok).length}/${(news.sources || []).length} ροές` : 'Μη διαθέσιμο',
+                d: tsValid ? `Καταγράφηκε: ${news.generatedAt}. Σε περίπτωση παλαιού snapshot, το περιβάλλον διατηρεί με σήμανση τις τελευταίες επιτυχείς εγγραφές.` : 'Εκτελέστε scripts/build_news.py για ανανέωση.'
+            },
+            {
+                k: 'Εορτολόγιο & Νηστεία',
+                t: 'Τοπικό ODbL + OCMA + Orthocal (Read-Only)',
+                d: 'Άμεσο cache browser με αυτόματο fallback χωρίς αλλοίωση παραδόσεων (1925–2099).'
+            },
+            {
+                k: 'Καιρός Άθωνα & Θάλασσα',
+                t: 'Open-Meteo Forecast & Marine (CC BY 4.0)',
+                d: 'Ανάκτηση ζωντανά από τον browser με έλεγχο παλαιότητας (TTL 3 ώρες). Δεν καταγράφει χρήστες.'
+            },
+            {
+                k: 'Χάρτες & Ενορίες',
+                t: 'OpenStreetMap Overpass API + .ics ενοριών',
+                d: 'Μόνο έπειτα από ρητή επιλογή πόλης/GPS. Οι ώρες ακολουθιών εξαρτώνται από επίσημο .ics ενορίας.'
+            }
+        ];
+        grid.replaceChildren();
+        cards.forEach((c) => {
+            const card = createEl('article', 'hub-card');
+            card.append(createEl('span', 'hub-card-kicker', c.k));
+            card.append(createEl('h3', '', c.t));
+            card.append(createEl('p', 'muted-sub', c.d));
+            grid.append(card);
+        });
+    }
+
     if (qs('#bibSearchBox')) {
         initBibSearch();
     }
+    initBirthdateExplorer();
+    initReverseReadingsExplorer();
+    initKioskDisplay();
+    initPigesFreshness();
 
     if (qs('#marineWeatherBox')) {
         renderMarineForecast();

@@ -819,7 +819,118 @@
                 return;
             }
 
-            const groups = collectLocalMatches(qNorm);
+            const matched = (qNorm) => {
+                // Smart deterministic task intents BEFORE generic keyword groups
+                const intents = [];
+                const idx = window.ATHOS_SEARCH_INDEX;
+
+                // Intent 1: Nameday questions («πότε γιορτάζει ...», «γιορτή ...»)
+                const ndAsk = qNorm.match(/(?:ποτε γιορταζει|γιορτη|ονομαστικη)\s+(?:ο|η|το|τον|την|του|τησ)?\s*(.+)$/);
+                if (ndAsk && ndAsk[1] && ndAsk[1].trim().length >= 2) {
+                    const who = ndAsk[1].trim();
+                    const hits = findNamedayMatches(who).slice(0, 4);
+                    hits.forEach((f) => {
+                        intents.push({
+                            id: `int-nd-${f.calParam}-${f.civilKey}`,
+                            title: `Ονομαστική Εορτή «${f.names.join(', ')}» — ${ctx.formatGreekDate(f.civilKey, true)}`,
+                            desc: `${f.tradition} · Άμεσο άνοιγμα Ημερολογίου`,
+                            url: `imerologio/index.html?date=${f.civilKey}&calendar=${f.calParam}`,
+                            cat: 'Άμεση Απάντηση · Εορτολόγιο'
+                        });
+                    });
+                }
+
+                // Intent 2: Fasting queries («νηστεία σήμερα», «τι νηστεία έχουμε αύριο», «νηστεία 2026-12-06», «νηστεία 06/12/2026»)
+                if (/(?:^|\s)νηστει/.test(qNorm)) {
+                    const todayK = ctx.athensDateKey(new Date());
+                    let targetK = todayK;
+                    if (/αυριο/.test(qNorm)) targetK = ctx.shiftCivilKey(todayK, 1);
+                    else if (/μεθαυριο/.test(qNorm)) targetK = ctx.shiftCivilKey(todayK, 2);
+                    else if (/χθεσ|εχθεσ/.test(qNorm)) targetK = ctx.shiftCivilKey(todayK, -1);
+                    else {
+                        const isoM = qNorm.match(/(\d{4})-(\d{2})-(\d{2})/);
+                        const grM = qNorm.match(/(\d{1,2})[/.\-](\d{1,2})(?:[/.\-](\d{2,4}))?/);
+                        if (isoM && ctx.isValidDateKey(isoM[0])) targetK = isoM[0];
+                        else if (grM) {
+                            const yr = grM[3] ? (grM[3].length === 2 ? 2000 + Number(grM[3]) : Number(grM[3])) : Number(todayK.slice(0, 4));
+                            const cand = `${yr}-${String(grM[2]).padStart(2, '0')}-${String(grM[1]).padStart(2, '0')}`;
+                            if (ctx.isValidDateKey(cand)) targetK = cand;
+                        }
+                    }
+                    intents.push({
+                        id: `int-fast-${targetK}`,
+                        title: `Έλεγχος Νηστείας (${ctx.formatGreekDate(targetK, true)})`,
+                        desc: 'Προβολή βαθμίδας νηστείας Παλαιού (Αγιορείτικου) & Νέου ημερολογίου από OCMA / Orthocal.',
+                        url: `imerologio/index.html?date=${targetK}`,
+                        cat: 'Άμεση Απάντηση · Νηστειολόγιο',
+                        _liveFastDate: targetK
+                    });
+                }
+
+                // Intent 3: Monastery Telephone / Email
+                if (/(τηλεφων|τηλ|επικοινων|email|αρχονταρικ)/.test(qNorm)) {
+                    const TEL_STOPS = new Set(['τηλεφωνο', 'τηλεφωνα', 'τηλ', 'επικοινωνια', 'email', 'αρχονταρικι', 'μονησ', 'μονη', 'ιερασ', 'ιερα', 'ι', 'μ', 'του', 'τησ', 'στο', 'στη', 'για']);
+                    const monTerm = qNorm.split(/\s+/).filter((w) => w && !TEL_STOPS.has(w)).join(' ').trim();
+                    if (monTerm.length >= 2) {
+                        (idx?.monasteries || []).filter((m) => matchGreekQuery(`${m.name} ${m.desc}`, monTerm)).slice(0, 3).forEach((m) => {
+                            intents.push({
+                                id: `int-tel-${m.id}`,
+                                title: `${m.name} — ${m.tel || 'Αρχονταρίκι'}`,
+                                desc: `${m.email ? `Email: ${m.email} · ` : ''}${m.desc}`,
+                                url: m.url,
+                                tel: m.tel || '',
+                                telephone: m.telephone || '',
+                                cat: 'Άμεση Ενέργεια · Επικοινωνία Μονής'
+                            });
+                        });
+                    }
+                }
+
+                // Intent 4: Biblical Verse & Parable Lookup («Κατά Ιωάννην 3:16», «Ασώτου», «Σαμαρείτη», «Ακάθιστος»)
+                if (typeof ctx.queryReverseReadings === 'function') {
+                    const readHits = ctx.queryReverseReadings(raw, Number(ctx.athensDateKey(new Date()).slice(0, 4))).slice(0, 3);
+                    if (readHits.length && readHits.length <= 5 && qNorm.length >= 4) {
+                        readHits.forEach((rh) => {
+                            intents.push({
+                                id: `int-read-${rh.id}`,
+                                title: `${rh.title} (${rh.ref})`,
+                                desc: `Ανάγνωση: Παλαιό ${ctx.formatGreekDate(rh.civilOld, false)} · Άνοιγμα στα Αναγνώσματα & Ευαγγέλιο 1904`,
+                                url: `imerologio/anagnosmata/index.html?date=${rh.civilOld}`,
+                                cat: 'Άμεση Απάντηση · Αντίστροφη Αναζήτηση Αναγνωσμάτων'
+                            });
+                        });
+                    }
+                }
+                const bibleRef = qNorm.match(/(ματθ|μαρκ|λουκ|ιωαν|πραξ|ρωμ|κορ|εφεσ|φιλ|εβρ)\S*\s*\d{1,2}[:.]\d{1,3}/);
+                if (bibleRef && !intents.some((x) => x.id.startsWith('int-read-'))) {
+                    intents.push({
+                        id: 'int-evg-1904',
+                        title: `Μελέτη Περικοπής 1904: «${raw}»`,
+                        desc: 'Άνοιγμα στο Διαδραστικό Ευαγγέλιο (Πατριαρχικό Κείμενο Κωνσταντινουπόλεως 1904).',
+                        url: `evangelio/index.html?q=${encodeURIComponent(raw)}`,
+                        cat: 'Άμεση Ενέργεια · Πατριαρχικό Κείμενο 1904'
+                    });
+                }
+
+                // Intent 5: Nearby Churches / Parish Locator («ναοί ...», «εκκλησίες ...», «θεία λειτουργία ...»)
+                if (/(ναοι|ναοσ|εκκλησι|λειτουργια)/.test(qNorm)) {
+                    const place = raw.replace(/^(που εχει|ναοι|ναοσ|εκκλησιεσ|εκκλησια|θεια λειτουργια|στη|στην|στο|σε)\s+/gi, '').trim();
+                    intents.push({
+                        id: 'int-parish',
+                        title: `Αναζήτηση Ναών & Ωραρίων${place ? ` (${place})` : ''}`,
+                        desc: 'Χάρτης ενοριών OpenStreetMap, φόρτωση .ics ενορίας & επίσημες μεταδόσεις Ακολουθιών.',
+                        url: 'akolouthies/index.html',
+                        cat: 'Άμεση Ενέργεια · Ακολουθίες & Ναοί'
+                    });
+                }
+
+                const groups = [];
+                if (intents.length) groups.push({ key: 'intent', title: 'Άμεσες Απαντήσεις & Ενέργειες', items: intents });
+                return groups;
+            };
+
+            const intentGroups = matched(qNorm);
+            const groups = [...intentGroups, ...collectLocalMatches(qNorm)];
             if (extResults.length) {
                 groups.push({ key: 'external', title: 'Εξωτερικοί Επιστημονικοί Κατάλογοι (Crossref & OpenAlex)', items: extResults });
             }
@@ -847,9 +958,23 @@
                     a.textContent = it.title;
                     h3.append(a);
                     card.append(h3);
-                    if (it.desc) card.append(createEl('p', 'muted-sub', it.desc));
+                    if (it.desc) {
+                        const dP = createEl('p', 'muted-sub', it.desc);
+                        card.append(dP);
+                        if (it._liveFastDate && typeof ctx.fetchDayStatus === 'function') {
+                            ctx.fetchDayStatus(it._liveFastDate, 'old', null).then((res) => {
+                                const inf = ctx.translateFastInfo(res);
+                                if (inf) dP.textContent = `Παλαιό: ${inf.levelDesc} (${inf.exceptionDesc})`;
+                            }).catch(() => {});
+                        }
+                    }
                     const Ico = window.AthosIcons;
                     const actionRow = createEl('div', 'icon-toolbar');
+                    if (it.telephone) {
+                        const dial = createEl('a', 'control-btn mini-save-btn', `Κλήση ${it.tel || it.telephone}`);
+                        dial.href = `tel:${it.telephone}`;
+                        actionRow.append(dial);
+                    }
                     if (g.key === 'monasteries' && it.id && window.AthosPlan) {
                         actionRow.append(makeTripToggleBtn(it.id, it.name || it.title, 'mini-save-btn'));
                         const mHref = `${relToRoot('topothesia/index.html')}?place=${encodeURIComponent(it.id)}#locationApp`;

@@ -1,6 +1,6 @@
 /* Service Worker for Αγιορείτικο Προσκύνημα (GitHub Pages Root) */
 const SHELL_PREFIX = 'athos-shell-';
-const SHELL_CACHE = 'athos-shell-v2';
+const SHELL_CACHE = 'athos-shell-v3';
 const PACK_CACHE = 'athos-pilgrim-pack-v1';
 
 const PRECACHE_URLS = [
@@ -8,12 +8,17 @@ const PRECACHE_URLS = [
     './index.html',
     './css/style.css',
     './js/site.js',
+    './js/athos_icons.js',
+    './js/athos_account.js',
     './js/athos_live.js',
+    './js/athos_calendar.js',
     './js/athos_hub.js',
     './js/athos_growth.js',
     './js/athos_workspace.js',
     './js/athos_qr.js',
     './js/athos_location.js',
+    './js/athos_companion.js',
+    './js/athos_parish_gospel.js',
     './js/vendor/suncalc.js',
     './data/eortologio-gr.js',
     './data/athos_places.js',
@@ -27,8 +32,14 @@ const PRECACHE_URLS = [
     './proskynima/index.html',
     './proskynitari/index.html',
     './topothesia/index.html',
+    './akolouthies/index.html',
+    './evangelio/index.html',
     './anagnostirio/index.html',
     './anazitisi/index.html',
+    './ora-athonos/index.html',
+    './piges/index.html',
+    './aporrito/index.html',
+    './en/index.html',
     './manifest.webmanifest',
 ];
 

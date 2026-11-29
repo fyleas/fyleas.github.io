@@ -1982,6 +1982,303 @@
     window.addEventListener('athos:plan-updated', renderHomePersonalSummary);
     window.addEventListener('athos:feasts-updated', renderHomePersonalSummary);
     window.addEventListener('athos:follows-updated', () => applyGlobalPrefs(readPrefs()));
+    // ===== Daily Personal Edition («Η Ημέρα μου» — /proskynitari/#wsDailyEditionCard) =====
+    function initDailyEdition() {
+        const cardBox = qs('#wsDailyEditionCard');
+        const grid = qs('#dailyEditionGrid');
+        const statusEl = qs('#dailyEditionStatus');
+        const readBtn = qs('#dailyReadAloudBtn');
+        const stopBtn = qs('#dailyStopAloudBtn');
+        const printPubBtn = qs('#dailyPrintPublicBtn');
+        const printPrivBtn = qs('#dailyPrintPrivateBtn');
+        if (!cardBox || !grid) return;
+
+        let queueMinutes = 5;
+        let lastPublicText = '';
+
+        const STUDY_SUGGESTIONS = [
+            { title: 'Αποστολικό & Ευαγγελικό Ανάγνωσμα Ημέρας', est: '4 λεπτά (ενδ.)', url: 'imerologio/anagnosmata/index.html' },
+            { title: 'Πατριαρχικό Ευαγγέλιο 1904 — Παραβολή Ασώτου (Λουκ. 15)', est: '5 λεπτά (ενδ.)', url: 'evangelio/index.html?q=%CE%9B%CE%BF%CF%85%CE%BA.%2015%3A11' },
+            { title: 'Ψαλμός ρλε΄ (Εξομολογείσθε τω Κυρίω) & Ψηφιακό Αναλόγιο', est: '6 λεπτά (ενδ.)', url: 'analogio/index.html' }
+        ];
+
+        async function renderDaily() {
+            const todayK = ctx.getDate ? ctx.getDate() : ctx.athensDateKey(new Date());
+            const cal = (readPrefs().calendar === 'new' || ctx.getCal() === 'new') ? 'new' : 'old';
+            const oldK = ctx.civilToJulianKey(todayK);
+            const yr = Number(todayK.slice(0, 4));
+            const pascha = ctx.orthodoxPaschaCivil(yr);
+            const saints = typeof ctx.getGreekEortologioEntries === 'function'
+                ? ctx.getGreekEortologioEntries(todayK, cal, ctx.diffCivilDays(pascha, todayK))
+                : [];
+            const prof = readProfile();
+
+            if (statusEl) {
+                statusEl.textContent = `${ctx.formatGreekDate(todayK, true)} · Παλαιό Ιουλιανό: ${ctx.formatGreekDate(oldK, false)}${prof.locality?.name ? ` · Πόλη: ${prof.locality.name}` : ''}.`;
+            }
+
+            grid.replaceChildren();
+
+            // 1. Public Card: Liturgical Date, Saints & Fasting
+            const litCard = createEl('article', 'hub-card');
+            litCard.append(createEl('span', 'hub-card-kicker', `Δημόσια Έκδοση · ${cal === 'old' ? 'Παλαιό (Αγιορείτικο)' : 'Νέο (Ελλάδος)'}`));
+            litCard.append(createEl('h3', '', saints.length ? saints.slice(0, 2).join(', ') : 'Εορτολόγιο & Συναξάρι Ημέρας'));
+            const fastP = createEl('p', 'muted-sub', 'Ανάκτηση νηστείας ημέρας (OCMA / Orthocal)…');
+            litCard.append(fastP);
+            const litGo = createEl('a', 'hub-card-link', 'Ημερολόγιο & Συνταγές ημέρας →');
+            litGo.href = relToRoot(`syntages/index.html?date=${todayK}&calendar=${cal}`);
+            litCard.append(litGo);
+            grid.append(litCard);
+
+            // 2. Public Study Queue Card (5 / 10 / 15 min)
+            const qCount = queueMinutes >= 15 ? 3 : (queueMinutes >= 10 ? 2 : 1);
+            const studyCard = createEl('article', 'hub-card');
+            studyCard.append(createEl('span', 'hub-card-kicker', `Πρόταση Μελέτης (${queueMinutes} λεπτά ενδ.)`));
+            studyCard.append(createEl('h3', '', `Ουρά ${qCount} Δημόσιων Αναγνωσμάτων`));
+            const sUl = createEl('ul', 'saints-list');
+            STUDY_SUGGESTIONS.slice(0, qCount).forEach((s) => {
+                const li = document.createElement('li');
+                const a = createEl('a', '', `${s.title} (${s.est})`);
+                a.href = relToRoot(s.url);
+                li.append(a);
+                sUl.append(li);
+            });
+            studyCard.append(sUl);
+            const cp = readCheckpoints();
+            if (cp.lastReading) {
+                const cpP = createEl('p', 'live-note', `Συνέχιση από: ${cp.lastReading.title}`);
+                cpP.style.marginTop = '0.45rem';
+                studyCard.append(cpP);
+            }
+            grid.append(studyCard);
+
+            // 3. Private Card (Explicitly marked private; hidden in Public Print mode!)
+            const privCard = createEl('article', 'hub-card daily-private-card');
+            privCard.append(createEl('span', 'hub-card-kicker', 'Ιδιωτικό Πρόγραμμα (Τοπικό — Δεν δημοσιοποιείται)'));
+            privCard.append(createEl('h3', '', 'Οι Σημερινές μου Εορτές & Καταχωρίσεις'));
+            const privUl = createEl('ul', 'saints-list');
+            let privCount = 0;
+            if (window.AthosPersonalCalendar) {
+                const evs = window.AthosPersonalCalendar.occurrencesBetween(todayK, todayK);
+                evs.forEach((ev) => {
+                    privCount++;
+                    privUl.append(createEl('li', '', `${ev.allDay ? 'Ολοήμερο' : `${ev.startTime || ''}`} · ${ev.title}`));
+                });
+            }
+            const mmddNew = todayK.slice(5, 10);
+            const mmddOld = oldK.slice(5, 10);
+            readPersonalFeasts().forEach((f) => {
+                if ((f.cal === 'old' && f.mmdd === mmddOld) || (f.cal !== 'old' && f.mmdd === mmddNew)) {
+                    privCount++;
+                    privUl.append(createEl('li', '', `Προσωπική εορτή: ${f.title}`));
+                }
+            });
+            const famList = readScopedJSON(KEYS.familyFeasts, []);
+            (Array.isArray(famList) ? famList : []).forEach((fm) => {
+                if ((fm.cal === 'old' && fm.mmdd === mmddOld) || (fm.cal !== 'old' && fm.mmdd === mmddNew)) {
+                    privCount++;
+                    privUl.append(createEl('li', '', `Οικογενειακή υπενθύμιση (τοπική): ${fm.label}`));
+                }
+            });
+            if (!privCount) privUl.append(createEl('li', '', 'Καμία καταχώριση στο προσωπικό σας ημερολόγιο για σήμερα.'));
+            privCard.append(privUl);
+            grid.append(privCard);
+
+            // 4. Followed Parish ICS & Monasteries News Card
+            const comCard = createEl('article', 'hub-card');
+            comCard.append(createEl('span', 'hub-card-kicker', 'Ενορίες (.ics) & Μονές που Ακολουθείτε'));
+            comCard.append(createEl('h3', '', 'Κοινοτική Επικαιρότητα'));
+            const comUl = createEl('ul', 'saints-list');
+            const followedIds = new Set(readScopedJSON('athos-followed-monasteries-v1', []));
+            const newsItems = (window.ATHOS_NEWS?.items || []).filter((n) => !n.needsReview && (!followedIds.size || followedIds.has(n.monasteryId))).slice(0, 2);
+            if (newsItems.length) {
+                newsItems.forEach((ni) => {
+                    const li = document.createElement('li');
+                    const a = createEl('a', '', `${ni.sourceName}: ${ni.title}`);
+                    a.href = ni.url;
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    li.append(a);
+                    comUl.append(li);
+                });
+            } else {
+                comUl.append(createEl('li', '', 'Ακολουθήστε Ιερές Μονές ή φορτώστε πρόγραμμα ενορίας (.ics).'));
+            }
+            comCard.append(comUl);
+            const parishGo = createEl('a', 'hub-card-link', 'Ακολουθίες & Ενορίες →');
+            parishGo.href = relToRoot('akolouthies/index.html');
+            comCard.append(parishGo);
+            grid.append(comCard);
+
+            let fastSummary = '';
+            if (typeof ctx.fetchDayStatus === 'function') {
+                try {
+                    const st = await ctx.fetchDayStatus(todayK, cal, null);
+                    const inf = ctx.translateFastInfo(st);
+                    if (inf) {
+                        fastSummary = `${inf.levelDesc} (${inf.exceptionDesc})`;
+                        fastP.textContent = `Νηστεία (${inf.provider.toUpperCase()}): ${fastSummary}`;
+                    }
+                } catch (e) {
+                    fastP.textContent = 'Εκτός σύνδεσης — ελέγξτε το τοπικό Νηστειολόγιο.';
+                }
+            }
+            lastPublicText = `${ctx.formatGreekDate(todayK, true)}. Παλαιό ημερολόγιο ${ctx.formatGreekDate(oldK, false)}. Εορτές: ${saints.slice(0, 3).join(', ') || 'κατά το συναξάρι ημέρας'}. ${fastSummary ? `Νηστεία: ${fastSummary}.` : ''}`;
+        }
+
+        document.querySelectorAll('[data-daily-queue]').forEach((b) => {
+            b.addEventListener('click', () => {
+                queueMinutes = Number(b.dataset.dailyQueue) || 5;
+                document.querySelectorAll('[data-daily-queue]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+                renderDaily();
+            });
+        });
+
+        readBtn?.addEventListener('click', () => {
+            if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+                if (statusEl) statusEl.textContent = 'Η σύνθεση φωνής δεν υποστηρίζεται σε αυτόν τον browser.';
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utt = new SpeechSynthesisUtterance(lastPublicText || statusEl?.textContent || '');
+            utt.lang = 'el-GR';
+            utt.rate = 0.95;
+            utt.onend = () => { if (stopBtn) stopBtn.hidden = true; };
+            if (stopBtn) stopBtn.hidden = false;
+            window.speechSynthesis.speak(utt);
+        });
+        stopBtn?.addEventListener('click', () => {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            if (stopBtn) stopBtn.hidden = true;
+        });
+
+        function triggerDailyPrint(includePrivate) {
+            document.body.classList.add('athos-daily-printing');
+            document.body.classList.toggle('athos-daily-print-public', !includePrivate);
+            window.print();
+            setTimeout(() => {
+                document.body.classList.remove('athos-daily-printing', 'athos-daily-print-public');
+            }, 300);
+        }
+        printPubBtn?.addEventListener('click', () => triggerDailyPrint(false));
+        printPrivBtn?.addEventListener('click', () => triggerDailyPrint(true));
+
+        acc.subscribe(renderDaily);
+        ctx.subscribe?.(renderDaily);
+        window.addEventListener('athos:calendar-updated', renderDaily);
+        window.addEventListener('athos:feasts-updated', renderDaily);
+        renderDaily();
+    }
+
+    // ===== Structured Reading Paths (7 / 15 / 30 days — /anagnostirio/#readingPathsBox) =====
+    function initReadingPaths() {
+        const box = qs('#readingPathsBox');
+        const host = qs('#readingPathSteps');
+        const statusEl = qs('#readingPathStatus');
+        if (!box || !host) return;
+
+        const PATH_KEY = 'athos-reading-paths-v1';
+        let activePath = '7d';
+
+        const mons = window.ATHOS_PLACES?.places?.filter((p) => p.type === 'Μονή') || [];
+        const PATHS = {
+            '7d': [
+                { id: '7d-1', title: '1η Ημ.: Όσιος Αθανάσιος ο Αθωνίτης (Ιδρυτής Μ. Λαύρας)', url: 'mones/moni-01/index.html', desc: 'Η απαρχή του αγιορείτικου κοινοβίου (963).' },
+                { id: '7d-2', title: '2η Ημ.: Όσιος Πέτρος ο Αθωνίτης — Ασκητικός βίος', url: 'synaxari/index.html', desc: 'Πενήντα έτη προσευχής στη σπηλιά του Άθωνα.' },
+                { id: '7d-3', title: '3η Ημ.: Άγιος Γρηγόριος ο Παλαμάς & Ησυχασμός', url: 'pneumatikos-logos/index.html', desc: 'Η θεολογία του ακτίστου Φωτός και της νοεράς προσευχής.' },
+                { id: '7d-4', title: '4η Ημ.: Όσιος Νικόδημος ο Αγιορείτης & Φιλοκαλία', url: 'vivliothiki/index.html', desc: 'Πατερικά κείμενα και αγιορείτικη παράδοση.' },
+                { id: '7d-5', title: '5η Ημ.: Όσιος Σιλουανός ο Αθωνίτης', url: 'mones/moni-19/index.html', desc: 'Ταπεινοφροσύνη και αγάπη προς όλους.' },
+                { id: '7d-6', title: '6η Ημ.: Άγιος Παΐσιος ο Αγιορείτης — Σκήτη Κουτλουμουσίου', url: 'mones/moni-06/index.html', desc: 'Η παρηγορία της προσευχής στον σύγχρονο κόσμο.' },
+                { id: '7d-7', title: '7η Ημ.: Ψαλμός ρλε΄ & Ιστορικός Άτλας Άθωνα', url: 'agion-oros/index.html', desc: 'Χρονολόγιο της Αθωνικής Πολιτείας έως σήμερα.' }
+            ],
+            '15d': [
+                'Λουκ. 18:10', 'Λουκ. 15:11', 'Ματθ. 25:31', 'Ματθ. 6:14', 'Ιωάν. 1:43',
+                'Μάρκ. 2:1', 'Μάρκ. 8:34', 'Μάρκ. 9:17', 'Ιωάν. 12:1', 'Ιωάν. 1:1',
+                'Ιωάν. 20:19', 'Ιωάν. 4:5', 'Ιωάν. 7:37', 'Λουκ. 10:25', 'Ιωάν. 3:16'
+            ].map((q, i) => ({
+                id: `15d-${i + 1}`,
+                title: `Ημέρα ${i + 1}: Μελέτη Ευαγγελίου — ${q}`,
+                url: `evangelio/index.html?q=${encodeURIComponent(q)}`,
+                desc: 'Ανάγνωση και ανάλυση λέξεων στο Πατριαρχικό Κείμενο Κωνσταντινουπόλεως 1904.'
+            })),
+            '30d': [
+                ...mons.slice(0, 20).map((m, i) => ({
+                    id: `30d-${i + 1}`,
+                    title: `Ημέρα ${i + 1}: ${m.name}`,
+                    url: `mones/${m.id}/index.html`,
+                    desc: m.desc || 'Ιστορία, πανήγυρη και στοιχεία φιλοξενίας.'
+                })),
+                { id: '30d-21', title: 'Ημέρα 21: Σκήτη Αγίας Άννας', url: 'mones/skiti-01/index.html', desc: 'Η αρχαιότερη σκήτη του Αγίου Όρους.' },
+                { id: '30d-22', title: 'Ημέρα 22: Σκήτη Τιμίου Προδρόμου', url: 'mones/skiti-02/index.html', desc: 'Ασκητικό καθίδρυμα της περιοχής Μ. Λαύρας.' },
+                { id: '30d-23', title: 'Ημέρα 23: Καυσοκαλύβια', url: 'mones/skiti-03/index.html', desc: 'Άκρα ησυχία στα νοτιοανατολικά του Άθωνα.' },
+                { id: '30d-24', title: 'Ημέρα 24: Νέα Σκήτη', url: 'mones/skiti-04/index.html', desc: 'Κοντά στην Ι.Μ. Αγίου Παύλου.' },
+                { id: '30d-25', title: 'Ημέρα 25: Βυζαντινή Ώρα & Ιβήρων', url: 'ora-athonos/index.html', desc: 'Αστρονομικό ωρολόγιο Αγίου Όρους.' },
+                { id: '30d-26', title: 'Ημέρα 26: Ψηφιακό Αναλόγιο (GOARCH)', url: 'analogio/index.html', desc: 'Βυζαντινοί ύμνοι και μουσικές παραδόσεις.' },
+                { id: '30d-27', title: 'Ημέρα 27: Πατερικό Αρχείο Κειμένων (PTA)', url: 'imerologio/anagnosmata/index.html', desc: 'Παραπομπές Πατέρων στα βιβλικά αναγνώσματα.' },
+                { id: '30d-28', title: 'Ημέρα 28: Νηστίσιμη Παράδοση & Συνταγές', url: 'syntages/index.html', desc: 'Παραδοσιακά γεύματα ανά βαθμίδα νηστείας.' },
+                { id: '30d-29', title: 'Ημέρα 29: Χάρτες & Κιβωτός Φωτογραφιών', url: 'perihgiseis/index.html', desc: 'Ιστορικά κειμήλια και ψηφιακές περιηγήσεις.' },
+                { id: '30d-30', title: 'Ημέρα 30: Οδηγός Προσκυνητή & Προετοιμασία', url: 'odigos/index.html', desc: 'Ολοκλήρωση κύκλου μελέτης.' }
+            ]
+        };
+
+        function readDoneMap() {
+            const raw = readScopedJSON(PATH_KEY, {});
+            return raw && typeof raw === 'object' ? raw : {};
+        }
+
+        function toggleStepDone(id) {
+            const map = readDoneMap();
+            if (map[id]) delete map[id];
+            else map[id] = new Date().toISOString().slice(0, 10);
+            acc.writeKey(PATH_KEY, map);
+            render();
+        }
+
+        function render() {
+            const steps = PATHS[activePath] || [];
+            const doneMap = readDoneMap();
+            const doneCount = steps.filter((s) => Boolean(doneMap[s.id])).length;
+            if (statusEl) {
+                statusEl.textContent = `Έχετε επισημάνει ${doneCount} από ${steps.length} ενότητες (αποθήκευση τοπικά — χωρίς βαθμολογία).`;
+            }
+            host.replaceChildren();
+            steps.forEach((st) => {
+                const done = Boolean(doneMap[st.id]);
+                const card = createEl('article', 'hub-card');
+                card.append(createEl('span', 'hub-card-kicker', done ? `Ολοκληρώθηκε (${doneMap[st.id]})` : 'Προς ανάγνωση'));
+                const h3 = document.createElement('h3');
+                const a = createEl('a', '', st.title);
+                a.href = relToRoot(st.url);
+                h3.append(a);
+                card.append(h3);
+                card.append(createEl('p', 'muted-sub', st.desc));
+                const row = createEl('div', 'hero-cta-row');
+                row.style.justifyContent = 'flex-start';
+                row.style.marginTop = '0.5rem';
+                const btn = createEl('button', 'control-btn', done ? '✓ Διαβάστηκε' : 'Επισήμανση ως διαβασμένο');
+                btn.type = 'button';
+                btn.setAttribute('aria-pressed', String(done));
+                btn.addEventListener('click', () => toggleStepDone(st.id));
+                row.append(btn);
+                card.append(row);
+                host.append(card);
+            });
+        }
+
+        document.querySelectorAll('[data-study-path]').forEach((b) => {
+            b.addEventListener('click', () => {
+                activePath = b.dataset.studyPath;
+                document.querySelectorAll('[data-study-path]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+                render();
+            });
+        });
+
+        acc.subscribe(render);
+        render();
+    }
+
     initCheckpointsTracker();
     initWorkspacePage();
+    initDailyEdition();
+    initReadingPaths();
 })();

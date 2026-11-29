@@ -520,4 +520,22 @@
             return { close: closeSheet, dialog: dlg };
         }
     };
+
+    // ===== 8. Safe Global Search Shortcut (Ctrl/Cmd+K on non-editable focus) =====
+    document.addEventListener('keydown', (e) => {
+        if (!((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && String(e.key || '').toLowerCase() === 'k')) return;
+        const t = e.target;
+        const tag = t && t.tagName ? t.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;
+        const localInput = qs('#unifiedSearchInput') || qs('#filterInput') || qs('#namedayQuery');
+        if (localInput) {
+            e.preventDefault();
+            localInput.focus();
+            if (typeof localInput.select === 'function') localInput.select();
+            return;
+        }
+        e.preventDefault();
+        const rootRel = document.body?.dataset.siteRoot || './';
+        window.location.href = `${rootRel}anazitisi/index.html`;
+    });
 })();

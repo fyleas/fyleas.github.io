@@ -19,5 +19,35 @@
       "sizes": "512x512",
       "type": "image/png"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Η Ημέρα μου (Σήμερα)",
+      "short_name": "Η Ημέρα μου",
+      "description": "Σημερινοί Άγιοι, νηστεία, αναγνώσματα και προσωπική ατζέντα",
+      "url": "./proskynitari/index.html#wsDailyEditionCard",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Διπλό Ημερολόγιο",
+      "short_name": "Ημερολόγιο",
+      "description": "Παλαιό Αγιορείτικο & Νέο Εκκλησιαστικό ημερολόγιο",
+      "url": "./imerologio/index.html",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Ακολουθίες & Ναοί",
+      "short_name": "Ακολουθίες",
+      "description": "Πρόγραμμα ακολουθιών, ενορίες & επίσημες μεταδόσεις",
+      "url": "./akolouthies/index.html",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Αναγνωστήριο & Διαδρομές",
+      "short_name": "Αναγνωστήριο",
+      "description": "Αποθηκευμένα κείμενα και διαδρομές 7, 15, 30 ημερών",
+      "url": "./anagnostirio/index.html",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ]
 }

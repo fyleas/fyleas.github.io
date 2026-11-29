@@ -13,6 +13,9 @@
     <meta name="geo.position" content="40.1583;24.3267">
     <meta name="ICBM" content="40.1583, 24.3267">
     <link rel="canonical" href="https://fyleas.github.io/imerologio/">
+    <link rel="alternate" hreflang="el" href="https://fyleas.github.io/imerologio/">
+    <link rel="alternate" hreflang="en" href="https://fyleas.github.io/en/calendar/">
+    <link rel="alternate" hreflang="x-default" href="https://fyleas.github.io/imerologio/">
     <link rel="alternate" type="application/rss+xml" title="Αγιορείτικο Προσκύνημα — RSS Feed" href="https://fyleas.github.io/feed.xml">
     <link rel="alternate" type="text/plain" title="LLM Summary (llms.txt)" href="https://fyleas.github.io/llms.txt">
     <link rel="alternate" type="text/plain" title="LLM Full Context (llms-full.txt)" href="https://fyleas.github.io/llms-full.txt">
@@ -170,6 +173,19 @@
             <p class="live-note" id="namedayStatus" role="status"></p>
             <div class="hub-grid" id="namedayResults" style="margin-top:0.75rem"></div>
         </div>
+
+        <div class="planner-card" id="birthdateExplorerBox" style="margin-top:1.75rem">
+            <h2 class="section-title" style="font-size:1.35rem">Τι Εορταζόταν την Ημέρα που Γεννήθηκα; (1925–2099)</h2>
+            <p class="live-note centered">Υπολογίζεται τοπικά και <strong>δεν αποθηκεύεται</strong> ποτέ η ημερομηνία γέννησής σας (ούτε τοπικά ούτε στο cloud). Προβάλλει την ημέρα της εβδομάδας, το Ιουλιανό (Παλαιό) ημερολόγιο, τη νηστεία, τους Αγίους της ημέρας και τυχόν κινητή περίοδο (Τριώδιο/Πεντηκοστάριο) χωρίς ισχυρισμούς ωροσκοπίου.</p>
+            <div class="bm-form-row" style="justify-content:center;margin-top:0.65rem">
+                <label class="sr-only" for="birthDateText">Πληκτρολογήστε ημερομηνία (ΗΗ/ΜΜ/ΕΕΕΕ)</label>
+                <input type="text" id="birthDateText" class="cal-date-input" placeholder="π.χ. 15/05/1984 ή 15/05/84" maxlength="10" style="max-width:220px">
+                <label class="sr-only" for="birthDatePicker">Ή επιλέξτε από ημερολόγιο</label>
+                <input type="date" id="birthDatePicker" class="cal-date-input" min="1925-01-01" max="2099-12-31">
+                <button type="button" class="btn-ecclesiastical" id="birthExploreBtn">Υπολογισμός Ημέρας</button>
+            </div>
+            <div id="birthExplorerResult" style="margin-top:0.85rem" aria-live="polite"></div>
+        </div>
     </div></section>
     </main>
     <aside id="contextualNextStrip" class="contextual-companion-strip" aria-label="Σχετικά επόμενα βήματα" hidden></aside>
@@ -200,6 +216,7 @@
                 <a href="../epikairotita/index.html">Επικαιρότητα</a>
                 <a href="../odigos/index.html">Οδηγός Προσκυνητή</a>
                 <a href="../piges/index.html">Πηγές Αξιοπιστίας</a>
+                <a href="../aporrito/index.html">Πολιτική Απορρήτου</a>
                 <a href="../kartes/index.html">Κάρτες Ευχών</a>
                 <a href="../syntages/index.html">Νηστίσιμες Συνταγές</a>
                 <a href="../widgets/index.html">Δωρεάν Widgets</a>

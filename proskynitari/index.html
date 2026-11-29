@@ -77,6 +77,7 @@
                 <label class="news-source-chk"><input type="checkbox" id="wsSyncConsent"><span>Επιτρέπω αυτόματο συγχρονισμό των επιλεγμένων κατηγοριών μου στο Cloud Firestore (ανά λογαριασμό)</span></label>
                 <label class="news-source-chk"><input type="checkbox" id="wsSharedDevice"><span>Κοινόχρηστη συσκευή (αποσύνδεση &amp; εκκαθάριση συνεδρίας κατά την έξοδο)</span></label>
             </div>
+            <p class="live-note" style="margin-top:0.45rem"><a href="../aporrito/index.html">Διαβάστε αναλυτικά την Πολιτική Απορρήτου &amp; Δεδομένων (GDPR) →</a></p>
         </div>
 
         <div class="hub-grid" id="wsOverviewGrid" style="margin-top:1.35rem"></div>
@@ -132,6 +133,23 @@
                 <button type="button" class="control-btn" id="wsFamilyFeastsIcsBtn">Εξαγωγή .ics</button>
             </div>
             <div class="hub-grid" id="wsFamilyFeastsList" style="margin-top:0.65rem"></div>
+        </div>
+
+        <div class="planner-card" id="wsDailyEditionCard" style="margin-top:1.5rem">
+            <h2 class="section-title" style="font-size:1.35rem">Η Ημέρα μου (Ενοποιημένη Καθημερινή Έκδοση)</h2>
+            <p class="live-note">Συγκεντρώνει τη σημερινή (ή επιλεγμένη) ημερομηνία, Αγίους, νηστεία, συνταγές ημέρας, προσωπικές εορτές/καταχωρίσεις, ενοριακές ακολουθίες `.ics` και ουρά ανάγνωσης χωρίς μεταφορά ιδιωτικών σημειώσεων εκτός συσκευής.</p>
+            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.65rem">
+                <span class="muted-sub">Ουρά μελέτης:</span>
+                <button type="button" class="control-btn" data-daily-queue="5" aria-pressed="true">5 λεπτά (ενδ.)</button>
+                <button type="button" class="control-btn" data-daily-queue="10" aria-pressed="false">10 λεπτά (ενδ.)</button>
+                <button type="button" class="control-btn" data-daily-queue="15" aria-pressed="false">15 λεπτά (ενδ.)</button>
+                <button type="button" class="control-btn" id="dailyReadAloudBtn">Ακρόαση δημόσιας έκδοσης</button>
+                <button type="button" class="control-btn" id="dailyStopAloudBtn" hidden>Διακοπή</button>
+                <button type="button" class="control-btn" id="dailyPrintPublicBtn">Εκτύπωση / Κοινοποίηση Δημόσιας</button>
+                <button type="button" class="control-btn" id="dailyPrintPrivateBtn">Εκτύπωση με Προσωπικά</button>
+            </div>
+            <p class="live-note" id="dailyEditionStatus" role="status" style="margin-top:0.45rem"></p>
+            <div class="hub-grid" id="dailyEditionGrid" style="margin-top:0.75rem"></div>
         </div>
 
         <div class="planner-card" style="margin-top:1.5rem">
@@ -331,7 +349,7 @@
 
         <div class="planner-card" id="privacy" style="margin-top:1.5rem">
             <h2 class="section-title" style="font-size:1.3rem">Ιδιωτικότητα, Αντίγραφο Ασφαλείας (JSON) &amp; Διαγραφή (GDPR)</h2>
-            <p class="live-note">Οι προσωπικές σας σημειώσεις τηρούνται τοπικά στον browser σας. Όλο το περιεχόμενο του ιστοτόπου παραμένει δημόσιο χωρίς εγγραφή. Υπεύθυνος επεξεργασίας: Προσκυνηματική Συντροφιά «Αγιορείτικο Προσκύνημα» (<a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a>) · Εκτελών (προαιρετικά μόνο κατόπιν σύνδεσης): Google Firebase Auth &amp; Cloud Firestore Spark (`fyleas4`). Έχετε δικαίωμα πλήρους εξαγωγής, διόρθωσης και οριστικής διαγραφής ανά πάσα στιγμή.</p>
+            <p class="live-note">Οι προσωπικές σας σημειώσεις τηρούνται τοπικά στον browser σας. Όλο το περιεχόμενο του ιστοτόπου παραμένει δημόσιο χωρίς εγγραφή. Υπεύθυνος επεξεργασίας: Προσκυνηματική Συντροφιά «Αγιορείτικο Προσκύνημα» (<a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a>) · Εκτελών (προαιρετικά μόνο κατόπιν σύνδεσης): Google Firebase Auth &amp; Cloud Firestore Spark (`fyleas4`). Δείτε την <a href="../aporrito/index.html">Πολιτική Απορρήτου</a>. Έχετε δικαίωμα πλήρους εξαγωγής, διόρθωσης και οριστικής διαγραφής ανά πάσα στιγμή.</p>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.85rem">
                 <button type="button" class="control-btn" id="wsExportAllBtn">Πλήρης Εξαγωγή Δεδομένων (.json)</button>
                 <button type="button" class="control-btn" id="wsImportAllBtn">Εισαγωγή Αντιγράφου (.json)</button>
@@ -370,6 +388,7 @@
                 <a href="../epikairotita/index.html">Επικαιρότητα</a>
                 <a href="../odigos/index.html">Οδηγός Προσκυνητή</a>
                 <a href="../piges/index.html">Πηγές Αξιοπιστίας</a>
+                <a href="../aporrito/index.html">Πολιτική Απορρήτου</a>
                 <a href="../kartes/index.html">Κάρτες Ευχών</a>
                 <a href="../syntages/index.html">Νηστίσιμες Συνταγές</a>
                 <a href="../widgets/index.html">Δωρεάν Widgets</a>

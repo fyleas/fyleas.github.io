@@ -2963,3 +2963,55 @@ html.pref-simple-mode .icon-btn {
 .contextual-strip-inner .icon-toolbar {
     margin-top: 0.15rem;
 }
+
+/* Fullscreen Public Kiosk Mode (/ora-athonos/?display=kiosk) */
+body.athos-kiosk-mode .nav-header,
+body.athos-kiosk-mode .breadcrumb,
+body.athos-kiosk-mode .main-footer,
+body.athos-kiosk-mode .mobile-bottom-nav,
+body.athos-kiosk-mode .chant-player,
+body.athos-kiosk-mode #contextualNextStrip,
+body.athos-kiosk-mode #byz-simulator,
+body.athos-kiosk-mode .editorial-prose {
+    display: none !important;
+}
+
+body.athos-kiosk-mode .clock-value {
+    font-size: clamp(1.7rem, 5.8vw, 4.4rem);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.kiosk-public-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 1rem;
+    align-items: center;
+    text-align: left;
+}
+
+.kiosk-photo-frame img {
+    width: 100%;
+    max-height: 240px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--color-border);
+}
+
+/* Daily Edition Private/Public Print Separation */
+@media print {
+    body.athos-daily-printing .nav-header,
+    body.athos-daily-printing .main-footer,
+    body.athos-daily-printing .mobile-bottom-nav,
+    body.athos-daily-printing .chant-player,
+    body.athos-daily-printing #contextualNextStrip,
+    body.athos-daily-printing .planner-card:not(#wsDailyEditionCard),
+    body.athos-daily-printing .page-intro,
+    body.athos-daily-printing #wsDailyEditionCard .cal-toolbar {
+        display: none !important;
+    }
+
+    body.athos-daily-print-public .daily-private-card {
+        display: none !important;
+    }
+}

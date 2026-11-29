@@ -98,6 +98,24 @@
         <div class="cal-toolbar speech-bar" id="speechReaderBar" style="justify-content:center;margin-bottom:0.85rem"></div>
         <div class="dual-cal-grid" id="readingsContainer" data-pta-base="../../data/pta"></div>
         <p class="live-note centered">Αυτόματη διασύνδεση βιβλικών παραπομπών με το <a href="https://pta.bbaw.de/en/project/data" target="_blank" rel="noopener noreferrer">Πατερικό Αρχείο Κειμένων (PTA, CC BY 4.0)</a>. Επίσημες ελληνικές πηγές αναγνωσμάτων και πρωτότυπου κειμένου: <a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία</a> · <a href="https://onlinechapel.goarch.org/biblegreek/" target="_blank" rel="noopener noreferrer">Πατριαρχικό Κείμενο ΚΔ (GOARCH)</a> · <a href="https://www.ebible.org/find/details.php?id=grcbyz" target="_blank" rel="noopener noreferrer">Πατριαρχική Καινή Διαθήκη 1904 (eBible)</a> · <a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></p>
+
+        <div class="planner-card" id="reverseReadingsBox" style="margin-top:1.75rem">
+            <h2 class="section-title" style="font-size:1.35rem">Πότε Διαβάζεται μια Περικοπή ή Παραβολή; (Αντίστροφη Αναζήτηση)</h2>
+            <p class="live-note centered">Βρείτε την ακριβή ημερομηνία ανάγνωσης μεγάλων Κυριακών, παραβολών (Ασώτου, Καλού Σαμαρείτη, Τελώνου &amp; Φαρισαίου, Κρίσεως) και εορτών για οποιοδήποτε έτος (Παλαιό &amp; Νέο).</p>
+            <div class="bm-form-row" style="justify-content:center;margin-top:0.65rem">
+                <label class="sr-only" for="revReadQuery">Αναζήτηση παραβολής ή περικοπής</label>
+                <input type="search" id="revReadQuery" class="search-input" placeholder="π.χ. Ασώτου, Καλός Σαμαρείτης, Ιωάν. 3:16, Βαΐων..." style="max-width:320px">
+                <label for="revReadYear" class="muted-sub">Έτος:</label>
+                <input type="number" id="revReadYear" class="cal-date-input" min="1925" max="2099" style="width:105px">
+            </div>
+            <div class="cal-toolbar" style="justify-content:center;margin-top:0.5rem">
+                <button type="button" class="control-btn" data-rev-preset="Ασώτου">Παραβολή Ασώτου</button>
+                <button type="button" class="control-btn" data-rev-preset="Σαμαρείτ">Καλού Σαμαρείτη</button>
+                <button type="button" class="control-btn" data-rev-preset="Ακάθιστος">Χαιρετισμοί / Ακάθιστος</button>
+                <button type="button" class="control-btn" data-rev-preset="Πάσχα">Ανάσταση / Ιωάν. α΄</button>
+            </div>
+            <div class="hub-grid" id="revReadResults" style="margin-top:0.85rem"></div>
+        </div>
     </div></section>
     </main>
     <aside id="contextualNextStrip" class="contextual-companion-strip" aria-label="Σχετικά επόμενα βήματα" hidden></aside>
@@ -128,6 +146,7 @@
                 <a href="../../epikairotita/index.html">Επικαιρότητα</a>
                 <a href="../../odigos/index.html">Οδηγός Προσκυνητή</a>
                 <a href="../../piges/index.html">Πηγές Αξιοπιστίας</a>
+                <a href="../../aporrito/index.html">Πολιτική Απορρήτου</a>
                 <a href="../../kartes/index.html">Κάρτες Ευχών</a>
                 <a href="../../syntages/index.html">Νηστίσιμες Συνταγές</a>
                 <a href="../../widgets/index.html">Δωρεάν Widgets</a>

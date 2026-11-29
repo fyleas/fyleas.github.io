@@ -67,6 +67,24 @@
     <section class="page-section"><div class="wrap">
         <header class="page-intro"><p class="hero-kicker">Ι΄ · Χρόνος στον Άθωνα</p><h1>Βυζαντινή &amp; Αγιορείτικη Ώρα</h1><svg class="ornament-diamond" aria-hidden="true"><use href="#ornament-diamond"/></svg><p class="page-lead">Αστρονομικός υπολογισμός ανατολής και δύσης στον Άθωνα (40,1583° Β, 24,3267° Α) σε πραγματικό χρόνο.</p></header>
         <p class="live-banner-sub" id="todayBanner"></p>
+        <div class="cal-toolbar" style="justify-content:center;margin-bottom:0.85rem">
+            <button type="button" class="btn-ecclesiastical" id="kioskToggleBtn">Λειτουργία Πλήρους Οθόνης (Αγιορείτικη Οθόνη / Tablet / Ενορία)</button>
+            <button type="button" class="control-btn" id="kioskWakeBtn" hidden>Διατήρηση Οθόνης Ενεργής (Wake Lock)</button>
+            <button type="button" class="control-btn" id="kioskExitBtn" hidden>Έξοδος από Οθόνη (Esc)</button>
+        </div>
+        <div id="kioskPublicBanner" class="hub-card" hidden style="margin-bottom:1rem;text-align:center">
+            <div class="kiosk-public-grid">
+                <div>
+                    <p class="hero-kicker" id="kioskFastBadge">Νηστεία &amp; Συναξάρι (Δημόσια Προβολή)</p>
+                    <p class="fast-main" id="kioskSaintsSummary">Φόρτωση εορτών ημέρας…</p>
+                    <p class="live-note" id="kioskPublicNotice">Δημόσια λειτουργία προβολής: δεν εμφανίζονται προσωπικές σημειώσεις, GPS ή λογαριασμοί.</p>
+                </div>
+                <figure class="kiosk-photo-frame" id="kioskPhotoFrame" style="margin:0">
+                    <img id="kioskPhotoImg" src="../photos/hero_icon_cross.jpg" alt="Αγιορείτικο Προσκύνημα — Δημόσιο Αρχείο" loading="lazy">
+                    <figcaption class="muted-sub" id="kioskPhotoCaption" style="margin-top:0.35rem">Άγιον Όρος — Προσκυνηματικό Αρχείο</figcaption>
+                </figure>
+            </div>
+        </div>
         <div class="clocks-grid">
             <article class="clock-card">
                 <p class="hero-kicker">Κοσμική ώρα</p>
@@ -153,6 +171,7 @@
                 <a href="../epikairotita/index.html">Επικαιρότητα</a>
                 <a href="../odigos/index.html">Οδηγός Προσκυνητή</a>
                 <a href="../piges/index.html">Πηγές Αξιοπιστίας</a>
+                <a href="../aporrito/index.html">Πολιτική Απορρήτου</a>
                 <a href="../kartes/index.html">Κάρτες Ευχών</a>
                 <a href="../syntages/index.html">Νηστίσιμες Συνταγές</a>
                 <a href="../widgets/index.html">Δωρεάν Widgets</a>
