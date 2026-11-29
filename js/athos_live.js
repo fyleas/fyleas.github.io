@@ -4053,9 +4053,9 @@
 
         const ARCHIVE_PHOTOS = [
             { src: relToRoot('photos/hero_icon_cross.jpg'), cap: 'Άγιον Όρος — Κορυφή & Σταυρός Άθωνα (Δημόσιο Αρχείο)' },
-            { src: relToRoot('photos/18.jpg'), cap: 'Αθωνικά Καθιδρύματα — Φύση & Ησυχία (Προσκυνηματικό Αρχείο)' },
-            { src: relToRoot('photos/19.jpg'), cap: 'Ιερές Μονές Άθωνα — Παραδοσιακή Αρχιτεκτονική' },
-            { src: relToRoot('photos/20.jpg'), cap: 'Περιβόλι της Παναγίας — Άποψη Αγίου Όρους' }
+            { src: relToRoot('photos/nature/nature_001.jpg'), cap: 'Αθωνικά Καθιδρύματα — Φύση & Ησυχία (Προσκυνηματικό Αρχείο)' },
+            { src: relToRoot('photos/nature/nature_002.jpg'), cap: 'Ιερές Μονές Άθωνα — Παραδοσιακή Αρχιτεκτονική' },
+            { src: relToRoot('photos/nature/nature_003.jpg'), cap: 'Περιβόλι της Παναγίας — Άποψη Αγίου Όρους' }
         ];
         let pIdx = 0;
         let wakeSentinel = null;

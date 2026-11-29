@@ -4,51 +4,9 @@
     const root = document.documentElement;
     const qs = (sel) => document.querySelector(sel);
 
-    // ===== 1. Mobile & Keyboard Navigation =====
-    const mainNav = qs('#mainNav');
-    const navToggle = qs('#navToggle');
+    // ===== 1. Persistent Navigation Link Bar =====
     const navLinks = qs('#navLinks');
-    const mobileMQ = window.matchMedia('(max-width: 1120px)');
-
-    function syncMenu() {
-        if (!navLinks) return;
-        navLinks.hidden = false;
-    }
-
-    function closeMenu(restoreFocus) {
-        if (!navLinks || !navToggle || !mobileMQ.matches || navLinks.hidden) return;
-        navLinks.hidden = true;
-        navToggle.setAttribute('aria-expanded', 'false');
-        navToggle.setAttribute('aria-label', 'Άνοιγμα μενού');
-        if (restoreFocus) navToggle.focus();
-    }
-
-    if (navToggle && navLinks) {
-        syncMenu();
-        if (typeof mobileMQ.addEventListener === 'function') {
-            mobileMQ.addEventListener('change', syncMenu);
-        } else if (typeof mobileMQ.addListener === 'function') {
-            mobileMQ.addListener(syncMenu);
-        }
-
-        navLinks.addEventListener('click', (e) => {
-            if (mobileMQ.matches && e.target.closest('a')) {
-                closeMenu(false);
-            }
-        });
-
-        document.addEventListener('click', (e) => {
-            if (mobileMQ.matches && mainNav && !mainNav.contains(e.target)) {
-                closeMenu(false);
-            }
-        });
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && mobileMQ.matches && !navLinks.hidden) {
-                closeMenu(true);
-            }
-        });
-    }
+    if (navLinks) navLinks.hidden = false;
 
     // ===== 2. Page-Scoped UI Initializers (Filter, View Toggle, Gallery, Video Facades) =====
     function normalizeGreek(str) {
@@ -717,7 +675,12 @@
             runAllUnmounts();
             document.querySelectorAll('dialog[open]').forEach((d) => { try { d.close(); } catch (e) {} });
             document.body.classList.remove('athos-kiosk-mode', 'athos-daily-printing', 'athos-daily-print-public');
-            closeMenu(false);
+            const accMenu = qs('#navAccountMenu');
+            const accBtn = qs('#navAccountMenuBtn');
+            if (accMenu && !accMenu.hidden) {
+                accMenu.hidden = true;
+                if (accBtn) accBtn.setAttribute('aria-expanded', 'false');
+            }
 
             // Sync document metadata & root base
             document.title = nextDoc.title || document.title;
