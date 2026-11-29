@@ -1886,12 +1886,19 @@ a {
 .synaxari-frame {
     display: block;
     width: 100%;
-    max-width: 680px;
-    height: 580px;
-    margin: 1rem auto 0;
+    max-width: 460px;
+    height: 700px;
+    margin: 1.1rem auto 0;
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-card);
-    background: #faf6ec;
+    background: var(--color-surface);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+    color-scheme: dark;
+}
+
+html[data-theme="parchment-light"] .synaxari-frame {
+    background: var(--color-surface);
+    color-scheme: light;
 }
 
 .archive-thumb-wrap {

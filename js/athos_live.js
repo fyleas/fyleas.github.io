@@ -2085,8 +2085,13 @@
             const { y, m, d } = parseKey(val);
             if (y < 1925 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31) return;
 
+            const theme = document.documentElement.dataset.theme || 'byzantine-dark';
+            const isLight = theme === 'parchment-light';
+            const isHigh = theme === 'high-contrast';
+            const reqWidth = Math.min(420, Math.max(260, Math.floor((container.clientWidth || 380) - 24)));
+
             const url = new URL('https://www.synaxarion.gr/sxtodaysaints.aspx');
-            url.searchParams.set('ctlw', '330');
+            url.searchParams.set('ctlw', String(reqWidth));
             url.searchParams.set('saintd', String(d));
             url.searchParams.set('saintm', String(m));
             url.searchParams.set('sainty', String(y));
@@ -2098,12 +2103,37 @@
             frame.referrerPolicy = 'no-referrer';
             frame.className = 'synaxari-frame';
 
+            const bg = isLight ? '#f4ecd8' : (isHigh ? '#000000' : '#1b140f');
+            const cardBg = isLight ? '#efe3c6' : (isHigh ? '#111111' : '#241b14');
+            const headBg = isLight ? '#6b222a' : (isHigh ? '#4c1016' : '#531920');
+            const fg = isLight ? '#231910' : '#f2e8d4';
+            const gold = isLight ? '#7a5214' : '#e4cc8e';
+            const linkCol = isLight ? '#6b222a' : '#f0d896';
+            const mutedCol = isLight ? '#5a4a38' : '#c9b898';
+            const borderCol = isLight ? 'rgba(130,96,42,0.45)' : 'rgba(212,179,108,0.36)';
+
+            const frameCss = [
+                `html,body{background:${bg} !important;color:${fg} !important;margin:0 !important;padding:12px !important;font-family:Georgia,'Times New Roman',serif !important;font-size:15px !important;line-height:1.6 !important;overflow-wrap:anywhere !important}`,
+                `#pnlContainer{background:transparent !important;color:${fg} !important}`,
+                `#tblContent,table{width:100% !important;max-width:100% !important;border-collapse:collapse !important;background:${cardBg} !important;border:1px solid ${borderCol} !important;border-radius:8px !important;overflow:hidden !important}`,
+                `#tblContent tbody,#tblContent tr,#tblContent td,#tblContent th,#pnlContainer div,#pnlContainer p,#pnlContainer span,#pnlContainer center,#pnlContainer font{background-color:transparent !important;background-image:none !important;color:${fg} !important;border:none !important;border-bottom:1px solid ${borderCol} !important;font-family:inherit !important;font-size:14px !important;font-weight:normal !important;line-height:1.5 !important}`,
+                `#tblContent td,#tblContent th{padding:7px 10px !important;text-align:center !important}`,
+                `#tblContent tr:first-child td,#tblContent th{background:${headBg} !important;color:#f6ebd2 !important;font-weight:700 !important;font-size:15px !important;letter-spacing:0.05em !important;padding:12px !important}`,
+                `#tblContent tr:first-child td *,#tblContent th *{color:#f6ebd2 !important;font-weight:700 !important;border:none !important}`,
+                `#pnlContainer a,#pnlContainer a.rightPane,#pnlContainer a.rightPane:link,#pnlContainer a.rightPane:visited,#pnlContainer a.rightPane:active,#pnlContainer a font{color:${linkCol} !important;font-family:inherit !important;font-size:14.5px !important;font-weight:600 !important;text-decoration:underline !important;text-decoration-color:${borderCol} !important;text-underline-offset:3px !important}`,
+                `#pnlContainer a:hover,#pnlContainer a.rightPane:hover{color:#ffffff !important;text-decoration-color:${linkCol} !important}`,
+                `#pnlContainer b,#pnlContainer strong{color:${gold} !important;font-weight:700 !important;border:none !important}`,
+                `#pnlContainer img{display:block !important;margin:6px auto !important;max-width:100% !important;height:auto !important;border:1px solid ${borderCol} !important;border-radius:6px !important;padding:3px !important;background:${bg} !important}`,
+                `#tblContent tr:last-child td,#tblContent tr:last-child td *{color:${mutedCol} !important;font-size:12.5px !important;border-bottom:none !important}`
+            ].join('');
+
             const safeSrc = url.href.replace(/&/g, '&amp;');
             frame.srcdoc = '<!doctype html><html lang="el"><head><meta charset="utf-8">'
                 + '<meta name="viewport" content="width=device-width,initial-scale=1">'
                 + '<meta name="referrer" content="no-referrer">'
                 + '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src https://www.synaxarion.gr; style-src \'unsafe-inline\'; img-src https:; base-uri \'none\'; form-action \'none\'">'
-                + '</head><body style="margin:10px;font-family:Georgia,serif;overflow-wrap:anywhere">'
+                + '<style>' + frameCss + '</style>'
+                + '</head><body>'
                 + '<script src="' + safeSrc + '"><' + '/script></body></html>';
 
             container.replaceChildren(frame);
