@@ -3599,3 +3599,97 @@ html.orthros-dim-mode body {
 .is-vocab-known {
   border-bottom: 1px dotted var(--color-gold, #b99a58);
 }
+
+/* ===== Unified Hover & Focus Option Highlighting ===== */
+.control-btn,
+.btn-ecclesiastical,
+.home-quick-card,
+.hub-card,
+.photo-card,
+.footer-tile,
+.footer-util-link,
+.news-source-chk,
+.cal-select,
+.personal-app-panel .time-btn,
+.personal-app-panel .ingredient-btn {
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+}
+
+.control-btn:hover:not(:disabled),
+.control-btn:focus-visible:not(:disabled),
+.personal-app-panel .time-btn:hover:not(:disabled),
+.personal-app-panel .time-btn:focus-visible:not(:disabled),
+.personal-app-panel .ingredient-btn:hover:not(:disabled),
+.personal-app-panel .ingredient-btn:focus-visible:not(:disabled) {
+  border-color: var(--color-gold-light, #e0ca92);
+  background: rgba(212, 179, 108, 0.16);
+  color: var(--color-gold-light, #e0ca92);
+  box-shadow: 0 0 0 1px rgba(212, 179, 108, 0.35), 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+.btn-ecclesiastical:hover:not(:disabled),
+.btn-ecclesiastical:focus-visible:not(:disabled) {
+  border-color: var(--color-gold-light, #e0ca92);
+  box-shadow: 0 0 0 2px rgba(212, 179, 108, 0.35), 0 6px 18px rgba(0, 0, 0, 0.35);
+  transform: translateY(-1px);
+}
+
+.home-quick-card:hover,
+.home-quick-card:focus-visible,
+.footer-tile:hover,
+.footer-tile:focus-visible {
+  border-color: var(--color-gold-light, #e0ca92);
+  background: rgba(212, 179, 108, 0.14);
+  color: var(--color-gold-light, #e0ca92);
+  box-shadow: 0 0 0 1px rgba(212, 179, 108, 0.32), 0 6px 18px rgba(0, 0, 0, 0.32);
+  transform: translateY(-2px);
+}
+
+.hub-card:hover,
+.hub-card:focus-within,
+.photo-card:hover,
+.photo-card:focus-visible {
+  border-color: var(--color-gold-light, #e0ca92);
+  box-shadow: 0 0 0 1px rgba(212, 179, 108, 0.28), 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+
+.news-source-chk:hover,
+.personal-app-panel .setup-row label:hover,
+.personal-app-panel .task-row label:hover {
+  color: var(--color-gold-light, #e0ca92);
+  background: rgba(212, 179, 108, 0.08);
+  border-radius: 6px;
+}
+
+.cal-select:hover,
+.cal-select:focus-visible,
+input[type="date"]:hover,
+input[type="time"]:hover {
+  border-color: var(--color-gold-light, #e0ca92);
+  box-shadow: 0 0 0 1px rgba(212, 179, 108, 0.28);
+}
+
+.nav-links a:hover,
+.nav-links a:focus-visible,
+.footer-util-link:hover,
+.footer-util-link:focus-visible {
+  color: var(--color-gold-light, #e0ca92);
+  background: rgba(212, 179, 108, 0.1);
+  border-radius: 6px;
+}
+
+html.theme-parchment .control-btn:hover:not(:disabled),
+html.theme-parchment .home-quick-card:hover,
+html.theme-parchment .footer-tile:hover {
+  background: rgba(125, 36, 43, 0.12);
+  border-color: #7d242b;
+  color: #4f1218;
+}
+
+html.theme-contrast .control-btn:hover:not(:disabled),
+html.theme-contrast .home-quick-card:hover,
+html.theme-contrast .footer-tile:hover {
+  background: #2b2207;
+  border-color: #ffffff;
+  color: #ffffff;
+}
