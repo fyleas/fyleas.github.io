@@ -70,6 +70,19 @@
         return v === null || v === undefined ? fallback : v;
     }
 
+    const CURATED_SHORTCUTS = [
+        { url: 'imerologio/index.html', label: 'Εορτολόγιο' },
+        { url: 'akolouthies/index.html', label: 'Εκκλ. Ακολουθίες' },
+        { url: 'mones/index.html', label: 'Ιερές Μονές' },
+        { url: 'anagnostirio/index.html', label: 'Αναγνωστήριο' },
+        { url: 'imerologio/anagnosmata/index.html', label: 'Αναγνώσματα' },
+        { url: 'proskynima/index.html', label: 'Προσκύνημα' },
+        { url: 'topothesia/index.html', label: 'Ναοί & Τοποθεσία' },
+        { url: 'syntages/index.html', label: 'Νηστίσιμες Συνταγές' },
+        { url: 'index.html', label: 'Αρχική' }
+    ];
+    const DEFAULT_SHORTCUTS = ['imerologio/index.html', 'akolouthies/index.html', 'mones/index.html', 'anagnostirio/index.html'];
+
     function getDefaultPrefs() {
         return {
             calendar: ctx.getCal() || 'old',
@@ -79,6 +92,8 @@
             timezone: 'Europe/Athens',
             trackCheckpoints: false,
             simpleMode: false,
+            shortcuts: [...DEFAULT_SHORTCUTS],
+            filters: { newsUnreadOnly: false },
             layers: { feasts: true, fasting: true, personalCal: true },
             homeOrder: [...DEFAULT_HOME_ORDER],
             syncCategories: {
@@ -134,20 +149,26 @@
     function renderHomePersonalSummary() {
         const host = qs('#homePersonalSummary');
         if (!host) return;
+        // Require sign-in for personalized home summary; clear children on auth loss
+        if (!acc.isSignedIn()) {
+            host.replaceChildren();
+            host.hidden = true;
+            return;
+        }
         const prof = readProfile();
         const cp = readCheckpoints();
+        const prefs = readPrefs();
         const trip = window.AthosPlan ? window.AthosPlan.getPlan() : readScopedJSON('athos-pilgrimage-plan-v1', null);
         const todayK = ctx.athensDateKey(new Date());
         const nextOccs = window.AthosPersonalCalendar ? window.AthosPersonalCalendar.getOccurrencesInRange(todayK, ctx.shiftCivilKey(todayK, 14)) : [];
         const hasTrip = Boolean(trip && (trip.placeIds?.length || trip.arrival));
-        const hasAny = Boolean(prof.firstName || prof.locality || prof.confirmedFeast || cp.lastReading || cp.lastAudio || hasTrip || nextOccs.length);
-        if (!hasAny) {
-            host.hidden = true;
-            return;
-        }
+        const allPlaces = window.ATHOS_PLACES?.places || [];
+        const mapState = readScopedJSON(KEYS.myMap, { visited: [], want: [] }) || { visited: [], want: [] };
+        const visitedSet = new Set(Array.isArray(mapState.visited) ? mapState.visited : []);
+
         host.hidden = false;
         host.replaceChildren();
-        const title = prof.firstName ? `Το Προσκυνητάρι του/της ${prof.firstName}` : 'Σήμερα για εμένα';
+        const title = prof.firstName ? `Το Προσκυνητάρι του/της ${prof.firstName}` : 'Το Προσκυνητάρι μου · Γρήγορες Ενέργειες';
         host.append(createEl('span', 'hub-card-kicker', title));
         const grid = createEl('div', 'hub-grid');
         grid.style.marginTop = '0.5rem';
@@ -219,6 +240,140 @@
             c.append(aT);
             grid.append(c);
         }
+
+        // Action-First Card 1: «Οι Επισκέψεις μου» (inline toggle updating athos-my-map-v1.visited)
+        {
+            const followedIds = readScopedJSON('athos-followed-monasteries-v1', []);
+            const seedIds = Array.from(new Set([
+                ...(Array.isArray(followedIds) ? followedIds : []),
+                ...(Array.isArray(trip?.placeIds) ? trip.placeIds : []),
+                'moni-01', 'moni-02', 'moni-03', 'moni-04', 'moni-05'
+            ])).slice(0, 5);
+            const fallbackNames = {
+                'moni-01': 'Μεγίστη Λαύρα',
+                'moni-02': 'Μονή Βατοπαιδίου',
+                'moni-03': 'Μονή Ιβήρων',
+                'moni-04': 'Μονή Χιλανδαρίου',
+                'moni-05': 'Μονή Διονυσίου'
+            };
+            const visitCard = createEl('article', 'hub-card');
+            visitCard.id = 'homeVisitsCard';
+            const visCountInSeed = seedIds.filter((id) => visitedSet.has(id)).length;
+            visitCard.append(createEl('span', 'hub-card-kicker', `Οι Επισκέψεις μου · ${visCountInSeed}/${seedIds.length} (Σύνολο: ${visitedSet.size})`));
+            const ul = createEl('div', 'ws-layer-row');
+            ul.style.flexDirection = 'column';
+            ul.style.alignItems = 'flex-start';
+            ul.style.gap = '0.25rem';
+            seedIds.forEach((pid) => {
+                const pl = allPlaces.find((x) => x.id === pid);
+                const lbl = createEl('label', 'layer-check');
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.dataset.visitPlaceId = pid;
+                cb.checked = visitedSet.has(pid);
+                cb.addEventListener('change', () => {
+                    const curMap = readScopedJSON(KEYS.myMap, { visited: [], want: [] }) || { visited: [], want: [] };
+                    const vSet = new Set(Array.isArray(curMap.visited) ? curMap.visited : []);
+                    if (cb.checked) vSet.add(pid);
+                    else vSet.delete(pid);
+                    acc.writeKey(KEYS.myMap, { visited: Array.from(vSet).slice(0, 35), want: Array.isArray(curMap.want) ? curMap.want.slice(0, 35) : [] }, 'follows');
+                    window.dispatchEvent(new CustomEvent('athos:follows-updated'));
+                    renderHomePersonalSummary();
+                });
+                lbl.append(cb, ' ', pl?.name || fallbackNames[pid] || pid);
+                ul.append(lbl);
+            });
+            visitCard.append(ul);
+            const mapA = createEl('a', 'hub-card-link', 'Χάρτης & Ναοί →');
+            mapA.href = relToRoot('topothesia/index.html');
+            visitCard.append(mapA);
+            grid.append(visitCard);
+        }
+
+        // Action-First Card 2: «Οι Συντομεύσεις μου» (persisted prefs.shortcuts + inline selector)
+        {
+            const scCard = createEl('article', 'hub-card');
+            scCard.id = 'homeShortcutsCard';
+            const pinned = Array.isArray(prefs.shortcuts) && prefs.shortcuts.length ? prefs.shortcuts : [...DEFAULT_SHORTCUTS];
+            scCard.append(createEl('span', 'hub-card-kicker', 'Οι Συντομεύσεις μου'));
+            const linksRow = createEl('div', 'hero-cta-row');
+            linksRow.style.justifyContent = 'flex-start';
+            linksRow.style.gap = '0.35rem';
+            pinned.slice(0, 5).forEach((u) => {
+                const meta = CURATED_SHORTCUTS.find((x) => x.url === u);
+                if (!meta) return;
+                const a = createEl('a', 'control-btn mini-save-btn', meta.label);
+                a.href = relToRoot(meta.url);
+                linksRow.append(a);
+            });
+            const editBtn = createEl('button', 'control-btn mini-save-btn', 'Προσαρμογή');
+            editBtn.type = 'button';
+            const picker = createEl('div', 'ws-layer-row');
+            picker.hidden = true;
+            picker.style.marginTop = '0.45rem';
+            CURATED_SHORTCUTS.filter((x) => x.url !== 'index.html').forEach((sc) => {
+                const lbl = createEl('label', 'layer-check');
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.dataset.shortcutUrl = sc.url;
+                cb.checked = pinned.includes(sc.url);
+                cb.addEventListener('change', () => {
+                    const curP = readPrefs();
+                    const nextSet = new Set(Array.isArray(curP.shortcuts) ? curP.shortcuts : []);
+                    if (cb.checked) {
+                        if (nextSet.size >= 5) { cb.checked = false; return; }
+                        nextSet.add(sc.url);
+                    } else if (nextSet.size > 1) {
+                        nextSet.delete(sc.url);
+                    } else {
+                        cb.checked = true;
+                        return;
+                    }
+                    curP.shortcuts = Array.from(nextSet).slice(0, 5);
+                    savePrefs(curP);
+                    renderHomePersonalSummary();
+                });
+                lbl.append(cb, ' ', sc.label);
+                picker.append(lbl);
+            });
+            editBtn.addEventListener('click', () => {
+                picker.hidden = !picker.hidden;
+                editBtn.setAttribute('aria-expanded', String(!picker.hidden));
+            });
+            scCard.append(linksRow, editBtn, picker);
+            grid.append(scCard);
+        }
+
+        // Action-First Card 3: «Η Μελέτη μου» (athos-reading-paths-v1 progress + next step link)
+        {
+            const studyCard = createEl('article', 'hub-card');
+            studyCard.id = 'homeStudyCard';
+            const rPaths = readScopedJSON('athos-reading-paths-v1', {});
+            const doneMap = rPaths && typeof rPaths === 'object' ? rPaths : {};
+            const sevenSteps = [
+                { id: '7d-1', title: '1η Ημ.: Όσιος Αθανάσιος ο Αθωνίτης', url: 'mones/moni-01/index.html' },
+                { id: '7d-2', title: '2η Ημ.: Όσιος Πέτρος ο Αθωνίτης', url: 'synaxari/index.html' },
+                { id: '7d-3', title: '3η Ημ.: Άγιος Γρηγόριος ο Παλαμάς', url: 'pneumatikos-logos/index.html' },
+                { id: '7d-4', title: '4η Ημ.: Όσιος Νικόδημος & Φιλοκαλία', url: 'vivliothiki/index.html' },
+                { id: '7d-5', title: '5η Ημ.: Όσιος Σιλουανός ο Αθωνίτης', url: 'mones/moni-19/index.html' },
+                { id: '7d-6', title: '6η Ημ.: Άγιος Παΐσιος ο Αγιορείτης', url: 'mones/moni-06/index.html' },
+                { id: '7d-7', title: '7η Ημ.: Ψαλμός ρλε΄ & Ιστορικός Άτλας', url: 'agion-oros/index.html' }
+            ];
+            const done7 = sevenSteps.filter((s) => Boolean(doneMap[s.id])).length;
+            const nextStep = sevenSteps.find((s) => !doneMap[s.id]) || sevenSteps[0];
+            studyCard.append(createEl('span', 'hub-card-kicker', `Η Μελέτη μου · Κύκλος 7 ημ. (${done7}/7)`));
+            studyCard.append(createEl('h3', '', done7 >= 7 ? 'Ολοκληρώθηκε ο 7ήμερος κύκλος!' : `Επόμενο: ${nextStep.title}`));
+            const row = createEl('div', 'hero-cta-row');
+            row.style.justifyContent = 'flex-start';
+            const goNext = createEl('a', 'control-btn mini-save-btn', done7 >= 7 ? 'Αναγνωστήριο →' : 'Άνοιγμα επόμενου →');
+            goNext.href = relToRoot(done7 >= 7 ? 'anagnostirio/index.html#readingPathsBox' : nextStep.url);
+            const allPathsA = createEl('a', 'hub-card-link', 'Όλοι οι Κύκλοι →');
+            allPathsA.href = relToRoot('anagnostirio/index.html#readingPathsBox');
+            row.append(goNext, allPathsA);
+            studyCard.append(row);
+            grid.append(studyCard);
+        }
+
         host.append(grid);
     }
 
@@ -238,6 +393,8 @@
             timezone: saved.timezone === 'local' ? 'local' : 'Europe/Athens',
             trackCheckpoints: Boolean(saved.trackCheckpoints),
             simpleMode: Boolean(saved.simpleMode),
+            shortcuts: Array.isArray(saved.shortcuts) && saved.shortcuts.length ? saved.shortcuts.slice(0, 5) : [...DEFAULT_SHORTCUTS],
+            filters: { ...def.filters, ...(saved.filters || {}) },
             layers: { ...def.layers, ...(saved.layers || {}) },
             homeOrder: Array.from(new Set(order)),
             syncCategories: { ...def.syncCategories, ...(saved.syncCategories || {}) }
@@ -392,21 +549,25 @@
     }
 
     function initCheckpointsTracker() {
-        const prefs = readPrefs();
-        if (!prefs.trackCheckpoints) return;
+        let capUid = acc.getUid();
+        let capEpoch = acc.getEpoch();
+        let lastSavedSec = -1;
 
-        const readBox = qs('#readingsContainer') || qs('#synaxariDayContent');
-        if (readBox) {
+        const readBox = qs('#readingsContainer') || qs('#synaxariDayContent') || qs('#evangelioApp') || qs('.reading-card');
+        if (readBox && !readBox.dataset.cpBound) {
+            readBox.dataset.cpBound = '1';
             readBox.addEventListener('toggle', (e) => {
-                if (!readPrefs().trackCheckpoints) return;
+                if (!readPrefs().trackCheckpoints || acc.isStale(capUid, capEpoch)) return;
                 const det = e.target;
                 if (det && det.tagName === 'DETAILS' && det.open && !det.classList.contains('pta-citations')) {
                     const title = det.querySelector('summary')?.textContent?.trim();
                     if (!title) return;
+                    const baseRel = resolveSiteRelUrl(window.location.search || '');
+                    const anchor = det.id ? `#${det.id}` : '';
                     const cur = readCheckpoints();
                     cur.lastReading = {
                         title: title.slice(0, 140),
-                        url: `imerologio/anagnosmata/index.html?date=${ctx.getDate()}&calendar=${ctx.getCal()}`,
+                        url: `${baseRel}${anchor}`,
                         date: ctx.getDate(),
                         updatedAt: new Date().toISOString().slice(0, 10)
                     };
@@ -416,56 +577,61 @@
         }
 
         const audios = Array.from(document.querySelectorAll('audio'));
-        if (audios.length) {
-            const primaryAudio = qs('.reading-card audio') || qs('#bgMusic') || audios[0];
-            let lastSavedSec = -1;
-            const normTrackId = (el) => {
-                const raw = el.dataset.trackId || el.getAttribute('src') || 'ymnos-psalm-135';
-                return String(raw).split('/').pop().split('?')[0] || 'ymnos-psalm-135';
-            };
-            const trackTitle = (primaryAudio.dataset.trackTitle
-                || qs('.reading-card h2, .reading-card h1')?.textContent?.trim()
-                || 'Ἐξομολογεῖσθε τῷ Κυρίῳ (Ψαλμὸς ρλε΄)').slice(0, 140);
-            const trackPageUrl = resolveSiteRelUrl('');
+        if (!audios.length) return;
+        const primaryAudio = qs('.reading-card audio') || qs('#bgMusic') || audios[0];
+        const normTrackId = (el) => {
+            const raw = el.dataset.trackId || el.getAttribute('src') || 'ymnos-psalm-135';
+            return String(raw).split('/').pop().split('?')[0] || 'ymnos-psalm-135';
+        };
+        const trackTitle = (primaryAudio.dataset.trackTitle
+            || qs('.reading-card h2, .reading-card h1')?.textContent?.trim()
+            || 'Ἐξομολογεῖσθε τῷ Κυρίῳ (Ψαλμὸς ρλε΄)').slice(0, 140);
+        const trackPageUrl = resolveSiteRelUrl(window.location.search || '');
 
-            audios.forEach((audioEl) => {
-                const tId = normTrackId(audioEl);
-                const saveAudioPos = (forceReset) => {
-                    if (!readPrefs().trackCheckpoints) return;
-                    if (forceReset) {
-                        const cur = readCheckpoints();
-                        if (cur.lastAudio) {
-                            cur.lastAudio = { ...cur.lastAudio, seconds: 0 };
-                            writeCheckpoints(cur);
-                        }
-                        lastSavedSec = 0;
-                        return;
-                    }
-                    if (!Number.isFinite(audioEl.currentTime) || audioEl.currentTime < 3) return;
-                    if (Number.isFinite(audioEl.duration) && audioEl.duration > 10 && audioEl.currentTime >= audioEl.duration - 2) return;
-                    const sec = Math.floor(audioEl.currentTime);
-                    if (Math.abs(sec - lastSavedSec) < 8) return;
-                    lastSavedSec = sec;
+        audios.forEach((audioEl) => {
+            if (audioEl.dataset.cpAudioBound) return;
+            audioEl.dataset.cpAudioBound = '1';
+            const tId = normTrackId(audioEl);
+            const saveAudioPos = (forceReset) => {
+                if (!readPrefs().trackCheckpoints || acc.isStale(capUid, capEpoch)) return;
+                if (forceReset) {
                     const cur = readCheckpoints();
-                    cur.lastAudio = {
-                        trackId: tId,
-                        title: trackTitle,
-                        url: trackPageUrl,
-                        seconds: sec,
-                        duration: Number.isFinite(audioEl.duration) ? Math.floor(audioEl.duration) : 0
-                    };
-                    writeCheckpoints(cur);
+                    if (cur.lastAudio) {
+                        cur.lastAudio = { ...cur.lastAudio, seconds: 0 };
+                        writeCheckpoints(cur);
+                    }
+                    lastSavedSec = 0;
+                    return;
+                }
+                if (!Number.isFinite(audioEl.currentTime) || audioEl.currentTime < 3) return;
+                if (Number.isFinite(audioEl.duration) && audioEl.duration > 10 && audioEl.currentTime >= audioEl.duration - 2) return;
+                const sec = Math.floor(audioEl.currentTime);
+                if (Math.abs(sec - lastSavedSec) < 8) return;
+                lastSavedSec = sec;
+                const cur = readCheckpoints();
+                cur.lastAudio = {
+                    trackId: tId,
+                    title: trackTitle,
+                    url: trackPageUrl,
+                    seconds: sec,
+                    duration: Number.isFinite(audioEl.duration) ? Math.floor(audioEl.duration) : 0
                 };
-                audioEl.addEventListener('timeupdate', () => saveAudioPos(false));
-                audioEl.addEventListener('pause', () => saveAudioPos(false));
-                audioEl.addEventListener('ended', () => saveAudioPos(true));
-            });
+                writeCheckpoints(cur);
+            };
+            audioEl.addEventListener('timeupdate', () => saveAudioPos(false));
+            audioEl.addEventListener('pause', () => saveAudioPos(false));
+            audioEl.addEventListener('ended', () => saveAudioPos(true));
+        });
 
+        function renderResumeAudioBtn() {
+            const oldBtn = qs('#resumeAudioBtn');
+            if (oldBtn) oldBtn.remove();
+            if (!readPrefs().trackCheckpoints) return;
             const cp = readCheckpoints().lastAudio;
             const hostCard = qs('.reading-card') || primaryAudio.closest('.player-inline-wrap, .planner-card, section .wrap');
             const pTrackId = normTrackId(primaryAudio);
             const matchesTrack = cp && cp.seconds > 5 && (!cp.trackId || cp.trackId === pTrackId || audios.some((a) => normTrackId(a) === cp.trackId));
-            if (matchesTrack && hostCard && !qs('#resumeAudioBtn')) {
+            if (matchesTrack && hostCard) {
                 const targetAudio = audios.find((a) => normTrackId(a) === cp.trackId) || primaryAudio;
                 const m = Math.floor(cp.seconds / 60);
                 const s = String(cp.seconds % 60).padStart(2, '0');
@@ -488,6 +654,17 @@
                 });
                 hostCard.append(btn);
             }
+        }
+
+        renderResumeAudioBtn();
+        if (!window.__athosCpAccBound) {
+            window.__athosCpAccBound = true;
+            acc.subscribe(() => {
+                capUid = acc.getUid();
+                capEpoch = acc.getEpoch();
+                lastSavedSec = -1;
+                renderResumeAudioBtn();
+            });
         }
     }
 
@@ -793,7 +970,7 @@
                     const sel = document.createElement('select');
                     sel.className = 'cal-select';
                     sel.style.marginTop = '0.45rem';
-                    sel.append(new Option('+ Προσθήκη αποθηκευμένου στοιχείου...', ''));
+                    sel.append(new Option('+ Προσθήκη στοιχείου...', ''));
                     bmItems.slice(0, 30).forEach((b) => {
                         if (!(col.itemIds || []).includes(b.id)) sel.append(new Option(b.title.slice(0, 48), b.id));
                     });
@@ -862,7 +1039,7 @@
             box.replaceChildren();
             if (!cp.lastReading && !cp.lastAudio) {
                 box.append(createEl('p', 'live-note', prefs.trackCheckpoints
-                    ? 'Δεν υπάρχει ακόμη αποθηκευμένη θέση ανάγνωσης ή ακρόασης.'
+                    ? 'Δεν υπάρχει ακόμη θέση ανάγνωσης ή ακρόασης.'
                     : 'Η καταγραφή θέσης ανάγνωσης είναι απενεργοποιημένη. Ενεργοποιήστε την παραπάνω εφόσον επιθυμείτε συνέχιση μεταξύ συσκευών.'));
                 return;
             }
@@ -1135,7 +1312,7 @@
                     }
                 });
 
-                const mealHit = mealDays.find((m) => Number(m.dayIndex) === i);
+                const mealHit = mealDays.find((m) => m.date === dk || (!m.date && Number(m.dayIndex) === i));
                 if (mealHit?.title) {
                     ul.append(createEl('li', '', `Γεύμα: ${mealHit.title} (${mealPlan.servings || 4} μερ.)`));
                 }
@@ -1179,15 +1356,55 @@
             if (delCloudBtn) delCloudBtn.hidden = !user;
             if (delAccBtn) delAccBtn.hidden = !user;
 
+            // ===== Guest Gate: hide all personal panels, show sign-in prompt =====
+            let gate = qs('#wsGuestGate');
+            if (!user && !st.authLoading) {
+                if (!gate) {
+                    gate = createEl('div', 'planner-card');
+                    gate.id = 'wsGuestGate';
+                    gate.style.textAlign = 'center';
+                    gate.style.padding = '2rem 1.5rem';
+                    gate.append(createEl('h2', '', 'Ο Προσωπικός σας Χώρος'));
+                    gate.append(createEl('p', 'live-note', 'Συνδεθείτε με τον λογαριασμό Google σας για πρόσβαση στο προσωπικό ημερολόγιο, τις εορτές, τα προσκυνήματα, τη μελέτη και την εξατομίκευση.'));
+                    const gateBtn = createEl('button', 'btn-ecclesiastical', 'Σύνδεση με Google');
+                    gateBtn.type = 'button';
+                    gateBtn.style.marginTop = '1rem';
+                    gateBtn.addEventListener('click', async () => {
+                        gateBtn.textContent = 'Άνοιγμα σύνδεσης Google…';
+                        try { await acc.signInWithGoogle(); }
+                        catch (err) {
+                            const code = err?.code || '';
+                            gateBtn.textContent = code === 'auth/popup-blocked'
+                                ? 'Επιτρέψτε τα popups και δοκιμάστε ξανά.'
+                                : `Σφάλμα σύνδεσης (${code || err?.message || 'cancelled'}).`;
+                        }
+                    });
+                    gate.append(gateBtn);
+                    gate.append(createEl('p', 'muted-sub', 'Η ανάγνωση δημόσιου περιεχομένου, το εορτολόγιο, οι χάρτες και ο καιρός είναι ελεύθερα προσβάσιμα χωρίς σύνδεση.'));
+                    appEl.prepend(gate);
+                }
+                gate.hidden = false;
+                // Hide personal workspace panels
+                Array.from(appEl.children).forEach((el) => {
+                    if (el.id !== 'wsGuestGate' && el !== loginBtn?.parentElement) el.hidden = true;
+                });
+                if (authStatusEl) authStatusEl.textContent = '';
+                if (mergePreviewBox) mergePreviewBox.hidden = true;
+                setSyncBadge('');
+                return; // Do NOT render workspace panels for guest
+            }
+
+            // Signed-in or restoring: remove guest gate, show panels
+            if (gate) gate.hidden = true;
+            Array.from(appEl.children).forEach((el) => {
+                if (el.id !== 'wsGuestGate') el.hidden = false;
+            });
+
             if (st.authLoading) {
                 if (authStatusEl) authStatusEl.textContent = 'Έλεγχος συνδεδεμένου λογαριασμού Google…';
             } else if (user) {
                 if (authStatusEl) authStatusEl.textContent = `Συνδεδεμένος λογαριασμός Google: ${user.displayName ? `${user.displayName} · ` : ''}${user.email || user.uid} (UID: ${user.uid})`;
                 syncWithFirestore('preview', { uid: user.uid, epoch: st.epoch });
-            } else {
-                if (mergePreviewBox) mergePreviewBox.hidden = true;
-                if (authStatusEl) authStatusEl.textContent = 'Λειτουργία επισκέπτη (Απομονωμένη τοπική αποθήκευση — δεν απαιτείται σύνδεση).';
-                setSyncBadge('Τοπικά μόνο.');
             }
             renderAllWorkspacePanels();
         }
@@ -1862,8 +2079,14 @@
             const steps = PATHS[activePath] || [];
             const doneMap = readDoneMap();
             const doneCount = steps.filter((s) => Boolean(doneMap[s.id])).length;
+            const nextStep = steps.find((s) => !doneMap[s.id]);
             if (statusEl) {
-                statusEl.textContent = `Έχετε επισημάνει ${doneCount} από ${steps.length} ενότητες (αποθήκευση τοπικά — χωρίς βαθμολογία).`;
+                statusEl.replaceChildren(`Έχετε επισημάνει ${doneCount} από ${steps.length} ενότητες (αποθήκευση τοπικά — χωρίς βαθμολογία). `);
+                if (nextStep) {
+                    const nextA = createEl('a', 'hub-card-link', `Επόμενο βήμα: ${nextStep.title} →`);
+                    nextA.href = relToRoot(nextStep.url);
+                    statusEl.append(nextA);
+                }
             }
             host.replaceChildren();
             steps.forEach((st) => {
@@ -1901,6 +2124,400 @@
         render();
     }
 
+    // ===== Personal Spiritual Study Planner (#studyPlannerApp) =====
+    function initStudyPlanner() {
+        const host = qs('#studyPlannerApp');
+        if (!host) return;
+
+        const Ico = window.AthosIcons;
+        const SP_KEY = 'athos-study-planner-v1';
+        const DAY_LABELS = ['Κυ', 'Δε', 'Τρ', 'Τε', 'Πε', 'Πα', 'Σα'];
+
+        function getDefault() {
+            return {
+                minutesPerDay: 10,
+                activeDays: [1, 2, 3, 4, 5],
+                topics: ['gospel'],
+                currentStep: 0,
+                lastStudyDate: null,
+                skipCount: 0,
+                completedSteps: []
+            };
+        }
+
+        function readPlan() {
+            const raw = readScopedJSON(SP_KEY, null);
+            return raw && typeof raw === 'object' && Array.isArray(raw.activeDays) ? raw : null;
+        }
+
+        function savePlan(plan) {
+            acc.writeKey(SP_KEY, plan, 'reading');
+            acc.markDirtySlot?.('reading');
+            window.dispatchEvent(new CustomEvent('athos:study-updated'));
+        }
+
+        // ===== Content generation =====
+        function generateGospelSteps(minutes) {
+            const books = [
+                { name: 'Ματθαίος', abbr: 'Ματθ.', chapters: 28 },
+                { name: 'Μάρκος', abbr: 'Μάρκ.', chapters: 16 },
+                { name: 'Λουκάς', abbr: 'Λουκ.', chapters: 24 },
+                { name: 'Ιωάννης', abbr: 'Ιωάν.', chapters: 21 }
+            ];
+            const steps = [];
+            const chPerSession = minutes <= 5 ? 1 : (minutes <= 15 ? 2 : 3);
+            books.forEach((bk) => {
+                for (let ch = 1; ch <= bk.chapters; ch += chPerSession) {
+                    const end = Math.min(ch + chPerSession - 1, bk.chapters);
+                    const range = ch === end ? `${bk.abbr} ${ch}` : `${bk.abbr} ${ch}-${end}`;
+                    steps.push({
+                        id: `gospel-${bk.abbr}-${ch}`,
+                        title: `Ευαγγέλιο: ${range}`,
+                        topic: 'gospel',
+                        est: minutes,
+                        url: `evangelio/index.html?q=${encodeURIComponent(range)}`
+                    });
+                }
+            });
+            return steps;
+        }
+
+        function generateSaintsSteps(minutes) {
+            const steps = [];
+            const todayK = ctx.athensDateKey(new Date());
+            const count = minutes <= 5 ? 14 : (minutes <= 15 ? 21 : 30);
+            for (let i = 0; i < count; i++) {
+                const dk = ctx.shiftCivilKey(todayK, i);
+                const oldK = ctx.civilToJulianKey(dk);
+                steps.push({
+                    id: `saints-${dk}`,
+                    title: `Συναξάρι: ${ctx.formatGreekDate(dk, false)}`,
+                    topic: 'saints',
+                    est: minutes,
+                    url: `synaxari/index.html?date=${dk}&calendar=old`
+                });
+            }
+            return steps;
+        }
+
+        function generatePatristicSteps(minutes) {
+            const steps = [];
+            const todayK = ctx.athensDateKey(new Date());
+            const count = minutes <= 5 ? 14 : (minutes <= 15 ? 21 : 30);
+            for (let i = 0; i < count; i++) {
+                const dk = ctx.shiftCivilKey(todayK, i);
+                const oldK = ctx.civilToJulianKey(dk);
+                steps.push({
+                    id: `patristic-${dk}`,
+                    title: `Αναγνώσματα: ${ctx.formatGreekDate(dk, false)}`,
+                    topic: 'patristic',
+                    est: minutes,
+                    url: `imerologio/anagnosmata/index.html?date=${dk}&calendar=old`
+                });
+            }
+            return steps;
+        }
+
+        function generateSequence(plan) {
+            const all = [];
+            const topics = Array.isArray(plan.topics) ? plan.topics : ['gospel'];
+            if (topics.includes('gospel') || topics.includes('combined')) {
+                all.push(...generateGospelSteps(plan.minutesPerDay));
+            }
+            if (topics.includes('saints') || topics.includes('combined')) {
+                all.push(...generateSaintsSteps(plan.minutesPerDay));
+            }
+            if (topics.includes('patristic') || topics.includes('combined')) {
+                all.push(...generatePatristicSteps(plan.minutesPerDay));
+            }
+            if (topics.includes('combined') && all.length > 1) {
+                // Interleave topics for combined
+                const byTopic = {};
+                all.forEach((s) => {
+                    (byTopic[s.topic] = byTopic[s.topic] || []).push(s);
+                });
+                const keys = Object.keys(byTopic);
+                const merged = [];
+                const maxLen = Math.max(...keys.map((k) => byTopic[k].length));
+                for (let i = 0; i < maxLen; i++) {
+                    keys.forEach((k) => {
+                        if (byTopic[k][i]) merged.push(byTopic[k][i]);
+                    });
+                }
+                return merged;
+            }
+            return all;
+        }
+
+        function getNextActiveDay(plan) {
+            const todayK = ctx.athensDateKey(new Date());
+            const todayDow = new Date().getDay();
+            const days = plan.activeDays || [1, 2, 3, 4, 5];
+            for (let offset = 1; offset <= 7; offset++) {
+                const dow = (todayDow + offset) % 7;
+                if (days.includes(dow)) {
+                    return ctx.shiftCivilKey(todayK, offset);
+                }
+            }
+            return ctx.shiftCivilKey(todayK, 1);
+        }
+
+        const TOPIC_LABELS = {
+            gospel: 'Μελέτη Ευαγγελίου',
+            saints: 'Βίοι Αγίων',
+            patristic: 'Πατερικά κείμενα',
+            combined: 'Συνδυαστική μελέτη'
+        };
+
+        function topicLabel(topic) {
+            return TOPIC_LABELS[topic] || topic;
+        }
+
+        function makeBtn(text, cls, onClick) {
+            let btn;
+            if (Ico?.makeControl) {
+                try {
+                    btn = Ico.makeControl({ label: text, tooltip: text });
+                    if (cls) btn.className += ' ' + cls;
+                } catch (e) {
+                    btn = createEl('button', cls || 'control-btn', text);
+                    btn.type = 'button';
+                }
+            } else {
+                btn = createEl('button', cls || 'control-btn', text);
+                btn.type = 'button';
+            }
+            if (onClick) btn.addEventListener('click', onClick);
+            return btn;
+        }
+
+        // ===== Render Setup Panel =====
+        function renderSetup(existingPlan) {
+            host.replaceChildren();
+            const draft = existingPlan ? { ...existingPlan } : getDefault();
+
+            const card = createEl('div', 'planner-card');
+            card.style.marginTop = '0';
+
+            card.append(createEl('h3', 'subsection-heading', 'Ρύθμιση Πνευματικής Μελέτης'));
+            card.append(createEl('p', 'live-note', 'Επιλέξτε χρόνο, ημέρες και θέματα για το πρόγραμμα μελέτης σας. Χωρίς πίεση — αν χάσετε μια ημέρα, το πρόγραμμα μεταφέρεται αυτόματα.'));
+
+            // Time buttons
+            const timeRow = createEl('div', 'cal-toolbar');
+            timeRow.style.justifyContent = 'flex-start';
+            timeRow.style.marginTop = '0.65rem';
+            timeRow.append(createEl('span', 'muted-sub', 'Χρόνος ανά συνεδρία:'));
+            [5, 10, 15, 30].forEach((m) => {
+                const b = createEl('button', 'control-btn', `${m}′`);
+                b.type = 'button';
+                b.setAttribute('aria-pressed', String(draft.minutesPerDay === m));
+                b.addEventListener('click', () => {
+                    draft.minutesPerDay = m;
+                    timeRow.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+                    updateSummary();
+                });
+                timeRow.append(b);
+            });
+            card.append(timeRow);
+
+            // Day checkboxes
+            const dayRow = createEl('div', 'cal-toolbar');
+            dayRow.style.justifyContent = 'flex-start';
+            dayRow.style.marginTop = '0.5rem';
+            dayRow.append(createEl('span', 'muted-sub', 'Ημέρες μελέτης:'));
+            const dayOrder = [1, 2, 3, 4, 5, 6, 0]; // Mon-Sun
+            dayOrder.forEach((dow) => {
+                const lbl = createEl('label', 'layer-check');
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.checked = draft.activeDays.includes(dow);
+                cb.addEventListener('change', () => {
+                    if (cb.checked && !draft.activeDays.includes(dow)) draft.activeDays.push(dow);
+                    else draft.activeDays = draft.activeDays.filter((d) => d !== dow);
+                    draft.activeDays.sort((a, b) => a - b);
+                    updateSummary();
+                });
+                lbl.append(cb, ' ', DAY_LABELS[dow]);
+                dayRow.append(lbl);
+            });
+            card.append(dayRow);
+
+            // Topic checkboxes
+            const topicRow = createEl('div', 'cal-toolbar');
+            topicRow.style.justifyContent = 'flex-start';
+            topicRow.style.marginTop = '0.5rem';
+            topicRow.append(createEl('span', 'muted-sub', 'Θέματα:'));
+            const topicKeys = ['gospel', 'saints', 'patristic', 'combined'];
+            topicKeys.forEach((tk) => {
+                const lbl = createEl('label', 'layer-check');
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.checked = draft.topics.includes(tk);
+                cb.addEventListener('change', () => {
+                    if (tk === 'combined') {
+                        // Combined is exclusive — deselect others
+                        if (cb.checked) {
+                            draft.topics = ['combined'];
+                            topicRow.querySelectorAll('input[type="checkbox"]').forEach((x) => {
+                                if (x !== cb) x.checked = false;
+                            });
+                        } else {
+                            draft.topics = ['gospel'];
+                            topicRow.querySelector('input[type="checkbox"]').checked = true;
+                        }
+                    } else {
+                        // Deselect combined if another is chosen
+                        if (cb.checked) {
+                            draft.topics = draft.topics.filter((t) => t !== 'combined');
+                            topicRow.querySelectorAll('input[type="checkbox"]').forEach((x) => {
+                                if (x.checked && x !== cb && x.dataset.spTopic === 'combined') x.checked = false;
+                            });
+                            if (!draft.topics.includes(tk)) draft.topics.push(tk);
+                        } else {
+                            draft.topics = draft.topics.filter((t) => t !== tk);
+                            if (!draft.topics.length) { draft.topics = ['gospel']; cb.checked = true; }
+                        }
+                    }
+                    updateSummary();
+                });
+                cb.dataset.spTopic = tk;
+                lbl.append(cb, ' ', topicLabel(tk));
+                topicRow.append(lbl);
+            });
+            card.append(topicRow);
+
+            // Summary line
+            const summary = createEl('p', 'fast-main');
+            summary.style.marginTop = '0.65rem';
+            function updateSummary() {
+                const sessionsPerWeek = draft.activeDays.length;
+                const totalMin = sessionsPerWeek * draft.minutesPerDay;
+                summary.textContent = `${sessionsPerWeek} συνεδρίες εβδομαδιαίως · ${totalMin} λεπτά`;
+            }
+            updateSummary();
+            card.append(summary);
+
+            // Create button
+            const createBtn = createEl('button', 'btn-ecclesiastical', 'Δημιουργία Προγράμματος');
+            createBtn.type = 'button';
+            createBtn.style.marginTop = '0.75rem';
+            createBtn.addEventListener('click', () => {
+                if (!draft.activeDays.length) return;
+                draft.currentStep = 0;
+                draft.completedSteps = [];
+                draft.lastStudyDate = null;
+                draft.skipCount = 0;
+                savePlan(draft);
+                render();
+            });
+            card.append(createBtn);
+
+            host.append(card);
+        }
+
+        // ===== Render Active Plan =====
+        function renderActive(plan) {
+            host.replaceChildren();
+            const seq = generateSequence(plan);
+            if (!seq.length) { renderSetup(plan); return; }
+
+            const curIdx = Math.min(plan.currentStep || 0, seq.length - 1);
+            const step = seq[curIdx];
+            const completedSet = new Set(plan.completedSteps || []);
+            const doneCount = completedSet.size;
+            const pct = seq.length ? Math.round((doneCount / seq.length) * 100) : 0;
+
+            const card = createEl('div', 'planner-card');
+            card.style.marginTop = '0';
+
+            // Progress
+            const progress = createEl('p', 'hub-card-kicker', `Βήμα ${curIdx + 1}/${seq.length} · ${pct}% ολοκληρωμένα`);
+            card.append(progress);
+
+            // Progress bar
+            const barWrap = createEl('div', '');
+            barWrap.style.cssText = 'height:6px;background:var(--color-border,#333);border-radius:3px;margin:0.45rem 0 0.75rem;overflow:hidden';
+            const bar = createEl('div', '');
+            bar.style.cssText = `height:100%;width:${pct}%;background:var(--color-gold,#b99a58);border-radius:3px;transition:width 0.3s`;
+            barWrap.append(bar);
+            card.append(barWrap);
+
+            // Current step card
+            const stepCard = createEl('article', 'hub-card');
+            stepCard.append(createEl('span', 'hub-card-kicker', topicLabel(step.topic) + ` · ${step.est} λεπτά (ενδ.)`));
+            stepCard.append(createEl('h3', '', step.title));
+
+            // Link to content
+            const goLink = createEl('a', 'hub-card-link', 'Άνοιγμα ανάγνωσης →');
+            goLink.href = relToRoot(step.url);
+            stepCard.append(goLink);
+
+            card.append(stepCard);
+
+            // Action buttons
+            const actRow = createEl('div', 'hero-cta-row');
+            actRow.style.justifyContent = 'flex-start';
+            actRow.style.marginTop = '0.65rem';
+
+            const doneBtn = makeBtn('Ολοκλήρωσα ✓', 'btn-ecclesiastical', () => {
+                const todayK = ctx.athensDateKey(new Date());
+                plan.lastStudyDate = todayK;
+                plan.skipCount = 0;
+                if (!plan.completedSteps.includes(step.id)) {
+                    plan.completedSteps.push(step.id);
+                }
+                // Advance to next incomplete step
+                let next = curIdx + 1;
+                while (next < seq.length && plan.completedSteps.includes(seq[next].id)) next++;
+                plan.currentStep = next < seq.length ? next : seq.length;
+                savePlan(plan);
+                render();
+            });
+            actRow.append(doneBtn);
+
+            const skipBtn = makeBtn('Παράλειψη σήμερα', 'control-btn', () => {
+                plan.skipCount = (plan.skipCount || 0) + 1;
+                savePlan(plan);
+                render();
+            });
+            actRow.append(skipBtn);
+
+            card.append(actRow);
+
+            // Next scheduled date
+            const nextDate = getNextActiveDay(plan);
+            const nextNote = createEl('p', 'muted-sub', `Επόμενη προγραμματισμένη ημέρα: ${ctx.formatGreekDate(nextDate, false)}`);
+            nextNote.style.marginTop = '0.5rem';
+            card.append(nextNote);
+
+            // Completed message
+            if (plan.currentStep >= seq.length && doneCount >= seq.length) {
+                const congrats = createEl('p', 'fast-main', 'Ολοκληρώσατε όλα τα βήματα του προγράμματος μελέτης! Μπορείτε να δημιουργήσετε νέο πρόγραμμα.');
+                congrats.style.marginTop = '0.65rem';
+                card.append(congrats);
+            }
+
+            // Settings link
+            const settingsLink = createEl('button', 'control-btn', 'Αλλαγή ρυθμίσεων');
+            settingsLink.type = 'button';
+            settingsLink.style.marginTop = '0.65rem';
+            settingsLink.addEventListener('click', () => renderSetup(plan));
+            card.append(settingsLink);
+
+            host.append(card);
+        }
+
+        function render() {
+            const plan = readPlan();
+            if (!plan) renderSetup(null);
+            else renderActive(plan);
+        }
+
+        acc.subscribe(render);
+        window.addEventListener('athos:study-updated', render);
+        render();
+    }
+
     function mountWorkspace() {
         applyGlobalPrefs(readPrefs());
         renderHomePersonalSummary();
@@ -1908,6 +2525,7 @@
         initWorkspacePage();
         initDailyEdition();
         initReadingPaths();
+        initStudyPlanner();
     }
     mountWorkspace();
     if (window.AthosPageNav) window.AthosPageNav.onMount('workspace', mountWorkspace);

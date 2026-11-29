@@ -11,15 +11,8 @@
     const mobileMQ = window.matchMedia('(max-width: 1120px)');
 
     function syncMenu() {
-        if (!navLinks || !navToggle) return;
-        if (mobileMQ.matches) {
-            navLinks.hidden = true;
-            navToggle.setAttribute('aria-expanded', 'false');
-            navToggle.setAttribute('aria-label', 'Άνοιγμα μενού');
-        } else {
-            navLinks.hidden = false;
-            navToggle.setAttribute('aria-expanded', 'false');
-        }
+        if (!navLinks) return;
+        navLinks.hidden = false;
     }
 
     function closeMenu(restoreFocus) {
@@ -37,13 +30,6 @@
         } else if (typeof mobileMQ.addListener === 'function') {
             mobileMQ.addListener(syncMenu);
         }
-
-        navToggle.addEventListener('click', () => {
-            const open = navLinks.hidden;
-            navLinks.hidden = !open;
-            navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-            navToggle.setAttribute('aria-label', open ? 'Κλείσιμο μενού' : 'Άνοιγμα μενού');
-        });
 
         navLinks.addEventListener('click', (e) => {
             if (mobileMQ.matches && e.target.closest('a')) {
@@ -707,4 +693,64 @@
         mountAll: runAllMounts,
         navigateTo: (url) => navigateSoft(url, true)
     };
+
+    // ===== Global Auth-Required Prompt (triggered by AthosAccount.requireAuth) =====
+    let authPromptTimer = null;
+    window.addEventListener('athos:auth-required', (e) => {
+        // Avoid duplicate prompts
+        if (authPromptTimer) return;
+        const existing = document.getElementById('athosAuthPrompt');
+        if (existing) { existing.remove(); }
+
+        const bar = document.createElement('div');
+        bar.id = 'athosAuthPrompt';
+        bar.setAttribute('role', 'alert');
+        Object.assign(bar.style, {
+            position: 'fixed', bottom: '1rem', left: '50%', transform: 'translateX(-50%)',
+            zIndex: '9999', background: '#1a1612', color: '#e8dcc8', border: '1px solid #b99a58',
+            borderRadius: '0.75rem', padding: '0.75rem 1.25rem', display: 'flex',
+            alignItems: 'center', gap: '0.75rem', boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
+            fontFamily: 'inherit', fontSize: '0.95rem', maxWidth: '90vw'
+        });
+
+        const msg = document.createElement('span');
+        msg.textContent = 'Συνδεθείτε με Google για προσωπικές λειτουργίες.';
+        bar.append(msg);
+
+        const signBtn = document.createElement('button');
+        signBtn.type = 'button';
+        signBtn.textContent = 'Σύνδεση';
+        Object.assign(signBtn.style, {
+            background: '#b99a58', color: '#1a1612', border: 'none', borderRadius: '0.5rem',
+            padding: '0.4rem 0.9rem', cursor: 'pointer', fontWeight: '600', fontSize: '0.9rem',
+            whiteSpace: 'nowrap'
+        });
+        signBtn.addEventListener('click', async () => {
+            signBtn.textContent = '…';
+            try {
+                await window.AthosAccount.signInWithGoogle();
+                bar.remove();
+            } catch (err) {
+                msg.textContent = err?.code === 'auth/popup-closed-by-user'
+                    ? 'Σύνδεση ακυρώθηκε.'
+                    : `Σφάλμα: ${err?.code || err?.message || 'Δοκιμάστε ξανά.'}`;
+                signBtn.textContent = 'Σύνδεση';
+            }
+        });
+        bar.append(signBtn);
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.textContent = '✕';
+        closeBtn.setAttribute('aria-label', 'Κλείσιμο');
+        Object.assign(closeBtn.style, {
+            background: 'none', color: '#b99a58', border: 'none', cursor: 'pointer',
+            fontSize: '1.1rem', padding: '0 0.2rem'
+        });
+        closeBtn.addEventListener('click', () => bar.remove());
+        bar.append(closeBtn);
+
+        document.body.append(bar);
+        authPromptTimer = setTimeout(() => { bar.remove(); authPromptTimer = null; }, 8000);
+    });
 })();

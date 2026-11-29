@@ -628,18 +628,33 @@
                 return;
             }
             const grid = createEl('div', 'reading-list');
-            list.forEach((v, idx) => {
+            list.forEach((v) => {
                 const row = createEl('div', 'reading-item');
                 row.style.flexWrap = 'wrap';
-                row.append(createEl('span', '', `${v.lemma} — ${v.gloss} (${v.grammar})`));
-                const rem = Ico ? Ico.makeControl({ icon: 'x', label: `Αφαίρεση: ${v.lemma}`, tooltip: 'Αφαίρεση' }) : createEl('button', 'control-btn mini-save-btn', 'Αφαίρεση');
-                rem.addEventListener('click', () => {
+                row.style.gap = '0.45rem';
+                const txtEl = createEl('span', '', `${v.lemma} — ${v.gloss} (${v.grammar})`);
+                if (v.known) txtEl.style.opacity = '0.78';
+                row.append(txtEl);
+                const acts = createEl('div', 'icon-toolbar');
+                acts.style.marginLeft = 'auto';
+                const revBtn = createEl('button', 'control-btn mini-save-btn', v.known ? 'Γνωστή ✓' : 'Επανάληψη ↻');
+                revBtn.type = 'button';
+                revBtn.setAttribute('aria-pressed', String(Boolean(v.known)));
+                revBtn.addEventListener('click', () => {
                     const cur = readVocab();
-                    cur.splice(idx, 1);
+                    const hit = cur.find((x) => (x.norm || x.lemma) === (v.norm || v.lemma));
+                    if (hit) hit.known = !hit.known;
                     writeVocab(cur);
                     renderVocab();
                 });
-                row.append(rem);
+                const rem = Ico ? Ico.makeControl({ icon: 'x', label: `Αφαίρεση: ${v.lemma}`, tooltip: 'Αφαίρεση' }) : createEl('button', 'control-btn mini-save-btn', 'Αφαίρεση');
+                rem.addEventListener('click', () => {
+                    const cur = readVocab().filter((x) => (x.norm || x.lemma) !== (v.norm || v.lemma));
+                    writeVocab(cur);
+                    renderVocab();
+                });
+                acts.append(revBtn, rem);
+                row.append(acts);
                 grid.append(row);
             });
             vocabHost.append(grid);
@@ -704,6 +719,39 @@
             if (inspector && data.tokens.length) fillWordPanel(inspector, data.tokens[4] || data.tokens[0]);
         }
 
+        const qParam = new URLSearchParams(window.location.search).get('q');
+        if (qParam && passageSel) {
+            const ql = qParam.toLowerCase();
+            if (ql.includes('λουκ') || ql.includes('luke') || ql.includes('15:11')) passageSel.value = 'luke15';
+            else if (ql.includes('ματθ') || ql.includes('matt') || ql.includes('5:3')) passageSel.value = 'beatitudes';
+            else if (ql.includes('ιωάν') || ql.includes('john') || ql.includes('1:1')) passageSel.value = 'john1';
+            const hdr = qs('#gospelPassageHeader');
+            if (hdr && hdr.parentElement && !qs('#gospelQueryNote')) {
+                const qNote = createEl('p', 'live-note', `Ζητηθείσα περικοπή: «${qParam.slice(0, 60)}» · Διαθέσιμες αναλύσεις Πατριαρχικού Κειμένου 1904:`);
+                qNote.id = 'gospelQueryNote';
+                hdr.parentElement.insertBefore(qNote, hdr);
+            }
+        }
+
+        if (passageSel && window.location.search) {
+            const qRef = (new URLSearchParams(window.location.search).get('q') || '').trim();
+            if (qRef) {
+                if (/Ματθ.*\b5[:.]/.test(qRef)) passageSel.value = 'beatitudes';
+                else if (/Ιω[άα]ν.*\b1[:.]/.test(qRef)) passageSel.value = 'john1';
+                let qNote = qs('#gospelQueryBanner');
+                if (!qNote && passageSel.parentElement) {
+                    qNote = createEl('p', 'live-note', '');
+                    qNote.id = 'gospelQueryBanner';
+                    passageSel.parentElement.parentElement?.insertAdjacentElement('afterend', qNote);
+                }
+                if (qNote) {
+                    const matched = (/Ματθ.*\b5[:.]/.test(qRef) || /Ιω[άα]ν.*\b1[:.]/.test(qRef));
+                    qNote.textContent = matched
+                        ? `Επιλεγμένη περικοπή αναφοράς: ${qRef}`
+                        : `Ζητήθηκε η περικοπή «${qRef}». Προς το παρόν διατίθενται λέξη-προς-λέξη οι κεντρικές ενότητες (Ιωάν. 1:1–5 και Ματθ. 5:3–6) — για το πλήρες ανάγνωσμα ημέρας μεταβείτε στα Ημερήσια Αναγνώσματα.`;
+                }
+            }
+        }
         passageSel?.addEventListener('change', () => { activeTok = null; renderPassage(); });
         window.addEventListener('athos:account-changed', renderVocab);
         renderPassage();

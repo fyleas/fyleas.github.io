@@ -1025,15 +1025,7 @@
                     a.target = '_blank'; a.rel = 'noopener noreferrer';
                     h3.append(a);
                     card.append(h3);
-                    if (lib) {
-                        card.append(lib.makeSaveBtn(() => ({
-                            id: `wiki-${it.pageid}`,
-                            type: 'Βιβλιογραφία',
-                            title: it.title,
-                            url: `https://el.wikipedia.org/?curid=${it.pageid}`,
-                            source: 'Wikipedia Geosearch'
-                        }), 'control-btn mini-save-btn'));
-                    }
+                    /* Generic save removed — Wikipedia results have direct link */
                     wikiOut.append(card);
                 });
             } catch (e) {

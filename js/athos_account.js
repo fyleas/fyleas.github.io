@@ -45,6 +45,12 @@
         'athos-ws-dirty-slots-v1'
     ];
 
+    // Keys that may be written without Google sign-in (device accessibility & public UI preference only)
+    const GUEST_ALLOWED_KEYS = new Set([
+        'athos-pref-calendar',
+        'athos-workspace-prefs-v1'
+    ]);
+
     const SESSION_HINT_KEY = 'athos-firebase-session-hint';
     const SHARED_DEV_KEY = 'athos-firebase-device-mode';
 
@@ -140,6 +146,10 @@
 
     function writeKey(baseKey, val, dirtySlot) {
         const sc = activeScope || 'guest';
+        // Central auth guard: block ALL personal writes for unauthenticated guest
+        if (sc === 'guest' && !GUEST_ALLOWED_KEYS.has(baseKey)) {
+            return { ok: false, error: 'login-required' };
+        }
         const k = scopedKeyName(baseKey, sc);
         const backend = storageBackendForScope(sc);
         const strVal = typeof val === 'string' ? val : JSON.stringify(val);
@@ -281,6 +291,10 @@
         window.dispatchEvent(new CustomEvent('athos:plan-updated'));
         window.dispatchEvent(new CustomEvent('athos:calendar-updated'));
         window.dispatchEvent(new CustomEvent('athos:feasts-updated'));
+        window.dispatchEvent(new CustomEvent('athos:profile-updated'));
+        window.dispatchEvent(new CustomEvent('athos:reading-updated'));
+        window.dispatchEvent(new CustomEvent('athos:vocab-updated'));
+        window.dispatchEvent(new CustomEvent('athos:meal-updated'));
     }
 
     function applySessionTransition(user, reason) {
@@ -567,9 +581,6 @@
             if (authStatus === 'offline-unverified' || authStatus === 'error') {
                 addMenuAction('Επανάληψη ελέγχου συνεδρίας', () => { bootAuthObserver(); });
             }
-            addMenuLink('proskynitari/index.html', 'Το Προσκυνητάρι μου (Τοπικά)');
-            addMenuLink('anagnostirio/index.html', 'Τα αποθηκευμένα μου');
-            addMenuLink('proskynima/index.html', 'Τα προσκυνήματά μου');
             addMenuLink('aporrito/index.html', 'Πολιτική Απορρήτου');
         } else {
             addMenuLink('proskynitari/index.html#wsProfileApp', 'Το προφίλ μου');
@@ -769,6 +780,14 @@
         }
     });
 
+    function requireAuth(actionLabel) {
+        if (currentUser) return true;
+        window.dispatchEvent(new CustomEvent('athos:auth-required', {
+            detail: { action: actionLabel || 'personal' }
+        }));
+        return false;
+    }
+
     window.AthosAccount = {
         FIXED_SLOTS,
         SCOPED_BASE_KEYS,
@@ -806,6 +825,7 @@
         setDeletingUid: (uidOrNull) => { deletingUid = uidOrNull; if (uidOrNull) cancelPendingSync(); },
         getGuestSummary,
         importGuestDataToCurrentAccount,
+        requireAuth,
         subscribe: (fn) => { subscribers.add(fn); return () => subscribers.delete(fn); }
     };
     if (window.AthosPageNav) window.AthosPageNav.onMount('account-header', updateHeaderAccountUI);

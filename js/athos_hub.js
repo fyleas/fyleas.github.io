@@ -311,17 +311,7 @@
                 icsBtn.addEventListener('click', () => downloadNamedayIcs(m));
 
                 actions.append(goCal, goRead, icsBtn);
-                if (lib) {
-                    actions.append(lib.makeSaveBtn(() => ({
-                        id: `nameday-${m.calParam}-${m.civilKey}-${m.names[0]}`,
-                        type: 'Άγιος / Συναξάρι',
-                        title: `Εορτή: ${m.names.join(', ')} (${m.tradition})`,
-                        url: `imerologio/index.html?date=${m.civilKey}&calendar=${m.calParam}`,
-                        civilDate: m.civilKey,
-                        calendar: m.calParam,
-                        source: 'Ελληνικό Ονομαστικό Εορτολόγιο'
-                    }), 'icon-btn mini-save-btn', { labeled: false }));
-                }
+                /* Domain action: feast-add replaces generic save */
                 card.append(actions);
                 out.append(card);
             });
@@ -352,6 +342,9 @@
     }
 
     function toggleFollowId(id) {
+        if (window.AthosAccount && !window.AthosAccount.requireAuth('follow-monastery')) {
+            return false;
+        }
         const list = readFollowedIds();
         const idx = list.indexOf(id);
         let followed = false;
@@ -453,16 +446,7 @@
             if (!host.querySelector('.follow-moni-btn')) {
                 actions.append(makeFollowBtn(mid, 'icon-btn follow-moni-btn', { subject: titleTxt }));
             }
-            if (lib && host.hasAttribute('data-save-host') && !host.querySelector('.save-lib-btn')) {
-                actions.append(lib.makeSaveBtn(() => ({
-                    id: host.dataset.saveId || mid,
-                    type: host.dataset.saveType || 'Μονή / Σκήτη',
-                    title: host.dataset.saveTitle || titleTxt || mid,
-                    url: host.dataset.saveUrl || (window.location.pathname + window.location.search),
-                    source: host.dataset.saveSource || 'Κατάλογος Αγίου Όρους',
-                    note: host.dataset.saveNote || ''
-                }), 'icon-btn save-lib-btn', { labeled: false }));
-            }
+            /* Generic save removed — monastery cards already have Follow + Trip + Map */
             if (window.AthosPlan && !host.querySelector('.trip-moni-btn')) {
                 actions.append(makeTripToggleBtn(mid, titleTxt, ''));
             }
@@ -551,16 +535,7 @@
                     : createEl('a', 'control-btn', 'Σελίδα');
                 if (!Ico) goA.href = goUrl;
                 act.append(goA, makeFollowBtn(mid, 'icon-btn follow-moni-btn', { subject: info.name }));
-                if (lib) {
-                    act.append(lib.makeSaveBtn(() => ({
-                        id: mid,
-                        type: 'Μονή / Σκήτη',
-                        title: info.name,
-                        url: `mones/${mid}/index.html`,
-                        source: 'Κατάλογος Ιερών Μονών',
-                        note: info.desc || ''
-                    }), 'icon-btn mini-save-btn', { labeled: false }));
-                }
+                /* Generic save removed — followed dashboard already has Follow + page link */
                 card.append(act);
                 panel.append(card);
             });
@@ -597,6 +572,7 @@
         }
 
         function markRead(id) {
+            if (window.AthosAccount && !window.AthosAccount.isSignedIn()) return;
             const set = getReadSet();
             set.add(id);
             const arr = Array.from(set).slice(-120);
@@ -628,22 +604,58 @@
             });
         }
 
-        function renderItems() {
-            if (!newsPayload) return;
-            const readSet = getReadSet();
+        const prefsFilter = window.AthosCore?.readPrefs?.()?.filters;
+        if (unreadToggle && prefsFilter && typeof prefsFilter.newsUnreadOnly === 'boolean') {
+            unreadToggle.checked = prefsFilter.newsUnreadOnly;
+        }
+        let markAllBtn = qs('#newsMarkAllReadBtn');
+        if (!markAllBtn && unreadToggle?.parentElement?.parentElement) {
+            markAllBtn = createEl('button', 'control-btn', 'Όλα αναγνωσμένα');
+            markAllBtn.type = 'button';
+            markAllBtn.id = 'newsMarkAllReadBtn';
+            markAllBtn.style.marginLeft = '0.5rem';
+            unreadToggle.parentElement.parentElement.append(markAllBtn);
+        }
+
+        function getFilteredItems(readSet) {
             const onlyUnread = Boolean(unreadToggle?.checked);
-            const filtered = (newsPayload.items || []).filter((it) => {
+            return (newsPayload?.items || []).filter((it) => {
                 if (enabledSources.size && !enabledSources.has(it.sourceId)) return false;
                 if (activeTopic !== 'all' && it.topic !== activeTopic) return false;
                 if (onlyUnread && readSet.has(it.id)) return false;
                 return true;
             });
+        }
+
+        if (markAllBtn && !markAllBtn.dataset.bound) {
+            markAllBtn.dataset.bound = '1';
+            markAllBtn.addEventListener('click', () => {
+                if (!newsPayload) return;
+                const readSet = getReadSet();
+                getFilteredItems(readSet).forEach((it) => readSet.add(it.id));
+                const arr = Array.from(readSet).slice(-120);
+                if (window.AthosAccount) window.AthosAccount.writeKey(READ_KEY, arr, 'follows');
+                else ctx.safeStorageSet(READ_KEY, JSON.stringify(arr));
+                renderItems();
+            });
+        }
+
+        function renderItems() {
+            if (!newsPayload) return;
+            const readSet = getReadSet();
+            const filtered = getFilteredItems(readSet);
+            const allMatchingTopicAndSource = (newsPayload.items || []).filter((it) => {
+                if (enabledSources.size && !enabledSources.has(it.sourceId)) return false;
+                if (activeTopic !== 'all' && it.topic !== activeTopic) return false;
+                return true;
+            });
+            const unreadCount = allMatchingTopicAndSource.filter((it) => !readSet.has(it.id)).length;
 
             const dtStr = newsPayload.generatedAt
                 ? new Date(newsPayload.generatedAt).toLocaleString('el-GR', { timeZone: 'Europe/Athens' })
                 : '—';
             if (statusEl) {
-                statusEl.textContent = `Συγκέντρωση ${filtered.length} άρθρων (χωρίς διπλές εγγραφές) · Τελευταία ενημέρωση ευρετηρίου RSS: ${dtStr}.`;
+                statusEl.textContent = `Συγκέντρωση ${filtered.length} άρθρων (${unreadCount} νέα / μη αναγνωσμένα · χωρίς διπλές εγγραφές) · Τελευταία ενημέρωση ευρετηρίου RSS: ${dtStr}.`;
             }
 
             listEl.replaceChildren();
@@ -690,17 +702,7 @@
                     actions.append(mA);
                 }
 
-                if (lib) {
-                    actions.append(lib.makeSaveBtn(() => ({
-                        id: `news-${it.id}`,
-                        type: 'Επικαιρότητα',
-                        title: it.title,
-                        url: it.url,
-                        civilDate: it.publishedAt ? it.publishedAt.slice(0, 10) : '',
-                        source: it.sourceName,
-                        note: it.excerpt || ''
-                    }), 'icon-btn mini-save-btn', { labeled: false }));
-                }
+                /* Generic save removed — news items have direct link + source follow */
                 card.append(actions);
                 listEl.append(card);
             });
@@ -713,7 +715,14 @@
                 renderItems();
             });
         });
-        unreadToggle?.addEventListener('change', renderItems);
+        unreadToggle?.addEventListener('change', () => {
+            if (window.AthosCore?.readPrefs && window.AthosCore?.savePrefs) {
+                const curP = window.AthosCore.readPrefs();
+                curP.filters = { ...(curP.filters || {}), newsUnreadOnly: Boolean(unreadToggle.checked) };
+                window.AthosCore.savePrefs(curP);
+            }
+            renderItems();
+        });
 
         async function boot() {
             if (!newsPayload) {
@@ -1009,17 +1018,7 @@
                         });
                         actionRow.append(addF);
                     }
-                    if (lib) {
-                        const saveBtn = lib.makeSaveBtn(() => ({
-                            id: `search-${it.id || it.title.slice(0, 24)}`,
-                            type: it.libType || 'Σημείωση',
-                            title: it.title,
-                            url: it.external ? it.url : it.url,
-                            source: g.title,
-                            note: it.desc || ''
-                        }), 'icon-btn mini-save-btn', { labeled: false });
-                        actionRow.append(saveBtn);
-                    }
+                    /* Generic save removed — search results have domain-specific actions above */
                     if (actionRow.childNodes.length) card.append(actionRow);
                     grid.append(card);
                 });
@@ -1093,24 +1092,8 @@
         renderAll();
     }
 
-    // ===== 5. One-Click "Save to Library" Buttons on Static Pages =====
-    function initQuickSaveButtons() {
-        if (!lib) return;
-        document.querySelectorAll('[data-save-host]').forEach((host) => {
-            if (host.querySelector('.save-lib-btn')) return;
-            const targetRow = host.querySelector('.moni-card-actions, .hero-cta-row') || host;
-            const inCompact = targetRow.classList.contains('icon-toolbar') || targetRow.classList.contains('moni-card-actions');
-            const btn = lib.makeSaveBtn(() => ({
-                id: host.dataset.saveId || window.location.pathname,
-                type: host.dataset.saveType || 'Σημείωση',
-                title: host.dataset.saveTitle || document.title,
-                url: host.dataset.saveUrl || (window.location.pathname + window.location.search),
-                source: host.dataset.saveSource || 'Αγιορείτικο Προσκύνημα',
-                note: host.dataset.saveNote || ''
-            }), inCompact ? 'icon-btn save-lib-btn' : 'icon-btn icon-btn-labeled save-lib-btn', { labeled: !inCompact });
-            targetRow.append(btn);
-        });
-    }
+    // ===== 5. Quick Save removed — domain-specific actions replace generic save =====
+    function initQuickSaveButtons() { /* noop: preserved for call-site compatibility */ }
 
     // ===== 6. IndexedDB Offline Store (athos-offline-v1) & Hardened Service Worker / Pack Builder =====
     function openOfflineIdb() {

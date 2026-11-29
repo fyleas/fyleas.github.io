@@ -465,19 +465,60 @@
             return Array.isArray(arr) ? arr : [];
         };
         const writeFavs = (arr) => {
+            if (acc && !acc.requireAuth('save-recipe')) return;
             const clean = Array.from(new Set(arr)).slice(0, 30);
             if (acc) acc.writeKey(FAV_REC_KEY, clean, 'follows');
             else ctx.safeStorageSet(FAV_REC_KEY, JSON.stringify(clean));
         };
 
+        const getMealStartDate = () => {
+            // Use stored planStartDate if available, NOT ctx.getDate() which shifts when browsing
+            const raw = acc ? acc.readKey(MEAL_PLAN_KEY, null) : JSON.parse(localStorage.getItem(MEAL_PLAN_KEY) || 'null');
+            if (raw && typeof raw === 'object' && ctx.isValidDateKey?.(raw.planStartDate)) {
+                return raw.planStartDate;
+            }
+            return ctx.athensDateKey(new Date());
+        };
+        const normalizeMealDays = (rawDays, baseStartK) => {
+            if (!Array.isArray(rawDays)) return [];
+            const seenDates = new Set();
+            return rawDays.slice(0, 7).map((entry) => {
+                if (!entry || !entry.recipeId) return null;
+                let isoDate = ctx.isValidDateKey?.(entry.date) ? entry.date : '';
+                if (!isoDate && Number.isInteger(Number(entry.dayIndex))) {
+                    isoDate = ctx.shiftCivilKey(baseStartK, Math.max(0, Math.min(6, Number(entry.dayIndex))));
+                }
+                if (!isoDate || seenDates.has(isoDate)) return null;
+                seenDates.add(isoDate);
+                return {
+                    date: isoDate,
+                    recipeId: String(entry.recipeId).slice(0, 60),
+                    title: String(entry.title || '').slice(0, 120)
+                };
+            }).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date));
+        };
         const readMealPlan = () => {
             const raw = acc ? acc.readKey(MEAL_PLAN_KEY, null) : JSON.parse(localStorage.getItem(MEAL_PLAN_KEY) || 'null');
+            // Use stored planStartDate as anchor; fall back to today, NOT ctx.getDate()
+            const baseStartK = (raw && ctx.isValidDateKey?.(raw?.planStartDate)) ? raw.planStartDate : ctx.athensDateKey(new Date());
             return raw && typeof raw === 'object' && Array.isArray(raw.days)
-                ? { servings: Number(raw.servings) || 4, days: raw.days.slice(0, 7) }
-                : { servings: 4, days: [] };
+                ? {
+                    servings: Number(raw.servings) || 4,
+                    planStartDate: baseStartK,
+                    days: normalizeMealDays(raw.days, baseStartK),
+                    checkedItems: Array.isArray(raw.checkedItems) ? raw.checkedItems.map((s) => String(s).slice(0, 80)).slice(0, 80) : []
+                }
+                : { servings: 4, planStartDate: baseStartK, days: [], checkedItems: [] };
         };
         const writeMealPlan = (mp) => {
-            const clean = { servings: Math.max(1, Math.min(10, Number(mp.servings) || 4)), days: (mp.days || []).slice(0, 7) };
+            if (acc && !acc.requireAuth('save-meal-plan')) return;
+            const startK = getMealStartDate();
+            const clean = {
+                servings: Math.max(1, Math.min(10, Number(mp.servings) || 4)),
+                planStartDate: ctx.isValidDateKey?.(mp.planStartDate) ? mp.planStartDate : startK,
+                days: normalizeMealDays(mp.days || [], ctx.isValidDateKey?.(mp.planStartDate) ? mp.planStartDate : startK),
+                checkedItems: Array.isArray(mp.checkedItems) ? Array.from(new Set(mp.checkedItems.map((s) => String(s).slice(0, 80)))).slice(0, 80) : []
+            };
             if (acc) acc.writeKey(MEAL_PLAN_KEY, clean, 'follows');
             else ctx.safeStorageSet(MEAL_PLAN_KEY, JSON.stringify(clean));
         };
@@ -488,7 +529,7 @@
         let maxPrepMins = 120;
         let currentFastInfo = null;
         let ignoreFastingMode = false;
-        let plannerDayIndex = 0;
+        let plannerTargetDate = getMealStartDate();
 
         function cardRecipeMeta(c) {
             const rid = c.dataset.saveId || '';
@@ -540,7 +581,7 @@
 
         function renderMealPlannerUI() {
             const mp = readMealPlan();
-            const startK = ctx.getDate ? ctx.getDate() : ctx.athensDateKey(new Date());
+            const startK = mp.planStartDate || ctx.athensDateKey(new Date());
             plannerHost.replaceChildren();
 
             const h = createEl('h2', 'section-title', 'Τι να μαγειρέψω σήμερα & Εβδομαδιαίο Πρόγραμμα');
@@ -579,11 +620,15 @@
             const dayTargetSel = document.createElement('select');
             dayTargetSel.className = 'cal-select';
             dayTargetSel.setAttribute('aria-label', 'Επιλογή ημέρας προσθήκης στο πρόγραμμα');
+            const weekDates = [];
             for (let dIdx = 0; dIdx < 7; dIdx++) {
                 const dk = ctx.shiftCivilKey(startK, dIdx);
-                dayTargetSel.append(new Option(`Ημέρα ${dIdx + 1} (${ctx.formatGreekDate(dk, false)})`, String(dIdx), dIdx === plannerDayIndex, dIdx === plannerDayIndex));
+                weekDates.push(dk);
+                dayTargetSel.append(new Option(`Ημέρα ${dIdx + 1} (${ctx.formatGreekDate(dk, false)})`, dk, dk === plannerTargetDate, dk === plannerTargetDate));
             }
-            dayTargetSel.addEventListener('change', () => { plannerDayIndex = Number(dayTargetSel.value) || 0; });
+            if (!weekDates.includes(plannerTargetDate)) plannerTargetDate = startK;
+            dayTargetSel.value = plannerTargetDate;
+            dayTargetSel.addEventListener('change', () => { plannerTargetDate = dayTargetSel.value || startK; });
 
             const fastModeLbl = createEl('label', 'news-source-chk');
             const fastModeCb = document.createElement('input');
@@ -646,7 +691,8 @@
             if (mp.days.length) {
                 const planBox = createEl('div', 'monastery-contact');
                 planBox.style.marginTop = '0.85rem';
-                planBox.append(createEl('h3', 'subsection-heading', `Εβδομαδιαίο Πρόγραμμα (${mp.days.length} γεύματα · ${mp.servings} μερίδες)`));
+                const plannedDaysCount = new Set(mp.days.map((d) => d.date)).size;
+                planBox.append(createEl('h3', 'subsection-heading', `Εβδομαδιαίο Πρόγραμμα (${plannedDaysCount}/7 ημέρες · ${mp.days.length} γεύματα · ${mp.servings} μερίδες)`));
                 const planList = createEl('div', 'reading-list');
                 const mergedTotals = new Map();
                 const unmergeableNotes = [];
@@ -657,7 +703,7 @@
                     const meta = RECIPE_META[entry.recipeId];
                     const itemRow = createEl('div', 'reading-item');
                     itemRow.style.flexWrap = 'wrap';
-                    const txtSpan = createEl('span', '', `Ημέρα ${entry.dayIndex + 1} (${ctx.formatGreekDate(ctx.shiftCivilKey(startK, entry.dayIndex), false)}): ${title}`);
+                    const txtSpan = createEl('span', '', `${ctx.formatGreekDate(entry.date, false)}: ${title}`);
                     const remBtn = Ico
                         ? Ico.makeControl({ icon: 'x', label: `Αφαίρεση γεύματος: ${title}`, tooltip: 'Αφαίρεση από το πρόγραμμα' })
                         : createEl('button', 'control-btn mini-save-btn', 'Αφαίρεση');
@@ -689,16 +735,36 @@
                 shopHeading.style.marginTop = '0.75rem';
                 const ul = createEl('ul', 'fast-saints-list');
                 const shopLines = [];
+                const checkedSet = new Set(mp.checkedItems || []);
+                const addShopItem = (lineTxt) => {
+                    shopLines.push(lineTxt);
+                    const li = document.createElement('li');
+                    const lbl = createEl('label', 'layer-check');
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.checked = checkedSet.has(lineTxt);
+                    const sp = createEl('span', '', lineTxt);
+                    if (cb.checked) sp.style.textDecoration = 'line-through';
+                    cb.addEventListener('change', () => {
+                        const cur = readMealPlan();
+                        const nextSet = new Set(cur.checkedItems || []);
+                        if (cb.checked) nextSet.add(lineTxt);
+                        else nextSet.delete(lineTxt);
+                        cur.checkedItems = Array.from(nextSet);
+                        writeMealPlan(cur);
+                        sp.style.textDecoration = cb.checked ? 'line-through' : '';
+                    });
+                    lbl.append(cb, ' ', sp);
+                    li.append(lbl);
+                    ul.append(li);
+                };
                 mergedTotals.forEach((qty, key) => {
                     const [name, unit] = key.split('||');
                     const rounded = unit === 'τεμ.' ? Math.ceil(qty * 10) / 10 : Math.round(qty);
-                    const lineTxt = `${name}: ${rounded} ${unit}`;
-                    shopLines.push(lineTxt);
-                    ul.append(createEl('li', '', lineTxt));
+                    addShopItem(`${name}: ${rounded} ${unit}`);
                 });
                 Array.from(new Set(unmergeableNotes)).forEach((nTxt) => {
-                    shopLines.push(nTxt);
-                    ul.append(createEl('li', '', nTxt));
+                    addShopItem(nTxt);
                 });
                 planBox.append(shopHeading, ul);
 
@@ -724,19 +790,42 @@
                         return;
                     }
                     let added = 0;
+                    let updated = 0;
                     mp.days.forEach((entry) => {
                         const rowCard = cards.find((c) => c.dataset.saveId === entry.recipeId);
                         const title = rowCard?.dataset.saveTitle || entry.title || 'Νηστίσιμο γεύμα';
-                        const dk = ctx.shiftCivilKey(startK, entry.dayIndex);
-                        const res = window.AthosPersonalCalendar.saveEvent({
-                            title: `Τράπεζα: ${title} (${mp.servings} μερ.)`,
-                            date: dk,
-                            allDay: true,
-                            category: 'personal'
-                        });
-                        if (res?.ok) added++;
+                        const sourceRef = `meal:${entry.date}:${entry.recipeId}`;
+                        // Idempotent upsert: check for existing event with same sourceRef before adding
+                        const existingEvents = window.AthosPersonalCalendar.getOccurrencesInRange(entry.date, entry.date);
+                        const duplicate = existingEvents?.find((ev) => ev.sourceRef === sourceRef);
+                        if (duplicate) {
+                            // Update existing event instead of creating duplicate
+                            const upd = window.AthosPersonalCalendar.saveEvent({
+                                id: duplicate.id,
+                                title: `Τράπεζα: ${title} (${mp.servings} μερ.)`,
+                                date: entry.date,
+                                allDay: true,
+                                category: 'personal',
+                                sourceRef
+                            });
+                            if (upd?.ok) updated++;
+                        } else {
+                            const res = window.AthosPersonalCalendar.saveEvent({
+                                title: `Τράπεζα: ${title} (${mp.servings} μερ.)`,
+                                date: entry.date,
+                                allDay: true,
+                                category: 'personal',
+                                sourceRef
+                            });
+                            if (res?.ok) added++;
+                        }
                     });
-                    shopStatus.textContent = `Αποθηκεύτηκαν ${added} γεύματα στο Προσωπικό Ημερολόγιο.`;
+                    const parts = [];
+                    if (added) parts.push(`${added} νέα γεύματα`);
+                    if (updated) parts.push(`${updated} ενημερωμένα`);
+                    shopStatus.textContent = parts.length
+                        ? `Αποθηκεύτηκαν ${parts.join(' και ')} στο Προσωπικό Ημερολόγιο.`
+                        : 'Δεν υπήρχαν αλλαγές για αποθήκευση.';
                 });
 
                 const printShop = Ico
@@ -744,15 +833,24 @@
                     : createEl('button', 'control-btn', 'Εκτύπωση');
                 printShop.addEventListener('click', () => window.print());
 
+                const resetShopBtn = createEl('button', 'control-btn', 'Επαναφορά λίστας αγορών');
+                resetShopBtn.type = 'button';
+                resetShopBtn.addEventListener('click', () => {
+                    const cur = readMealPlan();
+                    cur.checkedItems = [];
+                    writeMealPlan(cur);
+                    renderMealPlannerUI();
+                });
+
                 const clearPlanBtn = Ico
                     ? Ico.makeControl({ icon: 'trash-2', label: 'Καθαρισμός προγράμματος γευμάτων', tooltip: 'Καθαρισμός', labeled: true, shortLabel: 'Καθαρισμός' })
                     : createEl('button', 'control-btn', 'Καθαρισμός');
                 clearPlanBtn.addEventListener('click', () => {
-                    writeMealPlan({ servings: mp.servings, days: [] });
+                    writeMealPlan({ servings: mp.servings, planStartDate: ctx.athensDateKey(new Date()), days: [], checkedItems: [] });
                     renderMealPlannerUI();
                 });
 
-                btnBar.append(copyShop, calSaveBtn, printShop, clearPlanBtn, shopStatus);
+                btnBar.append(copyShop, calSaveBtn, printShop, resetShopBtn, clearPlanBtn, shopStatus);
                 planBox.append(btnBar);
                 plannerHost.append(planBox);
             }
@@ -804,11 +902,12 @@
                 addPlanBtn.type = 'button';
                 addPlanBtn.addEventListener('click', () => {
                     const cur = readMealPlan();
-                    cur.days = cur.days.filter((x) => x.dayIndex !== plannerDayIndex);
-                    cur.days.push({ dayIndex: plannerDayIndex, recipeId: rid, title: titleTxt });
-                    cur.days.sort((a, b) => a.dayIndex - b.dayIndex);
+                    const targetDate = ctx.isValidDateKey?.(plannerTargetDate) ? plannerTargetDate : getMealStartDate();
+                    cur.days = cur.days.filter((x) => x.date !== targetDate);
+                    cur.days.push({ date: targetDate, recipeId: rid, title: titleTxt });
+                    cur.days.sort((a, b) => a.date.localeCompare(b.date));
                     writeMealPlan(cur);
-                    if (Ico) Ico.setCardStatus(addPlanBtn, `Προστέθηκε στην Ημέρα ${plannerDayIndex + 1}`);
+                    if (Ico) Ico.setCardStatus(addPlanBtn, `Προστέθηκε (${ctx.formatGreekDate(targetDate, false)})`);
                     renderMealPlannerUI();
                 });
                 toolbar.append(addPlanBtn);
@@ -876,12 +975,325 @@
         refreshVerifiedFasting();
     }
 
+    // ===== 6. Ingredient-Based Recipe Finder (Personal Cooking Assistant) =====
+    function initIngredientFinder() {
+        const host = qs('#ingredientFinderApp');
+        if (!host) return;
+
+        const acc = window.AthosAccount;
+        const Ico = window.AthosIcons;
+        const PANTRY_KEY = 'athos-pantry-v1';
+        const DIRTY_SLOT = 'follows';
+
+        // Common Orthodox fasting ingredients
+        const PANTRY_ITEMS = [
+            'Ρύζι', 'Κρεμμύδια', 'Ντομάτες', 'Πιπεριές', 'Φακές',
+            'Ρεβίθια', 'Πατάτες', 'Λεμόνια', 'Ελαιόλαδο', 'Σκόρδο',
+            'Μελιτζάνες', 'Κολοκύθια', 'Σπανάκι', 'Φασόλια', 'Χταπόδι'
+        ];
+
+        const readPantry = () => {
+            const raw = acc ? acc.readKey(PANTRY_KEY, null) : JSON.parse(localStorage.getItem(PANTRY_KEY) || 'null');
+            if (raw && typeof raw === 'object') {
+                return {
+                    ingredients: Array.isArray(raw.ingredients) ? raw.ingredients : [],
+                    servings: Number(raw.servings) || 4,
+                    excluded: Array.isArray(raw.excluded) ? raw.excluded : []
+                };
+            }
+            return { ingredients: [], servings: 4, excluded: [] };
+        };
+        const writePantry = (p) => {
+            if (acc && !acc.requireAuth('save-pantry')) return;
+            const clean = {
+                ingredients: (p.ingredients || []).slice(0, 30),
+                servings: Math.max(1, Math.min(20, Number(p.servings) || 4)),
+                excluded: (p.excluded || []).slice(0, 30)
+            };
+            if (acc) acc.writeKey(PANTRY_KEY, clean, DIRTY_SLOT);
+            else ctx.safeStorageSet(PANTRY_KEY, JSON.stringify(clean));
+        };
+
+        // Parse ingredient text from recipe cards
+        const cards = Array.from(document.querySelectorAll('.recipe-card'));
+        function parseCardIngredients(card) {
+            const mutedSub = card.querySelector('.muted-sub');
+            if (!mutedSub) return [];
+            const rawText = mutedSub.textContent.replace(/^Υλικά:\s*/i, '').trim();
+            return rawText.split(/,\s*/).map((s) => s.trim()).filter(Boolean);
+        }
+
+        // Normalize Greek text for fuzzy matching (strip accents, lowercase, final sigma)
+        function normGr(str) {
+            return String(str || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/ς/g, 'σ')
+                .trim();
+        }
+
+        // Check if a pantry ingredient matches a recipe ingredient string
+        function ingredientMatches(pantryItem, recipeIngText) {
+            const pNorm = normGr(pantryItem);
+            const rNorm = normGr(recipeIngText);
+            // Check both directions for substring
+            return rNorm.includes(pNorm) || pNorm.includes(rNorm);
+        }
+
+        // State for shopping list checkbox persistence
+        let shoppingChecked = new Set();
+
+        function render() {
+            const pantry = readPantry();
+            const selectedSet = new Set(pantry.ingredients);
+            const excludedSet = new Set(pantry.excluded);
+            host.replaceChildren();
+
+            // --- Section title ---
+            const h = createEl('h2', 'section-title', 'Βρες Συνταγή με τα Υλικά σου');
+            h.style.fontSize = '1.25rem';
+            const note = createEl('p', 'live-note', 'Επιλέξτε τα υλικά που διαθέτετε και βρείτε ποιες συνταγές μπορείτε να μαγειρέψετε. Τα δεδομένα αποθηκεύονται τοπικά.');
+            host.append(h, note);
+
+            // --- Ingredient toggle buttons ---
+            const ingTitle = createEl('p', 'muted-sub', 'Διαθέσιμα υλικά (πατήστε για επιλογή):');
+            ingTitle.style.marginTop = '0.65rem';
+            const ingBar = createEl('div', 'cal-toolbar');
+            ingBar.style.justifyContent = 'flex-start';
+            ingBar.style.flexWrap = 'wrap';
+            ingBar.style.gap = '0.35rem';
+            ingBar.style.marginTop = '0.3rem';
+
+            PANTRY_ITEMS.forEach((item) => {
+                const active = selectedSet.has(item);
+                const b = createEl('button', 'control-btn mini-save-btn', item);
+                b.type = 'button';
+                b.setAttribute('aria-pressed', String(active));
+                if (active) b.style.background = '#b99a58';
+                b.addEventListener('click', () => {
+                    const cur = readPantry();
+                    const curSet = new Set(cur.ingredients);
+                    if (curSet.has(item)) curSet.delete(item);
+                    else curSet.add(item);
+                    cur.ingredients = Array.from(curSet);
+                    writePantry(cur);
+                    render();
+                });
+                ingBar.append(b);
+            });
+            host.append(ingTitle, ingBar);
+
+            // --- Servings stepper ---
+            const servRow = createEl('div', 'cal-toolbar');
+            servRow.style.justifyContent = 'flex-start';
+            servRow.style.marginTop = '0.55rem';
+            servRow.style.gap = '0.5rem';
+            servRow.style.alignItems = 'center';
+
+            const servLabel = createEl('span', 'muted-sub', 'Μερίδες:');
+            const servMinus = createEl('button', 'control-btn mini-save-btn', '−');
+            servMinus.type = 'button';
+            servMinus.style.minWidth = '2rem';
+            const servDisplay = createEl('span', 'fast-main', String(pantry.servings));
+            servDisplay.style.minWidth = '1.5rem';
+            servDisplay.style.textAlign = 'center';
+            const servPlus = createEl('button', 'control-btn mini-save-btn', '+');
+            servPlus.type = 'button';
+            servPlus.style.minWidth = '2rem';
+
+            servMinus.addEventListener('click', () => {
+                const cur = readPantry();
+                cur.servings = Math.max(1, cur.servings - 1);
+                writePantry(cur);
+                render();
+            });
+            servPlus.addEventListener('click', () => {
+                const cur = readPantry();
+                cur.servings = Math.min(20, cur.servings + 1);
+                writePantry(cur);
+                render();
+            });
+            servRow.append(servLabel, servMinus, servDisplay, servPlus);
+            host.append(servRow);
+
+            // --- Results: match recipes against selected ingredients ---
+            if (!selectedSet.size) {
+                const emptyNote = createEl('p', 'live-note', 'Επιλέξτε τουλάχιστον ένα υλικό για να βρείτε συνταγές.');
+                emptyNote.style.marginTop = '0.85rem';
+                host.append(emptyNote);
+                return;
+            }
+
+            const results = [];
+            cards.forEach((card) => {
+                const title = card.querySelector('h3')?.textContent?.trim() || '';
+                const badge = card.querySelector('.hub-card-kicker')?.textContent?.trim() || '';
+                const rid = card.dataset.saveId || '';
+                const recipeIngs = parseCardIngredients(card);
+
+                // Check which pantry items match and which recipe items are missing
+                const matched = [];
+                const missing = [];
+                recipeIngs.forEach((rIng) => {
+                    // Check if any selected pantry ingredient matches this recipe ingredient
+                    const isExcluded = Array.from(excludedSet).some((ex) => ingredientMatches(ex, rIng));
+                    if (isExcluded) return; // skip excluded
+                    const found = Array.from(selectedSet).some((pi) => ingredientMatches(pi, rIng));
+                    if (found) matched.push(rIng);
+                    else missing.push(rIng);
+                });
+
+                // Skip recipes with excluded ingredients
+                const hasExcluded = recipeIngs.some((rIng) =>
+                    Array.from(excludedSet).some((ex) => ingredientMatches(ex, rIng))
+                );
+                if (hasExcluded) return;
+
+                if (matched.length > 0) {
+                    results.push({ card, title, badge, rid, matched, missing, total: recipeIngs.length });
+                }
+            });
+
+            // Sort: fewest missing ingredients first, then by total match count
+            results.sort((a, b) => a.missing.length - b.missing.length || b.matched.length - a.matched.length);
+
+            const resTitle = createEl('h3', 'subsection-heading', `Αποτελέσματα (${results.length} συνταγές)`);
+            resTitle.style.marginTop = '0.85rem';
+            host.append(resTitle);
+
+            if (!results.length) {
+                host.append(createEl('p', 'live-note', 'Δεν βρέθηκε συνταγή με τα επιλεγμένα υλικά. Δοκιμάστε να προσθέσετε περισσότερα.'));
+                return;
+            }
+
+            const resList = createEl('div', 'reading-list');
+            const allMissing = new Map(); // For shopping list
+
+            results.forEach((r) => {
+                const row = createEl('div', 'monastery-contact');
+                row.style.marginBottom = '0.65rem';
+                row.style.padding = '0.75rem';
+
+                const titleRow = createEl('div', '');
+                titleRow.style.display = 'flex';
+                titleRow.style.justifyContent = 'space-between';
+                titleRow.style.alignItems = 'flex-start';
+                titleRow.style.flexWrap = 'wrap';
+                titleRow.style.gap = '0.5rem';
+
+                const titleSpan = createEl('strong', '', r.title);
+                const badgeSpan = createEl('span', 'hub-card-kicker', r.badge);
+                badgeSpan.style.fontSize = '0.8rem';
+                titleRow.append(titleSpan, badgeSpan);
+
+                const matchInfo = createEl('p', 'muted-sub', '');
+                matchInfo.style.marginTop = '0.3rem';
+                if (r.missing.length === 0) {
+                    matchInfo.textContent = '✓ Έχετε όλα τα υλικά!';
+                    matchInfo.style.color = '#6a9955';
+                } else {
+                    matchInfo.textContent = `Λείπουν: ${r.missing.join(', ')}`;
+                    r.missing.forEach((m) => {
+                        allMissing.set(m, (allMissing.get(m) || 0) + 1);
+                    });
+                }
+
+                const btnBar = createEl('div', 'icon-toolbar');
+                btnBar.style.marginTop = '0.4rem';
+
+                // "Add to meal plan" button using existing readMealPlan/writeMealPlan
+                if (r.rid) {
+                    const addBtn = Ico
+                        ? Ico.makeControl({ icon: 'calendar-plus', label: `Προσθήκη στο πρόγραμμα: ${r.title}`, tooltip: 'Προσθήκη στο πρόγραμμα', labeled: true, shortLabel: 'Στο Πρόγραμμα' })
+                        : createEl('button', 'control-btn mini-save-btn', 'Προσθήκη στο πρόγραμμα');
+                    addBtn.type = 'button';
+                    const statusSpan = createEl('span', 'live-note', '');
+                    addBtn.addEventListener('click', () => {
+                        // Use the existing meal plan functions from initRecipesFastingBridge scope
+                        // We read/write directly since readMealPlan/writeMealPlan are scoped
+                        const MEAL_PLAN_KEY = 'athos-meal-plan-v1';
+                        const rawMp = acc ? acc.readKey(MEAL_PLAN_KEY, null) : JSON.parse(localStorage.getItem(MEAL_PLAN_KEY) || 'null');
+                        const todayK = ctx.athensDateKey(new Date());
+                        const mp = rawMp && typeof rawMp === 'object' && Array.isArray(rawMp.days)
+                            ? rawMp
+                            : { servings: 4, planStartDate: todayK, days: [], checkedItems: [] };
+                        const targetDate = ctx.isValidDateKey?.(mp.planStartDate) ? mp.planStartDate : todayK;
+                        // Remove existing entry for same date, add new
+                        mp.days = (mp.days || []).filter((x) => x.date !== targetDate);
+                        mp.days.push({ date: targetDate, recipeId: r.rid, title: r.title });
+                        mp.days.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+                        if (acc) acc.writeKey(MEAL_PLAN_KEY, mp, 'follows');
+                        else ctx.safeStorageSet(MEAL_PLAN_KEY, JSON.stringify(mp));
+                        statusSpan.textContent = `Προστέθηκε (${ctx.formatGreekDate(targetDate, false)})`;
+                    });
+                    btnBar.append(addBtn, statusSpan);
+                }
+
+                row.append(titleRow, matchInfo, btnBar);
+                resList.append(row);
+            });
+            host.append(resList);
+
+            // --- Shopping list (auto-computed from missing ingredients) ---
+            if (allMissing.size) {
+                const shopTitle = createEl('h3', 'subsection-heading', 'Λίστα Αγορών (Ελλείψεις)');
+                shopTitle.style.marginTop = '0.85rem';
+                const shopNote = createEl('p', 'muted-sub', 'Υλικά που λείπουν από τις παραπάνω συνταγές:');
+                shopNote.style.marginBottom = '0.4rem';
+                const ul = createEl('ul', 'fast-saints-list');
+
+                const sortedMissing = Array.from(allMissing.entries()).sort((a, b) => b[1] - a[1]);
+                sortedMissing.forEach(([ingName, count]) => {
+                    const li = document.createElement('li');
+                    const lbl = createEl('label', 'layer-check');
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.checked = shoppingChecked.has(ingName);
+                    const lineTxt = count > 1 ? `${ingName} (χρειάζεται σε ${count} συνταγές)` : ingName;
+                    const sp = createEl('span', '', lineTxt);
+                    if (cb.checked) sp.style.textDecoration = 'line-through';
+                    cb.addEventListener('change', () => {
+                        if (cb.checked) shoppingChecked.add(ingName);
+                        else shoppingChecked.delete(ingName);
+                        sp.style.textDecoration = cb.checked ? 'line-through' : '';
+                    });
+                    lbl.append(cb, ' ', sp);
+                    li.append(lbl);
+                    ul.append(li);
+                });
+
+                const copyBtn = Ico
+                    ? Ico.makeControl({ icon: 'copy', label: 'Αντιγραφή λίστας ελλείψεων', tooltip: 'Αντιγραφή', labeled: true, shortLabel: 'Αντιγραφή' })
+                    : createEl('button', 'control-btn mini-save-btn', 'Αντιγραφή Λίστας');
+                copyBtn.type = 'button';
+                const copyStatus = createEl('span', 'live-note', '');
+                copyBtn.addEventListener('click', async () => {
+                    const lines = sortedMissing.map(([name]) => `- ${name}`).join('\n');
+                    try {
+                        await navigator.clipboard.writeText(`Λίστα ελλείψεων υλικών:\n${lines}`);
+                        copyStatus.textContent = 'Αντιγράφηκε!';
+                    } catch (e) { /* clipboard not available */ }
+                });
+                const btnRow = createEl('div', 'icon-toolbar');
+                btnRow.style.marginTop = '0.5rem';
+                btnRow.append(copyBtn, copyStatus);
+
+                host.append(shopTitle, shopNote, ul, btnRow);
+            }
+        }
+
+        render();
+        window.addEventListener('athos:account-changed', render);
+    }
+
     function mountGrowth() {
         initHomeDiscovery();
         initPaschaCalculator();
         initCardGenerator();
         initWidgetGenerator();
         initRecipesFastingBridge();
+        initIngredientFinder();
     }
     mountGrowth();
     if (window.AthosPageNav) window.AthosPageNav.onMount('growth', mountGrowth);

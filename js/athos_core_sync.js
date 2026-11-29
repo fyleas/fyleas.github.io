@@ -100,6 +100,8 @@
             timezone: 'Europe/Athens',
             trackCheckpoints: false,
             simpleMode: false,
+            shortcuts: ['imerologio/index.html', 'akolouthies/index.html', 'mones/index.html', 'anagnostirio/index.html'],
+            filters: { newsUnreadOnly: false },
             layers: { feasts: true, fasting: true, personalCal: true },
             homeOrder: [...DEFAULT_HOME_ORDER],
             syncCategories: {
@@ -271,6 +273,8 @@
             layers: prefs.layers,
             trackCheckpoints: prefs.trackCheckpoints,
             simpleMode: Boolean(prefs.simpleMode),
+            shortcuts: Array.isArray(prefs.shortcuts) ? prefs.shortcuts.slice(0, 5) : undefined,
+            filters: prefs.filters || {},
             homeOrder: prefs.homeOrder,
             syncCategories: prefs.syncCategories
         };
@@ -331,6 +335,15 @@
         if (enabledSlots.includes('preferences') && cloudData.preferences) {
             const cp = cloudData.preferences;
             const curP = readPrefs();
+            // Security fix: NEVER allow remote cloud snapshot to silently flip local sensitive consent from false -> true!
+            const safeSyncCats = { ...curP.syncCategories };
+            if (cp.syncCategories && typeof cp.syncCategories === 'object') {
+                Object.keys(safeSyncCats).forEach((k) => {
+                    if (safeSyncCats[k] === true && cp.syncCategories[k] === false) {
+                        safeSyncCats[k] = false;
+                    }
+                });
+            }
             const merged = {
                 ...curP,
                 calendar: ['old', 'new', 'both'].includes(cp.calendar) ? cp.calendar : curP.calendar,
@@ -341,11 +354,13 @@
                 layers: cp.layers ? { ...curP.layers, ...cp.layers } : curP.layers,
                 trackCheckpoints: typeof cp.trackCheckpoints === 'boolean' ? cp.trackCheckpoints : curP.trackCheckpoints,
                 simpleMode: typeof cp.simpleMode === 'boolean' ? cp.simpleMode : curP.simpleMode,
+                shortcuts: Array.isArray(cp.shortcuts) ? cp.shortcuts.slice(0, 5) : curP.shortcuts,
+                filters: cp.filters && typeof cp.filters === 'object' ? { ...(curP.filters || {}), ...cp.filters } : curP.filters,
                 homeOrder: Array.isArray(cp.homeOrder) && cp.homeOrder.length ? cp.homeOrder : curP.homeOrder,
-                syncCategories: { ...curP.syncCategories, ...(cp.syncCategories || {}) }
+                syncCategories: safeSyncCats
             };
             savePrefs(merged, false);
-            if (cp.profile && (prefsBefore.syncCategories?.profile === true || merged.syncCategories?.profile === true)) {
+            if (cp.profile && prefsBefore.syncCategories?.profile === true) {
                 saveProfile(cp.profile, false);
             }
             localRevs.preferences = Math.max(localRevs.preferences || 0, Number(cp.revision) || 0);
@@ -380,7 +395,9 @@
         if (enabledSlots.includes('follows') && cloudData.follows) {
             if (Array.isArray(cloudData.follows.monasteries)) {
                 const curM = readScopedJSON('athos-followed-monasteries-v1', []);
-                acc.writeKey('athos-followed-monasteries-v1', Array.from(new Set([...(Array.isArray(curM) ? curM : []), ...cloudData.follows.monasteries])).slice(0, 26));
+                const delM = new Set(tombs.monasteryIds || []);
+                const merged = Array.from(new Set([...(Array.isArray(curM) ? curM : []), ...cloudData.follows.monasteries])).filter(id => !delM.has(id)).slice(0, 26);
+                acc.writeKey('athos-followed-monasteries-v1', merged);
                 window.dispatchEvent(new CustomEvent('athos:follows-updated'));
             }
             if (Array.isArray(cloudData.follows.feasts)) {
@@ -392,9 +409,10 @@
             }
             if (cloudData.follows.mapMarks && typeof cloudData.follows.mapMarks === 'object') {
                 const curMM = readScopedJSON(KEYS.myMap, { visited: [], want: [] });
+                const delMap = new Set(tombs.mapMarkIds || []);
                 acc.writeKey(KEYS.myMap, {
-                    visited: Array.from(new Set([...(curMM.visited || []), ...(cloudData.follows.mapMarks.visited || [])])).slice(0, 35),
-                    want: Array.from(new Set([...(curMM.want || []), ...(cloudData.follows.mapMarks.want || [])])).slice(0, 35)
+                    visited: Array.from(new Set([...(curMM.visited || []), ...(cloudData.follows.mapMarks.visited || [])])).filter(id => !delMap.has(id)).slice(0, 35),
+                    want: Array.from(new Set([...(curMM.want || []), ...(cloudData.follows.mapMarks.want || [])])).filter(id => !delMap.has(id)).slice(0, 35)
                 });
             }
             if (Array.isArray(cloudData.follows.churches)) {
@@ -404,11 +422,17 @@
             }
             if (Array.isArray(cloudData.follows.recipes)) {
                 const curRc = readScopedJSON(KEYS.favRecipes, []);
-                acc.writeKey(KEYS.favRecipes, Array.from(new Set([...(Array.isArray(curRc) ? curRc : []), ...cloudData.follows.recipes])).slice(0, 30));
+                const delRc = new Set(tombs.recipeIds || []);
+                acc.writeKey(KEYS.favRecipes, Array.from(new Set([...(Array.isArray(curRc) ? curRc : []), ...cloudData.follows.recipes])).filter(id => !delRc.has(id)).slice(0, 30));
             }
             if (cloudData.follows.mealPlan && typeof cloudData.follows.mealPlan === 'object') {
                 const curMp = readScopedJSON(KEYS.mealPlan, {});
-                acc.writeKey(KEYS.mealPlan, { ...cloudData.follows.mealPlan, ...(curMp || {}) });
+                const mergedMeal = { ...cloudData.follows.mealPlan, ...(curMp || {}) };
+                // Preserve planStartDate: local takes precedence, fall back to cloud
+                if (!mergedMeal.planStartDate && cloudData.follows.mealPlan.planStartDate) {
+                    mergedMeal.planStartDate = cloudData.follows.mealPlan.planStartDate;
+                }
+                acc.writeKey(KEYS.mealPlan, mergedMeal);
             }
             if (Array.isArray(cloudData.follows.newsRead)) {
                 const curNr = readScopedJSON('athos-news-read-v1', []);
@@ -514,6 +538,10 @@
         window.dispatchEvent(new CustomEvent('athos:plan-updated'));
         window.dispatchEvent(new CustomEvent('athos:calendar-updated'));
         window.dispatchEvent(new CustomEvent('athos:feasts-updated'));
+        window.dispatchEvent(new CustomEvent('athos:profile-updated'));
+        window.dispatchEvent(new CustomEvent('athos:reading-updated'));
+        window.dispatchEvent(new CustomEvent('athos:vocab-updated'));
+        window.dispatchEvent(new CustomEvent('athos:meal-updated'));
         return applied;
     }
 
@@ -527,15 +555,18 @@
             return { items: Array.from(bySig.values()).slice(0, 100) };
         }
         if (slot === 'follows') {
+            const delM = new Set((remoteDoc._tombstones?.monasteryIds || []));
+            const delMap = new Set((remoteDoc._tombstones?.mapMarkIds || []));
+            const delRc = new Set((remoteDoc._tombstones?.recipeIds || []));
             return {
-                monasteries: Array.from(new Set([...(remoteDoc.monasteries || []), ...(localSlotData.monasteries || [])])).slice(0, 26),
+                monasteries: Array.from(new Set([...(remoteDoc.monasteries || []), ...(localSlotData.monasteries || [])])).filter(id => !delM.has(id)).slice(0, 26),
                 feasts: localSlotData.feasts || [],
                 mapMarks: {
-                    visited: Array.from(new Set([...(remoteDoc.mapMarks?.visited || []), ...(localSlotData.mapMarks?.visited || [])])).slice(0, 35),
-                    want: Array.from(new Set([...(remoteDoc.mapMarks?.want || []), ...(localSlotData.mapMarks?.want || [])])).slice(0, 35)
+                    visited: Array.from(new Set([...(remoteDoc.mapMarks?.visited || []), ...(localSlotData.mapMarks?.visited || [])])).filter(id => !delMap.has(id)).slice(0, 35),
+                    want: Array.from(new Set([...(remoteDoc.mapMarks?.want || []), ...(localSlotData.mapMarks?.want || [])])).filter(id => !delMap.has(id)).slice(0, 35)
                 },
                 churches: localSlotData.churches || [],
-                recipes: Array.from(new Set([...(remoteDoc.recipes || []), ...(localSlotData.recipes || [])])).slice(0, 30),
+                recipes: Array.from(new Set([...(remoteDoc.recipes || []), ...(localSlotData.recipes || [])])).filter(id => !delRc.has(id)).slice(0, 30),
                 mealPlan: localSlotData.mealPlan || remoteDoc.mealPlan || null,
                 newsRead: Array.from(new Set([...(remoteDoc.newsRead || []), ...(localSlotData.newsRead || [])])).slice(-120)
             };
@@ -735,7 +766,7 @@
         applyGlobalPrefs(readPrefs());
         if (!st.user) {
             hydratedSessions.clear();
-            emitSyncStatus('Λειτουργία επισκέπτη — τοπικά δεδομένα.', 'local');
+            emitSyncStatus('Δημόσια πρόσβαση — συνδεθείτε για προσωπικές εφαρμογές.', 'local');
             return;
         }
         if (st.authLoading) {
