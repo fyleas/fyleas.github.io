@@ -142,6 +142,7 @@ SPRITE = (
     '<symbol id="ico-landmark" viewBox="0 0 24 24"><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/></symbol>'
     '<symbol id="ico-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>'
     '<symbol id="ico-more-horizontal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>'
+    '<symbol id="ico-film" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></symbol>'
     '</svg>'
 )
 
@@ -1002,11 +1003,15 @@ def build():
         ('prosefxes', 'Προσευχές και επικλήσεις', 'pneumatikos-logos/prosefxes/index.html'),
         ('anartiseis', 'Πνευματικές αναρτήσεις', 'pneumatikos-logos/anartiseis/index.html'),
     ]
-    all_posts_html = ''.join(
-        f'<a href="{esc(p["url"])}" target="_blank" rel="noopener noreferrer" class="reading-item">'
-        f'<span>{esc(p["title"])}</span><span class="reading-item-cta">YouTube →</span></a>'
-        for p in DATA['posts']
-    )
+    def reading_video_item(p):
+        return (
+            f'<a href="{esc(p["url"])}" target="_blank" rel="noopener noreferrer" class="reading-item" '
+            f'aria-label="{esc(p["title"])} — Προβολή βίντεο">'
+            f'<span>{esc(p["title"])}</span>'
+            f'<span class="reading-item-cta reading-item-icon" title="Προβολή βίντεο">{ico_svg("film", 20)}</span></a>'
+        )
+
+    all_posts_html = ''.join(reading_video_item(p) for p in DATA['posts'])
     pl_cards = hub_cards(
         'pneumatikos-logos/index.html',
         [
@@ -1035,12 +1040,7 @@ def build():
         group='pneumatikos-logos/index.html',
     )
     for k, title, slug in post_cats:
-        items_html = ''.join(
-            f'<a href="{esc(p["url"])}" target="_blank" rel="noopener noreferrer" class="reading-item">'
-            f'<span>{esc(p["title"])}</span><span class="reading-item-cta">YouTube →</span></a>'
-            for p in DATA['posts']
-            if p['category'] == k
-        )
+        items_html = ''.join(reading_video_item(p) for p in DATA['posts'] if p['category'] == k)
         sub_body = f'''
         <section class="page-section"><div class="wrap">
             {page_intro('Πνευματικός Λόγος', title)}

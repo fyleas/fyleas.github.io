@@ -3021,3 +3021,12 @@ body.athos-kiosk-mode .clock-value {
         display: none !important;
     }
 }
+
+.reading-item-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-gold);
+    flex-shrink: 0;
+}
+
