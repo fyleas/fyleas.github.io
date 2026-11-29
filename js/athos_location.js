@@ -96,19 +96,34 @@
         document.querySelectorAll('[data-qr-host]').forEach((host) => {
             if (host.dataset.qrRendered === '1') return;
             host.dataset.qrRendered = '1';
-            const rawUrl = host.dataset.qrUrl || window.location.href;
+            let rawUrl = host.dataset.qrUrl || window.location.href;
+            if (window.location.search && host.dataset.qrUrl) {
+                try {
+                    const curU = new URL(window.location.href);
+                    const defU = new URL(host.dataset.qrUrl, window.location.href);
+                    if (curU.pathname.replace(/index\.html$/, '') === defU.pathname.replace(/index\.html$/, '')) {
+                        rawUrl = window.location.href;
+                    }
+                } catch (e) {}
+            }
             let fullUrl = rawUrl;
             try {
                 const u = new URL(rawUrl, 'https://fyleas.github.io/');
-                fullUrl = u.hostname === '127.0.0.1' ? `https://fyleas.github.io${u.pathname}` : u.href;
+                fullUrl = (u.hostname === '127.0.0.1' || u.hostname === 'localhost')
+                    ? `https://fyleas.github.io${u.pathname}${u.search}`
+                    : u.href;
             } catch (e) {}
 
             const svg = window.AthosQR.createSvg(fullUrl, Number(host.dataset.qrSize || 148));
             const wrap = createEl('div', 'qr-card-inner');
-            const lbl = createEl('p', 'muted-sub', `QR: ${fullUrl}`);
+            const targetTitle = host.dataset.qrLabel || document.title.split('|')[0].trim() || 'Σύνδεσμος';
+            const lbl = createEl('p', 'muted-sub', `Σάρωση QR: ${targetTitle}`);
+            const linkEl = createEl('a', 'muted-sub', fullUrl);
+            linkEl.href = fullUrl;
+            linkEl.style.wordBreak = 'break-all';
             const Ico = window.AthosIcons;
             const dl = Ico
-                ? Ico.makeControl({ icon: 'download', label: `Λήψη κωδικού QR (SVG) για ${fullUrl}`, tooltip: 'Λήψη QR (SVG)', labeled: true, shortLabel: 'QR (SVG)' })
+                ? Ico.makeControl({ icon: 'download', label: `Λήψη κωδικού QR (SVG) για ${targetTitle}`, tooltip: 'Λήψη QR (SVG)', labeled: true, shortLabel: 'QR (SVG)' })
                 : createEl('button', 'control-btn mini-save-btn', 'Λήψη QR (SVG)');
             dl.type = 'button';
             dl.addEventListener('click', () => {
@@ -120,7 +135,7 @@
                 a.click();
                 setTimeout(() => URL.revokeObjectURL(a.href), 1200);
             });
-            wrap.append(svg, lbl, dl);
+            wrap.append(svg, lbl, linkEl, dl);
             host.append(wrap);
         });
     }

@@ -543,10 +543,14 @@
             setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 
             if (pQrBox && window.AthosQR) {
+                const curHref = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')
+                    ? `https://fyleas.github.io${window.location.pathname}${window.location.search}`
+                    : window.location.href;
                 pQrBox.replaceChildren(
                     createEl('p', 'fast-main', `Πρόγραμμα: ${pName}`),
                     createEl('p', 'muted-sub', `${svcTitle} (${sTime}–${eTime}) · Εξήχθη σε .ics`),
-                    window.AthosQR.createSvg(`https://fyleas.github.io/akolouthies/`, 136)
+                    window.AthosQR.createSvg(curHref, 136),
+                    createEl('p', 'muted-sub', `Σύνδεσμος: ${pName}`)
                 );
             }
             if (pBuilderStatus) pBuilderStatus.textContent = `Δημιουργήθηκε το πρόγραμμα για «${pName}», αποθηκεύτηκε τοπικά στη λίστα & κατέβηκε το .ics.`;
@@ -1136,10 +1140,10 @@
                 label: '10ος αιώνας',
                 title: 'Η οργάνωση της Αθωνικής Κοινοβιακής Πολιτείας (10ος αι.)',
                 events: [
-                    { yr: '963 μ.Χ.', exact: true, title: 'Ίδρυση Ι.Μ. Μεγίστης Λαύρας υπό Οσίου Αθανασίου', moni: 'mones/moni-01/index.html', linkLabel: 'Σελίδα Ι.Μ. Μεγίστης Λαύρας →', desc: 'Το αρχαιότερο και πρώτο στην Ιερά Τάξη κοινοβιακό καθίδρυμα του Άθωνα.' },
-                    { yr: '972 μ.Χ.', exact: true, title: 'Τυπικό του Ιωάννη Τσιμισκή (Τράγος)', moni: 'piges/index.html', linkLabel: 'Πηγές & Ιστορικά Τεκμήρια →', desc: 'Πρώτος καταστατικός χάρτης της Αθωνικής Πολιτείας στις Καρυές.' },
-                    { yr: '~972 μ.Χ.', exact: false, title: 'Ίδρυση Ι.Μ. Βατοπεδίου (2η στην Ιερά Τάξη)', moni: 'mones/moni-02/index.html', linkLabel: 'Σελίδα Ι.Μ. Βατοπεδίου →', desc: 'Προσεγγιστική χρονολόγηση βάσει της αγιορείτικης παράδοσης.' },
-                    { yr: '~980 μ.Χ.', exact: false, title: 'Ίδρυση Ι.Μ. Ιβήρων (3η στην Ιερά Τάξη)', moni: 'mones/moni-03/index.html', linkLabel: 'Σελίδα Ι.Μ. Ιβήρων →', desc: 'Γεωργιανή και βυζαντινή κτιτορική παράδοση (Όσιος Ιωάννης & Ευθύμιος).' }
+                    { yr: '963 μ.Χ.', exact: true, title: 'Ίδρυση Ι.Μ. Μεγίστης Λαύρας υπό Οσίου Αθανασίου', moni: 'mones/moni-01/index.html', linkLabel: 'Επικοινωνία Μονής →', extUrl: 'https://www.mountathos.org/el-GR/Athonikos-Leimon.aspx', extLabel: 'Αθωνικός Λειμών (Κιβωτός) ↗', history: 'Ο Όσιος Αθανάσιος ο Αθωνίτης ίδρυσε τη Μεγίστη Λαύρα το 963 μ.Χ. με χορηγία του αυτοκράτορα Νικηφόρου Φωκά, καθιερώνοντας το κοινοβιακό σύστημα στον Άθωνα.', desc: 'Το αρχαιότερο και πρώτο στην Ιερά Τάξη κοινοβιακό καθίδρυμα του Άθωνα.' },
+                    { yr: '972 μ.Χ.', exact: true, title: 'Τυπικό του Ιωάννη Τσιμισκή (Τράγος)', moni: 'piges/index.html', linkLabel: 'Πηγές & Ιστορικά Τεκμήρια →', extUrl: 'https://www.mountathos.org/el-GR/History.aspx', extLabel: 'Ιστορία Αγίου Όρους (Κιβωτός) ↗', history: 'Ο πρώτος σωζόμενος καταστατικός χάρτης (Τυπικό) του Αγίου Όρους, γραμμένος σε περγαμηνή από δέρμα τράγου, που ρύθμισε τη διοίκηση του Πρώτου και των μονών.', desc: 'Πρώτος καταστατικός χάρτης της Αθωνικής Πολιτείας στις Καρυές.' },
+                    { yr: '~972 μ.Χ.', exact: false, title: 'Ίδρυση Ι.Μ. Βατοπεδίου (2η στην Ιερά Τάξη)', moni: 'mones/moni-02/index.html', linkLabel: 'Επικοινωνία Μονής →', extUrl: 'https://www.vatopedi.gr/', extLabel: 'Επίσημη Ιστορία Ι.Μ. Βατοπεδίου ↗', history: 'Ιδρύθηκε περί το 972–985 μ.Χ. από τους τρεις ευγενείς Αδριανουπολίτες μοναχούς Αθανάσιο, Νικόλαο και Αντώνιο, μαθητές του Οσίου Αθανασίου, επί ερειπίων παλαιοχριστιανικού ναού.', desc: 'Προσεγγιστική χρονολόγηση βάσει της αγιορείτικης παράδοσης.' },
+                    { yr: '~980 μ.Χ.', exact: false, title: 'Ίδρυση Ι.Μ. Ιβήρων (3η στην Ιερά Τάξη)', moni: 'mones/moni-03/index.html', linkLabel: 'Επικοινωνία Μονής →', extUrl: 'https://www.mountathos.org/el-GR/Athonikos-Leimon.aspx', extLabel: 'Αθωνικός Λειμών (Κιβωτός) ↗', history: 'Ιδρύθηκε περί το 980 μ.Χ. από τους Οσίους Ιωάννη και Ευθύμιο τους Ιβηρίτες και τον Ιωάννη Τορνίκιο, στη θέση της αρχαιότερης Μονής Κλήμεντος.', desc: 'Γεωργιανή και βυζαντινή κτιτορική παράδοση (Όσιος Ιωάννης & Ευθύμιος).' }
                 ]
             },
             {
@@ -1147,8 +1151,8 @@
                 label: '11ος–12ος αι.',
                 title: 'Διακλάδωση & Παν-Ορθόδοξη Ακτινοβολία (11ος–12ος αι.)',
                 events: [
-                    { yr: '1045 μ.Χ.', exact: true, title: 'Τυπικό Κωνσταντίνου Θ΄ Μονομάχου', moni: 'piges/index.html', linkLabel: 'Πηγές & Ιστορικά Τεκμήρια →', desc: 'Θεσμική εδραίωση του Άβατου και της διοίκησης του Αγίου Όρους.' },
-                    { yr: '1198 μ.Χ.', exact: true, title: 'Ίδρυση Ι.Μ. Χιλανδαρίου (4η στην Ιερά Τάξη)', moni: 'mones/moni-04/index.html', linkLabel: 'Σελίδα Ι.Μ. Χιλανδαρίου →', desc: 'Κτίτορες Άγιος Σάββας και Όσιος Συμεών (Σερβικό μοναστήρι).' }
+                    { yr: '1045 μ.Χ.', exact: true, title: 'Τυπικό Κωνσταντίνου Θ΄ Μονομάχου', moni: 'piges/index.html', linkLabel: 'Πηγές & Ιστορικά Τεκμήρια →', extUrl: 'https://www.mountathos.org/el-GR/History.aspx', extLabel: 'Ιστορία Αγίου Όρους (Κιβωτός) ↗', history: 'Το δεύτερο Τυπικό του Αγίου Όρους (1045 μ.Χ.) που καθιέρωσε επίσημα την ονομασία «Άγιον Όρος» και το Άβατο.', desc: 'Θεσμική εδραίωση του Άβατου και της διοίκησης του Αγίου Όρους.' },
+                    { yr: '1198 μ.Χ.', exact: true, title: 'Ίδρυση Ι.Μ. Χιλανδαρίου (4η στην Ιερά Τάξη)', moni: 'mones/moni-04/index.html', linkLabel: 'Επικοινωνία Μονής →', extUrl: 'https://www.mountathos.org/el-GR/Athonikos-Leimon.aspx', extLabel: 'Αθωνικός Λειμών (Κιβωτός) ↗', history: 'Ανακαινίστηκε το 1198 μ.Χ. με χρυσόβουλο του Αλεξίου Γ΄ Αγγέλου από τον Άγιο Σάββα και τον πατέρα του Όσιο Συμεών (Στέφανο Νεμάνια).', desc: 'Κτίτορες Άγιος Σάββας και Όσιος Συμεών (Σερβικό μοναστήρι).' }
                 ]
             },
             {
@@ -1156,9 +1160,9 @@
                 label: '14ος αιώνας',
                 title: 'Ησυχαστική Αναγέννηση & Νέες Ιδρύσεις (14ος αι.)',
                 events: [
-                    { yr: '1363 μ.Χ.', exact: true, title: 'Ίδρυση Ι.Μ. Παντοκράτορος (7η στην Ιερά Τάξη)', moni: 'mones/moni-07/index.html', linkLabel: 'Σελίδα Ι.Μ. Παντοκράτορος →', desc: 'Κτιτορικό έργο των αδελφών Αλεξίου & Ιωάννη στη ΒΑ ακτή.' },
-                    { yr: '1375 μ.Χ.', exact: true, title: 'Ίδρυση Ι.Μ. Διονυσίου (5η στην Ιερά Τάξη)', moni: 'mones/moni-05/index.html', linkLabel: 'Σελίδα Ι.Μ. Διονυσίου →', desc: 'Κτισμένη σε απόκρημνο βράχο υπό Οσίου Διονυσίου.' },
-                    { yr: '~1363 μ.Χ.', exact: false, title: 'Εδραίωση Ι.Μ. Κουτλουμουσίου (6η στην Ιερά Τάξη)', moni: 'mones/moni-06/index.html', linkLabel: 'Σελίδα Ι.Μ. Κουτλουμουσίου →', desc: 'Πλησίον των Καρυών (προσεγγιστική χρονολόγηση).' }
+                    { yr: '1363 μ.Χ.', exact: true, title: 'Ίδρυση Ι.Μ. Παντοκράτορος (7η στην Ιερά Τάξη)', moni: 'mones/moni-07/index.html', linkLabel: 'Επικοινωνία Μονής →', extUrl: 'https://pantokrator.gr/', extLabel: 'Ιστορία Ι.Μ. Παντοκράτορος ↗', history: 'Ιδρύθηκε το 1363 μ.Χ. από τον μέγα στρατοπεδάρχη Αλέξιο και τον μέγα πριμικήριο Ιωάννη, αδελφούς εκ Κωνσταντινουπόλεως.', desc: 'Κτιτορικό έργο των αδελφών Αλεξίου & Ιωάννη στη ΒΑ ακτή.' },
+                    { yr: '1375 μ.Χ.', exact: true, title: 'Ίδρυση Ι.Μ. Διονυσίου (5η στην Ιερά Τάξη)', moni: 'mones/moni-05/index.html', linkLabel: 'Επικοινωνία Μονής →', extUrl: 'https://www.mountathos.org/el-GR/Athonikos-Leimon.aspx', extLabel: 'Αθωνικός Λειμών (Κιβωτός) ↗', history: 'Ιδρύθηκε το 1375 μ.Χ. από τον Όσιο Διονύσιο εκ Κορησού Καστοριάς με χορηγία του αυτοκράτορα Τραπεζούντας Αλεξίου Γ΄ Κομνηνού.', desc: 'Κτισμένη σε απόκρημνο βράχο υπό Οσίου Διονυσίου.' },
+                    { yr: '~1363 μ.Χ.', exact: false, title: 'Εδραίωση Ι.Μ. Κουτλουμουσίου (6η στην Ιερά Τάξη)', moni: 'mones/moni-06/index.html', linkLabel: 'Επικοινωνία Μονής →', extUrl: 'https://www.mountathos.org/el-GR/Athonikos-Leimon.aspx', extLabel: 'Αθωνικός Λειμών (Κιβωτός) ↗', history: 'Ανακαινίστηκε τον 14ο αιώνα με τη συνδρομή των ηγεμόνων της Βλαχίας και του Οσίου Χαρίτωνος του εκ Κουτλουμουσίου.', desc: 'Πλησίον των Καρυών (προσεγγιστική χρονολόγηση).' }
                 ]
             },
             {
@@ -1166,8 +1170,8 @@
                 label: '20ός αι.–Σήμερα',
                 title: 'Αρχειακές Φωτογραφίες, Χάρτες & Ψηφιακές Περιηγήσεις',
                 events: [
-                    { yr: '1903–1960', exact: false, title: 'Ιστορικό Φωτογραφικό Αρχείο & Χάρτες', moni: 'odoiporiko/xartes/index.html', linkLabel: 'Άνοιγμα Χαρτών & Αρχείου →', desc: 'Τεκμήρια από τα προσκυνήματα, 7 χάρτες της Αθωνικής Πολιτείας & Ερήμου.' },
-                    { yr: 'Σύγχρονη', exact: false, title: 'Επίσημες Ψηφιακές Περιηγήσεις Κιβωτού & Βατοπαιδίου', moni: 'perihgiseis/index.html', linkLabel: 'Άνοιγμα Ψηφιακών Περιηγήσεων →', desc: 'Άμεση διασύνδεση με τις επίσημες διαδικτυακές ψηφιακές περιηγήσεις.' }
+                    { yr: '1903–1960', exact: false, title: 'Ιστορικό Φωτογραφικό Αρχείο & Χάρτες', moni: 'odoiporiko/xartes/index.html', linkLabel: 'Άνοιγμα Χαρτών & Αρχείου →', history: 'Συλλογή ιστορικών χαρτών και αρχειακών τεκμηρίων της Αθωνικής Πολιτείας και της Ερήμου του Άθωνα.', desc: 'Τεκμήρια από τα προσκυνήματα, 7 χάρτες της Αθωνικής Πολιτείας & Ερήμου.' },
+                    { yr: 'Σύγχρονη', exact: false, title: 'Επίσημες Ψηφιακές Περιηγήσεις Κιβωτού & Βατοπαιδίου', moni: 'perihgiseis/index.html', linkLabel: 'Άνοιγμα Ψηφιακών Περιηγήσεων →', history: 'Ψηφιακή πρόσβαση στα επίσημα προσκυνητάρια της Ιεράς Κοινότητας (Αθωνική Ψηφιακή Κιβωτός).', desc: 'Άμεση διασύνδεση με τις επίσημες διαδικτυακές ψηφιακές περιηγήσεις.' }
                 ]
             }
         ];
@@ -1191,9 +1195,29 @@
                 const h3 = createEl('h3', '', ev.title);
                 c.append(h3);
                 c.append(createEl('p', 'muted-sub', ev.desc));
+                if (ev.history) {
+                    const det = document.createElement('details');
+                    det.style.margin = '0.45rem 0';
+                    const sum = createEl('summary', 'control-btn', 'Ιστορικό Τεκμήριο & Ίδρυση');
+                    sum.style.display = 'inline-block';
+                    sum.style.cursor = 'pointer';
+                    const histP = createEl('p', 'live-note', ev.history);
+                    histP.style.marginTop = '0.45rem';
+                    det.append(sum, histP);
+                    c.append(det);
+                }
+                const linksWrap = createEl('div', 'icon-toolbar');
+                if (ev.extUrl) {
+                    const extA = createEl('a', 'control-btn', ev.extLabel || 'Ιστορική Πηγή ↗');
+                    extA.href = ev.extUrl;
+                    extA.target = '_blank';
+                    extA.rel = 'noopener noreferrer';
+                    linksWrap.append(extA);
+                }
                 const link = createEl('a', 'hub-card-link', ev.linkLabel || 'Περισσότερα →');
                 link.href = relToRoot(ev.moni);
-                c.append(link);
+                linksWrap.append(link);
+                c.append(linksWrap);
                 bodyHost.append(c);
             });
         }
