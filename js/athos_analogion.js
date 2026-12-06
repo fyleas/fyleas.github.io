@@ -55,36 +55,34 @@
     }
 
     function loadPrefs() {
+        const defaults = { fontSize: 'normal', lineHeight: 'normal', lastSection: 'eortes' };
+        prefs = { ...defaults };
         const acc = getAccount();
-        if (!acc || !acc.isSignedIn()) {
-            prefs = { fontSize: 'normal', lineHeight: 'normal', lastSection: 'eortes' };
-            return;
-        }
-        const saved = acc.readKey(PREFS_KEY, null);
+        const saved = acc ? acc.readKey(PREFS_KEY, null) : (() => {
+            try { return JSON.parse(localStorage.getItem(PREFS_KEY) || 'null'); } catch (e) { return null; }
+        })();
         if (saved && typeof saved === 'object') {
             prefs = {
-                fontSize: FONT_SIZES[saved.fontSize] ? saved.fontSize : 'normal',
-                lineHeight: LINE_HEIGHTS[saved.lineHeight] ? saved.lineHeight : 'normal',
-                lastSection: saved.lastSection || 'eortes'
+                fontSize: FONT_SIZES[saved.fontSize] ? saved.fontSize : defaults.fontSize,
+                lineHeight: LINE_HEIGHTS[saved.lineHeight] ? saved.lineHeight : defaults.lineHeight,
+                lastSection: saved.lastSection || defaults.lastSection
             };
         }
     }
 
     function savePrefs(showFeedback) {
         const acc = getAccount();
-        if (!acc || !acc.isSignedIn()) {
-            if (acc && typeof acc.requireAuth === 'function') {
-                acc.requireAuth('Αποθήκευση προτιμήσεων αναλογίου');
-            }
-            return false;
-        }
-        const res = acc.writeKey(PREFS_KEY, { ...prefs }, null);
+        const res = acc ? acc.writeKey(PREFS_KEY, { ...prefs }, null) : (() => {
+            try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); return { ok: true }; } catch (e) { return { ok: false }; }
+        })();
         if (!res || !res.ok) {
             if (showFeedback) setStatus('Δεν αποθηκεύτηκαν οι προτιμήσεις.');
             return false;
         }
         if (showFeedback) {
-            setStatus('Οι προτιμήσεις ανάγνωσης και η τελευταία ενότητα αποθηκεύτηκαν τοπικά στον λογαριασμό σας.');
+            setStatus(acc && acc.isSignedIn()
+                ? 'Οι προτιμήσεις ανάγνωσης και η τελευταία ενότητα αποθηκεύτηκαν τοπικά στον λογαριασμό σας.'
+                : 'Οι προτιμήσεις ανάγνωσης αποθηκεύτηκαν τοπικά στη συσκευή σας.');
         }
         return true;
     }

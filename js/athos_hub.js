@@ -610,7 +610,21 @@
         const READ_KEY = 'athos-news-read-v1';
         let activeTopic = 'all';
         let enabledSources = new Set();
+        let sourcesInitialized = false;
         let newsPayload = window.ATHOS_NEWS || null;
+
+        function initEnabledSources() {
+            const savedList = window.AthosCore?.readPrefs?.()?.filters?.newsSources;
+            if (Array.isArray(savedList)) {
+                enabledSources = new Set(savedList.map(String));
+                sourcesInitialized = true;
+                return;
+            }
+            if (newsPayload?.sources) {
+                enabledSources = new Set(newsPayload.sources.filter((s) => s.ok && !s.needsReview && s.count > 0).map((s) => s.id));
+                sourcesInitialized = true;
+            }
+        }
 
         function getReadSet() {
             try {
@@ -634,20 +648,23 @@
 
         function renderSourceChecks() {
             if (!sourceBox || !newsPayload?.sources) return;
+            if (!sourcesInitialized) initEnabledSources();
             sourceBox.replaceChildren();
             newsPayload.sources.forEach((s) => {
                 if (!s.ok) return;
-                if (!s.needsReview && !enabledSources.has(s.id) && enabledSources.size === 0) {
-                    // Default enable all verified clean sources (not needsReview unless toggled)
-                }
                 const lbl = document.createElement('label');
                 lbl.className = 'news-source-chk';
                 const cb = document.createElement('input');
                 cb.type = 'checkbox';
                 cb.checked = enabledSources.has(s.id);
                 cb.addEventListener('change', () => {
+                    sourcesInitialized = true;
                     if (cb.checked) enabledSources.add(s.id);
                     else enabledSources.delete(s.id);
+                    if (window.AthosCore?.savePrefs) {
+                        const p = window.AthosCore.readPrefs();
+                        window.AthosCore.savePrefs({ ...p, filters: { ...(p.filters || {}), newsSources: Array.from(enabledSources) } });
+                    }
                     renderItems();
                 });
                 const span = createEl('span', '', `${s.name} (${s.count})${s.needsReview ? ' · προαιρετική' : ''}`);
@@ -672,7 +689,7 @@
         function getFilteredItems(readSet) {
             const onlyUnread = Boolean(unreadToggle?.checked);
             return (newsPayload?.items || []).filter((it) => {
-                if (enabledSources.size && !enabledSources.has(it.sourceId)) return false;
+                if (sourcesInitialized && !enabledSources.has(it.sourceId)) return false;
                 if (activeTopic !== 'all' && it.topic !== activeTopic) return false;
                 if (onlyUnread && readSet.has(it.id)) return false;
                 return true;
@@ -697,7 +714,7 @@
             const readSet = getReadSet();
             const filtered = getFilteredItems(readSet);
             const allMatchingTopicAndSource = (newsPayload.items || []).filter((it) => {
-                if (enabledSources.size && !enabledSources.has(it.sourceId)) return false;
+                if (sourcesInitialized && !enabledSources.has(it.sourceId)) return false;
                 if (activeTopic !== 'all' && it.topic !== activeTopic) return false;
                 return true;
             });
@@ -787,9 +804,7 @@
                 if (statusEl) statusEl.textContent = 'Το τοπικό αρχείο ειδήσεων δεν είναι διαθέσιμο.';
                 return;
             }
-            (newsPayload.sources || []).forEach((s) => {
-                if (s.ok && !s.needsReview && s.count > 0) enabledSources.add(s.id);
-            });
+            initEnabledSources();
             renderSourceChecks();
             renderItems();
         }

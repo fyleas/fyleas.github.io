@@ -180,6 +180,24 @@
             grid.append(c);
         }
 
+        const INTEREST_ROUTES = [
+            { keys: ['psalms', 'ψαλτική', 'ύμνοι', 'psalm'], title: 'Ψηφιακό Αναλόγιο (Ύμνοι & Τυπικό)', href: 'analogio/index.html', kicker: 'Βάσει ενδιαφέροντος · Ψαλτική' },
+            { keys: ['patristics', 'πατερικά', 'ευαγγέλιο'], title: 'Ευαγγέλιο 1904 & Πατέρες', href: 'evangelio/index.html', kicker: 'Βάσει ενδιαφέροντος · Πατερικά' },
+            { keys: ['fasting', 'νηστεία', 'συνταγές'], title: 'Νηστειολόγιο & Αγιορείτικες Συνταγές', href: 'syntages/index.html', kicker: 'Βάσει ενδιαφέροντος · Νηστεία' },
+            { keys: ['pilgrimage', 'προσκύνημα', 'monasteries'], title: 'Σχεδιαστής Προσκυνήματος & Μονοπάτια', href: 'proskynima/index.html', kicker: 'Βάσει ενδιαφέροντος · Προσκύνημα' }
+        ];
+        const profInterests = new Set((prof.interests || []).map((x) => String(x || '').toLowerCase()));
+        const matchedInterest = INTEREST_ROUTES.find((r) => r.keys.some((k) => profInterests.has(k)));
+        if (matchedInterest) {
+            const c = createEl('article', 'hub-card');
+            c.append(createEl('span', 'hub-card-kicker', matchedInterest.kicker));
+            c.append(createEl('h3', '', matchedInterest.title));
+            const aInt = createEl('a', 'hub-card-link', 'Άνοιγμα →');
+            aInt.href = relToRoot(matchedInterest.href);
+            c.append(aInt);
+            grid.append(c);
+        }
+
         if (nextOccs.length) {
             const ev = nextOccs[0];
             const c = createEl('article', 'hub-card');
@@ -685,36 +703,41 @@
             const raw = el.dataset.trackId || el.getAttribute('src') || 'ymnos-psalm-135';
             return String(raw).split('/').pop().split('?')[0] || 'ymnos-psalm-135';
         };
-        const trackTitle = (primaryAudio.dataset.trackTitle
+        const defaultTrackTitle = (primaryAudio.dataset.trackTitle
             || qs('.reading-card h2, .reading-card h1')?.textContent?.trim()
             || 'Ἐξομολογεῖσθε τῷ Κυρίῳ (Ψαλμὸς ρλε΄)').slice(0, 140);
         const trackPageUrl = resolveSiteRelUrl(window.location.search || '');
+        const lastSavedByTrack = new Map();
 
         audios.forEach((audioEl) => {
             if (audioEl.dataset.cpAudioBound) return;
             audioEl.dataset.cpAudioBound = '1';
             wsUnsubs.push(() => { delete audioEl.dataset.cpAudioBound; });
             const tId = normTrackId(audioEl);
+            const elTrackTitle = (audioEl.dataset.trackTitle
+                || audioEl.closest('.reading-card, .hub-card, article')?.querySelector('h2, h3, h1')?.textContent?.trim()
+                || defaultTrackTitle).slice(0, 140);
             const saveAudioPos = (forceReset) => {
                 if (!readPrefs().trackCheckpoints || acc.isStale(capUid, capEpoch)) return;
                 if (forceReset) {
                     const cur = readCheckpoints();
-                    if (cur.lastAudio) {
+                    if (cur.lastAudio && (!cur.lastAudio.trackId || cur.lastAudio.trackId === tId)) {
                         cur.lastAudio = { ...cur.lastAudio, seconds: 0 };
                         writeCheckpoints(cur);
                     }
-                    lastSavedSec = 0;
+                    lastSavedByTrack.set(tId, 0);
                     return;
                 }
                 if (!Number.isFinite(audioEl.currentTime) || audioEl.currentTime < 3) return;
                 if (Number.isFinite(audioEl.duration) && audioEl.duration > 10 && audioEl.currentTime >= audioEl.duration - 2) return;
                 const sec = Math.floor(audioEl.currentTime);
-                if (Math.abs(sec - lastSavedSec) < 8) return;
-                lastSavedSec = sec;
+                const prevSec = lastSavedByTrack.get(tId) || 0;
+                if (Math.abs(sec - prevSec) < 8) return;
+                lastSavedByTrack.set(tId, sec);
                 const cur = readCheckpoints();
                 cur.lastAudio = {
                     trackId: tId,
-                    title: trackTitle,
+                    title: elTrackTitle,
                     url: trackPageUrl,
                     seconds: sec,
                     duration: Number.isFinite(audioEl.duration) ? Math.floor(audioEl.duration) : 0
@@ -934,7 +957,8 @@
         'readingPaths', 'gospelVocab', 'personalFeasts', 'familyFeasts',
         'personalEvents', 'personalEventNotes', 'collections', 'preferences',
         'checkpoints', 'tripPlan', 'tripsHistory', 'studyPlanner',
-        'pantry', 'feastChecklists', 'pilgrimageReadiness'
+        'pantry', 'feastChecklists', 'pilgrimageReadiness',
+        'analogionPrefs', 'pilgrimOffice', 'gpxTracks', 'newsRead'
     ];
     const BACKUP_TOUCHED_KEYS = [
         'athos-profile-v1', 'athos-library-v2', 'athos-followed-monasteries-v1',
@@ -943,7 +967,9 @@
         'athos-gospel-vocab-v1', KEYS.feasts, KEYS.familyFeasts, KEYS.events,
         KEYS.eventNotes, KEYS.collections, KEYS.prefs, KEYS.reading,
         'athos-pilgrimage-plan-v1', KEYS.tripsHistory, 'athos-study-planner-v1',
-        'athos-pantry-v1', 'athos-feast-checklists-v1', 'athos-pilgrimage-readiness-v1'
+        'athos-pantry-v1', 'athos-feast-checklists-v1', 'athos-pilgrimage-readiness-v1',
+        'athos-analogion-prefs-v1', 'athos-pilgrim-office-v1', 'athos-gpx-tracks-v1',
+        'athos-news-read-v1'
     ];
 
     function isPlainObj(v) {
@@ -1107,6 +1133,18 @@
             if (isPlainObj(data.feastChecklists)) ensureWrite(acc.writeKey('athos-feast-checklists-v1', data.feastChecklists, null));
             if (isPlainObj(data.pilgrimageReadiness) && Array.isArray(data.pilgrimageReadiness.tasks)) {
                 ensureWrite(acc.writeKey('athos-pilgrimage-readiness-v1', data.pilgrimageReadiness, null));
+            }
+            if (isPlainObj(data.analogionPrefs)) {
+                ensureWrite(acc.writeKey('athos-analogion-prefs-v1', data.analogionPrefs, null));
+            }
+            if (isPlainObj(data.pilgrimOffice)) {
+                ensureWrite(acc.writeKey('athos-pilgrim-office-v1', data.pilgrimOffice, null));
+            }
+            if (Array.isArray(data.gpxTracks)) {
+                ensureWrite(acc.writeKey('athos-gpx-tracks-v1', data.gpxTracks.filter((x) => isPlainObj(x)).slice(0, 20), null));
+            }
+            if (Array.isArray(data.newsRead)) {
+                ensureWrite(acc.writeKey('athos-news-read-v1', data.newsRead.filter((x) => typeof x === 'string').slice(-120), 'follows'));
             }
             return { ok: true, importedCount, skippedCount, skippedReasons };
         } catch (writeErr) {
@@ -2356,7 +2394,11 @@
                     studyPlanner: readScopedJSON('athos-study-planner-v1', null),
                     pantry: readScopedJSON('athos-pantry-v1', null),
                     feastChecklists: readScopedJSON('athos-feast-checklists-v1', {}),
-                    pilgrimageReadiness: readScopedJSON('athos-pilgrimage-readiness-v1', null)
+                    pilgrimageReadiness: readScopedJSON('athos-pilgrimage-readiness-v1', null),
+                    analogionPrefs: readScopedJSON('athos-analogion-prefs-v1', null),
+                    pilgrimOffice: readScopedJSON('athos-pilgrim-office-v1', null),
+                    gpxTracks: readScopedJSON('athos-gpx-tracks-v1', []),
+                    newsRead: readScopedJSON('athos-news-read-v1', [])
                 };
                 const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
                 const a = document.createElement('a');

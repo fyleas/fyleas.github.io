@@ -962,4 +962,45 @@ function loadSyncRuntime(opts = {}) {
     assert.ok(prHtml.includes('athos_qr.js'), 'proskynima must include athos_qr.js');
 }
 
+// 18. Ontological ownership & complete backup: Analogion guest accessibility, Pilgrim Office/GPX/NewsRead isolation & full backup roundtrip
+{
+    const { ctx, signInAs } = loadSyncRuntime({ withLive: true, withWorkspace: true });
+    const { AthosAccount: acc, AthosBackup: backup } = ctx;
+
+    // Guest can persist local device accessibility prefs (athos-analogion-prefs-v1) without sign-in
+    const guestAna = acc.writeKey('athos-analogion-prefs-v1', { fontSize: 'large', lineHeight: 'relaxed', lastSection: 'psaltiki' }, null);
+    assert.equal(guestAna.ok, true, 'Analogion accessibility prefs must save locally for guest without forcing login');
+    assert.equal(acc.readKey('athos-analogion-prefs-v1', null)?.fontSize, 'large');
+
+    // Account-owned keys (pilgrim-office, gpx-tracks, news-read) are denied in guest mode
+    assert.equal(acc.writeKey('athos-pilgrim-office-v1', { monasteryId: 'moni-01' }, null).ok, false, 'Pilgrim office must reject guest write');
+    assert.equal(acc.writeKey('athos-gpx-tracks-v1', [{ id: 'g-1', name: 'Route' }], null).ok, false, 'GPX tracks must reject guest write');
+    assert.equal(acc.writeKey('athos-news-read-v1', ['news-1'], 'follows').ok, false, 'News read state must reject guest write');
+
+    // Full JSON backup recognizes & restores analogionPrefs, pilgrimOffice, gpxTracks & newsRead for signed-in user A only
+    await signInAs('user-backup-A');
+    assert.equal(acc.readKey('athos-analogion-prefs-v1', null), null, 'Signed-in user must not silently inherit guest analogion prefs');
+
+    const resImp = backup.importPayload({
+        schemaVersion: '3.1',
+        analogionPrefs: { fontSize: 'xlarge', lineHeight: 'normal', lastSection: 'eortes' },
+        pilgrimOffice: { visitType: 'repeat', port: 'ouranoupoli', monasteryId: 'moni-04', arrivalDate: '2027-05-10', nights: 3 },
+        gpxTracks: [{ id: 'gpx-1', name: 'Διαδρομή Καρυές–Ιβήρων', points: 42 }],
+        newsRead: ['art-101', 'art-102']
+    }, 'user-backup-A', acc.getEpoch());
+    assert.equal(resImp.ok, true, 'Full backup containing only newly added sections must succeed');
+    assert.equal(acc.readKey('athos-analogion-prefs-v1', null)?.fontSize, 'xlarge');
+    assert.equal(acc.readKey('athos-pilgrim-office-v1', null)?.monasteryId, 'moni-04');
+    assert.equal(acc.readKey('athos-gpx-tracks-v1', []).length, 1);
+    assert.deepEqual(acc.readKey('athos-news-read-v1', []), ['art-101', 'art-102']);
+    assert.ok(acc.readDirtySlots().includes('follows'), 'Importing newsRead must mark follows slot dirty for cloud sync');
+
+    // Switching to user B must isolate all 4 keys completely
+    await signInAs('user-backup-B');
+    assert.equal(acc.readKey('athos-analogion-prefs-v1', null), null, 'User B must not see User A analogion prefs');
+    assert.equal(acc.readKey('athos-pilgrim-office-v1', null), null, 'User B must not see User A pilgrim office');
+    assert.deepEqual(acc.readKey('athos-gpx-tracks-v1', []), [], 'User B must not see User A GPX tracks');
+    assert.deepEqual(acc.readKey('athos-news-read-v1', []), [], 'User B must not see User A newsRead history');
+}
+
 console.log('ALL REGRESSION CHECKS PASSED');

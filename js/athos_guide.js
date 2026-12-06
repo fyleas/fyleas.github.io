@@ -7,7 +7,7 @@
 
     let placesCache = null;
     let placesPromise = null;
-    let sessionState = null;
+    let guestSessionState = null;
     let unsubAuth = null;
     let mountToken = 0;
 
@@ -77,18 +77,29 @@
     function loadState() {
         const acc = getAccount();
         if (acc && acc.isSignedIn()) {
-            return normalizeState(acc.readKey(STORAGE_KEY, null));
+            const raw = acc.readKey(STORAGE_KEY, null);
+            const norm = normalizeState(raw);
+            // Pre-populate dates/first stop from unified AthosPlan if Office state has none yet
+            const trip = window.AthosPlan?.getPlan?.();
+            if (trip) {
+                if (!norm.arrivalDate && trip.arrival) norm.arrivalDate = trip.arrival;
+                if ((!raw || !raw.monasteryId) && Array.isArray(trip.placeIds) && trip.placeIds[0]) {
+                    norm.monasteryId = trip.placeIds[0];
+                }
+            }
+            return norm;
         }
-        if (!sessionState) sessionState = defaultState();
-        return sessionState;
+        if (!guestSessionState) guestSessionState = defaultState();
+        return guestSessionState;
     }
 
     function persistState(state, explicitSave) {
-        sessionState = normalizeState(state);
+        const clean = normalizeState(state);
         const acc = getAccount();
         if (acc && acc.isSignedIn()) {
-            return acc.writeKey(STORAGE_KEY, sessionState, null);
+            return acc.writeKey(STORAGE_KEY, clean, null);
         }
+        guestSessionState = clean;
         if (explicitSave && acc && typeof acc.requireAuth === 'function') {
             acc.requireAuth('pilgrim-office');
         }

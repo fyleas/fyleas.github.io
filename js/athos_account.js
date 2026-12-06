@@ -58,7 +58,8 @@
         'athos-pref-calendar',
         'athos-workspace-prefs-v1',
         'athos-parish-feeds-v1',
-        'athos-offline-pack-v1'
+        'athos-offline-pack-v1',
+        'athos-analogion-prefs-v1'
     ]);
 
     const SESSION_HINT_KEY = 'athos-firebase-session-hint';

@@ -665,25 +665,24 @@
                 data.returnDate = trip.departure;
             }
         }
-        // Auto-check dates if departure+return set
+        // Auto-check dates if departure+return set (reset when cleared!)
         const datesTask = data.tasks.find((t) => t.id === 'dates');
-        if (datesTask) datesTask.done = !!(data.departureDate && data.returnDate);
-        // Auto-check monasteries if AthosPlan has selections
+        if (datesTask) datesTask.done = Boolean(data.departureDate && data.returnDate);
+        // Auto-check monasteries if AthosPlan has selections (reset to false if emptied!)
         const monTask = data.tasks.find((t) => t.id === 'monasteries');
-        if (monTask && trip && Array.isArray(trip.placeIds) && trip.placeIds.length > 0) {
-            monTask.done = true;
+        if (monTask) {
+            monTask.done = Boolean(trip && Array.isArray(trip.placeIds) && trip.placeIds.length > 0);
         }
         // Sync readiness offline task with saved offline pack metadata
         const offTask = data.tasks.find((t) => t.id === 'offline');
         if (offTask && acc) {
             const packMeta = acc.readKey('athos-offline-pack-v1', null);
-            if (packMeta && Number(packMeta.count) > 0) {
-                const covered = !Array.isArray(packMeta.planMoniIds) || !trip?.placeIds?.length
-                    || trip.placeIds.every((id) => packMeta.planMoniIds.includes(id));
-                if (covered) offTask.done = true;
-            }
+            const hasPack = Boolean(packMeta && Number(packMeta.count) > 0);
+            const covered = hasPack && (!Array.isArray(packMeta.planMoniIds) || !trip?.placeIds?.length
+                || trip.placeIds.every((id) => packMeta.planMoniIds.includes(id)));
+            offTask.done = covered;
         }
-        // Sync AthosPlan checks (e.g. hosts confirmation / diamonitirio)
+        // Sync AthosPlan checks (e.g. hosts confirmation / diamonitirio) when explicitly checked there
         if (trip && Array.isArray(trip.checks)) {
             const cTask = data.tasks.find((t) => t.id === 'confirm');
             if (cTask && trip.checks.includes('hosts')) cTask.done = true;
