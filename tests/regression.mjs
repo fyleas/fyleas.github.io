@@ -930,7 +930,6 @@ function loadSyncRuntime(opts = {}) {
     // 4) Generated HTML hosts for Phase 2 features exist
     assert.ok(fs.readFileSync(path.join(ROOT, 'anazitisi', 'index.html'), 'utf8').includes('id="searchSmartPrompts"'), 'Search page must include #searchSmartPrompts');
     assert.ok(fs.readFileSync(path.join(ROOT, 'odigos', 'index.html'), 'utf8').includes('id="athosGlossaryBox"'), 'Pilgrim guide must include #athosGlossaryBox');
-    assert.ok(fs.readFileSync(path.join(ROOT, 'proskynima', 'index.html'), 'utf8').includes('id="offlineFieldCard"'), 'Pilgrimage page must include #offlineFieldCard');
     assert.ok(fs.readFileSync(path.join(ROOT, 'proskynitari', 'index.html'), 'utf8').includes('id="wsAnnualIcsBtn"'), 'Workspace page must include #wsAnnualIcsBtn');
 }
 
@@ -955,11 +954,6 @@ function loadSyncRuntime(opts = {}) {
             assert.ok(validIds.has(pid), `Theme ${th.id} references unknown placeId ${pid}`);
         }
     }
-
-    const prHtml = fs.readFileSync(path.join(ROOT, 'proskynima', 'index.html'), 'utf8');
-    assert.ok(prHtml.includes('id="thematicPilgrimagesApp"'), 'proskynima must host #thematicPilgrimagesApp');
-    assert.ok(prHtml.includes('id="planShareQrBtn"'), 'proskynima must host #planShareQrBtn');
-    assert.ok(prHtml.includes('athos_qr.js'), 'proskynima must include athos_qr.js');
 }
 
 // 18. Ontological ownership & complete backup: Analogion guest accessibility, Pilgrim Office/GPX/NewsRead isolation & full backup roundtrip
@@ -1116,6 +1110,37 @@ function loadSyncRuntime(opts = {}) {
             assert.ok(!htmlTxt.includes(bad), `${label}/index.html must not expose ${bad}`);
         }
     }
+
+    // 19g. Videos rename/delete, Romanian flag, no planner/follows/progress tracker, hierarchical non-overlapping menu & clean attributions
+    assert.ok(!fs.existsSync(path.join(ROOT, 'proskynima', 'index.html')), 'proskynima/index.html must be removed');
+    assert.ok(idxHtml.includes('data-home-lang="ro"'), 'index.html must include Romanian language flag');
+    assert.ok(!idxHtml.includes('Θαλάσσια Πρόγνωση (Μποφόρ)'), 'Marine heading must not say Μποφόρ');
+    assert.ok(idxHtml.includes('(σήμερα)'), 'Weather/marine boxes must show (σήμερα)');
+    for (const vidTitle of [
+        'Νταβάς # Ι.Μ. Μεγίστης Λαύρας',
+        'Κωδωνοστάσιο # Ι.Μ. Μεγίστης Λαύρας',
+        'Γαλανόλευκη',
+        'Ιερόν Κελλίον Αγίου Μηνά',
+        'Μακαριστός πάτερ Βασίλειος Λαυριώτης',
+        'Ψαλμός ρλε’',
+        'Κύριε Ελέησον',
+        'Ευαγγελισμός Θεοτόκου',
+        'Κοίμησης Θεοτόκου'
+    ]) {
+        assert.ok(idxHtml.includes(vidTitle), `index.html missing renamed video: ${vidTitle}`);
+    }
+    for (const removedVid of ['ao_vid_03.mp4', 'ao_vid_04.mp4', 'ao_vid_05.mp4']) {
+        assert.ok(!idxHtml.includes(removedVid), `index.html must not contain deleted video: ${removedVid}`);
+    }
+    for (const removedStr of ['Σχεδιαστής Προσκυνήματος', 'Μονές που Ακολουθώ', 'Η Προσκυνηματική μου Πορεία']) {
+        assert.ok(!idxHtml.includes(removedStr), `index.html must not contain ${removedStr}`);
+        assert.ok(!wspHtml.includes(removedStr), `proskynitari/index.html must not contain ${removedStr}`);
+        assert.ok(!moniHtml.includes(removedStr), `moni-01/index.html must not contain ${removedStr}`);
+    }
+    assert.ok(!moniHtml.includes('Ιερά Επιστασία'), 'moni-01 must not display source attribution outside piges/aporrito');
+    const subLinks = [...idxHtml.matchAll(/class="nav-sublist"[\s\S]*?<\/ul>/g)].flatMap((m) => [...m[0].matchAll(/href="([^"]+)"/g)].map((x) => x[1]));
+    assert.ok(subLinks.length >= 25, 'Top menu must expose categorized subcategories');
+    assert.equal(new Set(subLinks).size, subLinks.length, 'Menu subcategories must not repeat across categories');
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');

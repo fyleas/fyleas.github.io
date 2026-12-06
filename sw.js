@@ -1,6 +1,6 @@
 /* Service Worker for Αγιορείτικο Προσκύνημα (GitHub Pages Root) */
 const SHELL_PREFIX = 'athos-shell-';
-const SHELL_CACHE = 'athos-shell-v16';
+const SHELL_CACHE = 'athos-shell-v17';
 const MEDIA_CACHE = 'athos-media-v1';
 const MAX_MEDIA_ENTRIES = 80;
 const PACK_PREFIX = 'athos-pilgrim-pack-';
@@ -79,7 +79,6 @@ const PRECACHE_URLS = [
     './imerologio/anagnosmata/index.html',
     './imerologio/nisteies/index.html',
     './mones/index.html',
-    './proskynima/index.html',
     './syntages/index.html',
     './proskynitari/index.html',
     './topothesia/index.html',
@@ -129,7 +128,7 @@ function offlineFallbackHtml(requestedPath) {
         + `<li><a href="/index.html">Αρχική σελίδα</a></li>`
         + `<li><a href="/imerologio/index.html">Εκκλησιαστικό Ημερολόγιο</a></li>`
         + `<li><a href="/mones/index.html">Ιερές Μονές &amp; Επικοινωνία</a></li>`
-        + `<li><a href="/proskynima/index.html">Σχεδιαστής Προσκυνήματος &amp; Offline Πακέτο</a></li>`
+        + `<li><a href="/proskynitari/index.html">Προσκυνητάρι &amp; Αποθήκευση εκτός σύνδεσης</a></li>`
         + `<li><a href="/topothesia/index.html">Τοποθεσία &amp; Κατάλογος Άθωνα</a></li>`
         + `</ul></main></body></html>`,
         { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }

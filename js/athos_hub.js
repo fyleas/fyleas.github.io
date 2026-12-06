@@ -1181,26 +1181,26 @@
                                 id: `int-trip-feast-${idxH}-${h.placeId}`,
                                 title: `${h.placeName} — ${h.saintName} (${ctx.formatGreekDate(h.civilDate, false)})`,
                                 desc: 'Πανήγυρη εντός του προγραμματισμένου σας προσκυνήματος.',
-                                url: h.placeId ? `mones/${h.placeId}/index.html` : 'proskynima/index.html',
-                                cat: 'Άμεση Απάντηση · Προσκύνημα & Εορτές'
+                                url: `mones/${h.placeId || 'moni-01'}/index.html`,
+                                cat: 'Άμεση Απάντηση · Εορτές'
                             });
                         });
                     } else {
                         intents.push({
                             id: 'int-trip-feast-none',
                             title: `Δεν βρέθηκε κύρια πανήγυρη (${trip.arrival} – ${trip.departure})`,
-                            desc: 'Προβολή όλων των εορτών στο Ημερολόγιο του Σχεδιαστή Προσκυνήματος.',
-                            url: 'proskynima/index.html',
-                            cat: 'Άμεση Απάντηση · Προσκύνημα'
+                            desc: 'Προβολή όλων των εορτών στο Εκκλησιαστικό Ημερολόγιο.',
+                            url: 'imerologio/eortes/index.html',
+                            cat: 'Άμεση Απάντηση · Εορτές'
                         });
                     }
                 } else {
                     intents.push({
                         id: 'int-trip-feast-set',
-                        title: 'Ορίστε ημερομηνίες προσκυνήματος για έλεγχο πανηγύρεων',
-                        desc: 'Μόλις επιλέξετε άφιξη & αναχώρηση, θα εμφανίζονται αυτόματα οι πανηγύρεις μονών.',
-                        url: 'proskynima/index.html',
-                        cat: 'Άμεση Ενέργεια · Σχεδιαστής Προσκυνήματος'
+                        title: 'Δείτε τις πανηγύρεις των Ιερών Μονών',
+                        desc: 'Αναλυτικό εορτολόγιο και πανηγύρεις όλων των Ιερών Μονών και Σκητών.',
+                        url: 'imerologio/eortes/index.html',
+                        cat: 'Εορτολόγιο & Πανηγύρεις'
                     });
                 }
             }
@@ -1807,143 +1807,11 @@
         }
     }
 
-    // ===== 5b. Personal Pilgrimage Progress Tracker =====
+    // Personal progress tracker panel removed per user request
     function initProgressTracker() {
-        var acc = window.AthosAccount;
-        if (!acc) return;
-
-        // Find anchor: insert before the "Μονές που Ακολουθώ" section or offlinePackBox
-        var followedSection = qs('#followedMonasteriesBox');
-        var anchor = followedSection ? followedSection.closest('.planner-card') : qs('#offlinePackBox');
-        if (!anchor) return;
-
-        // Create or reuse container
-        var host = qs('#hubProgressTracker');
-        if (!host) {
-            host = createEl('div', 'planner-card');
-            host.id = 'hubProgressTracker';
-            host.style.marginTop = '1.5rem';
-            anchor.parentNode.insertBefore(host, anchor);
-        }
-
-        function renderTracker() {
-            if (!acc.isSignedIn()) {
-                host.style.display = 'none';
-                return;
-            }
-            host.style.display = '';
-            host.replaceChildren();
-
-            // Header
-            host.append(createEl('h2', 'section-title', 'Η Προσκυνηματική μου Πορεία'));
-            host.querySelector('h2').style.fontSize = '1.3rem';
-            host.append(createEl('p', 'live-note', 'Τα βήματα, οι αναγνώσεις και οι εμπειρίες σας στο Αγιορείτικο Προσκύνημα.'));
-
-            // Read all data with safe fallbacks
-            var mapState = acc.readKey('athos-my-map-v1', null);
-            var visited = (mapState && Array.isArray(mapState.visited)) ? mapState.visited : [];
-            var visitedCount = visited.length;
-
-            var readingCheckpoints = acc.readKey('athos-reading-checkpoints-v1', {});
-            var readingsCount = 0;
-            try {
-                if (readingCheckpoints && typeof readingCheckpoints === 'object') {
-                    readingsCount = Object.keys(readingCheckpoints).length;
-                }
-            } catch (e) { readingsCount = 0; }
-
-            var personalEvents = acc.readKey('athos-personal-events-v1', []);
-            var eventsCount = Array.isArray(personalEvents) ? personalEvents.length : 0;
-
-            var followedIds = readFollowedIds();
-            var followsCount = followedIds.length;
-
-            var collections = acc.readKey('athos-personal-collections-v1', []);
-            var collectionsItemCount = 0;
-            try {
-                if (Array.isArray(collections)) {
-                    collections.forEach(function (c) {
-                        if (c && Array.isArray(c.items)) collectionsItemCount += c.items.length;
-                        else collectionsItemCount++;
-                    });
-                }
-            } catch (e) { collectionsItemCount = 0; }
-
-            var grid = createEl('div', 'hub-grid');
-
-            // --- Visit progress card ---
-            var visitCard = createEl('article', 'hub-card');
-            visitCard.append(createEl('span', 'hub-card-kicker', 'Προσκυνηματική Πορεία'));
-            visitCard.append(createEl('h3', '', 'Έχω επισκεφθεί ' + visitedCount + '/20 Ιερές Μονές'));
-
-            var bar = createEl('div', '', '');
-            bar.style.cssText = 'height:8px;border-radius:4px;background:#2a2016;margin-top:0.35rem;overflow:hidden';
-            var fill = createEl('div', '', '');
-            fill.style.cssText = 'height:100%;border-radius:4px;background:linear-gradient(90deg,#b99a58,#d4b36c);transition:width 0.5s';
-            fill.style.width = Math.round((visitedCount / 20) * 100) + '%';
-            bar.append(fill);
-            visitCard.append(bar);
-
-            if (visitedCount > 0) {
-                visitCard.append(createEl('p', 'muted-sub', visited.join(', ')));
-            }
-            grid.append(visitCard);
-
-            // --- Reading progress card ---
-            var readCard = createEl('article', 'hub-card');
-            readCard.append(createEl('span', 'hub-card-kicker', 'Αναγνώσεις'));
-            readCard.append(createEl('h3', '', 'Αναγνώσματα: ' + readingsCount + ' ολοκληρωμένα'));
-            grid.append(readCard);
-
-            // --- Personal calendar card ---
-            var calCard = createEl('article', 'hub-card');
-            calCard.append(createEl('span', 'hub-card-kicker', 'Προσωπικό Ημερολόγιο'));
-            calCard.append(createEl('h3', '', 'Προσωπικές καταχωρίσεις: ' + eventsCount));
-            grid.append(calCard);
-
-            // --- Followed monasteries card ---
-            var followCard = createEl('article', 'hub-card');
-            followCard.append(createEl('span', 'hub-card-kicker', 'Παρακολούθηση'));
-            followCard.append(createEl('h3', '', 'Ακολουθώ ' + followsCount + ' Μονές'));
-            grid.append(followCard);
-
-            // --- Collections card ---
-            var collCard = createEl('article', 'hub-card');
-            collCard.append(createEl('span', 'hub-card-kicker', 'Συλλογές'));
-            collCard.append(createEl('h3', '', 'Πνευματικές συλλογές: ' + collectionsItemCount));
-            grid.append(collCard);
-
-            // --- Achievement badges card ---
-            var badgesCard = createEl('article', 'hub-card');
-            badgesCard.append(createEl('span', 'hub-card-kicker', 'Επιτεύγματα'));
-            var badgeText = [];
-            if (visitedCount >= 1) badgeText.push('🏔️ Πρώτη Επίσκεψη');
-            if (visitedCount >= 5) badgeText.push('⛪ Πέντε Μονές');
-            if (visitedCount >= 10) badgeText.push('🏛️ Δέκα Μονές');
-            if (visitedCount >= 20) badgeText.push('👑 Όλες οι Μονές');
-            if (readingsCount >= 5) badgeText.push('📖 Αναγνώστης');
-            if (eventsCount >= 3) badgeText.push('📅 Οργανωτής');
-            if (followsCount >= 3) badgeText.push('❤️ Ακόλουθος');
-
-            if (badgeText.length) {
-                badgesCard.append(createEl('h3', '', badgeText.length + ' Επιτεύγματα'));
-                badgesCard.append(createEl('p', 'live-note', badgeText.join(' · ')));
-            } else {
-                badgesCard.append(createEl('h3', '', 'Κανένα ακόμη'));
-                badgesCard.append(createEl('p', 'live-note', 'Ξεκινήστε το προσκύνημά σας!'));
-            }
-            grid.append(badgesCard);
-
-            host.append(grid);
-        }
-
-        renderTracker();
-
-        // Listen for relevant events to refresh
-        const sig = hubAbort ? { signal: hubAbort.signal } : undefined;
-        window.addEventListener('athos:account-changed', renderTracker, sig);
-        window.addEventListener('athos:plan-updated', renderTracker, sig);
-        window.addEventListener('athos:follows-updated', renderTracker, sig);
+        var oldHost = qs('#hubProgressTracker');
+        if (oldHost) oldHost.remove();
+        return;
     }
 
     // ===== 6. IndexedDB Offline Store (athos-offline-v1) & Hardened Service Worker / Pack Builder =====
@@ -2175,7 +2043,6 @@
                         'mones/index.html',
                         'odigos/index.html',
                         'odoiporiko/xartes/index.html',
-                        'proskynima/index.html',
                         'topothesia/index.html',
                         'anagnostirio/index.html',
                         'data/monasteries.json',

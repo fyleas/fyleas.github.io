@@ -304,7 +304,7 @@
             }
 
             const reason = reasonParts.length ? reasonParts.join(' · ') : 'Ενεργό προσκύνημα';
-            pushSuggestion('proskynima/index.html', `Ημέρα ${dayNum} Προσκυνήματος`, reason, 'compass');
+            pushSuggestion('proskynitari/index.html', `Ημέρα ${dayNum} Προσκυνήματος`, reason, 'compass');
         }
 
         // 1. Monastery/Skete Detail Page -> Verified Saint Relation + Trip Planner + Map
@@ -337,7 +337,6 @@
                 pushSuggestion(calUrl, `${edge.saintName} (${edge.feastJulian} Ιουλ.)`, 'Τεκμηριωμένη σχέση Μονής–Αγίου', 'calendar');
             }
             pushSuggestion(`topothesia/index.html?place=${encodeURIComponent(pid)}#locationApp`, 'Χάρτης & Απόσταση', 'Πυξίδα & Θέση', 'map-pin');
-            pushSuggestion(`proskynima/index.html?moni=${encodeURIComponent(pid)}`, 'Άνοιγμα Σχεδιαστή Προσκυνήματος', 'Μπορείτε να προσθέσετε τη Μονή εκεί', 'calendar-plus');
         }
 
         // 1b. Πανηγύρι Alert — monastery feast on the browsed date

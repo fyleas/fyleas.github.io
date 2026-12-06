@@ -5,7 +5,7 @@
   <link>https://fyleas.github.io/</link>
   <description>Διπλό αγιορείτικο εορτολόγιο, ημερήσια αναγνώσματα, 20 Ιερές Μονές, βυζαντινή ώρα, καιρός, χάρτης, συνταγές και οδηγός προσκυνητή.</description>
   <language>el</language>
-  <lastBuildDate>Sun, 06 Dec 2026 23:13:52 +0000</lastBuildDate>
+  <lastBuildDate>Sun, 06 Dec 2026 23:25:42 +0000</lastBuildDate>
   <atom:link href="https://fyleas.github.io/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
     <title>Αρχική</title>
@@ -57,31 +57,24 @@
     <description>Πρακτικές πληροφορίες για επίσκεψη στο Άγιον Όρος: Διαμονητήριο, Άβατον, πρόσβαση από Ουρανούπολη και Ιερισσό, φιλοξενία.</description>
   </item>
   <item>
-    <title>Προσωπικός Σχεδιαστής Προσκυνήματος</title>
-    <link>https://fyleas.github.io/proskynima/</link>
-    <guid isPermaLink="true">https://fyleas.github.io/proskynima/</guid>
-    <pubDate>Sun, 06 Dec 2026 23:13:52 +0000</pubDate>
-    <description>Προσωπικός σχεδιαστής επίσκεψης στο Άγιον Όρος (με σύνδεση Google, τοπική αποθήκευση &amp; προαιρετικό συγχρονισμό cloud): ημερομηνίες, Μονές, checklist Διαμονητηρίου, ακτοπλοΐα και μονοπάτια.</description>
-  </item>
-  <item>
     <title>Τοποθεσία, Χάρτης &amp; Ορθόδοξοι Ναοί</title>
     <link>https://fyleas.github.io/topothesia/</link>
     <guid isPermaLink="true">https://fyleas.github.io/topothesia/</guid>
-    <pubDate>Sun, 06 Dec 2026 23:13:52 +0000</pubDate>
+    <pubDate>Sun, 06 Dec 2026 23:25:42 +0000</pubDate>
     <description>Προαιρετική τοποθεσία GPS, διαδραστικός χάρτης Άθωνα, αναζήτηση Ορθοδόξων Ναών κοντά σας, ψηφιακή πυξίδα και διαδρομές πεζοπορίας.</description>
   </item>
   <item>
     <title>Ακολουθίες Σήμερα, Ενορίες &amp; Ορθόδοξες Μεταδόσεις</title>
     <link>https://fyleas.github.io/akolouthies/</link>
     <guid isPermaLink="true">https://fyleas.github.io/akolouthies/</guid>
-    <pubDate>Sun, 06 Dec 2026 23:13:52 +0000</pubDate>
+    <pubDate>Sun, 06 Dec 2026 23:25:42 +0000</pubDate>
     <description>Αναζήτηση εκκλησιαστικών ακολουθιών, κοντινοί Ορθόδοξοι ναοί, δωρεάν εργαλείο ενορίας με QR και επίσημος οδηγός ραδιοτηλεοπτικών μεταδόσεων.</description>
   </item>
   <item>
     <title>Διαδραστικό Ευαγγέλιο (Γραμματική &amp; Λεξικό)</title>
     <link>https://fyleas.github.io/evangelio/</link>
     <guid isPermaLink="true">https://fyleas.github.io/evangelio/</guid>
-    <pubDate>Sun, 06 Dec 2026 23:13:52 +0000</pubDate>
+    <pubDate>Sun, 06 Dec 2026 23:25:42 +0000</pubDate>
     <description>Διαδραστική μελέτη του Πατριαρχικού Κειμένου 1904 ανά λέξη: λήμμα, γραμματική μορφή, λεξικογραφικές σημασίες και προσωπικό λεξιλόγιο.</description>
   </item>
   <item>
@@ -102,28 +95,28 @@
     <title>Κάρτες Ευχών &amp; Εορτών</title>
     <link>https://fyleas.github.io/kartes/</link>
     <guid isPermaLink="true">https://fyleas.github.io/kartes/</guid>
-    <pubDate>Sun, 06 Dec 2026 23:13:52 +0000</pubDate>
+    <pubDate>Sun, 06 Dec 2026 23:25:42 +0000</pubDate>
     <description>Δημιουργία αγιορείτικων καρτών ευχών και ονομαστικών εορτών σε PNG για Facebook, Viber και WhatsApp.</description>
   </item>
   <item>
     <title>Αγιορείτικες Νηστίσιμες Συνταγές &amp; Σχεδιαστής Γευμάτων</title>
     <link>https://fyleas.github.io/syntages/</link>
     <guid isPermaLink="true">https://fyleas.github.io/syntages/</guid>
-    <pubDate>Sun, 06 Dec 2026 23:13:52 +0000</pubDate>
+    <pubDate>Sun, 06 Dec 2026 23:25:42 +0000</pubDate>
     <description>Έξυπνος σχεδιαστής νηστίσιμων γευμάτων συνδεδεμένος με το Ορθόδοξο νηστειολόγιο, φίλτρα υλικών και λίστα αγορών.</description>
   </item>
   <item>
     <title>Το Προσκυνητάρι μου (Προσωπικός Χώρος)</title>
     <link>https://fyleas.github.io/proskynitari/</link>
     <guid isPermaLink="true">https://fyleas.github.io/proskynitari/</guid>
-    <pubDate>Sun, 06 Dec 2026 23:13:52 +0000</pubDate>
+    <pubDate>Sun, 06 Dec 2026 23:25:42 +0000</pubDate>
     <description>Προσωπικό ψηφιακό προσκυνητάρι: Βυζαντινό Σημειωματάριο, αγαπημένες εορτές, συλλογές, παρακολούθηση Μονών και προαιρετικός συγχρονισμός λογαριασμού.</description>
   </item>
   <item>
     <title>Πολιτική Απορρήτου &amp; Δεδομένων</title>
     <link>https://fyleas.github.io/aporrito/</link>
     <guid isPermaLink="true">https://fyleas.github.io/aporrito/</guid>
-    <pubDate>Sun, 06 Dec 2026 23:13:52 +0000</pubDate>
+    <pubDate>Sun, 06 Dec 2026 23:25:42 +0000</pubDate>
     <description>Πολιτική προστασίας προσωπικών δεδομένων, τοπικής αποθήκευσης, προαιρετικού συγχρονισμού και δικαιωμάτων διαγραφής.</description>
   </item>
 </channel>

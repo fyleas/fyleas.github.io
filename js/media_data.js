@@ -2319,26 +2319,14 @@ window.MEDIA_CATEGORIES = {
 window.NEW_LOCAL_VIDEOS = [
   {
     "src": "videos/ao_vid_01.mp4",
-    "name": "Άγιον Όρος — Βίντεο #1"
+    "name": "Νταβάς # Ι.Μ. Μεγίστης Λαύρας"
   },
   {
     "src": "videos/ao_vid_02.mp4",
-    "name": "Άγιον Όρος — Βίντεο #2"
-  },
-  {
-    "src": "videos/ao_vid_03.mp4",
-    "name": "Άγιον Όρος — Βίντεο #3"
-  },
-  {
-    "src": "videos/ao_vid_04.mp4",
-    "name": "Άγιον Όρος — Βίντεο #4"
-  },
-  {
-    "src": "videos/ao_vid_05.mp4",
-    "name": "Άγιον Όρος — Βίντεο #5"
+    "name": "Κωδωνοστάσιο # Ι.Μ. Μεγίστης Λαύρας"
   },
   {
     "src": "videos/ao_vid_06.mp4",
-    "name": "Άγιον Όρος — Βίντεο #6"
+    "name": "Γαλανόλευκη"
   }
 ];

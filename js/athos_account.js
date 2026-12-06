@@ -1050,7 +1050,6 @@
             addMenuLink('proskynitari/index.html#wsProfileApp', 'Το προφίλ μου');
             addMenuLink('proskynitari/index.html#wsPersonalCalApp', 'Το ημερολόγιό μου');
             addMenuLink('anagnostirio/index.html', 'Τα αποθηκευμένα μου');
-            addMenuLink('proskynima/index.html', 'Τα προσκυνήματά μου');
             addMenuLink('anagnostirio/index.html#readingPathsBox', 'Η μελέτη μου');
             addMenuLink('proskynitari/index.html#wsHomeCustomizer', 'Ρυθμίσεις & εξατομίκευση');
             addMenuLink('proskynitari/index.html#privacy', 'Συγχρονισμός συσκευών & GDPR');

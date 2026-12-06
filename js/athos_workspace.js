@@ -103,7 +103,6 @@
         { url: 'mones/index.html', label: 'Ιερές Μονές' },
         { url: 'anagnostirio/index.html', label: 'Αναγνωστήριο' },
         { url: 'imerologio/anagnosmata/index.html', label: 'Αναγνώσματα' },
-        { url: 'proskynima/index.html', label: 'Προσκύνημα' },
         { url: 'topothesia/index.html', label: 'Ναοί & Τοποθεσία' },
         { url: 'syntages/index.html', label: 'Νηστίσιμες Συνταγές' },
         { url: 'index.html', label: 'Αρχική' }
@@ -185,7 +184,7 @@
             { keys: ['psalms', 'ψαλτική', 'ύμνοι', 'psalm'], title: 'Ψηφιακό Αναλόγιο (Ύμνοι & Τυπικό)', href: 'analogio/index.html', kicker: 'Βάσει ενδιαφέροντος · Ψαλτική' },
             { keys: ['patristics', 'πατερικά', 'ευαγγέλιο'], title: 'Ευαγγέλιο 1904 & Πατέρες', href: 'evangelio/index.html', kicker: 'Βάσει ενδιαφέροντος · Πατερικά' },
             { keys: ['fasting', 'νηστεία', 'συνταγές'], title: 'Νηστειολόγιο & Αγιορείτικες Συνταγές', href: 'syntages/index.html', kicker: 'Βάσει ενδιαφέροντος · Νηστεία' },
-            { keys: ['pilgrimage', 'προσκύνημα', 'monasteries'], title: 'Σχεδιαστής Προσκυνήματος & Μονοπάτια', href: 'proskynima/index.html', kicker: 'Βάσει ενδιαφέροντος · Προσκύνημα' }
+            { keys: ['pilgrimage', 'προσκύνημα', 'monasteries'], title: 'Ιερές Μονές & Χάρτης', href: 'mones/index.html', kicker: 'Βάσει ενδιαφέροντος · Μονές' }
         ];
         const profInterests = new Set((prof.interests || []).map((x) => String(x || '').toLowerCase()));
         const matchedInterest = INTEREST_ROUTES.find((r) => r.keys.some((k) => profInterests.has(k)));
@@ -247,8 +246,8 @@
             }
             c.append(createEl('span', 'hub-card-kicker', stageLbl));
             c.append(createEl('h3', '', stageSub));
-            const aT = createEl('a', 'hub-card-link', 'Σχεδιαστής →');
-            aT.href = relToRoot('proskynima/index.html');
+            const aT = createEl('a', 'hub-card-link', 'Ιερές Μονές →');
+            aT.href = relToRoot('mones/index.html');
             c.append(aT);
             grid.append(c);
         }
@@ -481,8 +480,8 @@
                 countdownCard.append(createEl('span', 'hub-card-kicker', 'Αντίστροφη Μέτρηση Προσκυνήματος'));
                 countdownCard.append(createEl('h3', '', daysToTrip + ' ημέρες απομένουν'));
                 countdownCard.append(createEl('p', 'muted-sub', monCount + ' επιλεγμένες Ιερές Μονές'));
-                var countdownLink = createEl('a', 'hub-card-link', 'Σχεδιαστής Προσκυνήματος →');
-                countdownLink.href = relToRoot('proskynima/index.html');
+                var countdownLink = createEl('a', 'hub-card-link', 'Πρόγνωση Καιρού →');
+                countdownLink.href = relToRoot('kairos/index.html');
                 countdownCard.append(countdownLink);
                 grid.append(countdownCard);
             }
@@ -1321,8 +1320,8 @@
                     kicker: 'Επόμενο Προσκύνημα',
                     title: trip?.arrival ? `${ctx.formatGreekDate(trip.arrival, false)} – ${ctx.formatGreekDate(trip.departure || trip.arrival, false)}` : 'Χωρίς ενεργό πρόγραμμα',
                     body: (trip?.monis?.length) ? `Επιλεγμένες Μονές: ${trip.monis.slice(0, 4).join(', ')}` : 'Οργανώστε ημερομηνίες, Μονές και offline πακέτο.',
-                    href: 'proskynima/index.html',
-                    cta: 'Σχεδιαστής Προσκυνήματος →'
+                    href: 'mones/index.html',
+                    cta: 'Κατάλογος Μονών →'
                 }
             ];
             cards.forEach((c) => {
@@ -3408,9 +3407,8 @@
         var srcSelect = document.createElement('select');
         srcSelect.className = 'cal-select';
         srcSelect.id = 'daySourceSel';
-        srcSelect.append(new Option('Μονές που ακολουθώ', 'followed'));
-        srcSelect.append(new Option('Πρόγραμμα Προσκυνήματος', 'plan'));
         srcSelect.append(new Option('Όλες οι Μονές Άθωνα', 'all'));
+        srcSelect.append(new Option('Πρόγραμμα Προσκυνήματος', 'plan'));
 
         var paceLabel = createEl('span', 'muted-sub', 'Ρυθμός:');
         var paceSelect = document.createElement('select');

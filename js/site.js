@@ -22,25 +22,55 @@
         menuBtn.innerHTML = '<span class="nav-menu-bars" aria-hidden="true"><span></span><span></span><span></span></span>';
         navControls.append(menuBtn);
 
+        const closeAllCats = (exceptBtn) => {
+            navLinks.querySelectorAll('.nav-cat-toggle').forEach((btn) => {
+                if (btn === exceptBtn) return;
+                btn.setAttribute('aria-expanded', 'false');
+                const sub = btn.nextElementSibling;
+                if (sub) sub.hidden = true;
+            });
+        };
+
         const setMenuOpen = (open) => {
             mainNav.classList.toggle('nav-open', open);
             menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
             menuBtn.setAttribute('aria-label', open ? 'Κλείσιμο μενού' : 'Μενού');
+            if (!open) closeAllCats(null);
         };
         menuBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             setMenuOpen(!mainNav.classList.contains('nav-open'));
         });
         navLinks.addEventListener('click', (e) => {
-            if (e.target.closest('a')) setMenuOpen(false);
+            const catBtn = e.target.closest('.nav-cat-toggle');
+            if (catBtn) {
+                e.preventDefault();
+                e.stopPropagation();
+                const expanded = catBtn.getAttribute('aria-expanded') === 'true';
+                closeAllCats(catBtn);
+                catBtn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+                const sub = catBtn.nextElementSibling;
+                if (sub) sub.hidden = expanded;
+                return;
+            }
+            if (e.target.closest('a')) {
+                closeAllCats(null);
+                setMenuOpen(false);
+            }
         });
         document.addEventListener('click', (e) => {
-            if (mainNav.classList.contains('nav-open') && !mainNav.contains(e.target)) setMenuOpen(false);
+            if (!mainNav.contains(e.target)) {
+                closeAllCats(null);
+                if (mainNav.classList.contains('nav-open')) setMenuOpen(false);
+            }
         });
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && mainNav.classList.contains('nav-open')) {
-                setMenuOpen(false);
-                menuBtn.focus();
+            if (e.key === 'Escape') {
+                closeAllCats(null);
+                if (mainNav.classList.contains('nav-open')) {
+                    setMenuOpen(false);
+                    menuBtn.focus();
+                }
             }
         });
         window.matchMedia('(max-width: 820px)').addEventListener('change', (ev) => {
@@ -280,6 +310,11 @@
             function setZoom(state) {
                 zoomed = state;
                 if (photoEl) photoEl.classList.toggle('zoomed', zoomed);
+                const stage = dialog?.querySelector('.dialog-stage');
+                if (stage) {
+                    stage.classList.toggle('is-zoomed', zoomed);
+                    if (zoomed) { stage.scrollTop = 0; stage.scrollLeft = 0; }
+                }
                 if (zoomBtn) {
                     zoomBtn.textContent = zoomed ? '1×' : '2×';
                     zoomBtn.setAttribute('aria-pressed', zoomed ? 'true' : 'false');
@@ -400,8 +435,37 @@
                 photoEl?.addEventListener('click', () => { if (zoomed) setZoom(false); }, { signal: sig });
                 prevPhotoBtn?.addEventListener('click', () => movePhoto(-1), { signal: sig });
                 nextPhotoBtn?.addEventListener('click', () => movePhoto(1), { signal: sig });
+                if (origEl) {
+                    origEl.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        setZoom(false);
+                        const fs = dialog.classList.toggle('is-fullscreen');
+                        const lbl = origEl.querySelector('span');
+                        if (lbl) lbl.textContent = fs ? 'Κανονική προβολή' : 'Πλήρης εικόνα';
+                    }, { signal: sig });
+                }
+                let touchStartX = 0;
+                let touchStartY = 0;
+                dialog.addEventListener('touchstart', (e) => {
+                    if (zoomed || !e.touches || e.touches.length !== 1) return;
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                }, { passive: true, signal: sig });
+                dialog.addEventListener('touchend', (e) => {
+                    if (zoomed || !touchStartX || !e.changedTouches || !e.changedTouches.length) return;
+                    const dx = e.changedTouches[0].clientX - touchStartX;
+                    const dy = e.changedTouches[0].clientY - touchStartY;
+                    touchStartX = 0;
+                    touchStartY = 0;
+                    if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                        movePhoto(dx < 0 ? 1 : -1);
+                    }
+                }, { passive: true, signal: sig });
                 dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); }, { signal: sig });
                 dialog.addEventListener('close', () => {
+                    dialog.classList.remove('is-fullscreen');
+                    const lbl = origEl?.querySelector('span');
+                    if (lbl) lbl.textContent = 'Πλήρης εικόνα';
                     setZoom(false);
                     if (photoEl) photoEl.removeAttribute('src');
                     if (opener && typeof opener.focus === 'function') opener.focus();

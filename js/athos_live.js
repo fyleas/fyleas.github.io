@@ -8,7 +8,7 @@
     const DAY_MS = 86400000;
     const TTL_DAILY = 12 * 3600 * 1000;
     const TTL_YEAR = 7 * DAY_MS;
-    const TTL_WEATHER = 30 * 60 * 1000;
+    const TTL_WEATHER = 10 * 60 * 1000;
     const CACHE_PREFIX = 'athos-live-v1:';
     const MAX_CACHE_ITEMS = 20;
 
@@ -1411,18 +1411,23 @@
     function resolveEffectiveHomeLanguage() {
         try {
             if (window.AthosAccount?.isSignedIn?.() && window.AthosCore?.readPrefs) {
-                return window.AthosCore.readPrefs().language === 'en' ? 'en' : 'el';
+                const l = window.AthosCore.readPrefs().language;
+                return (l === 'en' || l === 'ro') ? l : 'el';
             }
-            if (localStorage.getItem('athos-home-lang-v1') === 'en') return 'en';
+            const stored = localStorage.getItem('athos-home-lang-v1');
+            if (stored === 'en' || stored === 'ro') return stored;
         } catch (e) {}
         return 'el';
     }
     let homeLang = resolveEffectiveHomeLanguage();
 
-    function formatHomeDateLocale(k, isEn, weekdayKey) {
-        if (!isEn) return formatGreekDate(k, true, weekdayKey);
-        const wd = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long' }).format(utcMidday(weekdayKey || k));
-        const dPart = new Intl.DateTimeFormat('en-GB', {
+    function formatHomeDateLocale(k, langOrEn, weekdayKey) {
+        const l = langOrEn === true ? 'en' : (!langOrEn || langOrEn === 'el' ? 'el' : String(langOrEn));
+        if (l === 'el') return formatGreekDate(k, true, weekdayKey);
+        const intlLoc = l === 'ro' ? 'ro-RO' : 'en-GB';
+        const wdRaw = new Intl.DateTimeFormat(intlLoc, { timeZone: 'UTC', weekday: 'long' }).format(utcMidday(weekdayKey || k));
+        const wd = wdRaw ? `${wdRaw.charAt(0).toUpperCase()}${wdRaw.slice(1)}` : wdRaw;
+        const dPart = new Intl.DateTimeFormat(intlLoc, {
             timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric'
         }).format(utcMidday(k));
         return `${wd}, ${dPart}`;
@@ -1449,7 +1454,9 @@
     function renderDayCard(cardEl, civilKey, calendarKind, result) {
         if (!cardEl) return;
         const isConciseHome = cardEl.dataset.conciseHome === 'true';
-        const isEn = isConciseHome && homeLang === 'en';
+        const curLang = isConciseHome ? homeLang : 'el';
+        const isEn = curLang === 'en';
+        const isRo = curLang === 'ro';
         const oldK = civilToJulianKey(civilKey);
         const dayTitle = cardEl.querySelector('[data-day-date]');
         const fastBox = cardEl.querySelector('[data-day-fast]');
@@ -1461,8 +1468,8 @@
         if (dayTitle) {
             if (isConciseHome) {
                 dayTitle.textContent = calendarKind === 'old'
-                    ? formatHomeDateLocale(oldK, isEn, civilKey)
-                    : formatHomeDateLocale(civilKey, isEn);
+                    ? formatHomeDateLocale(oldK, curLang, civilKey)
+                    : formatHomeDateLocale(civilKey, curLang);
             } else {
                 dayTitle.textContent = calendarKind === 'old'
                     ? `${formatGreekDate(oldK, false)} (Παλαιό · ${formatGreekDate(civilKey, false)})`
@@ -1483,40 +1490,63 @@
                 if (eoOffline.length) {
                     eoOffline.forEach((n) => saintsList.append(createEl('li', '', n)));
                 } else if (sourceBox) {
-                    sourceBox.textContent = isEn ? 'Calendar data temporarily unavailable.' : 'Προσωρινά μη διαθέσιμα δεδομένα.';
+                    sourceBox.textContent = isRo ? 'Date temporar indisponibile.' : (isEn ? 'Calendar data temporarily unavailable.' : 'Προσωρινά μη διαθέσιμα δεδομένα.');
                 }
             } else if (sourceBox) {
-                sourceBox.textContent = 'Προσωρινά μη διαθέσιμα δεδομένα από τις εξωτερικές πηγές.';
+                sourceBox.textContent = 'Προσωρινά μη διαθέσιμα δεδομένα.';
             }
             return;
         }
 
+        const RO_FAST = {
+            'No Fast': 'Dezlegare la toate',
+            'Fast Free': 'Dezlegare la toate',
+            'Strict Fast': 'Post aspru',
+            'Strict Fast (Wine and Oil)': 'Ajunare / dezlegare la vin și untdelemn',
+            'Wine and Oil': 'Dezlegare la vin și untdelemn',
+            'Fish, Wine and Oil': 'Dezlegare la pește, vin și untdelemn',
+            'Dairy, Eggs, Fish, Wine and Oil': 'Dezlegare la pește, ouă și lactate (brânză albă)',
+            'Nativity Fast': 'Postul Nașterii Domnului',
+            'Apostles Fast': 'Postul Sfinților Apostoli',
+            'Dormition Fast': 'Postul Adormirii Maicii Domnului',
+            'Great Lent': 'Postul Mare',
+            'Holy Week': 'Săptămâna Patimilor',
+            'meat': 'carne',
+            'dairy': 'lactate',
+            'eggs': 'ouă',
+            'fish': 'pește',
+            'wine': 'vin',
+            'oil': 'untdelemn'
+        };
+        const trFastRo = (raw) => RO_FAST[raw] || (String(raw || '').includes('Wine, and Oil') ? String(raw).replace('Fish, Wine, and Oil', 'Pește, vin și untdelemn').replace('Wine and Oil', 'Vin și untdelemn') : raw);
+
         if (result.provider === 'orthocal') {
             const d = result.entry.value;
             if (fastBox) {
-                const fastLevelTxt = isEn ? (d.fast_level_desc || 'No Fast') : translateFast(d.fast_level_desc);
+                const fastLevelTxt = isRo ? trFastRo(d.fast_level_desc || 'No Fast') : (isEn ? (d.fast_level_desc || 'No Fast') : translateFast(d.fast_level_desc));
                 fastBox.append(createEl('p', 'fast-main', fastLevelTxt));
                 if (d.fast_exception_desc) {
-                    fastBox.append(createEl('p', 'fast-exc', isEn ? d.fast_exception_desc : translateFast(d.fast_exception_desc)));
+                    fastBox.append(createEl('p', 'fast-exc', isRo ? trFastRo(d.fast_exception_desc) : (isEn ? d.fast_exception_desc : translateFast(d.fast_exception_desc))));
                 }
                 if (Array.isArray(d.fast_abstentions) && d.fast_abstentions.length) {
-                    const items = isEn
-                        ? d.fast_abstentions.join(', ')
-                        : d.fast_abstentions.map((f) => FOODS_EL[f] || f).join(', ');
-                    fastBox.append(createEl('p', 'fast-abstain', isEn ? `Abstention: ${items}` : `Αποχή: ${items}`));
+                    const items = isRo
+                        ? d.fast_abstentions.map((f) => RO_FAST[f] || f).join(', ')
+                        : (isEn ? d.fast_abstentions.join(', ') : d.fast_abstentions.map((f) => FOODS_EL[f] || f).join(', '));
+                    fastBox.append(createEl('p', 'fast-abstain', isRo ? `Înfrânare: ${items}` : (isEn ? `Abstention: ${items}` : `Αποχή: ${items}`)));
                 } else if (/no fast|fast free/i.test(String(d.fast_level_desc || ''))) {
-                    fastBox.append(createEl('p', 'fast-abstain', isEn ? 'Allowed: meat, dairy, eggs, fish, wine, oil' : 'Επιτρέπονται: κρέας, γαλακτοκομικά, αυγά, ιχθύς, οίνος, έλαιον'));
+                    fastBox.append(createEl('p', 'fast-abstain', isRo ? 'Dezlegare la toate: carne, lactate, ouă, pește, vin, untdelemn' : (isEn ? 'Allowed: meat, dairy, eggs, fish, wine, oil' : 'Επιτρέπονται: κρέας, γαλακτοκομικά, αυγά, ιχθύς, οίνος, έλαιον')));
                 }
                 if (result.ocmaRow) {
                     const mIdx = String(result.ocmaRow.fasting_monks_index || '');
                     const lIdx = String(result.ocmaRow.fasting_laymen_index || '');
-                    const levelMap = isEn ? OCMA_LEVELS_EN : OCMA_FALLBACK_LEVELS;
+                    const RO_LEVELS = { '1': 'Dezlegare la toate', '2': 'Dezlegare la vin și untdelemn', '3': 'Dezlegare la pește, vin și untdelemn', '4': 'Dezlegare la lactate, ouă, vin și untdelemn', '5': 'Hrană uscată (Ajunare)', '6': 'Post negru / abținere totală' };
+                    const levelMap = isRo ? RO_LEVELS : (isEn ? OCMA_LEVELS_EN : OCMA_FALLBACK_LEVELS);
                     const monTxt = levelMap[mIdx];
                     const layTxt = levelMap[lIdx];
                     if (monTxt && layTxt) {
                         const typTxt = monTxt === layTxt
-                            ? (isEn ? `Monastic & Lay Typikon: ${monTxt}` : `Τυπικό Μονών & Λαϊκών: ${monTxt}`)
-                            : (isEn ? `Monastic: ${monTxt} · Lay: ${layTxt}` : `Μονές (Άθως): ${monTxt} · Λαϊκοί: ${layTxt}`);
+                            ? (isRo ? `Tipicul Mănăstirilor și al Mirenilor: ${monTxt}` : (isEn ? `Monastic & Lay Typikon: ${monTxt}` : `Τυπικό Μονών & Λαϊκών: ${monTxt}`))
+                            : (isRo ? `Mănăstiri (Athos): ${monTxt} · Mireni: ${layTxt}` : (isEn ? `Monastic: ${monTxt} · Lay: ${layTxt}` : `Μονές (Άθως): ${monTxt} · Λαϊκοί: ${layTxt}`));
                         fastBox.append(createEl('p', 'fast-abstain', typTxt));
                     }
                 }
@@ -1526,13 +1556,13 @@
             }
 
             if (saintsList) {
-                if (isEn) {
+                if (isEn || isRo) {
                     const storyTitles = Array.isArray(d.stories) ? d.stories.map((s) => s && s.title).filter(Boolean) : [];
                     const rawEn = [...new Set([d.summary_title, ...(d.feasts || []), ...(d.saints || []), ...storyTitles].filter((x) => typeof x === 'string' && x.trim()))];
                     if (rawEn.length) {
                         rawEn.forEach((n) => saintsList.append(createEl('li', '', n)));
                     } else {
-                        saintsList.append(createEl('li', '', 'Daily commemoration (see Synaxarion).'));
+                        saintsList.append(createEl('li', '', isRo ? 'Pomenire zilnică (Sinaxarul zilei).' : 'Daily commemoration (see Synaxarion).'));
                     }
                 } else {
                     const eoItems = getGreekEortologioEntries(civilKey, calendarKind, d.pascha_distance);
@@ -1574,11 +1604,7 @@
             }
 
             if (sourceBox) {
-                const statusTxt = result.entry.stale
-                    ? 'παλαιότερο αποθηκευμένο αντίγραφο'
-                    : result.entry.cached ? 'αποθηκευμένα δεδομένα' : 'ζωντανή ανάκτηση';
-                const stamp = new Date(result.entry.at).toLocaleString('el-GR', { timeZone: TZ });
-                sourceBox.textContent = `Ενδεικτική προβολή (όχι επίσημο αγιορείτικο τυπικό) · ${statusTxt} · ${stamp}`;
+                sourceBox.textContent = '';
             }
 
             const firstGrSaint = saintsList?.querySelector('li')?.textContent || `Εορτολόγιο (${calendarKind === 'old' ? 'Παλαιό' : 'Νέο'})`;
@@ -1650,12 +1676,12 @@
                 fastBox.append(createEl('p', 'fast-abstain', `Μοναχοί (πηγή): ${fastings.levels[row.fasting_monks_index] || 'Δεν παρέχεται'}`));
             }
             if (saintsList) {
-                const noteLi = createEl('li', '', 'Για αυτή την ημέρα προβάλλεται μόνο ο κανόνας νηστείας.');
-                noteLi.lang = 'el';
+                const noteLi = createEl('li', '', isRo ? 'Pentru această zi este afișată rânduiala postului.' : (isEn ? 'Fasting rule displayed for this day.' : 'Για αυτή την ημέρα προβάλλεται μόνο ο κανόνας νηστείας.'));
+                noteLi.lang = curLang;
                 saintsList.append(noteLi);
             }
             if (sourceBox) {
-                sourceBox.textContent = `Ενδεικτική προβολή νηστείας (όχι επίσημο αγιορείτικο τυπικό)${result.entry.stale ? ' · παλαιότερο αρχείο' : ''}`;
+                sourceBox.textContent = '';
             }
         }
     }
@@ -1725,8 +1751,7 @@
         const now = new Date();
         const k = athensDateKey(now);
         const civTimeStr = athensClockFmt.format(now);
-        const isEn = homeLang === 'en';
-        const civDateStr = formatHomeDateLocale(k, isEn);
+        const civDateStr = formatHomeDateLocale(k, homeLang);
 
         setText('civilClock', civTimeStr);
         document.querySelectorAll('[data-civil-clock]').forEach((el) => { el.textContent = civTimeStr; });
@@ -1800,7 +1825,8 @@
 
         const byzCivilBase = now >= today.sunset ? shiftCivilKey(k, 1) : k;
         const byzJulKey = civilToJulianKey(byzCivilBase);
-        const byzDateLabel = `${formatGreekDate(byzJulKey, true, byzCivilBase)} (Π.Η.)`;
+        const julSuffix = homeLang === 'ro' ? ' (St. Veche)' : (homeLang === 'en' ? ' (O.S.)' : ' (Π.Η.)');
+        const byzDateLabel = `${formatHomeDateLocale(byzJulKey, homeLang, byzCivilBase)}${julSuffix}`;
         document.querySelectorAll('[data-byz-date]').forEach((el) => {
             if (el.textContent !== byzDateLabel) el.textContent = byzDateLabel;
         });
@@ -2596,9 +2622,8 @@
                         });
                         appendPtaReferences(card, d.readings, ptaBase, seq, () => readSeq, cal, civilKey);
                     } else {
-                        card.append(createEl('p', 'muted-sub', 'Δεν διατίθενται περικοπές από την πηγή για αυτή την ημερομηνία.'));
+                        card.append(createEl('p', 'muted-sub', 'Δεν διατίθενται περικοπές για αυτή την ημερομηνία.'));
                     }
-                    card.append(createEl('p', 'source-line', 'Ενδεικτικά αναγνώσματα & πατερικές παραπομπές ημέρας (βλ. Αποστολική Διακονία).'));
                 } catch (err) {
                     if (!readAbort.signal.aborted) {
                         card.append(createEl('p', 'muted-sub', 'Τα αναγνώσματα δεν είναι διαθέσιμα αυτή τη στιγμή.'));
@@ -2742,7 +2767,7 @@
                 + '<script src="' + safeSrc + '"><' + '/script></body></html>';
 
             container.replaceChildren(frame);
-            setText(statusEl, `Προβολή Μεγάλου Συναξαριστή (Νέο Ημερολόγιο) για ${formatGreekDate(val, false)}. Οι βίοι ανοίγουν στην επίσημη πηγή.`);
+            setText(statusEl, `Προβολή Μεγάλου Συναξαριστή (Νέο Ημερολόγιο) για ${formatGreekDate(val, false)}.`);
         }
 
         if (showBtn) showBtn.addEventListener('click', loadIsolatedSynaxari);
@@ -3712,7 +3737,6 @@
                 } else {
                     card.append(createEl('h3', '', it.title));
                 }
-                if (it.source) card.append(createEl('p', 'muted-sub', `Πηγή: ${it.source}`));
                 if (it.note) card.append(createEl('p', '', it.note));
 
                 const actions = createEl('div', 'hero-cta-row');
@@ -4021,15 +4045,13 @@
                 statusEl.textContent = 'Δεν βρέθηκαν προγραμματισμένες επισκέψεις προσκυνήματος ή επιλεγμένες Μονές για τις επόμενες 7 ημέρες.';
                 const planCard = createEl('article', 'hub-card');
                 planCard.append(createEl('h3', '', 'Προσθήκη Προσκυνήματος'));
-                planCard.append(createEl('p', 'muted-sub', 'Ορίστε ημερομηνίες στο Προσωπικό Ημερολόγιο (κατηγορία «Προσκύνημα») ή επιλέξτε Μονές στον Σχεδιασμό Προσκυνήματος.'));
+                planCard.append(createEl('p', 'muted-sub', 'Ορίστε ημερομηνίες στο Προσωπικό Ημερολόγιο (κατηγορία «Προσκύνημα») για να βλέπετε ειδοποιήσεις καιρού.'));
                 const row = createEl('div', 'cal-toolbar');
                 row.style.justifyContent = 'flex-start';
                 row.style.marginTop = '0.5rem';
                 const calLink = createEl('a', 'control-btn', 'Προσωπικό Ημερολόγιο');
                 calLink.href = relToRoot('imerologio/index.html');
-                const tripLink = createEl('a', 'control-btn', 'Σχεδιασμός Προσκυνήματος');
-                tripLink.href = relToRoot('proskynima/index.html');
-                row.append(calLink, tripLink);
+                row.append(calLink);
                 planCard.append(row);
                 gridEl.replaceChildren(planCard);
                 return;
@@ -4486,7 +4508,7 @@
                 const daySt = await fetchDayWithFallback(civilKey, 'old', null);
                 const inf = window.AthosContext.translateFastInfo(daySt);
                 statusLine.textContent = inf
-                    ? `Νηστεία (Παλαιό / πηγή ${inf.provider.toUpperCase()}): ${inf.levelDesc} — ${inf.exceptionDesc}`
+                    ? `Νηστεία (Παλαιό): ${inf.levelDesc} — ${inf.exceptionDesc}`
                     : 'Τοπικός υπολογισμός ολοκληρώθηκε.';
             } catch (e) {
                 statusLine.textContent = 'Υπολογισμός ημέρας εβδομάδας & Πασχαλίου ολοκληρώθηκε (εκτός δικτύου για πίνακα νηστείας).';
@@ -4707,6 +4729,8 @@
     let liveAbort = null;
     let liveUnsubs = [];
     let liveSlideTimer = null;
+    let liveWeatherTimer = null;
+    let lastWeatherFetchAt = 0;
 
     function unmountLivePage() {
         if (liveAbort) {
@@ -4720,6 +4744,10 @@
         if (liveSlideTimer) {
             clearInterval(liveSlideTimer);
             liveSlideTimer = null;
+        }
+        if (liveWeatherTimer) {
+            clearInterval(liveWeatherTimer);
+            liveWeatherTimer = null;
         }
     }
 
@@ -4739,7 +4767,13 @@
             ivirLabel: 'Τάξη Ι.Μ. Ιβήρων',
             civilLabel: 'Κοσμική Ώρα',
             athosWeatherTitle: 'Πρόγνωση Καιρού Άθωνα',
-            marineWeatherTitle: 'Θαλάσσια Πρόγνωση (Μποφόρ)',
+            marineWeatherTitle: 'Θαλάσσια Πρόγνωση',
+            todayParen: '(σήμερα)',
+            viewCards: 'Κάρτες',
+            viewCompact: 'Κατάλογος',
+            btnPrev: 'Προηγούμενη',
+            btnNext: 'Επόμενη',
+            btnFullImg: 'Πλήρης εικόνα',
             secAKicker: 'Α΄ · Η Συντροφιά μας',
             secATitle: 'Η Προσκυνηματική μας Συντροφιά',
             secAP1: 'Το «ΑΓΙΟΡΕΙΤΙΚΟ ΠΡΟΣΚΥΝΗΜΑ» αποτελεί μία προσκυνηματική συντροφιά θρησκευόμενων Ορθοδόξων Χριστιανών, που μοιραζόμαστε τη κοινή μας αγάπη για το ‘Περιβόλι της Παναγιάς’.',
@@ -4777,6 +4811,20 @@
             secDKicker: 'Δ΄ · Ιερές Μονές & Σκήτες',
             secDTitle: 'Ιερά Καθιδρύματα',
             secDSketesHeading: 'Ιερές Σκήτες',
+            secDFeastsHeading: 'Πανηγύρεις των Ιερών Μονών και Σκητών',
+            secDFeastsNote: 'Κυριότερες πανηγύρεις (έως 3 ανά καθίδρυμα — Ιουλιανό εορτολόγιο Αγίου Όρους).',
+            secDFColInst: 'Ιερά Μονή / Σκήτη',
+            secDFCol1: '1η Πανήγυρις',
+            secDFCol2: '2η Πανήγυρις',
+            secDFCol3: '3η Πανήγυρις',
+            secDMapKicker: 'Γεωγραφία & Διαδρομές',
+            secDMapTitle: 'Διαδραστικός Χάρτης Αγίου Όρους',
+            secDMapDesc: 'Όλες οι Ιερές Μονές, Σκήτες, Καρυές και λιμένες στον χάρτη με συντεταγμένες και πυξίδα.',
+            secDMapLink: 'Άνοιγμα Χάρτη →',
+            secDArkKicker: 'Επίσημο Αρχείο',
+            secDArkTitle: 'Αθωνική Ψηφιακή Κιβωτός και Εικονικές Περιηγήσεις',
+            secDArkDesc: 'Ψηφιακά προσκυνητάρια, κειμήλια και εικονικές περιηγήσεις της Αθωνικής Πολιτείας.',
+            secDArkLink: 'Επίσκεψη στη Κιβωτό ↗',
             secDPhoneDirBtn: 'Τηλεφωνικός Κατάλογος Αγίου Όρους (athoszone.com) ↗',
             secEKicker: 'Ε΄ · Οπτικό Υλικό',
             secETitle: 'Αγιορείτικο Οδοιπορικό (Οπτικό Υλικό)',
@@ -4814,19 +4862,69 @@
             secITitle: 'Προτεινόμενες Εφαρμογές / Σελίδες',
             secIName: 'Λαυριωτικό Εγκόλπιο',
             secIDesc: 'Ψηφιακός λειτουργικός συνοδός με τις ακολουθίες και τις προσευχές της Ιεράς Μονής Μεγίστης Λαύρας του Αγίου Όρους (εφαρμογή Android).',
+            secI1K: 'Android Εφαρμογή',
+            secI1L: 'Λήψη από Google Play ↗',
+            secI2K: 'Ιερές Αγρυπνίες',
+            secI2T: 'ΑΓΡΥΠΝΙΕΣ',
+            secI2D: 'Πρόγραμμα ιερών αγρυπνιών και πανηγύρεων.',
+            secI3K: 'Χάρτες & Διαδρομές',
+            secI3D: 'Ψηφιακός χάρτης πεζοπορικών διαδρομών Αγίου Όρους.',
+            secGN5: 'Αθωνικά Μονοπάτια (Mount Athos Atlas)',
+            secGK6: 'Πύλη Αγίου Όρους',
+            secGD6: 'Κιβωτός Αγίου Όρους & Ψηφιακά Προσκυνητάρια',
+            secI4L: 'Άνοιγμα Πύλης ↗',
+            secGK7: 'Συναξαριστής',
+            secGD7: 'Ορθόδοξος Συναξαριστής & Εορτολόγιο',
+            secI5L: 'Επίσκεψη ↗',
+            secI6K: 'Αθωνική Κληρονομιά',
+            secI6Name: 'Φίλοι του Αγίου Όρους',
+            secI6Desc: 'Διεθνής οργανισμός προστασίας και ανάδειξης της αθωνικής κληρονομιάς.',
             secJKicker: 'Ι΄ · Καθημερινή Ενημέρωση',
             secJTitle: 'Εκκλησιαστική Επικαιρότητα & Ενημέρωση',
+            secJDesc: 'Καθημερινή συγκέντρωση εκκλησιαστικών ειδήσεων και ανακοινώσεων.',
+            secJBtn: 'Πλήρης Ροή Επικαιρότητας & Αναγνώστης →',
             secKKicker: 'ΙΑ΄ · Εκκλησιαστικά Εργαλεία & Μελέτη',
             secKTitle: 'Εκκλησιαστικό Ημερολόγιο, Ευαγγέλιο & Προσομοιώσεις',
+            secK1K: '1 · Πασχάλιο',
+            secK1T: 'Μεγάλες Εορτές & Πασχάλιο',
+            secK1D: 'Αντίστροφη μέτρηση Δεσποτικών και Θεομητορικών εορτών σε Παλαιό & Νέο ημερολόγιο.',
+            secK1L: 'Άνοιγμα Πασχαλίου →',
+            secK2K: '2 · Ευρετήριο Περικοπών',
+            secK2T: 'Πότε διαβάζουν μια περικοπή ή παραβολή;',
+            secK2D: 'Αναζήτηση παραβολών, θαυμάτων και εορτών με ημερομηνία ανάγνωσης στην Εκκλησία.',
+            secK2L: 'Αναζήτηση Περικοπής →',
+            secK3K: '3 · Πατριαρχικό Κείμενο 1904',
+            secK3T: 'Διαδραστικό Ευαγγέλιο (Ολόκληρο Κείμενο)',
+            secK3D: 'Και τα 4 Ιερά Ευαγγέλια (Ματθαίος, Μάρκος, Λουκάς, Ιωάννης) με ανάλυση ανά λέξη.',
+            secK3L: 'Μελέτη Ευαγγελίου →',
+            secK4K: '4 · Παλαιό & Νέο Μαζί',
+            secK4T: 'Εκκλησιαστικός Κύκλος του Έτους',
+            secK4D: 'Τριώδιο, Πεντηκοστάριο, νηστείες και ταυτόχρονη σύγκριση Παλαιού & Νέου ημερολογίου.',
+            secK4L: 'Προβολή Κύκλου →',
+            secK5K: '5 · Ευχετήριες Κάρτες',
+            secK5T: 'Δημιουργία Καρτών Εορτών & Ευχών',
+            secK5D: 'Σχεδίαση καλαίσθητων βυζαντινών καρτών εορτής και προσκυνηματικών ευχών.',
+            secK5L: 'Δημιουργία Κάρτας →',
+            secK6K: '6 · Διαδραστικοί Υπολογισμοί',
+            secK6T: 'Προσομοίωση Βυζαντινής Ώρας, Πάσχα & Κινητών Εορτών',
+            secK6D: 'Εκπαιδευτικός προσομοιωτής ωρολογίου Άθωνα και υπολογιστής Πάσχα (1925–2099).',
+            secK6L1: 'Βυζαντινή Ώρα →',
+            secK6L2: 'Υπολογιστής Πάσχα →',
             secTrustKicker: 'Διαφάνεια & Προστασία Δεδομένων',
             secTrustTitle: 'Πολιτική Απορρήτου & Κέντρο Αξιόπιστων Πηγών',
+            secTrustPrivTitle: 'Πολιτική Απορρήτου και Δεδομένων',
+            secTrustPrivDesc: 'Πώς προστατεύονται τα δεδομένα λογαριασμού, η τοπική αποθήκευση και ο προαιρετικός συγχρονισμός cloud.',
+            secTrustPrivLink: 'Ανάγνωση Πολιτικής →',
+            secTrustSrcTitle: 'Κέντρο Αξιόπιστων Πηγών',
+            secTrustSrcDesc: 'Αναλυτική τεκμηρίωση των πηγών για Ιερά Καθιδρύματα, Πασχάλιο, Αγία Γραφή και μετεωρολογία.',
+            secTrustSrcLink: 'Προβολή Πηγών →',
             closingQuote: '«Ευλογημένη η Στιγμή που ο Πανάγαθος Θεός Οδήγησε τα Βήματά μας στο Περιβόλι της Παναγιάς»',
             footerBrand: 'Αγιορείτικο Προσκύνημα – Προσκυνηματική Συντροφιά',
             footerContact: 'Για πληροφορίες & Επικοινωνία:',
             footerDisclaimer: 'Ο παρών ιστόχωρος είναι ιδιωτικός, ενημερωτικός, μη κερδοσκοπικός και λειτουργεί αφιλοκερδώς. Οι επισκέπτες επωμίζονται την αποκλειστική ευθύνη για να επιβεβαιώσουν τις παρεχόμενες πληροφορίες. Ενημερώστε μας άμεσα στο ενδεχόμενο να θίγουμε άθελά μας πνευματικά δικαιώματα.',
             chantTitle: 'Ἐξομολογεῖσθε τῷ Κυρίῳ',
             chantSub: 'Ψαλμὸς ρλε΄',
-            navItems: ['Η Συντροφιά', 'Άγιον Όρος', 'Οδηγός', 'Ιερές Μονές', 'Οδοιπορικό', 'Κανάλια & Εφαρμογές', 'Επικαιρότητα (Ι΄)', 'Ευαγγέλιο & Εορτές (ΙΑ΄)', 'Πηγές & Απόρρητο', 'Αναζήτηση']
+            navCats: ['Συντροφιά & Άγιον Όρος', 'Ιερές Μονές & Χάρτης', 'Ημερολόγιο & Ευαγγέλιο', 'Χρόνος, Καιρός & Ζωή', 'Οδοιπορικό & Αρχείο', 'Επικαιρότητα & Πληροφορίες']
         },
         en: {
             brandName: 'Agioritiko Proskynima',
@@ -4843,7 +4941,13 @@
             ivirLabel: 'Iviron Monastery Order',
             civilLabel: 'Secular Time',
             athosWeatherTitle: 'Mount Athos Weather Forecast',
-            marineWeatherTitle: 'Marine Forecast (Beaufort)',
+            marineWeatherTitle: 'Marine Forecast',
+            todayParen: '(today)',
+            viewCards: 'Cards',
+            viewCompact: 'List',
+            btnPrev: 'Previous',
+            btnNext: 'Next',
+            btnFullImg: 'Full image',
             secAKicker: 'I · Our Fellowship',
             secATitle: 'Our Pilgrimage Fellowship',
             secAP1: '“AGIORITIKO PROSKYNIMA” is a pilgrimage fellowship of devout Orthodox Christians who share a common love for the “Garden of the Panagia”.',
@@ -4881,6 +4985,20 @@
             secDKicker: 'IV · Holy Monasteries & Sketes',
             secDTitle: 'Holy Institutions',
             secDSketesHeading: 'Holy Sketes',
+            secDFeastsHeading: 'Feast Days of Holy Monasteries and Sketes',
+            secDFeastsNote: 'Major patronal feasts (up to 3 per institution — Julian Mount Athos calendar).',
+            secDFColInst: 'Holy Monastery / Skete',
+            secDFCol1: '1st Feast',
+            secDFCol2: '2nd Feast',
+            secDFCol3: '3rd Feast',
+            secDMapKicker: 'Geography & Routes',
+            secDMapTitle: 'Interactive Map of Mount Athos',
+            secDMapDesc: 'All Holy Monasteries, Sketes, Karyes, and ports on the map with coordinates and compass.',
+            secDMapLink: 'Open Map →',
+            secDArkKicker: 'Official Archive',
+            secDArkTitle: 'Athonite Digital Ark & Virtual Tours',
+            secDArkDesc: 'Digital shrines, treasures, and virtual tours of the Athonite State.',
+            secDArkLink: 'Visit the Digital Ark ↗',
             secDPhoneDirBtn: 'Mount Athos Telephone Directory (athoszone.com) ↗',
             secEKicker: 'V · Visual Archive',
             secETitle: 'Mount Athos Visual Journey',
@@ -4918,19 +5036,243 @@
             secITitle: 'Recommended Applications / Pages',
             secIName: 'Lavriotiko Egkolpio',
             secIDesc: 'Digital liturgical companion with daily services and prayers of the Holy Monastery of Great Lavra on Mount Athos (Android app).',
+            secI1K: 'Android App',
+            secI1L: 'Get on Google Play ↗',
+            secI2K: 'Holy Vigils',
+            secI2T: 'AGRYPNIES (VIGILS)',
+            secI2D: 'Schedule of holy vigils and monastery feasts.',
+            secI3K: 'Maps & Trails',
+            secI3D: 'Digital map of Mount Athos hiking trails.',
+            secGN5: 'Athonite Trails (Mount Athos Atlas)',
+            secGK6: 'Mount Athos Portal',
+            secGD6: 'Athonite Digital Ark & Virtual Shrines',
+            secI4L: 'Open Portal ↗',
+            secGK7: 'Synaxarion',
+            secGD7: 'Orthodox Synaxarion & Feast Calendar',
+            secI5L: 'Visit ↗',
+            secI6K: 'Athonite Heritage',
+            secI6Name: 'Friends of Mount Athos',
+            secI6Desc: 'International charity dedicated to protecting and sharing the heritage of Mount Athos.',
             secJKicker: 'X · Daily Orthodox News',
-            secJTitle: 'Church News & Official Feeds',
+            secJTitle: 'Church News & Official Updates',
+            secJDesc: 'Daily roundup of Orthodox ecclesiastical announcements and news.',
+            secJBtn: 'Full News Feed & Reader →',
             secKKicker: 'XI · Ecclesiastical Tools & Study',
             secKTitle: 'Ecclesiastical Calendar, Gospel & Simulations',
+            secK1K: '1 · Paschalion',
+            secK1T: 'Major Feasts & Paschalion',
+            secK1D: 'Countdown to Lord’s and Theotokos feasts on Old and New calendars.',
+            secK1L: 'Open Paschalion →',
+            secK2K: '2 · Readings Index',
+            secK2T: 'When is a Gospel reading or parable read?',
+            secK2D: 'Search parables, miracles, and feasts with exact Church reading dates.',
+            secK2L: 'Search Reading →',
+            secK3K: '3 · Patriarchal Text 1904',
+            secK3T: 'Interactive Gospel (Full Text)',
+            secK3D: 'All 4 Holy Gospels (Matthew, Mark, Luke, John) with word-by-word analysis.',
+            secK3L: 'Study Gospel →',
+            secK4K: '4 · Old & New Combined',
+            secK4T: 'Ecclesiastical Cycle of the Year',
+            secK4D: 'Triodion, Pentecostarion, fasts, and side-by-side Old & New calendar comparison.',
+            secK4L: 'View Cycle →',
+            secK5K: '5 · Greeting Cards',
+            secK5T: 'Feast & Blessing Cards Maker',
+            secK5D: 'Design Byzantine-style feast day cards and pilgrimage greetings.',
+            secK5L: 'Create Card →',
+            secK6K: '6 · Interactive Calculations',
+            secK6T: 'Byzantine Time, Pascha & Movable Feasts Simulator',
+            secK6D: 'Educational Mount Athos clock simulator and Pascha calculator (1925–2099).',
+            secK6L1: 'Byzantine Time →',
+            secK6L2: 'Pascha Calculator →',
             secTrustKicker: 'Transparency & Data Protection',
             secTrustTitle: 'Privacy Policy & Reliable Sources Center',
+            secTrustPrivTitle: 'Privacy & Data Policy',
+            secTrustPrivDesc: 'How your account data, local storage, and optional cloud sync are protected.',
+            secTrustPrivLink: 'Read Policy →',
+            secTrustSrcTitle: 'Reliable Sources Center',
+            secTrustSrcDesc: 'Detailed documentation of sources for Monasteries, Paschalion, Holy Scripture, and weather.',
+            secTrustSrcLink: 'View Sources →',
             closingQuote: '“Blessed is the Moment when the All-Good God Guided our Steps to the Garden of the Panagia”',
             footerBrand: 'Agioritiko Proskynima – Mount Athos Pilgrimage Fellowship',
             footerContact: 'For information & Contact:',
             footerDisclaimer: 'This website is private, informational, non-profit, and operates free of any financial gain. Visitors bear sole responsibility for verifying the information provided. Please notify us immediately if we inadvertently infringe any copyright.',
             chantTitle: 'Exomologisthe to Kyrio',
             chantSub: 'Psalm 135',
-            navItems: ['The Fellowship', 'Mount Athos', 'Pilgrim Guide', 'Monasteries', 'Archive', 'Channels & Apps', 'News (X)', 'Gospel & Feasts (XI)', 'Privacy & Sources', 'Search']
+            navCats: ['Fellowship & Mt. Athos', 'Monasteries & Map', 'Calendar & Gospel', 'Time, Weather & Life', 'Journey & Archive', 'News & Information']
+        },
+        ro: {
+            brandName: 'Pelerinaj Athonit',
+            searchPlaceholder: 'Căutare...',
+            searchAria: 'Căutare în conținut',
+            accountLink: 'Altărelul meu',
+            heroTitle: 'Pelerinaj Athonit',
+            heroKicker: 'Frăția de Pelerinaj',
+            psalmVerse: '«Mărturisiți-vă Domnului»',
+            psalmRef: 'Psalmul 135',
+            julianCalTitle: 'Calendarul Iulian (Stil Vechi)',
+            gregorianCalTitle: 'Calendarul Gregorian (Stil Nou)',
+            byzLabel: 'Ora Bizantină',
+            ivirLabel: 'Rânduiala Mănăstirii Iviron',
+            civilLabel: 'Ora Civilă',
+            athosWeatherTitle: 'Prognoza Meteo Athos',
+            marineWeatherTitle: 'Prognoza Marină',
+            todayParen: '(astăzi)',
+            viewCards: 'Carduri',
+            viewCompact: 'Listă',
+            btnPrev: 'Anterior',
+            btnNext: 'Următor',
+            btnFullImg: 'Imagine completă',
+            secAKicker: 'I · Frăția Noastră',
+            secATitle: 'Frăția Noastră de Pelerinaj',
+            secAP1: '«PELERINAJ ATHONIT» este o frăție de pelerinaj a creștinilor ortodocși evlavioși, uniți de dragostea comună pentru «Grădina Maicii Domnului».',
+            secAP2: 'Facem pelerinaje dese la Sfântul Munte Athos pentru a ne împlini datoriile duhovnicești într-o atmosferă de profundă umilință, căutând reculegere și înălțare sufletească.',
+            secAQuoteLead: 'Scopul nostru suprem este...',
+            secAQuoteVerse: '«răspuns bun la înfricoșătoarea judecată a lui Hristos să cerem»',
+            secBKicker: 'II · Istorie & Tradiție',
+            secBTitle: 'În Grădina Maicii Domnului',
+            secBP1: 'Sfântul Munte Athos, sau Republica Athonită, este o parte autonomă autoadministrată a Statului Elen pe peninsula Athos, sub jurisdicția duhovnicească a Patriarhiei Ecumenice de Constantinopol. Este cel mai important centru spiritual al monahismului ortodox și este cunoscut în tradiția bisericească drept «Grădina Maicii Domnului».',
+            secBSubHeading: 'Caracteristici Principale & Cadru Instituțional',
+            secBItem1Title: 'Statut Administrativ și Bisericesc.',
+            secBItem1Body: 'Statutul său este garantat de articolul 105 al Constituției Greciei și de Carta Constituțională a Sfântului Munte Athos (1924/1926). Duhovnicește aparține Patriarhiei Ecumenice, iar conducerea internă este exercitată de cele 20 de Sfinte Mănăstiri suverane prin Sfânta Chinotită și Sfânta Epistasie din Careia. Statul Elen este reprezentat de Guvernatorul Civil.',
+            secBItem2Title: 'Organizarea Monahală.',
+            secBItem2Body: 'Cuprinde 20 de Sfinte Mănăstiri (patriarhale și stavropighiale) și așezămintele lor (12 Schituri, Chilii, Colibe, Cathisme și Isihasterii). Monahii urmează tradiția chinovială sau isihastă, dedicați rugăciunii neîncetate, slujirii și nevoinței.',
+            secBItem3Title: 'Avaton-ul și Tradiția.',
+            secBItem3Body: 'Pe temeiul rânduielii monahale milenare și al Cartei Constituționale (art. 186), se păzește Avaton-ul — interzicerea accesului femeilor — pentru ocrotirea liniștii monahale și a dăruirii depline Preasfintei Născătoare de Dumnezeu.',
+            secBItem4Title: 'Chivot Duhovnicesc și Cultural.',
+            secBItem4Body: 'Cu prezență monahală neîntreruptă încă din primele veacuri creștine (și organizare instituțională din secolul al X-lea prin Sfântul Atanasie Athonitul), Sfântul Munte păstrează sfinte moaște neprețuite, icoane făcătoare de minuni, manuscrise și odoare bizantine. Din 1988 este înscris în Patrimoniul Mondial UNESCO.',
+            secCKicker: 'III · Pregătire & Tipic',
+            secCTitle: 'Ghidul Pelerinului',
+            secCIntro: 'Realizarea unui pelerinaj în Sfântul Munte Athos necesită pregătire din timp, deoarece se aplică un tipic strict de intrare și găzduire. Conform îndrumărilor Biroului de Pelerini și ale Sfintelor Mănăstiri, pașii de bază sunt următorii:',
+            secCStep1Title: 'Eliberarea Diamonitirion-ului.',
+            secCStep1Pre: 'Permisul obligatoriu de intrare și ședere (valabil 4 zile / 3 nopți), eliberat exclusiv bărbaților. Rezervarea se face telefonic cu până la 1 lună înainte la Biroul de Pelerini din Tesalonic (str. Egnatia 109, 54635, email:',
+            secCStep1Post: ', tel. Grecia: +30 2310 252575, străini: +30 2310 252578). Taxa este 25€ pentru ortodocși, 30–35€ pentru neortodocși, 10–18€ categorii speciale (elevi, studenți) și gratuit pentru familii numeroase.',
+            secCStep2Title: 'Rezervarea Găzduirii.',
+            secCStep2Body: 'După confirmarea datei Diamonitirion-ului, pelerinul trebuie să sune la Arhondaricul fiecărei Sfinte Mănăstiri sau Schit pe care dorește să o viziteze pentru a anunța sosirea și a primi găzduire. Găzduirea în Mănăstiri este gratuită.',
+            secCStep3Title: 'Rezervarea Biletelor de Vapor.',
+            secCStep3Body: 'Accesul se face exclusiv pe mare din Ouranoupoli (pentru coasta de vest și Dafni) sau Ierissos (pentru coasta de est). Este necesară rezervarea din timp a locurilor pe vapor (de ex. prin Agioreitikes Grammes).',
+            secCStep4Title: 'Ridicarea Actelor & Intrarea.',
+            secCStep4Body: 'În ziua intrării, pelerinul ajunge cu cel puțin o oră mai devreme la Biroul de Pelerini din Ouranoupoli (sau portul Ierissos) cu cartea de identitate sau pașaportul pentru a ridica Diamonitirion-ul înainte de îmbarcare.',
+            secCRulesHeading: 'Reguli Principale de Conduită:',
+            secCRule1: 'Este obligatorie îmbrăcămintea modestă și cuviincioasă (pantaloni lungi și mâneci lungi; pantalonii scurți sunt interziși).',
+            secCRule2: 'Sunt strict interzise camerele video, dronele, fumatul în incinta mănăstirilor, precum și fotografierea în interior fără permisiune specială.',
+            secCWebHeading: 'Pagini utile',
+            secDKicker: 'IV · Sfinte Mănăstiri & Schituri',
+            secDTitle: 'Sfinte Așezăminte',
+            secDSketesHeading: 'Sfinte Schituri',
+            secDFeastsHeading: 'Hramurile Sfintelor Mănăstiri și Schituri',
+            secDFeastsNote: 'Principalele hramuri (până la 3 pentru fiecare așezământ — calendarul iulian athonit).',
+            secDFColInst: 'Sfânta Mănăstire / Schit',
+            secDFCol1: 'Hram I',
+            secDFCol2: 'Hram II',
+            secDFCol3: 'Hram III',
+            secDMapKicker: 'Geografie & Trasee',
+            secDMapTitle: 'Harta Interactivă a Sfântului Munte Athos',
+            secDMapDesc: 'Toate Sfintele Mănăstiri, Schituri, Careia și porturile pe hartă cu coordonate și busolă.',
+            secDMapLink: 'Deschide Harta →',
+            secDArkKicker: 'Arhivă Oficială',
+            secDArkTitle: 'Chivotul Digital Athonit și Tururi Virtuale',
+            secDArkDesc: 'Altare digitale, odoare și tururi virtuale ale Statului Athonit.',
+            secDArkLink: 'Vizitează Chivotul ↗',
+            secDPhoneDirBtn: 'Agenda Telefonică a Sfântului Munte (athoszone.com) ↗',
+            secEKicker: 'V · Arhivă Vizuală',
+            secETitle: 'Itinerar Athonit (Material Vizual)',
+            secEPhotosHeading: 'Fotografii',
+            secECatNature: 'Mănăstiri și natură (459)',
+            secECatTeam: 'Frăția noastră (92)',
+            secECatIcons: 'Sfinte Icoane și Fresce (19)',
+            secECatMaps: 'Hărți (7)',
+            secECatNatureLink: 'Mănăstiri & Natură →',
+            secECatTeamLink: 'Frăția noastră →',
+            secECatIconsLink: 'Icoane & Fresce →',
+            secECatMapsLink: 'Hărți →',
+            secFKicker: 'VI · Video & Articole Duhovnicești',
+            secFTitle: 'Arhivă Audiovizuală',
+            secFPostsHeading: 'Articole duhovnicești',
+            secGKicker: 'VII · Surse Bisericești',
+            secGTitle: 'Canale Recomandate',
+            secGK1: 'Patriarhie',
+            secGN1: 'Patriarhia Ecumenică',
+            secGK2: 'Arhiepiscopia Greciei',
+            secGN2: 'Arhiepiscopia Atenei & Biserica Greciei',
+            secGK3: 'Sfânta Scriptură',
+            secGN3: 'Apostoliki Diakonia — Vechiul & Noul Testament',
+            secGK4: 'Revistă Duhovnicească',
+            secGN4: 'Pemptousia',
+            secGK5: 'Radio Ortodox',
+            secGN5: 'Radio Lydia (radiolydia.com)',
+            secHKicker: 'VIII · Trapeza Monahală',
+            secHTitle: 'Rețete Athonite',
+            secHName: 'Rețete Athonite — Părintele Nichita',
+            secHDesc: 'Gastronomie monahală tradițională și mâncăruri de post de la Părintele Nichita Athonitul.',
+            secHBtn: 'agioreitikessintages (YouTube) ↗',
+            secHLocalBtn: 'Rețete Athonite & Post →',
+            secIKicker: 'IX · Aplicații & Pagini Utile',
+            secITitle: 'Aplicații / Pagini Recomandate',
+            secIName: 'Lavriotiko Egkolpio',
+            secIDesc: 'Însoțitor liturgic digital cu slujbele și rugăciunile Sfintei Mănăstiri Marea Lavră din Athos (aplicație Android).',
+            secI1K: 'Aplicație Android',
+            secI1L: 'Descarcă din Google Play ↗',
+            secI2K: 'Sfinte Privegheri',
+            secI2T: 'PRIVEGHERI (AGRYPNIES)',
+            secI2D: 'Programul sfintelor privegheri și al hramurilor.',
+            secI3K: 'Hărți & Poteci',
+            secI3D: 'Harta digitală a traseelor de drumeție din Sfântul Munte.',
+            secGN5: 'Trasee Athonite (Mount Athos Atlas)',
+            secGK6: 'Portalul Sfântului Munte',
+            secGD6: 'Chivotul Athonit & Altare Digitale',
+            secI4L: 'Deschide Portalul ↗',
+            secGK7: 'Sinaxar',
+            secGD7: 'Sinaxarul Ortodox & Calendar',
+            secI5L: 'Vizitează ↗',
+            secI6K: 'Patrimoniu Athonit',
+            secI6Name: 'Prietenii Sfântului Munte Athos',
+            secI6Desc: 'Organizație internațională pentru ocrotirea și promovarea moștenirii athonite.',
+            secJKicker: 'X · Știri Zilnice',
+            secJTitle: 'Actualitate Bisericească',
+            secJDesc: 'Sinteză zilnică a știrilor și comunicatelor bisericești ortodoxe.',
+            secJBtn: 'Flux Complet de Știri & Cititor →',
+            secKKicker: 'XI · Instrumente Liturgice & Studiu',
+            secKTitle: 'Calendar Bisericesc, Evanghelie & Simulări',
+            secK1K: '1 · Pascalie',
+            secK1T: 'Marile Praznice & Pascalia',
+            secK1D: 'Numărătoare inversă pentru Praznicele Împărătești și ale Maicii Domnului pe Stil Vechi și Nou.',
+            secK1L: 'Deschide Pascalia →',
+            secK2K: '2 · Index Pericope',
+            secK2T: 'Când se citește o pericopă sau pildă?',
+            secK2D: 'Căutare de pilde, minuni și sărbători cu data exactă a citirii în Biserică.',
+            secK2L: 'Caută Pericopa →',
+            secK3K: '3 · Text Patriarhal 1904',
+            secK3T: 'Evanghelia Interactivă (Text Integral)',
+            secK3D: 'Toate cele 4 Sfinte Evanghelii (Matei, Marcu, Luca, Ioan) cu analiză cuvânt cu cuvânt.',
+            secK3L: 'Studiază Evanghelia →',
+            secK4K: '4 · Stil Vechi & Nou Împreună',
+            secK4T: 'Ciclul Bisericesc al Anului',
+            secK4D: 'Triod, Penticostar, posturi și comparație paralelă între Stil Vechi și Stil Nou.',
+            secK4L: 'Vezi Ciclul Anului →',
+            secK5K: '5 · Felicitări',
+            secK5T: 'Creator de Felicitări & Urări de Sărbători',
+            secK5D: 'Creare de felicitări bizantine elegante pentru sărbători și pelerinaje.',
+            secK5L: 'Creează Felicitare →',
+            secK6K: '6 · Calcule Interactive',
+            secK6T: 'Simulare Oră Bizantină, Paști & Sărbători Mobile',
+            secK6D: 'Simulator educativ al orei athonite și calculator al Sfintelor Paști (1925–2099).',
+            secK6L1: 'Ora Bizantină →',
+            secK6L2: 'Calculator Paști →',
+            secTrustKicker: 'Transparență & Protecția Datelor',
+            secTrustTitle: 'Politica de Confidențialitate & Centrul Surselor de Încredere',
+            secTrustPrivTitle: 'Politica de Confidențialitate și Date',
+            secTrustPrivDesc: 'Cum sunt protejate datele contului, stocarea pe dispozitiv și sincronizarea opțională.',
+            secTrustPrivLink: 'Citește Politica →',
+            secTrustSrcTitle: 'Centrul Surselor de Încredere',
+            secTrustSrcDesc: 'Prezentarea surselor bisericești și științifice pentru Mănăstiri, Pascalie și Sfânta Scriptură.',
+            secTrustSrcLink: 'Vezi Sursele →',
+            closingQuote: '«Binecuvântat este ceasul în care Preabunul Dumnezeu ne-a călăuzit pașii spre Grădina Maicii Domnului»',
+            footerBrand: 'Pelerinaj Athonit – Frăția de Pelerinaj',
+            footerContact: 'Pentru informații & Contact:',
+            footerDisclaimer: 'Acest site este privat, informativ, non-profit și funcționează fără scop lucrativ. Vizitatorii poartă responsabilitatea exclusivă de a verifica informațiile furnizate. Vă rugăm să ne anunțați imediat în cazul în care încălcăm involuntar vreun drept de autor.',
+            chantTitle: 'Exomologisthe to Kyrio',
+            chantSub: 'Psalmul 135',
+            navCats: ['Frăția & Athos', 'Mănăstiri & Hartă', 'Calendar & Evanghelie', 'Timp, Vreme & Viață', 'Itinerar & Arhivă', 'Actualitate & Informații']
         }
     };
 
@@ -4941,22 +5283,25 @@
         const box = qs('#homeAthosWeatherBox');
         if (!box) return;
         const isEn = homeLang === 'en';
+        const isRo = homeLang === 'ro';
         if (!pointsData) {
-            box.textContent = isEn ? 'Fetching Mount Athos weather forecast…' : 'Ανάκτηση πρόγνωσης καιρού Άθωνα…';
+            box.textContent = isRo ? 'Se încarcă prognoza meteo Athos…' : (isEn ? 'Fetching Mount Athos weather forecast…' : 'Ανάκτηση πρόγνωσης καιρού Άθωνα…');
             return;
         }
         const PT_NAMES_EN = { karyes: 'Karyes', dafni: 'Dafni', summit: 'Mt. Athos Summit' };
+        const PT_NAMES_RO = { karyes: 'Careia', dafni: 'Dafni', summit: 'Vârful Athos' };
         const ul = createEl('ul', 'chronicle-list home-weather-list');
         pointsData.forEach(({ pt, data, err }) => {
             const li = document.createElement('li');
-            const label = isEn ? (PT_NAMES_EN[pt.id] || pt.name) : pt.name;
+            const label = isRo ? (PT_NAMES_RO[pt.id] || pt.name) : (isEn ? (PT_NAMES_EN[pt.id] || pt.name) : pt.name);
             li.append(createEl('span', '', label));
             if (err || !data) {
-                li.append(createEl('span', 'chronicle-value', isEn ? 'Unavailable' : 'Μη διαθέσιμο'));
+                li.append(createEl('span', 'chronicle-value', isRo ? 'Indisponibil' : (isEn ? 'Unavailable' : 'Μη διαθέσιμο')));
             } else {
                 const rain = data.daily?.precipitation_probability_max?.[0] ?? '—';
                 const bft = windSpeedToBeaufort(data.current?.wind_speed_10m);
-                const bftTxt = bft !== null ? ` (${bft} ${isEn ? 'Bft' : 'μποφόρ'})` : '';
+                const bftUnit = isRo ? 'bft' : (isEn ? 'Bft' : 'μποφόρ');
+                const bftTxt = bft !== null ? ` (${bft} ${bftUnit})` : '';
                 li.append(createEl('span', 'chronicle-value', `${data.current.temperature_2m}°C · ${data.current.wind_speed_10m} km/h${bftTxt} · ${rain}%`));
             }
             ul.append(li);
@@ -4968,19 +5313,23 @@
         const box = qs('#homeMarineWeatherBox');
         if (!box) return;
         const isEn = homeLang === 'en';
+        const isRo = homeLang === 'ro';
         if (!marineList) {
-            box.textContent = isEn ? 'Fetching marine Beaufort forecast…' : 'Ανάκτηση θαλάσσιας πρόγνωσης…';
+            box.textContent = isRo ? 'Se încarcă prognoza marină…' : (isEn ? 'Fetching marine forecast…' : 'Ανάκτηση θαλάσσιας πρόγνωσης…');
             return;
         }
         const ul = createEl('ul', 'chronicle-list home-weather-list');
         marineList.forEach((row) => {
             const li = document.createElement('li');
-            li.append(createEl('span', '', isEn ? row.enLabel : row.elLabel));
+            const label = isRo ? (row.roLabel || row.enLabel) : (isEn ? row.enLabel : row.elLabel);
+            li.append(createEl('span', '', label));
             if (row.err) {
-                li.append(createEl('span', 'chronicle-value', isEn ? 'Unavailable' : 'Μη διαθέσιμο'));
+                li.append(createEl('span', 'chronicle-value', isRo ? 'Indisponibil' : (isEn ? 'Unavailable' : 'Μη διαθέσιμο')));
             } else {
-                const bftStr = row.bft !== null ? `${row.bft} ${isEn ? 'Bft' : 'μποφόρ'}` : '—';
-                const waveStr = row.wave !== null ? `${row.wave} ${isEn ? 'm wave' : 'μ. κύμα'}` : '—';
+                const bftUnit = isRo ? 'bft' : (isEn ? 'Bft' : 'μποφόρ');
+                const waveUnit = isRo ? 'm val' : (isEn ? 'm wave' : 'μ. κύμα');
+                const bftStr = row.bft !== null ? `${row.bft} ${bftUnit}` : '—';
+                const waveStr = row.wave !== null ? `${row.wave} ${waveUnit}` : '—';
                 li.append(createEl('span', 'chronicle-value', `${bftStr} (${row.wind ?? '—'} km/h) · ${waveStr}`));
             }
             ul.append(li);
@@ -4992,6 +5341,7 @@
         const wBox = qs('#homeAthosWeatherBox');
         const mBox = qs('#homeMarineWeatherBox');
         if (!wBox && !mBox) return;
+        lastWeatherFetchAt = Date.now();
         if (wBox) {
             const wRes = await Promise.all(WEATHER_POINTS.map(async (pt) => {
                 try {
@@ -5006,8 +5356,8 @@
         }
         if (mBox) {
             const COASTS = [
-                { elLabel: 'Ουρανούπολη – Δάφνη', enLabel: 'Ouranoupoli – Dafni', lat: 40.18, lon: 24.10 },
-                { elLabel: 'Ιερισσός – Ανατ. ακτή', enLabel: 'Ierissos – East Coast', lat: 40.38, lon: 24.15 }
+                { elLabel: 'Ουρανούπολη – Δάφνη', enLabel: 'Ouranoupoli – Dafni', roLabel: 'Ouranoupoli – Dafni', lat: 40.18, lon: 24.10 },
+                { elLabel: 'Ιερισσός – Ανατ. ακτή', enLabel: 'Ierissos – East Coast', roLabel: 'Ierissos – Coasta de Est', lat: 40.38, lon: 24.15 }
             ];
             const mRes = await Promise.all(COASTS.map(async (c) => {
                 try {
@@ -5030,7 +5380,7 @@
     }
 
     function applyHomeLanguage(langCode, persistChoice) {
-        homeLang = langCode === 'en' ? 'en' : 'el';
+        homeLang = (langCode === 'en' || langCode === 'ro') ? langCode : 'el';
         if (persistChoice === true) {
             if (window.AthosAccount?.isSignedIn?.() && window.AthosCore?.savePrefs && window.AthosCore?.readPrefs) {
                 const curP = window.AthosCore.readPrefs();
@@ -5042,7 +5392,7 @@
             }
         }
         document.documentElement.lang = homeLang;
-        const dict = HOME_I18N[homeLang];
+        const dict = HOME_I18N[homeLang] || HOME_I18N.el;
         document.querySelectorAll('[data-home-lang]').forEach((btn) => {
             btn.setAttribute('aria-pressed', btn.dataset.homeLang === homeLang ? 'true' : 'false');
         });
@@ -5052,8 +5402,17 @@
         });
         const brandSpan = qs('.nav-logo span');
         if (brandSpan) brandSpan.textContent = dict.brandName;
-        const navLinksList = document.querySelectorAll('#navLinks a');
-        navLinksList.forEach((a, idx) => { if (dict.navItems[idx]) a.textContent = dict.navItems[idx]; });
+        const catBtns = document.querySelectorAll('#navLinks .nav-cat-toggle');
+        if (Array.isArray(dict.navCats)) {
+            catBtns.forEach((btn, idx) => {
+                if (!dict.navCats[idx]) return;
+                btn.replaceChildren(document.createTextNode(`${dict.navCats[idx]} `));
+                const arrSpan = document.createElement('span');
+                arrSpan.setAttribute('aria-hidden', 'true');
+                arrSpan.textContent = '▾';
+                btn.append(arrSpan);
+            });
+        }
         const navInput = qs('#navSearchInput');
         if (navInput) {
             navInput.placeholder = dict.searchPlaceholder;
@@ -5099,6 +5458,14 @@
         mountLivePrimary();
         if (qs('#homeAthosWeatherBox') || qs('#homeMarineWeatherBox')) {
             loadHomeWeatherAndBeaufort();
+            liveWeatherTimer = setInterval(() => {
+                if (document.visibilityState === 'visible') loadHomeWeatherAndBeaufort();
+            }, TTL_WEATHER);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && Date.now() - lastWeatherFetchAt >= TTL_WEATHER) {
+                    loadHomeWeatherAndBeaufort();
+                }
+            }, { signal: liveAbort.signal });
         }
         const flagBar = qs('#homeLangFlags');
         const syncHomeLangFromOwner = () => {
