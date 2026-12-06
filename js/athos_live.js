@@ -1220,10 +1220,16 @@
     }
 
     // ===== Render Day Card Safely (textContent only) =====
-    let homeLang = 'el';
-    try {
-        if (localStorage.getItem('athos-home-lang-v1') === 'en') homeLang = 'en';
-    } catch (e) {}
+    function resolveEffectiveHomeLanguage() {
+        try {
+            if (window.AthosAccount?.isSignedIn?.() && window.AthosCore?.readPrefs) {
+                return window.AthosCore.readPrefs().language === 'en' ? 'en' : 'el';
+            }
+            if (localStorage.getItem('athos-home-lang-v1') === 'en') return 'en';
+        } catch (e) {}
+        return 'el';
+    }
+    let homeLang = resolveEffectiveHomeLanguage();
 
     function formatHomeDateLocale(k, isEn, weekdayKey) {
         if (!isEn) return formatGreekDate(k, true, weekdayKey);
@@ -4795,9 +4801,18 @@
         }
     }
 
-    function applyHomeLanguage(langCode) {
+    function applyHomeLanguage(langCode, persistChoice) {
         homeLang = langCode === 'en' ? 'en' : 'el';
-        try { localStorage.setItem('athos-home-lang-v1', homeLang); } catch (e) {}
+        if (persistChoice === true) {
+            if (window.AthosAccount?.isSignedIn?.() && window.AthosCore?.savePrefs && window.AthosCore?.readPrefs) {
+                const curP = window.AthosCore.readPrefs();
+                if (curP.language !== homeLang) {
+                    window.AthosCore.savePrefs({ ...curP, language: homeLang });
+                }
+            } else {
+                try { localStorage.setItem('athos-home-lang-v1', homeLang); } catch (e) {}
+            }
+        }
         document.documentElement.lang = homeLang;
         const dict = HOME_I18N[homeLang];
         document.querySelectorAll('[data-home-lang]').forEach((btn) => {
@@ -4844,7 +4859,13 @@
                 sharedState.date = athensDateKey(new Date());
                 sharedState.explicitDate = false;
             }
-            if (qpCal === 'old' || qpCal === 'new' || qpCal === 'both') sharedState.calendar = qpCal;
+            if (qpCal === 'old' || qpCal === 'new' || qpCal === 'both') {
+                sharedState.calendar = qpCal;
+            } else {
+                const wsPrefCal = window.AthosCore?.readPrefs?.()?.calendar;
+                const pref = wsPrefCal || (window.AthosAccount ? window.AthosAccount.readRaw('athos-pref-calendar') : null);
+                sharedState.calendar = (pref === 'new' || pref === 'old' || pref === 'both') ? pref : 'old';
+            }
         } catch (e) {}
 
         mountLivePrimary();
@@ -4852,11 +4873,18 @@
             loadHomeWeatherAndBeaufort();
         }
         const flagBar = qs('#homeLangFlags');
+        const syncHomeLangFromOwner = () => {
+            const nextL = resolveEffectiveHomeLanguage();
+            if (nextL !== homeLang) applyHomeLanguage(nextL, false);
+        };
         if (flagBar) {
             flagBar.querySelectorAll('[data-home-lang]').forEach((btn) => {
-                btn.addEventListener('click', () => applyHomeLanguage(btn.dataset.homeLang), { signal: liveAbort.signal });
+                btn.addEventListener('click', () => applyHomeLanguage(btn.dataset.homeLang, true), { signal: liveAbort.signal });
             });
-            applyHomeLanguage(homeLang);
+            homeLang = resolveEffectiveHomeLanguage();
+            applyHomeLanguage(homeLang, false);
+            window.addEventListener('athos:account-changed', syncHomeLangFromOwner, { signal: liveAbort.signal });
+            window.addEventListener('athos:profile-updated', syncHomeLangFromOwner, { signal: liveAbort.signal });
         }
         if (qs('#bibSearchBox')) initBibSearch();
         initBirthdateExplorer();

@@ -5,6 +5,7 @@
     const ctx = window.AthosContext;
     const lib = window.AthosLibrary;
     const acc = window.AthosAccount;
+    const core = window.AthosCore;
     if (!ctx || !acc) return;
 
     const KEYS = {
@@ -109,7 +110,7 @@
     const DEFAULT_SHORTCUTS = ['imerologio/index.html', 'akolouthies/index.html', 'mones/index.html', 'anagnostirio/index.html'];
 
     function getDefaultPrefs() {
-        return {
+        return core?.getDefaultPrefs ? core.getDefaultPrefs() : {
             calendar: ctx.getCal() || 'old',
             fontScale: 'normal',
             theme: 'byzantine-dark',
@@ -122,59 +123,20 @@
             layers: { feasts: true, fasting: true, personalCal: true },
             homeOrder: [...DEFAULT_HOME_ORDER],
             syncCategories: {
-                preferences: true,
-                bookmarks: true,
-                follows: true,
-                collections: true,
-                profile: false,
-                calendar: false,
-                reading: false,
-                trips: false
+                preferences: true, bookmarks: true, follows: true, collections: true,
+                profile: false, calendar: false, reading: false, trips: false
             }
         };
     }
 
     function readProfile() {
-        const def = { firstName: '', locality: null, interests: [], confirmedFeast: null };
-        const saved = readScopedJSON(KEYS.profile, null);
-        if (!saved || typeof saved !== 'object') return def;
-        return {
-            firstName: typeof saved.firstName === 'string' ? saved.firstName.trim().slice(0, 32) : '',
-            locality: saved.locality && Number.isFinite(saved.locality.lat) && Number.isFinite(saved.locality.lon)
-                ? {
-                    id: String(saved.locality.id || 'city').slice(0, 48),
-                    name: String(saved.locality.name || '').slice(0, 60),
-                    region: String(saved.locality.region || '').slice(0, 60),
-                    country: String(saved.locality.country || '').slice(0, 60),
-                    lat: Number(saved.locality.lat),
-                    lon: Number(saved.locality.lon),
-                    tz: String(saved.locality.tz || 'Europe/Athens').slice(0, 48),
-                    source: String(saved.locality.source || 'preset').slice(0, 24)
-                }
-                : null,
-            interests: Array.isArray(saved.interests) ? saved.interests.slice(0, 12) : [],
-            confirmedFeast: saved.confirmedFeast && saved.confirmedFeast.title ? saved.confirmedFeast : null
-        };
+        if (core?.readProfile) return core.readProfile();
+        return { firstName: '', locality: null, interests: [], confirmedFeast: null };
     }
 
     function saveProfile(nextProf, syncDirty) {
-        if (!acc.requireAuth('save-profile')) {
-            return { ok: false, error: 'login-required', profile: readProfile() };
-        }
-        const clean = {
-            firstName: String(nextProf?.firstName || '').trim().slice(0, 32),
-            locality: nextProf?.locality || null,
-            interests: Array.isArray(nextProf?.interests) ? nextProf.interests.slice(0, 12) : [],
-            confirmedFeast: nextProf?.confirmedFeast || null
-        };
-        const prefs = readPrefs();
-        const allowCloud = syncDirty !== false && prefs.syncCategories?.profile === true;
-        const res = acc.writeKey(KEYS.profile, clean, allowCloud ? 'preferences' : null);
-        if (!res || !res.ok) {
-            return { ok: false, error: res?.error || 'Αποτυχία αποθήκευσης προφίλ.', profile: readProfile() };
-        }
-        window.dispatchEvent(new CustomEvent('athos:profile-updated', { detail: clean }));
-        return { ...res, profile: clean };
+        if (core?.saveProfile) return core.saveProfile(nextProf, syncDirty);
+        return { ok: false, error: 'core-unavailable', profile: readProfile() };
     }
 
     function renderHomePersonalSummary() {
@@ -534,30 +496,11 @@
     }
 
     function readPrefs() {
-        const def = getDefaultPrefs();
-        const saved = readScopedJSON(KEYS.prefs, null);
-        if (!saved || typeof saved !== 'object') return def;
-        const validIds = new Set(DEFAULT_HOME_ORDER);
-        const order = Array.isArray(saved.homeOrder)
-            ? saved.homeOrder.filter((id) => validIds.has(id))
-            : [...DEFAULT_HOME_ORDER];
-        return {
-            calendar: ['old', 'new', 'both'].includes(saved.calendar) ? saved.calendar : def.calendar,
-            fontScale: ['normal', 'large', 'xlarge'].includes(saved.fontScale) ? saved.fontScale : def.fontScale,
-            theme: ['byzantine-dark', 'parchment-light', 'high-contrast'].includes(saved.theme) ? saved.theme : def.theme,
-            language: saved.language === 'en' ? 'en' : 'el',
-            timezone: saved.timezone === 'local' ? 'local' : 'Europe/Athens',
-            trackCheckpoints: Boolean(saved.trackCheckpoints),
-            simpleMode: Boolean(saved.simpleMode),
-            shortcuts: Array.isArray(saved.shortcuts) && saved.shortcuts.length ? saved.shortcuts.slice(0, 5) : [...DEFAULT_SHORTCUTS],
-            filters: { ...def.filters, ...(saved.filters || {}) },
-            layers: { ...def.layers, ...(saved.layers || {}) },
-            homeOrder: Array.from(new Set(order)),
-            syncCategories: { ...def.syncCategories, ...(saved.syncCategories || {}) }
-        };
+        return core?.readPrefs ? core.readPrefs() : getDefaultPrefs();
     }
 
     function savePrefs(p, markSync) {
+        if (core?.savePrefs) return core.savePrefs(p, markSync);
         const res = acc.writeKey(KEYS.prefs, p, markSync === false ? null : 'preferences');
         if (!res || !res.ok) return { ok: false, error: res?.error || 'Αποτυχία αποθήκευσης προτιμήσεων.' };
         applyGlobalPrefs(p);
@@ -1778,11 +1721,25 @@
                 }
             }, { signal });
 
-            sharedDevCb?.addEventListener('change', () => {
-                acc.setSharedDevice(sharedDevCb.checked);
-                setSyncBadge(sharedDevCb.checked
+            sharedDevCb?.addEventListener('change', async () => {
+                const want = sharedDevCb.checked;
+                const res = acc.setSharedDevice(want);
+                if (res && res.ok === false) {
+                    sharedDevCb.checked = !want;
+                    setSyncBadge(res.error || 'Αποτυχία αλλαγής λειτουργίας κοινόχρηστης συσκευής.');
+                    return;
+                }
+                setSyncBadge(want
                     ? 'Λειτουργία κοινόχρηστης συσκευής: τα στοιχεία της συνεδρίας θα εκκαθαριστούν κατά την έξοδο.'
                     : 'Απενεργοποιήθηκε η λειτουργία κοινόχρηστης συσκευής.');
+                if (res?.persistencePromise) {
+                    try {
+                        const okPers = await res.persistencePromise;
+                        if (okPers === false) {
+                            setSyncBadge('Προειδοποίηση: δεν κατέστη δυνατή η ενημέρωση Firebase persistence (ελέγξτε τη σύνδεση).');
+                        }
+                    } catch (e) {}
+                }
             }, { signal });
 
             syncConsentCb?.addEventListener('change', () => {
@@ -1867,7 +1824,7 @@
                     if (acc.getUser()?.uid !== uid) throw new Error('account-changed-during-op');
                     await authMod.deleteUser(auth.currentUser);
                     delAccFirestoreDeletedUid = null;
-                    acc.clearScopeStorage(uid);
+                    await acc.clearScopeStorage(uid);
                     try {
                         localStorage.removeItem('athos-firebase-session-hint');
                         sessionStorage.removeItem('athos-firebase-session-hint');
@@ -2025,8 +1982,8 @@
                     const cur = readPersonalFeasts();
                     const mmdd = b.dataset.feastMmdd;
                     const cal = b.dataset.feastCal || 'new';
-                    if (!cur.some((x) => x.mmdd === mmdd && x.cal === cal)) {
-                        cur.push({ id: `${mmdd}-${cal}`, title: b.dataset.feastPreset, mmdd, cal });
+                    if (!cur.some((x) => x.mmdd === mmdd && x.cal === cal && String(x.title || '').trim() === String(b.dataset.feastPreset || '').trim())) {
+                        cur.push({ id: `${mmdd}-${cal}-${Date.now().toString(36)}`, title: b.dataset.feastPreset, mmdd, cal });
                         const res = savePersonalFeasts(cur);
                         if (!res?.ok) {
                             setSyncBadge(res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google.' : (res?.error || 'Αποτυχία αποθήκευσης.'));
@@ -2146,8 +2103,14 @@
 
             document.querySelectorAll('[data-ws-sync-cat]').forEach((cb) => {
                 cb.addEventListener('change', () => {
+                    const catKey = cb.dataset.wsSyncCat;
                     const p = readPrefs();
-                    p.syncCategories[cb.dataset.wsSyncCat] = cb.checked;
+                    p.syncCategories[catKey] = cb.checked;
+                    if (cb.checked) {
+                        // Queue existing local items of the newly enabled category for sync even if they weren't just edited (Section 9.3)
+                        const mappedSlot = catKey === 'profile' ? 'preferences' : catKey;
+                        if (acc.FIXED_SLOTS.includes(mappedSlot)) acc.markDirtySlot(mappedSlot);
+                    }
                     const res = savePrefs(p);
                     if (!res?.ok) {
                         cb.checked = !cb.checked;

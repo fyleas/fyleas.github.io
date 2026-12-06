@@ -430,4 +430,96 @@ function loadSyncRuntime(opts = {}) {
     assert.equal(badVer.ok, false, 'Incompatible future schemaVersion must be rejected');
 }
 
+// 12. Headless bookmark/history note stripping (Sec 10), binding KEY_REGISTRY (Sec 5), FIFO cloud queue (Sec 13), user isolation (Sec 16), fail-safe sharedDevice (Sec 14) & same-day feasts (Sec 11.2)
+{
+    const { ctx, ls, ss, signInAs } = loadSyncRuntime(); // Deliberately NO athos_live.js!
+    const { AthosAccount: acc, AthosCore: core } = ctx;
+    await signInAs('user-A');
+
+    // Strip private `note` even when AthosLibrary module is NOT loaded
+    acc.writeKey('athos-library-v2', [{ id: 'bm-1', type: 'Σημείωση', title: 'Test', note: 'TOP_SECRET_NOTE' }]);
+    acc.writeKey('athos-trips-history-v1', [{ id: 't-1', arrival: '2026-10-01', departure: '2026-10-03', placeIds: ['moni-01'], note: 'PRIVATE_NOTE' }]);
+    const snap = core.localSnapshotForUpload();
+    assert.equal(snap.bookmarks.items.length, 1);
+    assert.equal('note' in snap.bookmarks.items[0], false, 'Bookmark note MUST be stripped headless without AthosLibrary');
+    assert.equal('note' in snap.trips.history[0], false, 'Trip history note MUST be stripped');
+    assert.equal(core.serializeKeyForCloud('athos-family-feasts-v1', [{ id: 'f1' }]), null, 'Local-only key must serialize to null');
+
+    // User isolation: A saves follows & English prefs -> B signs in -> B sees clean empty state -> A returns & recovers
+    acc.writeKey('athos-followed-monasteries-v1', ['moni-01'], 'follows');
+    core.savePrefs({ ...core.getDefaultPrefs(), language: 'en' });
+    await signInAs('user-B');
+    assert.deepEqual(acc.readKey('athos-followed-monasteries-v1', []), [], 'User B must NOT see User A follows');
+    assert.equal(core.readPrefs().language, 'el', 'User B must NOT inherit User A language');
+    await signInAs('user-A');
+    assert.deepEqual(acc.readKey('athos-followed-monasteries-v1', []), ['moni-01'], 'User A must recover own follows');
+    assert.equal(core.readPrefs().language, 'en', 'User A must recover own language');
+
+    // Fail-safe setSharedDevice: rollback & stay non-shared if sessionStorage throws quota error
+    const origSsSet = ss.setItem;
+    ss.setItem = () => { throw new Error('QuotaExceededError'); };
+    const failShared = acc.setSharedDevice(true);
+    ss.setItem = origSsSet;
+    assert.equal(failShared.ok, false, 'Failed storage migration must abort shared-device switch');
+    assert.equal(acc.isSharedDevice(), false, 'sharedDeviceMode must stay false on failed migration');
+    assert.deepEqual(acc.readKey('athos-followed-monasteries-v1', []), ['moni-01'], 'Original localStorage data must remain intact');
+
+    // Two distinct saints on same mmdd+cal must coexist via canonical feastSig
+    const mergedFeasts = core.computePureSlotMerge('follows', {
+        monasteries: [], mapMarks: { visited: [], want: [] }, churches: [], recipes: [], newsRead: [],
+        feasts: [{ id: 'f-a', title: 'Αγίου Νικολάου', mmdd: '12-06', cal: 'new' }]
+    }, {
+        monasteries: [], mapMarks: { visited: [], want: [] }, churches: [], recipes: [], newsRead: [],
+        feasts: [{ id: 'f-b', title: 'Άγιος Θεόφιλος (τοπική)', mmdd: '12-06', cal: 'new' }]
+    }, { localDirtySlots: ['follows'] });
+    assert.equal(mergedFeasts.feasts.length, 2, 'Two different saints on the same day/calendar must both be preserved');
+
+    // FIFO Cloud Operation Queue serialization: overlapping sync + exclusive op NEVER interleave
+    let concurrentActive = 0;
+    let maxConcurrent = 0;
+    const order = [];
+    acc.writeKey('athos-firebase-sync-consent', '1');
+    acc.loadFirebaseFirestoreSdk = async () => ({
+        db: {},
+        fsMod: {
+            doc: (_db, _u, _uid, _s, slot) => ({ slot }),
+            serverTimestamp: () => 'TS',
+            runTransaction: async (_db, fn) => {
+                concurrentActive++;
+                maxConcurrent = Math.max(maxConcurrent, concurrentActive);
+                order.push('sync-start');
+                await new Promise((r) => setTimeout(r, 15));
+                const r = await fn({ get: async () => ({ exists: () => false }), set: () => {} });
+                order.push('sync-end');
+                concurrentActive--;
+                return r;
+            }
+        }
+    });
+    const s1 = core.syncWithFirestore('push', { uid: 'user-A', epoch: acc.getEpoch() });
+    const s2 = core.syncWithFirestore('push', { uid: 'user-A', epoch: acc.getEpoch() });
+    await Promise.all([s1, s2]);
+    assert.equal(maxConcurrent, 1, 'Overlapping syncs MUST serialize strictly one at a time');
+    assert.deepEqual(order, ['sync-start', 'sync-end', 'sync-start', 'sync-end']);
+
+    order.length = 0;
+    const p1 = core.syncWithFirestore('push', { uid: 'user-A', epoch: acc.getEpoch() });
+    const p2 = core.runExclusiveCloudOp(async () => {
+        concurrentActive++;
+        maxConcurrent = Math.max(maxConcurrent, concurrentActive);
+        order.push('excl-start');
+        await new Promise((r) => setTimeout(r, 10));
+        order.push('excl-end');
+        concurrentActive--;
+        return 'DONE';
+    });
+    const p3 = core.syncWithFirestore('push', { uid: 'user-A', epoch: acc.getEpoch() });
+    const [r1, r2, r3] = await Promise.all([p1, p2, p3]);
+    assert.equal(maxConcurrent, 1, 'Cloud operations MUST serialize strictly one at a time (FIFO queue)');
+    assert.equal(r1.reason, 'aborted', 'Queued stale sync superseded by exclusive op must abort cleanly before Firestore');
+    assert.equal(r2, 'DONE');
+    assert.equal(r3.ok, true);
+    assert.deepEqual(order, ['excl-start', 'excl-end', 'sync-start', 'sync-end']);
+}
+
 console.log('ALL REGRESSION CHECKS PASSED');

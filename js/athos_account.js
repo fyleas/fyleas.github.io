@@ -93,42 +93,64 @@
         return sharedDeviceMode;
     }
 
-    function setSharedDevice(enabled) {
+    function setSharedDevice(enabled, opts) {
         const nextMode = Boolean(enabled);
         const prevMode = sharedDeviceMode;
+        const fromCrossTab = Boolean(opts?.fromCrossTab);
+        const migrated = [];
         if (nextMode !== prevMode && activeScope && activeScope !== 'guest') {
             const oldBackend = prevMode ? sessionStorage : localStorage;
             const newBackend = nextMode ? sessionStorage : localStorage;
-            [...SCOPED_BASE_KEYS, 'athos-ws-dirty-slots-v1'].forEach((bk) => {
-                const k = scopedKeyName(bk, activeScope);
-                try {
+            try {
+                [...SCOPED_BASE_KEYS, 'athos-ws-dirty-slots-v1'].forEach((bk) => {
+                    const k = scopedKeyName(bk, activeScope);
                     const v = oldBackend.getItem(k);
                     if (v !== null) {
                         newBackend.setItem(k, v);
-                        oldBackend.removeItem(k);
+                        migrated.push({ k, v });
                     }
-                } catch (e) {}
-            });
+                });
+                migrated.forEach(({ k }) => {
+                    try { oldBackend.removeItem(k); } catch (e) {}
+                });
+            } catch (err) {
+                // Rollback partial migration if destination storage fails (Section 14)
+                migrated.forEach(({ k }) => {
+                    try { newBackend.removeItem(k); } catch (e) {}
+                });
+                return { ok: false, error: 'Αδυναμία μεταφοράς δεδομένων συνεδρίας (περιορισμός αποθήκευσης browser).' };
+            }
         }
         sharedDeviceMode = nextMode;
-        try {
-            if (sharedDeviceMode) {
-                sessionStorage.setItem(SHARED_DEV_KEY, '1');
-                localStorage.setItem(SHARED_DEV_KEY, '1');
-            } else {
-                sessionStorage.removeItem(SHARED_DEV_KEY);
-                localStorage.removeItem(SHARED_DEV_KEY);
-            }
-        } catch (e) {}
+        if (!fromCrossTab) {
+            try {
+                if (sharedDeviceMode) {
+                    sessionStorage.setItem(SHARED_DEV_KEY, '1');
+                    localStorage.setItem(SHARED_DEV_KEY, '1');
+                } else {
+                    sessionStorage.removeItem(SHARED_DEV_KEY);
+                    localStorage.removeItem(SHARED_DEV_KEY);
+                }
+            } catch (e) {}
+        }
+        let persistencePromise = Promise.resolve(true);
         if (currentUser && typeof loadFirebaseAuthSdk === 'function') {
-            loadFirebaseAuthSdk()
+            persistencePromise = loadFirebaseAuthSdk()
                 .then(({ auth, authMod }) => authMod.setPersistence(
                     auth,
                     sharedDeviceMode ? authMod.browserSessionPersistence : authMod.browserLocalPersistence
-                ))
-                .catch(() => {});
+                ).then(() => true))
+                .catch((err) => {
+                    try {
+                        window.dispatchEvent(new CustomEvent('athos:device-mode-error', {
+                            detail: { message: err?.message || 'persistence-failed' }
+                        }));
+                    } catch (e) {}
+                    return false;
+                });
         }
-        emitAccountChanged('device-mode');
+        emitAccountChanged(fromCrossTab ? 'cross-tab-device-mode' : 'device-mode');
+        return { ok: true, mode: sharedDeviceMode, persistencePromise };
     }
 
     function storageBackendForScope(scope) {
@@ -898,8 +920,7 @@
             return;
         }
         if (e.key === SHARED_DEV_KEY) {
-            sharedDeviceMode = e.newValue === '1';
-            emitAccountChanged('cross-tab-device-mode');
+            setSharedDevice(e.newValue === '1', { fromCrossTab: true });
             return;
         }
         if (e.key.startsWith('athos-')) {

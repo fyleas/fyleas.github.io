@@ -85,22 +85,27 @@
     let syncStateCode = 'local'; // local | pending | syncing | synced | conflict | offline | error
     const hydratedSessions = new Map(); // uid -> { epoch, at }
     const HYDRATE_FRESH_MS = 60000;
-    let activeSyncPromise = null;
+    let cloudOpQueue = Promise.resolve();
     let exclusiveCloudLock = 0;
     let syncOpSeq = 0;
 
+    function enqueueCloudOp(taskFn) {
+        const run = cloudOpQueue.then(() => taskFn(), () => taskFn());
+        cloudOpQueue = run.catch(() => {});
+        return run;
+    }
+
     async function runExclusiveCloudOp(fn) {
-        exclusiveCloudLock++;
         syncOpSeq++;
         acc.cancelPendingSync();
-        try {
-            if (activeSyncPromise) {
-                try { await activeSyncPromise; } catch (e) {}
+        return enqueueCloudOp(async () => {
+            exclusiveCloudLock++;
+            try {
+                return await fn();
+            } finally {
+                exclusiveCloudLock = Math.max(0, exclusiveCloudLock - 1);
             }
-            return await fn();
-        } finally {
-            exclusiveCloudLock = Math.max(0, exclusiveCloudLock - 1);
-        }
+        });
     }
 
     function clearScoped(uid) {
@@ -119,6 +124,8 @@
         window.dispatchEvent(new CustomEvent('athos:sync-status', { detail: { text: syncStatusText, state: syncStateCode } }));
     }
 
+    const DEFAULT_SHORTCUTS = ['imerologio/index.html', 'akolouthies/index.html', 'mones/index.html', 'anagnostirio/index.html'];
+
     function getDefaultPrefs() {
         const ctxCal = window.AthosContext?.getCal?.();
         return {
@@ -129,7 +136,7 @@
             timezone: 'Europe/Athens',
             trackCheckpoints: false,
             simpleMode: false,
-            shortcuts: ['imerologio/index.html', 'akolouthies/index.html', 'mones/index.html', 'anagnostirio/index.html'],
+            shortcuts: [...DEFAULT_SHORTCUTS],
             filters: { newsUnreadOnly: false },
             layers: { feasts: true, fasting: true, personalCal: true },
             homeOrder: [...DEFAULT_HOME_ORDER],
@@ -150,15 +157,24 @@
         const def = getDefaultPrefs();
         const saved = readScopedJSON(KEYS.prefs, null);
         if (!saved || typeof saved !== 'object') return def;
+        const validIds = new Set(DEFAULT_HOME_ORDER);
         const cleanOrder = Array.isArray(saved.homeOrder)
-            ? saved.homeOrder.filter((id) => DEFAULT_HOME_ORDER.includes(id))
+            ? saved.homeOrder.filter((id) => validIds.has(id))
             : [...DEFAULT_HOME_ORDER];
         return {
-            ...def,
-            ...saved,
+            calendar: ['old', 'new', 'both'].includes(saved.calendar) ? saved.calendar : def.calendar,
+            fontScale: ['normal', 'large', 'xlarge'].includes(saved.fontScale) ? saved.fontScale : def.fontScale,
+            theme: ['byzantine-dark', 'parchment-light', 'high-contrast'].includes(saved.theme) ? saved.theme : def.theme,
+            language: saved.language === 'en' ? 'en' : 'el',
+            timezone: saved.timezone === 'local' ? 'local' : 'Europe/Athens',
+            trackCheckpoints: Boolean(saved.trackCheckpoints),
+            simpleMode: Boolean(saved.simpleMode),
+            shortcuts: Array.isArray(saved.shortcuts) && saved.shortcuts.length ? saved.shortcuts.slice(0, 5) : [...DEFAULT_SHORTCUTS],
+            filters: { ...def.filters, ...(saved.filters || {}) },
             layers: { ...def.layers, ...(saved.layers || {}) },
-            syncCategories: { ...def.syncCategories, ...(saved.syncCategories || {}) },
-            homeOrder: cleanOrder.length ? cleanOrder : [...DEFAULT_HOME_ORDER]
+            calendarLayers: saved.calendarLayers && typeof saved.calendarLayers === 'object' && !Array.isArray(saved.calendarLayers) ? saved.calendarLayers : undefined,
+            homeOrder: cleanOrder.length ? Array.from(new Set(cleanOrder)) : [...DEFAULT_HOME_ORDER],
+            syncCategories: { ...def.syncCategories, ...(saved.syncCategories || {}) }
         };
     }
 
@@ -195,13 +211,47 @@
     }
 
     function savePrefs(next, shouldDirty) {
-        const clean = { ...getDefaultPrefs(), ...next };
-        acc.writeKey(KEYS.prefs, clean, shouldDirty === false ? undefined : 'preferences');
+        const def = getDefaultPrefs();
+        const src = next && typeof next === 'object' ? next : {};
+        const clean = {
+            ...def,
+            ...src,
+            calendar: ['old', 'new', 'both'].includes(src.calendar) ? src.calendar : def.calendar,
+            fontScale: ['normal', 'large', 'xlarge'].includes(src.fontScale) ? src.fontScale : def.fontScale,
+            theme: ['byzantine-dark', 'parchment-light', 'high-contrast'].includes(src.theme) ? src.theme : def.theme,
+            language: src.language === 'en' ? 'en' : 'el',
+            timezone: src.timezone === 'local' ? 'local' : 'Europe/Athens',
+            shortcuts: Array.isArray(src.shortcuts) && src.shortcuts.length ? src.shortcuts.slice(0, 5) : [...DEFAULT_SHORTCUTS],
+            layers: { ...def.layers, ...(src.layers || {}) },
+            filters: { ...def.filters, ...(src.filters || {}) },
+            syncCategories: { ...def.syncCategories, ...(src.syncCategories || {}) }
+        };
+        const res = acc.writeKey(KEYS.prefs, clean, shouldDirty === false ? undefined : 'preferences');
+        if (!res || !res.ok) {
+            return { ok: false, error: res?.error || 'Αποτυχία αποθήκευσης προτιμήσεων.' };
+        }
         if (['old', 'new', 'both'].includes(clean.calendar)) {
             acc.writeKey(KEYS.prefCalendar, clean.calendar);
         }
         applyGlobalPrefs(clean);
-        return clean;
+        return { ...res, prefs: clean };
+    }
+
+    function sanitizeLocality(loc) {
+        if (!loc || typeof loc !== 'object') return null;
+        const lat = Number(loc.lat);
+        const lon = Number(loc.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+        return {
+            id: String(loc.id || 'city').slice(0, 48),
+            name: String(loc.name || '').slice(0, 60),
+            region: String(loc.region || '').slice(0, 60),
+            country: String(loc.country || '').slice(0, 60),
+            lat,
+            lon,
+            tz: String(loc.tz || 'Europe/Athens').slice(0, 48),
+            source: String(loc.source || 'preset').slice(0, 24)
+        };
     }
 
     function readProfile() {
@@ -209,25 +259,31 @@
         const saved = readScopedJSON(KEYS.profile, null);
         if (!saved || typeof saved !== 'object') return def;
         return {
-            firstName: typeof saved.firstName === 'string' ? saved.firstName.slice(0, 32) : '',
-            locality: saved.locality && typeof saved.locality === 'object' && Number.isFinite(Number(saved.locality.lat)) ? saved.locality : null,
+            firstName: typeof saved.firstName === 'string' ? saved.firstName.trim().slice(0, 32) : '',
+            locality: sanitizeLocality(saved.locality),
             interests: Array.isArray(saved.interests) ? saved.interests.filter((x) => typeof x === 'string').slice(0, 12) : [],
             confirmedFeast: saved.confirmedFeast && saved.confirmedFeast.title ? saved.confirmedFeast : null
         };
     }
 
-    function saveProfile(next, shouldDirty) {
+    function saveProfile(next, shouldDirty, opts) {
+        if (!opts?.internalRestore && acc.requireAuth && !acc.requireAuth('save-profile')) {
+            return { ok: false, error: 'login-required', profile: readProfile() };
+        }
         const clean = {
             firstName: typeof next?.firstName === 'string' ? next.firstName.trim().slice(0, 32) : '',
-            locality: next?.locality || null,
-            interests: Array.isArray(next?.interests) ? next.interests.slice(0, 12) : [],
-            confirmedFeast: next?.confirmedFeast || null
+            locality: sanitizeLocality(next?.locality),
+            interests: Array.isArray(next?.interests) ? next.interests.filter((x) => typeof x === 'string').slice(0, 12) : [],
+            confirmedFeast: next?.confirmedFeast && next.confirmedFeast.title ? next.confirmedFeast : null
         };
         const prefs = readPrefs();
         const optInProfile = shouldDirty !== false && prefs.syncCategories?.profile === true;
-        acc.writeKey(KEYS.profile, clean, optInProfile ? 'preferences' : undefined);
+        const res = acc.writeKey(KEYS.profile, clean, optInProfile ? 'preferences' : undefined);
+        if (!res || !res.ok) {
+            return { ok: false, error: res?.error || 'Αποτυχία αποθήκευσης προφίλ.', profile: readProfile() };
+        }
         window.dispatchEvent(new CustomEvent('athos:profile-updated', { detail: clean }));
-        return clean;
+        return { ...res, profile: clean };
     }
 
     function readRevs() {
@@ -262,8 +318,66 @@
     }
 
     const bmSig = (it) => (it && it.id) ? `${it.id}|${it.civilDate || ''}|${it.calendar || ''}` : '';
-    const feastSig = (f) => (f && f.mmdd) ? `${f.mmdd}|${f.cal || ''}` : '';
+    const feastSig = (f) => (f && f.mmdd) ? `${f.mmdd}|${f.cal || ''}|${String(f.title || '').trim().toLowerCase().slice(0, 40)}` : '';
     const vocabSig = (v) => (v && typeof v === 'object') ? String(v.norm || v.lemma || v.word || '') : String(v || '');
+
+    // Canonical cloud serializers — strictly strip private fields (`note`, `localNote`, etc.) regardless of loaded page modules (Section 10)
+    function serializeBookmarkForCloud(x) {
+        if (!x || typeof x !== 'object' || !x.id || !x.title) return null;
+        return {
+            id: String(x.id).slice(0, 80),
+            type: String(x.type || 'Σημείωση').slice(0, 40),
+            title: String(x.title).slice(0, 140),
+            url: typeof x.url === 'string' ? x.url.slice(0, 260) : '',
+            civilDate: typeof x.civilDate === 'string' ? x.civilDate.slice(0, 20) : '',
+            calendar: typeof x.calendar === 'string' ? x.calendar.slice(0, 12) : '',
+            source: typeof x.source === 'string' ? x.source.slice(0, 80) : ''
+        };
+    }
+
+    function sanitizeTripHistoryItem(h) {
+        if (!h || typeof h !== 'object') return null;
+        return stripUndefinedDeep({
+            id: typeof h.id === 'string' ? h.id.slice(0, 64) : undefined,
+            arrival: typeof h.arrival === 'string' ? h.arrival.slice(0, 20) : '',
+            departure: typeof h.departure === 'string' ? h.departure.slice(0, 20) : '',
+            placeIds: Array.isArray(h.placeIds) ? h.placeIds.slice(0, 30) : (Array.isArray(h.monis) ? h.monis.slice(0, 30) : []),
+            monis: Array.isArray(h.monis) ? h.monis.slice(0, 30) : (Array.isArray(h.placeIds) ? h.placeIds.slice(0, 30) : []),
+            placeNames: h.placeNames && typeof h.placeNames === 'object' && !Array.isArray(h.placeNames) ? h.placeNames : {},
+            completedAt: typeof h.completedAt === 'string' ? h.completedAt.slice(0, 40) : undefined
+        });
+    }
+
+    function serializeKeyForCloud(baseKey, rawVal, prefsArg) {
+        const reg = KEY_REGISTRY[baseKey];
+        if (!reg || reg.localOnly) return null;
+        if (reg.optInSubKey) {
+            const p = prefsArg || readPrefs();
+            if (p.syncCategories?.[reg.optInSubKey] !== true) return null;
+        }
+        if (baseKey === 'athos-library-v2') {
+            return (Array.isArray(rawVal) ? rawVal : []).map(serializeBookmarkForCloud).filter(Boolean).slice(0, 100);
+        }
+        if (baseKey === 'athos-trips-history-v1') {
+            return (Array.isArray(rawVal) ? rawVal : []).map(sanitizeTripHistoryItem).filter(Boolean).slice(0, 10);
+        }
+        if (reg.stripField) {
+            if (Array.isArray(rawVal)) {
+                return rawVal.map((item) => {
+                    if (!item || typeof item !== 'object') return item;
+                    const copy = { ...item };
+                    delete copy[reg.stripField];
+                    return copy;
+                });
+            }
+            if (rawVal && typeof rawVal === 'object') {
+                const copy = { ...rawVal };
+                delete copy[reg.stripField];
+                return copy;
+            }
+        }
+        return rawVal;
+    }
 
     function itinKey(it) {
         if (!it || typeof it !== 'object') return '';
@@ -493,10 +607,8 @@
     function localSnapshotForUpload() {
         const prefs = readPrefs();
         const lib = window.AthosLibrary;
-        const bm = lib ? lib.read().map((x) => ({
-            id: x.id, type: x.type, title: x.title, url: x.url || '',
-            civilDate: x.civilDate || '', calendar: x.calendar || '', source: x.source || ''
-        })).slice(0, 100) : readScopedJSON('athos-library-v2', []).slice(0, 100);
+        const rawBookmarks = lib ? lib.read() : readScopedJSON('athos-library-v2', []);
+        const bm = serializeKeyForCloud('athos-library-v2', rawBookmarks, prefs) || [];
         const monis = readScopedJSON('athos-followed-monasteries-v1', []);
         const feasts = readPersonalFeasts().slice(0, 40);
         const mapMarks = readScopedJSON(KEYS.myMap, { visited: [], want: [] });
@@ -510,9 +622,11 @@
         const rPaths = readScopedJSON(KEYS.readingPaths, {});
         const vocab = readScopedJSON(KEYS.vocab, []);
         const trip = window.AthosPlan ? window.AthosPlan.getPlan() : readScopedJSON('athos-pilgrimage-plan-v1', null);
-        const tripHist = readScopedJSON(KEYS.tripsHistory, []);
+        const tripHistRaw = readScopedJSON(KEYS.tripsHistory, []);
+        const tripHist = serializeKeyForCloud(KEYS.tripsHistory, tripHistRaw, prefs) || [];
         const rawEvents = window.AthosPersonalCalendar ? window.AthosPersonalCalendar.readRawEvents() : readScopedJSON(KEYS.events, []);
-        const safeEvents = (Array.isArray(rawEvents) ? rawEvents : []).slice(0, 150).map((ev) => ({
+        const eventsClean = serializeKeyForCloud(KEYS.events, rawEvents, prefs) || [];
+        const safeEvents = (Array.isArray(eventsClean) ? eventsClean : []).slice(0, 150).map((ev) => ({
             id: ev.id,
             title: ev.title,
             date: ev.date,
@@ -639,7 +753,7 @@
                 };
             savePrefs(merged, false);
             if (!prefsDirty && cp.profile && prefsBefore.syncCategories?.profile === true) {
-                saveProfile(cp.profile, false);
+                saveProfile(cp.profile, false, { internalRestore: true });
             }
             localRevs.preferences = Number(cp.revision) || 0;
             applied++;
@@ -1156,93 +1270,129 @@
 
         emitSyncStatus(mode === 'auto' || mode === 'hydrate' ? 'Συγχρονισμός cloud…' : 'Επικοινωνία με Cloud Firestore…', 'syncing');
 
-        const execSync = async () => {
-        try {
-            const sdk = await (acc.loadFirebaseFirestoreSdk ? acc.loadFirebaseFirestoreSdk() : acc.loadFirebaseSdk());
-            const { db, fsMod } = sdk;
-            if (acc.isStale(capUid, capEpoch) || acc.readRaw(KEYS.syncConsent) !== '1') {
+        return enqueueCloudOp(async () => {
+            if (exclusiveCloudLock > 0 || acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || acc.readRaw(KEYS.syncConsent) !== '1') {
                 return { ok: false, reason: 'aborted' };
             }
-
-            if (mode === 'preview' || mode === 'pull' || mode === 'hydrate') {
-                const cloudData = {};
-                await Promise.all(enabledSlots.map(async (slot) => {
-                    const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
-                    const dSnap = await fsMod.getDoc(ref);
-                    if (dSnap.exists()) cloudData[slot] = dSnap.data();
-                }));
+            const runSyncPass = async (passMode) => {
+                if (acc.isStale(capUid, capEpoch) || acc.readRaw(KEYS.syncConsent) !== '1') {
+                    return { ok: false, reason: 'aborted' };
+                }
+                const sdk = await (acc.loadFirebaseFirestoreSdk ? acc.loadFirebaseFirestoreSdk() : acc.loadFirebaseSdk());
+                const { db, fsMod } = sdk;
                 if (acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || exclusiveCloudLock > 0 || acc.readRaw(KEYS.syncConsent) !== '1') {
                     return { ok: false, reason: 'aborted' };
                 }
 
-                const foundSlots = Object.keys(cloudData);
-                if (mode === 'preview') {
-                    emitSyncStatus(
-                        foundSlots.length
-                            ? `Προεπισκόπηση cloud έτοιμη (${foundSlots.length} ενότητες).`
-                            : 'Συνδεδεμένος — δεν βρέθηκαν παλαιότερα δεδομένα στο cloud.',
-                        foundSlots.length ? 'pending' : 'synced'
-                    );
-                    return { ok: true, mode: 'preview', cloudData, foundSlots, enabledSlots };
-                }
-
-                let applied = 0;
-                const nowGens = typeof acc.getSlotGens === 'function' ? acc.getSlotGens() : {};
-                if (foundSlots.length) {
-                    const candidateSlots = mode === 'hydrate'
-                        ? foundSlots.filter((s) => (Number(cloudData[s]?.revision) || 0) !== (localRevs[s] || 0))
-                        : foundSlots;
-                    const targetPullSlots = candidateSlots.filter((s) => (nowGens[s] || 0) === (capGensStart[s] || 0));
-                    if (targetPullSlots.length) applied = applyCloudSnapshot(cloudData, targetPullSlots);
-                }
-                hydratedSessions.set(capUid, { epoch: capEpoch, at: Date.now() });
-
-                // If dirty local changes also exist after hydrate, push them safely
-                if (mode === 'hydrate' && acc.readDirtySlots().length && acc.readRaw(KEYS.syncConsent) === '1') {
-                    return syncWithFirestore('auto', { uid: capUid, epoch: capEpoch });
-                }
-
-                emitSyncStatus(`Συγχρονισμένο ✓ (${applied ? `${applied} ενημερώσεις` : 'ενημερωμένο'}).`, 'synced');
-                return { ok: true, mode, applied };
-            }
-
-            // Push ('push' or debounced 'auto') — PURE CAS Transaction with zero retries side effects
-            const dirty = acc.readDirtySlots();
-            const slotsToWrite = mode === 'auto'
-                ? enabledSlots.filter((s) => dirty.includes(s))
-                : enabledSlots;
-
-            if (!slotsToWrite.length) {
-                emitSyncStatus('Συγχρονισμένο ✓ (καμία εκκρεμής αλλαγή).', 'synced');
-                return { ok: true, written: 0 };
-            }
-
-            const capGens = typeof acc.getSlotGens === 'function' ? acc.getSlotGens() : {};
-            const localSnap = localSnapshotForUpload();
-            const mergeCtx = {
-                tombs: readScopedJSON(KEYS.tombstones, {}),
-                prevSyncedIds: readSyncedIds(),
-                localDirtySlots: [...dirty]
-            };
-            let txOutcome = { remoteDocs: {}, mergedDocs: {}, aheadSlots: [], nextRevs: { ...localRevs }, written: 0 };
-
-            if (typeof fsMod.runTransaction === 'function') {
-                await fsMod.runTransaction(db, async (tx) => {
-                    const remoteDocs = {};
-                    for (const slot of slotsToWrite) {
+                if (passMode === 'preview' || passMode === 'pull' || passMode === 'hydrate') {
+                    const cloudData = {};
+                    await Promise.all(enabledSlots.map(async (slot) => {
                         const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
-                        const sSnap = await tx.get(ref);
-                        if (sSnap.exists()) remoteDocs[slot] = sSnap.data();
-                    }
+                        const dSnap = await fsMod.getDoc(ref);
+                        if (dSnap.exists()) cloudData[slot] = dSnap.data();
+                    }));
                     if (acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || exclusiveCloudLock > 0 || acc.readRaw(KEYS.syncConsent) !== '1') {
-                        throw new Error('stale-or-revoked');
+                        return { ok: false, reason: 'aborted' };
                     }
+
+                    const foundSlots = Object.keys(cloudData);
+                    if (passMode === 'preview') {
+                        emitSyncStatus(
+                            foundSlots.length
+                                ? `Προεπισκόπηση cloud έτοιμη (${foundSlots.length} ενότητες).`
+                                : 'Συνδεδεμένος — δεν βρέθηκαν παλαιότερα δεδομένα στο cloud.',
+                            foundSlots.length ? 'pending' : 'synced'
+                        );
+                        return { ok: true, mode: 'preview', cloudData, foundSlots, enabledSlots };
+                    }
+
+                    let applied = 0;
+                    const nowGens = typeof acc.getSlotGens === 'function' ? acc.getSlotGens() : {};
+                    if (foundSlots.length) {
+                        const candidateSlots = passMode === 'hydrate'
+                            ? foundSlots.filter((s) => (Number(cloudData[s]?.revision) || 0) !== (localRevs[s] || 0))
+                            : foundSlots;
+                        const targetPullSlots = candidateSlots.filter((s) => (nowGens[s] || 0) === (capGensStart[s] || 0));
+                        if (targetPullSlots.length) applied = applyCloudSnapshot(cloudData, targetPullSlots);
+                    }
+                    hydratedSessions.set(capUid, { epoch: capEpoch, at: Date.now() });
+
+                    // Run follow-up auto push INSIDE the same queued lock so there is zero deadlock or overlap
+                    if (passMode === 'hydrate' && acc.readDirtySlots().length && acc.readRaw(KEYS.syncConsent) === '1') {
+                        return runSyncPass('auto');
+                    }
+
+                    emitSyncStatus(`Συγχρονισμένο ✓ (${applied ? `${applied} ενημερώσεις` : 'ενημερωμένο'}).`, 'synced');
+                    return { ok: true, mode: passMode, applied };
+                }
+
+                // Push ('push' or debounced 'auto') — PURE CAS Transaction with zero retries side effects
+                const dirty = acc.readDirtySlots();
+                const slotsToWrite = passMode === 'auto'
+                    ? enabledSlots.filter((s) => dirty.includes(s))
+                    : enabledSlots;
+
+                if (!slotsToWrite.length) {
+                    emitSyncStatus('Συγχρονισμένο ✓ (καμία εκκρεμής αλλαγή).', 'synced');
+                    return { ok: true, written: 0 };
+                }
+
+                const capGens = typeof acc.getSlotGens === 'function' ? acc.getSlotGens() : {};
+                const localSnap = localSnapshotForUpload();
+                const mergeCtx = {
+                    tombs: readScopedJSON(KEYS.tombstones, {}),
+                    prevSyncedIds: readSyncedIds(),
+                    localDirtySlots: [...dirty]
+                };
+                let txOutcome = { remoteDocs: {}, mergedDocs: {}, aheadSlots: [], nextRevs: { ...localRevs }, written: 0 };
+
+                if (typeof fsMod.runTransaction === 'function') {
+                    await fsMod.runTransaction(db, async (tx) => {
+                        const remoteDocs = {};
+                        for (const slot of slotsToWrite) {
+                            const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
+                            const sSnap = await tx.get(ref);
+                            if (sSnap.exists()) remoteDocs[slot] = sSnap.data();
+                        }
+                        if (acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || exclusiveCloudLock > 0 || acc.readRaw(KEYS.syncConsent) !== '1') {
+                            throw new Error('stale-or-revoked');
+                        }
+                        const aheadSlots = slotsToWrite.filter((s) => {
+                            const rRev = Number(remoteDocs[s]?.revision) || 0;
+                            return rRev > 0 && rRev !== (localRevs[s] || 0);
+                        });
+                        const nextRevs = { ...localRevs };
+                        const mergedDocs = {};
+                        let written = 0;
+                        slotsToWrite.forEach((slot) => {
+                            const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
+                            const serverRev = Number(remoteDocs[slot]?.revision) || 0;
+                            nextRevs[slot] = serverRev + 1;
+                            const mergedPayload = stripUndefinedDeep(aheadSlots.includes(slot)
+                                ? computePureSlotMerge(slot, remoteDocs[slot], localSnap[slot], mergeCtx)
+                                : localSnap[slot]);
+                            mergedDocs[slot] = { ...mergedPayload, revision: nextRevs[slot] };
+                            tx.set(ref, { schemaVersion: 2, revision: nextRevs[slot], updatedAt: fsMod.serverTimestamp(), ...mergedPayload });
+                            written++;
+                        });
+                        txOutcome = { remoteDocs, mergedDocs, aheadSlots, nextRevs, written };
+                    });
+                } else {
+                    // Only when runTransaction unavailable (e.g. simple mock SDK)
+                    const remoteDocs = {};
+                    await Promise.all(slotsToWrite.map(async (slot) => {
+                        const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
+                        const existingSnap = await fsMod.getDoc(ref);
+                        if (existingSnap.exists()) remoteDocs[slot] = existingSnap.data();
+                    }));
+                    if (acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || exclusiveCloudLock > 0 || acc.readRaw(KEYS.syncConsent) !== '1') return { ok: false, reason: 'stale' };
                     const aheadSlots = slotsToWrite.filter((s) => {
                         const rRev = Number(remoteDocs[s]?.revision) || 0;
                         return rRev > 0 && rRev !== (localRevs[s] || 0);
                     });
                     const nextRevs = { ...localRevs };
                     const mergedDocs = {};
+                    const batch = typeof fsMod.writeBatch === 'function' ? fsMod.writeBatch(db) : null;
                     let written = 0;
                     slotsToWrite.forEach((slot) => {
                         const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
@@ -1252,98 +1402,66 @@
                             ? computePureSlotMerge(slot, remoteDocs[slot], localSnap[slot], mergeCtx)
                             : localSnap[slot]);
                         mergedDocs[slot] = { ...mergedPayload, revision: nextRevs[slot] };
-                        tx.set(ref, { schemaVersion: 2, revision: nextRevs[slot], updatedAt: fsMod.serverTimestamp(), ...mergedPayload });
+                        const payload = { schemaVersion: 2, revision: nextRevs[slot], updatedAt: fsMod.serverTimestamp(), ...mergedPayload };
+                        if (batch) batch.set(ref, payload);
                         written++;
                     });
+                    if (batch && written > 0) await batch.commit();
                     txOutcome = { remoteDocs, mergedDocs, aheadSlots, nextRevs, written };
-                });
-            } else {
-                // Only when runTransaction unavailable (e.g. simple mock SDK)
-                const remoteDocs = {};
-                await Promise.all(slotsToWrite.map(async (slot) => {
-                    const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
-                    const existingSnap = await fsMod.getDoc(ref);
-                    if (existingSnap.exists()) remoteDocs[slot] = existingSnap.data();
-                }));
-                if (acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || exclusiveCloudLock > 0 || acc.readRaw(KEYS.syncConsent) !== '1') return { ok: false, reason: 'stale' };
-                const aheadSlots = slotsToWrite.filter((s) => {
-                    const rRev = Number(remoteDocs[s]?.revision) || 0;
-                    return rRev > 0 && rRev !== (localRevs[s] || 0);
-                });
-                const nextRevs = { ...localRevs };
-                const mergedDocs = {};
-                const batch = typeof fsMod.writeBatch === 'function' ? fsMod.writeBatch(db) : null;
-                let written = 0;
-                slotsToWrite.forEach((slot) => {
-                    const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
-                    const serverRev = Number(remoteDocs[slot]?.revision) || 0;
-                    nextRevs[slot] = serverRev + 1;
-                    const mergedPayload = stripUndefinedDeep(aheadSlots.includes(slot)
-                        ? computePureSlotMerge(slot, remoteDocs[slot], localSnap[slot], mergeCtx)
-                        : localSnap[slot]);
-                    mergedDocs[slot] = { ...mergedPayload, revision: nextRevs[slot] };
-                    const payload = { schemaVersion: 2, revision: nextRevs[slot], updatedAt: fsMod.serverTimestamp(), ...mergedPayload };
-                    if (batch) batch.set(ref, payload);
-                    written++;
-                });
-                if (batch && written > 0) await batch.commit();
-                txOutcome = { remoteDocs, mergedDocs, aheadSlots, nextRevs, written };
-            }
-
-            // ONLY apply side effects AFTER transaction committed cleanly!
-            if (acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || exclusiveCloudLock > 0) return { ok: false, reason: 'stale' };
-            if (txOutcome.aheadSlots.length) {
-                applyCloudSnapshot(txOutcome.mergedDocs, txOutcome.aheadSlots);
-            }
-            saveRevs(txOutcome.nextRevs);
-            saveSyncedIds(extractSyncedIdsFromSlots(txOutcome.mergedDocs, mergeCtx.prevSyncedIds));
-
-            const curTombs = readScopedJSON(KEYS.tombstones, {});
-            const cleanTombs = curTombs && typeof curTombs === 'object' ? { ...curTombs } : {};
-            slotsToWrite.forEach((s) => {
-                const cleared = typeof acc.clearDirtySlotIfGen === 'function'
-                    ? acc.clearDirtySlotIfGen(s, capGens[s])
-                    : (acc.clearDirtySlot(s), true);
-                // Clear tombstones ONLY if exact generation was cleared without newer local edits!
-                if (cleared) {
-                    if (s === 'bookmarks') delete cleanTombs.bookmarkIds;
-                    if (s === 'follows') {
-                        delete cleanTombs.monasteryIds;
-                        delete cleanTombs.feastKeys;
-                        delete cleanTombs.mapMarkIds;
-                        delete cleanTombs.churchIds;
-                        delete cleanTombs.recipeIds;
-                    }
-                    if (s === 'collections') delete cleanTombs.colIds;
-                    if (s === 'reading') delete cleanTombs.vocabIds;
-                    if (s === 'trips') delete cleanTombs.tripPlaceIds;
-                    if (s === 'calendar') delete cleanTombs.eventIds;
                 }
-            });
-            acc.writeKey(KEYS.tombstones, cleanTombs);
-            hydratedSessions.set(capUid, { epoch: capEpoch, at: Date.now() });
 
-            emitSyncStatus(`Συγχρονισμένο ✓ (${txOutcome.written} ενότητες).`, 'synced');
-            return { ok: true, written: txOutcome.written };
-        } catch (err) {
-            if (acc.isStale(capUid, capEpoch)) return { ok: false, reason: 'stale' };
-            const code = err?.code || '';
-            if (code === 'permission-denied' || String(err?.message).includes('Missing or insufficient permissions')) {
-                emitSyncStatus('Πρόσβαση απορρίφθηκε (permission-denied): ελέγξτε firestore.rules.', 'error');
-            } else if (err?.message === 'stale-or-revoked') {
-                emitSyncStatus('Ο συγχρονισμός ακυρώθηκε (ανάκληση συγκατάθεσης).', 'local');
-            } else {
-                emitSyncStatus(`Σύγκρουση/Σφάλμα συγχρονισμού (${code || err?.message || 'offline'}).`, 'conflict');
+                // ONLY apply side effects AFTER transaction committed cleanly!
+                if (acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || exclusiveCloudLock > 0) return { ok: false, reason: 'stale' };
+                if (txOutcome.aheadSlots.length) {
+                    applyCloudSnapshot(txOutcome.mergedDocs, txOutcome.aheadSlots);
+                }
+                saveRevs(txOutcome.nextRevs);
+                saveSyncedIds(extractSyncedIdsFromSlots(txOutcome.mergedDocs, mergeCtx.prevSyncedIds));
+
+                const curTombs = readScopedJSON(KEYS.tombstones, {});
+                const cleanTombs = curTombs && typeof curTombs === 'object' ? { ...curTombs } : {};
+                slotsToWrite.forEach((s) => {
+                    const cleared = typeof acc.clearDirtySlotIfGen === 'function'
+                        ? acc.clearDirtySlotIfGen(s, capGens[s])
+                        : (acc.clearDirtySlot(s), true);
+                    // Clear tombstones ONLY if exact generation was cleared without newer local edits!
+                    if (cleared) {
+                        if (s === 'bookmarks') delete cleanTombs.bookmarkIds;
+                        if (s === 'follows') {
+                            delete cleanTombs.monasteryIds;
+                            delete cleanTombs.feastKeys;
+                            delete cleanTombs.mapMarkIds;
+                            delete cleanTombs.churchIds;
+                            delete cleanTombs.recipeIds;
+                        }
+                        if (s === 'collections') delete cleanTombs.colIds;
+                        if (s === 'reading') delete cleanTombs.vocabIds;
+                        if (s === 'trips') delete cleanTombs.tripPlaceIds;
+                        if (s === 'calendar') delete cleanTombs.eventIds;
+                    }
+                });
+                acc.writeKey(KEYS.tombstones, cleanTombs);
+                hydratedSessions.set(capUid, { epoch: capEpoch, at: Date.now() });
+
+                emitSyncStatus(`Συγχρονισμένο ✓ (${txOutcome.written} ενότητες).`, 'synced');
+                return { ok: true, written: txOutcome.written };
+            };
+
+            try {
+                return await runSyncPass(mode);
+            } catch (err) {
+                if (acc.isStale(capUid, capEpoch)) return { ok: false, reason: 'stale' };
+                const code = err?.code || '';
+                if (code === 'permission-denied' || String(err?.message).includes('Missing or insufficient permissions')) {
+                    emitSyncStatus('Πρόσβαση απορρίφθηκε (permission-denied): ελέγξτε firestore.rules.', 'error');
+                } else if (err?.message === 'stale-or-revoked') {
+                    emitSyncStatus('Ο συγχρονισμός ακυρώθηκε (ανάκληση συγκατάθεσης).', 'local');
+                } else {
+                    emitSyncStatus(`Σύγκρουση/Σφάλμα συγχρονισμού (${code || err?.message || 'offline'}).`, 'conflict');
+                }
+                return { ok: false, error: code || err?.message };
             }
-            return { ok: false, error: code || err?.message };
-        }
-        };
-        activeSyncPromise = execSync();
-        try {
-            return await activeSyncPromise;
-        } finally {
-            activeSyncPromise = null;
-        }
+        });
     }
 
     acc.registerSyncHandler(syncWithFirestore);
@@ -1401,6 +1519,9 @@
         readCheckpoints,
         clearScoped,
         computePureSlotMerge,
+        serializeBookmarkForCloud,
+        serializeKeyForCloud,
+        sanitizeTripHistoryItem,
         localSnapshotForUpload,
         applyCloudSnapshot,
         syncWithFirestore,
