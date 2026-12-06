@@ -4251,6 +4251,13 @@ body.home-page .home-minimal-brand {
     margin: 0 auto;
 }
 
+.home-subheading {
+    font-family: var(--font-display);
+    font-size: clamp(1.15rem, 2vw, 1.4rem);
+    color: var(--color-gold-light);
+    margin: 1.4rem 0 0.75rem;
+}
+
 .home-minimal-brand {
     justify-content: center;
     text-align: center;
