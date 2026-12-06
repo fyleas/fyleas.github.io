@@ -578,6 +578,76 @@
         navigateSoft(`${rootRel}anazitisi/index.html`, true);
     });
 
+    // ===== 8b. Mobile Full-Screen Splash & Top-Right Active Content Search =====
+    function initMobileSplash() {
+        const splash = qs('#mobileSplash');
+        if (!splash) return;
+        const isMobile = typeof window.matchMedia === 'function'
+            ? window.matchMedia('(max-width: 768px)').matches
+            : (window.innerWidth || 1024) <= 768;
+        if (!isMobile || window.__athosSplashDone) {
+            splash.hidden = true;
+            return;
+        }
+        splash.hidden = false;
+        let dismissed = false;
+        let autoTimer = null;
+        let hideTimer = null;
+
+        function dismissSplash() {
+            if (dismissed) return;
+            dismissed = true;
+            window.__athosSplashDone = true;
+            if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+            splash.classList.add('is-fading');
+            hideTimer = setTimeout(() => {
+                splash.hidden = true;
+                splash.classList.remove('is-fading');
+            }, 320);
+            document.removeEventListener('keydown', onKeyDismiss);
+        }
+
+        function onKeyDismiss(ev) {
+            if (ev.key === 'Escape' || ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                dismissSplash();
+            }
+        }
+
+        splash.addEventListener('click', dismissSplash, { once: true });
+        document.addEventListener('keydown', onKeyDismiss);
+        autoTimer = setTimeout(dismissSplash, 1900);
+        window.addEventListener('pagehide', () => {
+            if (autoTimer) clearTimeout(autoTimer);
+            if (hideTimer) clearTimeout(hideTimer);
+        }, { once: true });
+    }
+    initMobileSplash();
+
+    document.addEventListener('submit', (e) => {
+        const form = e.target && e.target.closest ? e.target.closest('.nav-search-form') : null;
+        if (!form) return;
+        e.preventDefault();
+        const navInput = form.querySelector('.nav-search-input');
+        const q = (navInput?.value || '').trim();
+        const localUnified = qs('#unifiedSearchInput');
+        if (localUnified && /\/anazitisi\//.test(window.location.pathname)) {
+            localUnified.value = q;
+            localUnified.dispatchEvent(new Event('input', { bubbles: true }));
+            try {
+                const u = new URL(window.location.href);
+                if (q) u.searchParams.set('q', q);
+                else u.searchParams.delete('q');
+                window.history.replaceState({}, '', u.toString());
+            } catch (err) {}
+            localUnified.focus();
+            return;
+        }
+        const rootRel = document.body?.dataset.siteRoot || './';
+        const target = `${rootRel}anazitisi/index.html${q ? `?q=${encodeURIComponent(q)}` : ''}`;
+        navigateSoft(target, true);
+    });
+
     // ===== 9. Persistent Audio & Soft Navigation (PJAX) Across All Site Pages =====
     const mounts = new Map();
     const unmounts = new Map();
@@ -738,10 +808,33 @@
                 if (accBtn) accBtn.setAttribute('aria-expanded', 'false');
             }
 
-            // Sync document metadata & root base
+            // Sync document metadata, icon hrefs, body class, fixed bg & root base before pushState
             document.title = nextDoc.title || document.title;
             document.documentElement.lang = nextDoc.documentElement.lang || 'el';
+            document.body.className = nextDoc.body?.className || '';
             document.body.dataset.siteRoot = nextDoc.body?.dataset?.siteRoot || './';
+
+            document.head.querySelectorAll('link[rel*="icon"], link[rel="manifest"]').forEach((curLink) => {
+                const rawHref = curLink.getAttribute('href');
+                if (!rawHref) return;
+                try {
+                    const relMatch = curLink.getAttribute('rel');
+                    const sizesMatch = curLink.getAttribute('sizes');
+                    const candidates = Array.from(nextDoc.head.querySelectorAll('link[rel*="icon"], link[rel="manifest"]'));
+                    const matched = candidates.find((c) => c.getAttribute('rel') === relMatch && c.getAttribute('sizes') === sizesMatch)
+                        || candidates.find((c) => c.getAttribute('rel') === relMatch);
+                    if (matched && matched.getAttribute('href')) {
+                        curLink.setAttribute('href', new URL(matched.getAttribute('href'), resolved.href).href);
+                    } else {
+                        curLink.setAttribute('href', new URL(rawHref, window.location.href).href);
+                    }
+                } catch (e) {}
+            });
+
+            const curBg = qs('.home-fixed-bg');
+            const nextBg = nextDoc.querySelector('.home-fixed-bg');
+            if (curBg && !nextBg) curBg.remove();
+            else if (!curBg && nextBg) document.body.prepend(document.importNode(nextBg, true));
 
             // Update URL & History before scripts inspect window.location
             if (pushHistory) {
@@ -766,10 +859,20 @@
                 curNavLinks.replaceChildren(...Array.from(nextNavLinks.childNodes).map((n) => document.importNode(n, true)));
             }
 
+            const curSearchForm = qs('.nav-search-form');
+            const nextSearchForm = nextDoc.querySelector('.nav-search-form');
+            if (curSearchForm && nextSearchForm) {
+                curSearchForm.setAttribute('action', nextSearchForm.getAttribute('action') || curSearchForm.getAttribute('action') || '');
+            }
+
             const curStrip = qs('#contextualNextStrip');
             const nextStrip = nextDoc.querySelector('#contextualNextStrip');
             if (curStrip && nextStrip) {
                 curStrip.replaceWith(document.importNode(nextStrip, true));
+            } else if (curStrip && !nextStrip) {
+                curStrip.remove();
+            } else if (!curStrip && nextStrip) {
+                qs('main#main')?.insertAdjacentElement('afterend', document.importNode(nextStrip, true));
             }
 
             const curFooter = qs('footer.main-footer');
@@ -782,6 +885,10 @@
             const nextBot = nextDoc.querySelector('#mobileBottomNav');
             if (curBot && nextBot) {
                 curBot.replaceWith(document.importNode(nextBot, true));
+            } else if (curBot && !nextBot) {
+                curBot.remove();
+            } else if (!curBot && nextBot) {
+                qs('footer.main-footer')?.insertAdjacentElement('afterend', document.importNode(nextBot, true));
             }
 
             // Sync inline page data scripts (e.g. #galleryData on /odoiporiko/*, #archiveSpotlightData on /)

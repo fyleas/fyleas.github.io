@@ -1159,8 +1159,41 @@
     }
 
     // ===== Render Day Card Safely (textContent only) =====
+    let homeLang = 'el';
+    try {
+        if (localStorage.getItem('athos-home-lang-v1') === 'en') homeLang = 'en';
+    } catch (e) {}
+
+    function formatHomeDateLocale(civilKey, isEn) {
+        if (!isEn) return formatGreekDate(civilKey, true);
+        const d = utcMidday(civilKey);
+        return new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+        }).format(d);
+    }
+
+    function windSpeedToBeaufort(kmh) {
+        const v = Number(kmh);
+        if (!Number.isFinite(v) || v < 0) return null;
+        if (v < 1) return 0;
+        if (v <= 5) return 1;
+        if (v <= 11) return 2;
+        if (v <= 19) return 3;
+        if (v <= 28) return 4;
+        if (v <= 38) return 5;
+        if (v <= 49) return 6;
+        if (v <= 61) return 7;
+        if (v <= 74) return 8;
+        if (v <= 88) return 9;
+        if (v <= 102) return 10;
+        if (v <= 117) return 11;
+        return 12;
+    }
+
     function renderDayCard(cardEl, civilKey, calendarKind, result) {
         if (!cardEl) return;
+        const isConciseHome = cardEl.dataset.conciseHome === 'true';
+        const isEn = isConciseHome && homeLang === 'en';
         const oldK = civilToJulianKey(civilKey);
         const dayTitle = cardEl.querySelector('[data-day-date]');
         const fastBox = cardEl.querySelector('[data-day-fast]');
@@ -1170,59 +1203,89 @@
         cardEl.querySelectorAll('details.reading-detail, .day-action-bar, .day-save-btn, .day-cal-status').forEach((d) => d.remove());
 
         if (dayTitle) {
-            dayTitle.textContent = calendarKind === 'old'
-                ? `${formatGreekDate(oldK, false)} (Παλαιό · ${formatGreekDate(civilKey, false)})`
-                : formatGreekDate(civilKey, false);
+            if (isConciseHome) {
+                dayTitle.textContent = calendarKind === 'old'
+                    ? formatHomeDateLocale(oldK, isEn)
+                    : formatHomeDateLocale(civilKey, isEn);
+            } else {
+                dayTitle.textContent = calendarKind === 'old'
+                    ? `${formatGreekDate(oldK, false)} (Παλαιό · ${formatGreekDate(civilKey, false)})`
+                    : formatGreekDate(civilKey, false);
+            }
         }
         if (fastBox) fastBox.replaceChildren();
         if (saintsList) saintsList.replaceChildren();
         if (readingsBox) readingsBox.replaceChildren();
 
         if (!result) {
-            if (sourceBox) sourceBox.textContent = 'Προσωρινά μη διαθέσιμα δεδομένα από τις εξωτερικές πηγές.';
+            if (isConciseHome && saintsList) {
+                const eoOffline = getGreekEortologioEntries(civilKey, calendarKind, undefined);
+                if (eoOffline.length) {
+                    eoOffline.forEach((n) => saintsList.append(createEl('li', '', n)));
+                } else if (sourceBox) {
+                    sourceBox.textContent = isEn ? 'Calendar data temporarily unavailable.' : 'Προσωρινά μη διαθέσιμα δεδομένα.';
+                }
+            } else if (sourceBox) {
+                sourceBox.textContent = 'Προσωρινά μη διαθέσιμα δεδομένα από τις εξωτερικές πηγές.';
+            }
             return;
         }
 
         if (result.provider === 'orthocal') {
             const d = result.entry.value;
             if (fastBox) {
-                const line1 = createEl('p', 'fast-main', translateFast(d.fast_level_desc));
-                fastBox.append(line1);
+                const fastLevelTxt = isEn ? (d.fast_level_desc || 'No Fast') : translateFast(d.fast_level_desc);
+                fastBox.append(createEl('p', 'fast-main', fastLevelTxt));
                 if (d.fast_exception_desc) {
-                    fastBox.append(createEl('p', 'fast-exc', translateFast(d.fast_exception_desc)));
+                    fastBox.append(createEl('p', 'fast-exc', isEn ? d.fast_exception_desc : translateFast(d.fast_exception_desc)));
                 }
                 if (Array.isArray(d.fast_abstentions) && d.fast_abstentions.length) {
-                    const items = d.fast_abstentions.map((f) => FOODS_EL[f] || f).join(', ');
-                    fastBox.append(createEl('p', 'fast-abstain', `Αποχή (κατά την πηγή): ${items}.`));
+                    const items = isEn
+                        ? d.fast_abstentions.join(', ')
+                        : d.fast_abstentions.map((f) => FOODS_EL[f] || f).join(', ');
+                    fastBox.append(createEl('p', 'fast-abstain', isEn ? `Abstention: ${items}` : `Αποχή: ${items}`));
                 }
-                if (typeof d.tone === 'number' && d.tone >= 1 && d.tone <= 8) {
+                if (!isConciseHome && typeof d.tone === 'number' && d.tone >= 1 && d.tone <= 8) {
                     fastBox.append(createEl('p', 'day-tone', `Ήχος: ${TONES[d.tone - 1]}`));
                 }
             }
 
             if (saintsList) {
-                const eoItems = getGreekEortologioEntries(civilKey, calendarKind, d.pascha_distance);
-                const sunTitle = translateLiturgicalTitle(d.summary_title);
-                const combinedGr = [...new Set([...(sunTitle ? [sunTitle] : []), ...eoItems])];
-                if (combinedGr.length) {
-                    combinedGr.forEach((n) => saintsList.append(createEl('li', '', n)));
+                if (isEn) {
+                    const rawEn = [...new Set([d.summary_title, ...(d.feasts || []), ...(d.saints || [])].filter((x) => typeof x === 'string' && x.trim()))];
+                    if (rawEn.length) {
+                        rawEn.forEach((n) => saintsList.append(createEl('li', '', n)));
+                    } else {
+                        saintsList.append(createEl('li', '', 'Daily commemoration (see Synaxarion).'));
+                    }
                 } else {
-                    saintsList.append(createEl('li', '', 'Ημερήσια ακολουθία (βλ. Ελληνικό Συναξάρι).'));
-                }
-                const rawEn = [...new Set([d.summary_title, ...(d.feasts || []), ...(d.saints || [])].filter((x) => typeof x === 'string' && x.trim()))];
-                if (rawEn.length) {
-                    const det = createEl('details', 'reading-detail');
-                    det.style.marginTop = '0.5rem';
-                    const sum = document.createElement('summary');
-                    sum.textContent = `Στοιχεία πηγής Orthocal (στα αγγλικά · ${rawEn.length})`;
-                    det.append(sum);
-                    const enUl = createEl('ul', 'saints-list');
-                    enUl.lang = 'en';
-                    rawEn.forEach((n) => enUl.append(createEl('li', '', n)));
-                    det.append(enUl);
-                    saintsList.parentElement?.insertBefore(det, saintsList.nextSibling);
+                    const eoItems = getGreekEortologioEntries(civilKey, calendarKind, d.pascha_distance);
+                    const sunTitle = translateLiturgicalTitle(d.summary_title);
+                    const combinedGr = [...new Set([...(sunTitle ? [sunTitle] : []), ...eoItems])];
+                    if (combinedGr.length) {
+                        combinedGr.forEach((n) => saintsList.append(createEl('li', '', n)));
+                    } else {
+                        saintsList.append(createEl('li', '', 'Ημερήσια ακολουθία (βλ. Ελληνικό Συναξάρι).'));
+                    }
+                    if (!isConciseHome) {
+                        const rawEn = [...new Set([d.summary_title, ...(d.feasts || []), ...(d.saints || [])].filter((x) => typeof x === 'string' && x.trim()))];
+                        if (rawEn.length) {
+                            const det = createEl('details', 'reading-detail');
+                            det.style.marginTop = '0.5rem';
+                            const sum = document.createElement('summary');
+                            sum.textContent = `Στοιχεία πηγής Orthocal (στα αγγλικά · ${rawEn.length})`;
+                            det.append(sum);
+                            const enUl = createEl('ul', 'saints-list');
+                            enUl.lang = 'en';
+                            rawEn.forEach((n) => enUl.append(createEl('li', '', n)));
+                            det.append(enUl);
+                            saintsList.parentElement?.insertBefore(det, saintsList.nextSibling);
+                        }
+                    }
                 }
             }
+
+            if (isConciseHome) return;
 
             if (readingsBox && Array.isArray(d.readings) && d.readings.length) {
                 const list = createEl('ul', 'readings-ref-list');
@@ -1385,8 +1448,13 @@
     function tickClocks(onDayChange) {
         const now = new Date();
         const k = athensDateKey(now);
+        const civTimeStr = athensClockFmt.format(now);
+        const isEn = homeLang === 'en';
+        const civDateStr = formatHomeDateLocale(k, isEn);
 
-        setText('civilClock', athensClockFmt.format(now));
+        setText('civilClock', civTimeStr);
+        document.querySelectorAll('[data-civil-clock]').forEach((el) => { el.textContent = civTimeStr; });
+        document.querySelectorAll('[data-civil-date]').forEach((el) => { el.textContent = civDateStr; });
 
         if (k !== lastClockKey) {
             lastClockKey = k;
@@ -1396,49 +1464,52 @@
             if (typeof onDayChange === 'function') onDayChange(k);
         }
 
-        // #38 Contextual Typikon Clock (Διπλό Ρολόι Μοναστηριακής Ζωής)
+        // #38 Contextual Typikon Clock (skip injection inside home concise clock cards)
         const clockRef = document.getElementById('byzClock') || document.getElementById('civilClock');
-        const clockCard = clockRef ? (clockRef.closest('.clock-box, .hub-card, .card, article, section') || clockRef.parentElement) : null;
-        const typikonText = `Τυπικό ώρας: ${getAthoniteTypikonPhase(now, solarCache, k)}`;
-        let typikonEl = document.getElementById('athosTypikonNow');
-        if (!typikonEl && clockCard) {
-            typikonEl = clockCard.querySelector('.athos-typikon-note');
-            if (!typikonEl) {
-                typikonEl = createEl('p', 'live-note athos-typikon-note', '');
-                clockCard.append(typikonEl);
-            }
-        }
-        if (typikonEl && typikonEl.textContent !== typikonText) {
-            typikonEl.textContent = typikonText;
-        }
-
-        // #25 «Πρωί στον Άθωνα» (Orthros Low-Glare Mode)
-        if (clockCard && !clockCard.querySelector('#orthrosDimBtn')) {
-            let isDim = document.documentElement.classList.contains('orthros-dim-mode');
-            try {
-                if (!isDim && sessionStorage.getItem('athos-orthros-dim') === '1') {
-                    document.documentElement.classList.add('orthros-dim-mode');
-                    isDim = true;
+        const isConcise = Boolean(clockRef && clockRef.closest('.home-concise-clocks'));
+        if (!isConcise) {
+            const clockCard = clockRef ? (clockRef.closest('.clock-box, .hub-card, .card, article, section') || clockRef.parentElement) : null;
+            const typikonText = `Τυπικό ώρας: ${getAthoniteTypikonPhase(now, solarCache, k)}`;
+            let typikonEl = document.getElementById('athosTypikonNow');
+            if (!typikonEl && clockCard) {
+                typikonEl = clockCard.querySelector('.athos-typikon-note');
+                if (!typikonEl) {
+                    typikonEl = createEl('p', 'live-note athos-typikon-note', '');
+                    clockCard.append(typikonEl);
                 }
-            } catch (_) {}
-            const orthrosBtn = createEl(
-                'button',
-                'control-btn mini-save-btn orthros-dim-btn',
-                isDim ? 'Λειτουργία Όρθρου: Ενεργή' : 'Λειτουργία Όρθρου (Χαμηλός Φωτισμός)'
-            );
-            orthrosBtn.id = 'orthrosDimBtn';
-            orthrosBtn.type = 'button';
-            orthrosBtn.setAttribute('aria-pressed', isDim ? 'true' : 'false');
-            orthrosBtn.addEventListener('click', () => {
-                const active = document.documentElement.classList.toggle('orthros-dim-mode');
-                orthrosBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
-                orthrosBtn.textContent = active ? 'Λειτουργία Όρθρου: Ενεργή' : 'Λειτουργία Όρθρου';
+            }
+            if (typikonEl && typikonEl.textContent !== typikonText) {
+                typikonEl.textContent = typikonText;
+            }
+
+            // #25 «Πρωί στον Άθωνα» (Orthros Low-Glare Mode)
+            if (clockCard && !clockCard.querySelector('#orthrosDimBtn')) {
+                let isDim = document.documentElement.classList.contains('orthros-dim-mode');
                 try {
-                    if (active) sessionStorage.setItem('athos-orthros-dim', '1');
-                    else sessionStorage.removeItem('athos-orthros-dim');
+                    if (!isDim && sessionStorage.getItem('athos-orthros-dim') === '1') {
+                        document.documentElement.classList.add('orthros-dim-mode');
+                        isDim = true;
+                    }
                 } catch (_) {}
-            });
-            clockCard.append(orthrosBtn);
+                const orthrosBtn = createEl(
+                    'button',
+                    'control-btn mini-save-btn orthros-dim-btn',
+                    isDim ? 'Λειτουργία Όρθρου: Ενεργή' : 'Λειτουργία Όρθρου (Χαμηλός Φωτισμός)'
+                );
+                orthrosBtn.id = 'orthrosDimBtn';
+                orthrosBtn.type = 'button';
+                orthrosBtn.setAttribute('aria-pressed', isDim ? 'true' : 'false');
+                orthrosBtn.addEventListener('click', () => {
+                    const active = document.documentElement.classList.toggle('orthros-dim-mode');
+                    orthrosBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                    orthrosBtn.textContent = active ? 'Λειτουργία Όρθρου: Ενεργή' : 'Λειτουργία Όρθρου';
+                    try {
+                        if (active) sessionStorage.setItem('athos-orthros-dim', '1');
+                        else sessionStorage.removeItem('athos-orthros-dim');
+                    } catch (_) {}
+                });
+                clockCard.append(orthrosBtn);
+            }
         }
 
         if (!solarCache) return;
@@ -1448,12 +1519,19 @@
 
         const byzElapsedSec = (now.getTime() - sunset.getTime()) / 1000;
         const ivirElapsedSec = (now.getTime() - sunrise.getTime()) / 1000;
+        const byzStr = formatClockSeconds(byzElapsedSec, true);
+        const ivirStr = formatClockSeconds(ivirElapsedSec, true);
 
-        setText('byzClock', formatClockSeconds(byzElapsedSec, true));
+        setText('byzClock', byzStr);
+        document.querySelectorAll('[data-byz-clock]').forEach((el) => { el.textContent = byzStr; });
+        document.querySelectorAll('[data-ivir-clock]').forEach((el) => { el.textContent = ivirStr; });
         setText('byz24h', `24ωρη ένδειξη: ${formatClockSeconds(byzElapsedSec, false)}`);
         setText('solarSunrise', `Ανατολή: ${athensShortFmt.format(today.sunrise)}`);
         setText('solarSunset', `Δύση: ${athensShortFmt.format(today.sunset)}`);
-        setText('ivirClock', `Σύστημα Ιβήρων (από ανατολή): ${formatClockSeconds(ivirElapsedSec, true)}`);
+        const ivirEl = document.getElementById('ivirClock');
+        if (ivirEl && !ivirEl.hasAttribute('data-ivir-clock')) {
+            ivirEl.textContent = `Σύστημα Ιβήρων (από ανατολή): ${ivirStr}`;
+        }
 
         if (today.solarNoon) {
             setText('solarNoon', `Μεσημέρι: ${athensShortFmt.format(today.solarNoon)}`);
@@ -1659,6 +1737,7 @@
     // ===== Home Page Live Hub & Shared Day Loader =====
     let activeAbort = null;
     let activeSeq = 0;
+    let lastLoadedDual = { key: '', old: null, new: null };
 
     async function loadDualDayCards(civilKey) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(civilKey) || civilKey < '1925-01-01' || civilKey > '2099-12-31') return;
@@ -1670,10 +1749,11 @@
         activeAbort = new AbortController();
         const signal = activeAbort.signal;
         const seq = ++activeSeq;
+        lastLoadedDual = { key: civilKey, old: null, new: null };
 
         setText('liveDayStatus', `Ανάκτηση στοιχείων για ${formatGreekDate(civilKey, true)}…`);
-        if (oldCard) oldCard.querySelector('[data-day-source]').textContent = 'Ανάκτηση δεδομένων…';
-        if (newCard) newCard.querySelector('[data-day-source]').textContent = 'Ανάκτηση δεδομένων…';
+        if (oldCard && oldCard.querySelector('[data-day-source]')) oldCard.querySelector('[data-day-source]').textContent = 'Ανάκτηση δεδομένων…';
+        if (newCard && newCard.querySelector('[data-day-source]')) newCard.querySelector('[data-day-source]').textContent = 'Ανάκτηση δεδομένων…';
 
         const jobs = [
             ['old', oldCard],
@@ -1683,10 +1763,12 @@
             try {
                 const res = await fetchDayWithFallback(civilKey, kind, signal);
                 if (seq !== activeSeq) return false;
+                lastLoadedDual[kind] = res;
                 renderDayCard(card, civilKey, kind, res);
                 return true;
             } catch (err) {
                 if (signal.aborted || seq !== activeSeq) return false;
+                lastLoadedDual[kind] = null;
                 renderDayCard(card, civilKey, kind, null);
                 return false;
             }
@@ -4318,6 +4400,185 @@
         }
     }
 
+    const HOME_I18N = {
+        el: {
+            brandName: 'Αγιορείτικο Προσκύνημα',
+            searchPlaceholder: 'Αναζήτηση...',
+            searchAria: 'Αναζήτηση περιεχομένων',
+            accountLink: 'Προσκυνητάρι',
+            heroTitle: 'Αγιορείτικο Προσκύνημα',
+            heroKicker: 'Προσκυνηματική Συντροφιά',
+            psalmVerse: '«Ἐξομολογεῖσθε τῷ Κυρίῳ»',
+            psalmRef: 'Ψαλμὸς ρλε΄ (135ος)',
+            julianCalTitle: 'Ιουλιανό ημερολόγιο (παλαιό)',
+            gregorianCalTitle: 'Γρηγοριανό Ημερολόγιο (νέο)',
+            byzLabel: 'Βυζαντινή Ώρα',
+            ivirLabel: 'Τάξη Ι.Μ. Ιβήρων',
+            civilLabel: 'Κοσμικό Ημερολόγιο',
+            athosWeatherTitle: 'Πρόγνωση Καιρού Άθωνα',
+            marineWeatherTitle: 'Θαλάσσια Πρόγνωση (Μποφόρ)',
+            closingQuote: '«Ευλογημένη η Στιγμή που ο Πανάγαθος Θεός Οδήγησε τα Βήματά μας στο Περιβόλι της Παναγιάς»',
+            footerBrand: 'Αγιορείτικο Προσκύνημα – Προσκυνηματική Συντροφιά',
+            footerContact: 'Για πληροφορίες & Επικοινωνία:',
+            chantTitle: 'Ἐξομολογεῖσθε τῷ Κυρίῳ',
+            chantSub: 'Ψαλμὸς ρλε΄',
+            navItems: ['Η Συντροφιά', 'Άγιον Όρος', 'Ιερές Μονές', 'Ημερολόγιο', 'Πνευματικός Λόγος', 'Οδοιπορικό', 'Οδηγός', 'Αναζήτηση']
+        },
+        en: {
+            brandName: 'Agioritiko Proskynima',
+            searchPlaceholder: 'Search...',
+            searchAria: 'Search site content',
+            accountLink: 'Workspace',
+            heroTitle: 'Agioritiko Proskynima',
+            heroKicker: 'Mount Athos Pilgrimage Fellowship',
+            psalmVerse: '“O give thanks unto the Lord”',
+            psalmRef: 'Psalm 135 (134 LXX)',
+            julianCalTitle: 'Julian Calendar (Old)',
+            gregorianCalTitle: 'Gregorian Calendar (New)',
+            byzLabel: 'Byzantine Time',
+            ivirLabel: 'Iviron Monastery Order',
+            civilLabel: 'Secular Calendar',
+            athosWeatherTitle: 'Mount Athos Weather Forecast',
+            marineWeatherTitle: 'Marine Forecast (Beaufort)',
+            closingQuote: '“Blessed is the Moment when the All-Good God Guided our Steps to the Garden of the Panagia”',
+            footerBrand: 'Agioritiko Proskynima – Mount Athos Pilgrimage Fellowship',
+            footerContact: 'For information & Contact:',
+            chantTitle: 'Exomologisthe to Kyrio',
+            chantSub: 'Psalm 135',
+            navItems: ['The Fellowship', 'Mount Athos', 'Monasteries', 'Calendar', 'Spiritual Word', 'Archive', 'Pilgrim Guide', 'Search']
+        }
+    };
+
+    let lastHomeWeatherData = null;
+    let lastHomeMarineData = null;
+
+    function renderHomeWeatherBox(pointsData) {
+        const box = qs('#homeAthosWeatherBox');
+        if (!box) return;
+        const isEn = homeLang === 'en';
+        if (!pointsData) {
+            box.textContent = isEn ? 'Fetching Mount Athos weather forecast…' : 'Ανάκτηση πρόγνωσης καιρού Άθωνα…';
+            return;
+        }
+        const PT_NAMES_EN = { karyes: 'Karyes', dafni: 'Dafni', summit: 'Mt. Athos Summit' };
+        const ul = createEl('ul', 'chronicle-list home-weather-list');
+        pointsData.forEach(({ pt, data, err }) => {
+            const li = document.createElement('li');
+            const label = isEn ? (PT_NAMES_EN[pt.id] || pt.name) : pt.name;
+            li.append(createEl('span', '', label));
+            if (err || !data) {
+                li.append(createEl('span', 'chronicle-value', isEn ? 'Unavailable' : 'Μη διαθέσιμο'));
+            } else {
+                const rain = data.daily?.precipitation_probability_max?.[0] ?? '—';
+                const bft = windSpeedToBeaufort(data.current?.wind_speed_10m);
+                const bftTxt = bft !== null ? ` (${bft} ${isEn ? 'Bft' : 'μποφόρ'})` : '';
+                li.append(createEl('span', 'chronicle-value', `${data.current.temperature_2m}°C · ${data.current.wind_speed_10m} km/h${bftTxt} · ${rain}%`));
+            }
+            ul.append(li);
+        });
+        box.replaceChildren(ul);
+    }
+
+    function renderHomeMarineBox(marineList) {
+        const box = qs('#homeMarineWeatherBox');
+        if (!box) return;
+        const isEn = homeLang === 'en';
+        if (!marineList) {
+            box.textContent = isEn ? 'Fetching marine Beaufort forecast…' : 'Ανάκτηση θαλάσσιας πρόγνωσης…';
+            return;
+        }
+        const ul = createEl('ul', 'chronicle-list home-weather-list');
+        marineList.forEach((row) => {
+            const li = document.createElement('li');
+            li.append(createEl('span', '', isEn ? row.enLabel : row.elLabel));
+            if (row.err) {
+                li.append(createEl('span', 'chronicle-value', isEn ? 'Unavailable' : 'Μη διαθέσιμο'));
+            } else {
+                const bftStr = row.bft !== null ? `${row.bft} ${isEn ? 'Bft' : 'μποφόρ'}` : '—';
+                const waveStr = row.wave !== null ? `${row.wave} ${isEn ? 'm wave' : 'μ. κύμα'}` : '—';
+                li.append(createEl('span', 'chronicle-value', `${bftStr} (${row.wind ?? '—'} km/h) · ${waveStr}`));
+            }
+            ul.append(li);
+        });
+        box.replaceChildren(ul);
+    }
+
+    async function loadHomeWeatherAndBeaufort() {
+        const wBox = qs('#homeAthosWeatherBox');
+        const mBox = qs('#homeMarineWeatherBox');
+        if (!wBox && !mBox) return;
+        if (wBox) {
+            const wRes = await Promise.all(WEATHER_POINTS.map(async (pt) => {
+                try {
+                    const r = await fetchPointWeather(pt, false);
+                    return { pt, data: r.value, err: false };
+                } catch (e) {
+                    return { pt, data: null, err: true };
+                }
+            }));
+            lastHomeWeatherData = wRes;
+            renderHomeWeatherBox(wRes);
+        }
+        if (mBox) {
+            const COASTS = [
+                { elLabel: 'Ουρανούπολη – Δάφνη', enLabel: 'Ouranoupoli – Dafni', lat: 40.18, lon: 24.10 },
+                { elLabel: 'Ιερισσός – Ανατ. ακτή', enLabel: 'Ierissos – East Coast', lat: 40.38, lon: 24.15 }
+            ];
+            const mRes = await Promise.all(COASTS.map(async (c) => {
+                try {
+                    const wUrl = `${OPEN_METEO_URL}?latitude=${c.lat}&longitude=${c.lon}&current=wind_speed_10m&timezone=Europe%2FAthens&forecast_days=1`;
+                    const mUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${c.lat}&longitude=${c.lon}&hourly=wave_height&timezone=Europe%2FAthens&forecast_days=1`;
+                    const [wOut, mOut] = await Promise.all([
+                        getCachedJSON(wUrl, null, (d) => Number.isFinite(d?.current?.wind_speed_10m), TTL_WEATHER).catch(() => null),
+                        getCachedJSON(mUrl, null, (d) => Array.isArray(d?.hourly?.wave_height) && d.hourly.wave_height.length > 0, TTL_WEATHER).catch(() => null)
+                    ]);
+                    const wind = wOut?.value?.current?.wind_speed_10m ?? null;
+                    const wave = mOut?.value?.hourly?.wave_height?.[0] ?? null;
+                    return { ...c, wind, bft: windSpeedToBeaufort(wind), wave, err: wind === null && wave === null };
+                } catch (e) {
+                    return { ...c, wind: null, bft: null, wave: null, err: true };
+                }
+            }));
+            lastHomeMarineData = mRes;
+            renderHomeMarineBox(mRes);
+        }
+    }
+
+    function applyHomeLanguage(langCode) {
+        homeLang = langCode === 'en' ? 'en' : 'el';
+        try { localStorage.setItem('athos-home-lang-v1', homeLang); } catch (e) {}
+        document.documentElement.lang = homeLang;
+        const dict = HOME_I18N[homeLang];
+        document.querySelectorAll('[data-home-lang]').forEach((btn) => {
+            btn.setAttribute('aria-pressed', btn.dataset.homeLang === homeLang ? 'true' : 'false');
+        });
+        document.querySelectorAll('[data-home-i18n]').forEach((el) => {
+            const k = el.dataset.homeI18n;
+            if (dict[k]) el.textContent = dict[k];
+        });
+        const brandSpan = qs('.nav-logo span');
+        if (brandSpan) brandSpan.textContent = dict.brandName;
+        const navLinksList = document.querySelectorAll('#navLinks a');
+        navLinksList.forEach((a, idx) => { if (dict.navItems[idx]) a.textContent = dict.navItems[idx]; });
+        const navInput = qs('#navSearchInput');
+        if (navInput) {
+            navInput.placeholder = dict.searchPlaceholder;
+            navInput.setAttribute('aria-label', dict.searchAria);
+        }
+        const chantTitleEl = qs('.chant-title');
+        if (chantTitleEl) chantTitleEl.textContent = dict.chantTitle;
+        const chantSubEl = qs('.chant-meta-row span');
+        if (chantSubEl) chantSubEl.textContent = dict.chantSub;
+
+        if (lastLoadedDual.key) {
+            if (qs('#oldDayCard')) renderDayCard(qs('#oldDayCard'), lastLoadedDual.key, 'old', lastLoadedDual.old);
+            if (qs('#newDayCard')) renderDayCard(qs('#newDayCard'), lastLoadedDual.key, 'new', lastLoadedDual.new);
+        }
+        tickClocks(null);
+        renderHomeWeatherBox(lastHomeWeatherData);
+        renderHomeMarineBox(lastHomeMarineData);
+    }
+
     function mountLivePage() {
         unmountLivePage();
         liveAbort = new AbortController();
@@ -4333,6 +4594,16 @@
         } catch (e) {}
 
         mountLivePrimary();
+        if (qs('#homeAthosWeatherBox') || qs('#homeMarineWeatherBox')) {
+            loadHomeWeatherAndBeaufort();
+        }
+        const flagBar = qs('#homeLangFlags');
+        if (flagBar) {
+            flagBar.querySelectorAll('[data-home-lang]').forEach((btn) => {
+                btn.addEventListener('click', () => applyHomeLanguage(btn.dataset.homeLang), { signal: liveAbort.signal });
+            });
+            applyHomeLanguage(homeLang);
+        }
         if (qs('#bibSearchBox')) initBibSearch();
         initBirthdateExplorer();
         initReverseReadingsExplorer();

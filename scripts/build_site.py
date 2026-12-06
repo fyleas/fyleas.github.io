@@ -193,7 +193,7 @@ def site_root_rel(route):
 
 
 LAZY_SCRIPTS_FOR_PAGE = {
-    'index.html': ['js/athos_hub.js', 'js/athos_growth.js', 'js/athos_workspace.js', 'js/athos_calendar.js', 'js/athos_companion.js'],
+    'index.html': [],
     'mones/': ['js/athos_hub.js', 'js/athos_qr.js', 'js/athos_location.js', 'js/athos_companion.js'],
     'imerologio/eortes/': ['js/athos_calendar.js', 'js/athos_hub.js', 'js/athos_growth.js', 'js/athos_companion.js'],
     'imerologio/nisteies/': ['js/athos_calendar.js', 'js/athos_growth.js', 'js/athos_hub.js', 'js/athos_companion.js'],
@@ -422,7 +422,7 @@ HREFLANG_PAIRS = {
 }
 
 
-def write_page(route, title, description, body_html, group='', parent=None, extra_ld=None, include_player=True, extra_scripts='', lang='el'):
+def write_page(route, title, description, body_html, group='', parent=None, extra_ld=None, include_player=True, extra_scripts='', lang='el', body_class='', minimal_home=False):
     out_path = ROOT / route
     out_path.parent.mkdir(parents=True, exist_ok=True)
     canon = canonical_url(route)
@@ -509,71 +509,33 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
     sources_lbl = 'Sources &amp; Reliability' if lang == 'en' else 'Πηγές Αξιοπιστίας'
     contact_lbl = 'Contact' if lang == 'en' else 'Επικοινωνία'
 
-    html_doc = f'''<!DOCTYPE html>
-<html lang="{esc(lang)}">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>{esc(full_title)}</title>
-    <meta name="description" content="{esc(description)}">
-    <meta name="keywords" content="{esc(KEYWORDS)}">
-    <meta name="author" content="Αγιορείτικο Προσκύνημα — Προσκυνηματική Συντροφιά">
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-    <meta name="geo.region" content="GR-69">
-    <meta name="geo.placename" content="Άγιον Όρος (Άθως), Ελλάδα">
-    <meta name="geo.position" content="40.1583;24.3267">
-    <meta name="ICBM" content="40.1583, 24.3267">
-    <link rel="canonical" href="{esc(canon)}">{hreflang_tags}
-    <link rel="alternate" type="application/rss+xml" title="Αγιορείτικο Προσκύνημα — RSS Feed" href="{SITE_URL}feed.xml">
-    <link rel="alternate" type="text/plain" title="LLM Summary (llms.txt)" href="{SITE_URL}llms.txt">
-    <link rel="alternate" type="text/plain" title="LLM Full Context (llms-full.txt)" href="{SITE_URL}llms-full.txt">
-    <meta name="theme-color" content="#17130f">
-    <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta property="og:type" content="website">
-    <meta property="og:locale" content="{og_locale}">
-    <meta property="og:site_name" content="{site_name}">
-    <meta property="og:url" content="{esc(canon)}">
-    <meta property="og:title" content="{esc(full_title)}">
-    <meta property="og:description" content="{esc(description)}">
-    <meta property="og:image" content="{SITE_URL}photos/hero_icon_cross.jpg">
-    <meta property="og:image:alt" content="Σταυρός κορυφής Άθωνα — Αγιορείτικο Προσκύνημα">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{esc(full_title)}">
-    <meta name="twitter:description" content="{esc(description)}">
-    <meta name="twitter:image" content="{SITE_URL}photos/hero_icon_cross.jpg">
-    <link rel="icon" href="{esc(rel(route, 'favicon.ico'))}?v=2" sizes="any">
-    <link rel="shortcut icon" href="{esc(rel(route, 'favicon.ico'))}?v=2">
-    <link rel="icon" type="image/png" sizes="32x32" href="{esc(rel(route, 'favicon-32x32.png'))}?v=2">
-    <link rel="apple-touch-icon" href="{esc(rel(route, 'apple-touch-icon.png'))}?v=2">
-    <link rel="manifest" href="{esc(rel(route, 'manifest.webmanifest'))}">
-    <script type="application/ld+json">{ld_json}</script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{esc(rel(route, 'css/style.css'))}">
-</head>
-<body data-site-root="{esc(site_root_rel(route))}">
-    <a class="skip-link" href="#main">{skip_txt}</a>
-    {SPRITE}
-    <nav class="main-nav" id="mainNav" aria-label="{nav_aria}">
-        <div class="nav-inner">
-            <a href="{esc(brand_href)}" class="nav-logo nav-brand-wrap">
-                <img src="{esc(rel(route, 'photos/hero_icon_cross.jpg'))}" alt="" width="38" height="38" class="nav-logo-img">
-                <span>{site_name}</span>
-            </a>
-            <ul class="nav-links" id="navLinks">
-                {''.join(nav_links)}
-            </ul>
-            <div class="nav-controls">
-                <a href="{esc(rel(route, 'proskynitari/index.html'))}" id="navWorkspaceLink" class="control-btn nav-workspace-btn" title="{ws_title}">{'Account' if lang == 'en' else 'Προσκυνητάρι'}</a>
+    search_placeholder = 'Search content...' if lang == 'en' else 'Αναζήτηση...'
+    search_aria = 'Search site content' if lang == 'en' else 'Αναζήτηση περιεχομένων'
+    search_action = esc(rel(route, 'anazitisi/index.html'))
+
+    splash_html = (
+        f'<div id="mobileSplash" class="mobile-splash" aria-hidden="true">'
+        f'<img src="{esc(rel(route, "photos/hero_icon_cross.jpg"))}" alt="Αγιορείτικο Προσκύνημα" class="mobile-splash-img">'
+        f'</div>'
+        if minimal_home else ''
+    )
+    fixed_bg_html = '<div class="home-fixed-bg" aria-hidden="true"></div>' if minimal_home else ''
+    cls_attr = f' class="{esc(body_class)}"' if body_class else ''
+
+    footer_html = (
+        f'''<footer class="main-footer home-minimal-footer">
+        <div class="wrap footer-content">
+            <div class="footer-brand-bar home-minimal-brand">
+                <img src="{esc(rel(route, 'photos/hero_icon_cross.jpg'))}" alt="Αγιορείτικο Προσκύνημα" width="76" height="76" loading="lazy" class="footer-emblem">
+                <div>
+                    <p class="footer-text" data-home-i18n="footerBrand">Αγιορείτικο Προσκύνημα – Προσκυνηματική Συντροφιά</p>
+                    <p class="footer-contact"><span data-home-i18n="footerContact">Για πληροφορίες &amp; Επικοινωνία:</span> <a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a></p>
+                </div>
             </div>
         </div>
-    </nav>
-    <main id="main">
-        {crumb_html}
-        {body_html}
-    </main>
-    <aside id="contextualNextStrip" class="contextual-companion-strip" aria-label="Σχετικά επόμενα βήματα" hidden></aside>
+    </footer>'''
+        if minimal_home
+        else f'''<aside id="contextualNextStrip" class="contextual-companion-strip" aria-label="Σχετικά επόμενα βήματα" hidden></aside>
     <footer class="main-footer">
         <div class="wrap footer-content">
             <div class="footer-brand-bar">
@@ -637,7 +599,81 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
             </div>
         </div>
     </footer>
-    {mobile_bottom_nav(route, group, lang=lang)}
+    {mobile_bottom_nav(route, group, lang=lang)}'''
+    )
+
+    html_doc = f'''<!DOCTYPE html>
+<html lang="{esc(lang)}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{esc(full_title)}</title>
+    <meta name="description" content="{esc(description)}">
+    <meta name="keywords" content="{esc(KEYWORDS)}">
+    <meta name="author" content="Αγιορείτικο Προσκύνημα — Προσκυνηματική Συντροφιά">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <meta name="geo.region" content="GR-69">
+    <meta name="geo.placename" content="Άγιον Όρος (Άθως), Ελλάδα">
+    <meta name="geo.position" content="40.1583;24.3267">
+    <meta name="ICBM" content="40.1583, 24.3267">
+    <link rel="canonical" href="{esc(canon)}">{hreflang_tags}
+    <link rel="alternate" type="application/rss+xml" title="Αγιορείτικο Προσκύνημα — RSS Feed" href="{SITE_URL}feed.xml">
+    <link rel="alternate" type="text/plain" title="LLM Summary (llms.txt)" href="{SITE_URL}llms.txt">
+    <link rel="alternate" type="text/plain" title="LLM Full Context (llms-full.txt)" href="{SITE_URL}llms-full.txt">
+    <meta name="theme-color" content="#17130f">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="{og_locale}">
+    <meta property="og:site_name" content="{site_name}">
+    <meta property="og:url" content="{esc(canon)}">
+    <meta property="og:title" content="{esc(full_title)}">
+    <meta property="og:description" content="{esc(description)}">
+    <meta property="og:image" content="{SITE_URL}photos/hero_icon_cross.jpg">
+    <meta property="og:image:alt" content="Σταυρός κορυφής Άθωνα — Αγιορείτικο Προσκύνημα">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{esc(full_title)}">
+    <meta name="twitter:description" content="{esc(description)}">
+    <meta name="twitter:image" content="{SITE_URL}photos/hero_icon_cross.jpg">
+    <link rel="icon" href="{esc(rel(route, 'favicon.ico'))}?v=2" sizes="any">
+    <link rel="shortcut icon" href="{esc(rel(route, 'favicon.ico'))}?v=2">
+    <link rel="icon" type="image/png" sizes="32x32" href="{esc(rel(route, 'favicon-32x32.png'))}?v=2">
+    <link rel="apple-touch-icon" href="{esc(rel(route, 'apple-touch-icon.png'))}?v=2">
+    <link rel="manifest" href="{esc(rel(route, 'manifest.webmanifest'))}">
+    <script type="application/ld+json">{ld_json}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{esc(rel(route, 'css/style.css'))}">
+</head>
+<body data-site-root="{esc(site_root_rel(route))}"{cls_attr}>
+    {splash_html}
+    {fixed_bg_html}
+    <a class="skip-link" href="#main">{skip_txt}</a>
+    {SPRITE}
+    <nav class="main-nav" id="mainNav" aria-label="{nav_aria}">
+        <div class="nav-inner">
+            <a href="{esc(brand_href)}" class="nav-logo nav-brand-wrap">
+                <img src="{esc(rel(route, 'photos/hero_icon_cross.jpg'))}" alt="" width="38" height="38" class="nav-logo-img">
+                <span>{site_name}</span>
+            </a>
+            <ul class="nav-links" id="navLinks">
+                {''.join(nav_links)}
+            </ul>
+            <div class="nav-controls">
+                <form class="nav-search-form" role="search" action="{search_action}" method="get" data-search-target="{search_action}">
+                    <label class="sr-only" for="navSearchInput">{search_aria}</label>
+                    <input type="search" id="navSearchInput" name="q" class="nav-search-input" placeholder="{search_placeholder}" autocomplete="off">
+                    <button type="submit" class="icon-btn nav-search-btn" aria-label="{search_aria}">{ico_svg('search', 18)}</button>
+                </form>
+                <a href="{esc(rel(route, 'proskynitari/index.html'))}" id="navWorkspaceLink" class="control-btn nav-workspace-btn" title="{ws_title}">{'Account' if lang == 'en' else 'Προσκυνητάρι'}</a>
+            </div>
+        </div>
+    </nav>
+    <main id="main">
+        {crumb_html}
+        {body_html}
+    </main>
+    {footer_html}
     {player_html}
     <script defer src="{esc(rel(route, 'js/athos_icons.js'))}"></script>
     <script defer src="{esc(rel(route, 'js/athos_account.js'))}"></script>
@@ -820,20 +856,44 @@ def build():
         ],
     }
 
+    flag_el_svg = (
+        '<svg width="34" height="22" viewBox="0 0 27 18" aria-hidden="true">'
+        '<rect width="27" height="18" fill="#0D5EAF"/>'
+        '<rect y="2" width="27" height="2" fill="#FFF"/>'
+        '<rect y="6" width="27" height="2" fill="#FFF"/>'
+        '<rect y="10" width="27" height="2" fill="#FFF"/>'
+        '<rect y="14" width="27" height="2" fill="#FFF"/>'
+        '<rect width="10" height="10" fill="#0D5EAF"/>'
+        '<rect x="4" width="2" height="10" fill="#FFF"/>'
+        '<rect y="4" width="10" height="2" fill="#FFF"/>'
+        '</svg>'
+    )
+    flag_en_svg = (
+        '<svg width="34" height="22" viewBox="0 0 60 30" aria-hidden="true">'
+        '<clipPath id="ukFlagClip"><rect width="60" height="30"/></clipPath>'
+        '<g clip-path="url(#ukFlagClip)">'
+        '<rect width="60" height="30" fill="#012169"/>'
+        '<path d="M0,0 L60,30 M60,0 L0,30" stroke="#FFF" stroke-width="6"/>'
+        '<path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" stroke-width="2"/>'
+        '<path d="M30,0 V30 M0,15 H60" stroke="#FFF" stroke-width="10"/>'
+        '<path d="M30,0 V30 M0,15 H60" stroke="#C8102E" stroke-width="6"/>'
+        '</g></svg>'
+    )
+
     hero_html = f'''
-    <header class="hero" id="top">
+    <header class="hero home-hero" id="top">
         <div class="hero-inner">
             <figure class="hero-engraving">
                 <img src="photos/hero_icon_cross.jpg" alt="Αυθεντική ασπρόμαυρη χαρακτική του Σταυρού στην κορυφή του Άθωνα — Αγιορείτικο Προσκύνημα" width="1074" height="1082" fetchpriority="high" class="hero-icon-img">
             </figure>
-            <p class="hero-kicker">Προσκυνηματική Συντροφιά</p>
-            <h1 class="hero-title">Αγιορείτικο Προσκύνημα</h1>
+            <h1 class="hero-title" data-home-i18n="heroTitle">Αγιορείτικο Προσκύνημα</h1>
+            <p class="hero-kicker" data-home-i18n="heroKicker">Προσκυνηματική Συντροφιά</p>
             {divider_svg()}
-            <p class="hero-psalm-verse">«Ἐξομολογεῖσθε τῷ Κυρίῳ»</p>
-            <p class="hero-psalm-ref">Ψαλμὸς ρλε΄ (135ος)</p>
-            <div class="hero-cta-row">
-                <a href="syntrofia/index.html" class="btn-ecclesiastical">Η Συντροφιά μας</a>
-                <a href="odoiporiko/index.html" class="btn-ecclesiastical secondary">Αγιορείτικο Οδοιπορικό</a>
+            <p class="hero-psalm-verse" data-home-i18n="psalmVerse">«Ἐξομολογεῖσθε τῷ Κυρίῳ»</p>
+            <p class="hero-psalm-ref" data-home-i18n="psalmRef">Ψαλμὸς ρλε΄ (135ος)</p>
+            <div class="lang-flag-bar" id="homeLangFlags" role="group" aria-label="Επιλογή γλώσσας">
+                <button type="button" class="lang-flag-btn" data-home-lang="el" aria-label="Ελληνικά" title="Ελληνικά" aria-pressed="true">{flag_el_svg}</button>
+                <button type="button" class="lang-flag-btn" data-home-lang="en" aria-label="English" title="English" aria-pressed="false">{flag_en_svg}</button>
             </div>
         </div>
     </header>'''
@@ -853,203 +913,69 @@ def build():
     ]
 
     closing_quote = '''
-    <section class="quote-section">
+    <section class="quote-section home-closing-quote">
         <div class="wrap">
             <blockquote class="main-quote">
-                <p>«Ευλογημένη η στιγμή<br>
-                    που ο Πανάγαθος Θεός<br>
-                    οδήγησε τα βήματά μας<br>
-                    στο ‘Περιβόλι της Παναγιάς’»</p>
+                <p data-home-i18n="closingQuote">«Ευλογημένη η Στιγμή που ο Πανάγαθος Θεός Οδήγησε τα Βήματά μας στο Περιβόλι της Παναγιάς»</p>
             </blockquote>
         </div>
     </section>'''
 
+    def clock_pair_html(primary=False):
+        byz_id = ' id="byzClock"' if primary else ''
+        ivir_id = ' id="ivirClock"' if primary else ''
+        civ_id = ' id="civilClock"' if primary else ''
+        return f'''
+                    <div class="home-cal-clocks home-concise-clocks">
+                        <div class="home-clock-card">
+                            <span class="clock-label" data-home-i18n="byzLabel">Βυζαντινή Ώρα</span>
+                            <div class="clock-value"{byz_id} data-byz-clock>--:--:--</div>
+                            <span class="clock-sub-label" data-home-i18n="ivirLabel">Τάξη Ι.Μ. Ιβήρων</span>
+                            <div class="clock-sub-value"{ivir_id} data-ivir-clock>--:--:--</div>
+                        </div>
+                        <div class="home-clock-card">
+                            <span class="clock-label" data-home-i18n="civilLabel">Κοσμικό Ημερολόγιο</span>
+                            <div class="clock-sub-date" data-civil-date>—</div>
+                            <div class="clock-value"{civ_id} data-civil-clock>--:--:--</div>
+                        </div>
+                    </div>'''
+
     live_home_section = f'''
-    <section class="page-section live-portal-section" id="today-athos" aria-labelledby="todayTitle">
+    <section class="page-section home-clean-section" id="today-athos">
         <div class="wrap">
-            <h2 class="section-title" id="todayTitle">Σήμερα στο Περιβόλι της Παναγίας</h2>
-            <p class="live-banner-sub" id="todayBanner">Αυτόματος υπολογισμός ημερομηνίας &amp; ώρας Ελλάδος…</p>
-            <p class="live-note centered">Ζωντανή ώρα (τοπικός αστρονομικός υπολογισμός Άθωνα μέσω SunCalc 1.9.0) και ημερήσιο εορτολόγιο/νηστειολόγιο — ενημερωτικά, δεν υποκαθιστούν το επίσημο τυπικό κάθε Ιεράς Μονής.</p>
-
-            <div class="bm-form" style="margin:0 auto 1.25rem;max-width:780px">
-                <div class="bm-form-row">
-                    <label for="homeNamedayInput" class="sr-only">Ποιος γιορτάζει;</label>
-                    <input type="search" id="homeNamedayInput" class="search-input" placeholder="Ποιος γιορτάζει; Πληκτρολογήστε όνομα (π.χ. Νικόλαος, Αθανάσιος, Μαρία)...">
-                    <a href="imerologio/eortes/index.html#paschaCalcBox" class="control-btn">Πότε πέφτει το Πάσχα; →</a>
+            <div class="home-dual-layout">
+                <div class="home-cal-col">
+                    <article class="live-cal-card priority-old" id="oldDayCard" data-concise-home="true">
+                        <h2 class="cal-col-title" data-home-i18n="julianCalTitle">Ιουλιανό ημερολόγιο (παλαιό)</h2>
+                        <p class="cal-date-head" data-day-date>Φόρτωση…</p>
+                        <div class="fast-box" data-day-fast></div>
+                        <ul class="saints-list" data-day-saints></ul>
+                    </article>
+                    {clock_pair_html(primary=True)}
                 </div>
-                <div id="homeNamedayOut" class="live-note" style="margin-top:0.5rem"></div>
-            </div>
-
-            <div class="planner-card" id="homeSimpleBar" hidden style="margin:0 auto 1.15rem">
-                <span class="hub-card-kicker">Απλή Προβολή — Άμεσες Συντομεύσεις</span>
-                <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.45rem">
-                    <a data-context-sync href="imerologio/index.html" class="btn-ecclesiastical">Ποιος γιορτάζει &amp; Νηστεία</a>
-                    <a data-context-sync href="imerologio/anagnosmata/index.html" class="btn-ecclesiastical secondary">Το Ευαγγέλιο της ημέρας</a>
-                    <a data-context-sync href="synaxari/index.html" class="btn-ecclesiastical secondary">Οι Άγιοι της ημέρας</a>
-                    <a href="ymnologia/index.html" class="btn-ecclesiastical secondary">Ακούστε Ψαλμωδίες</a>
+                <div class="home-cal-col">
+                    <article class="live-cal-card" id="newDayCard" data-concise-home="true">
+                        <h2 class="cal-col-title" data-home-i18n="gregorianCalTitle">Γρηγοριανό Ημερολόγιο (νέο)</h2>
+                        <p class="cal-date-head" data-day-date>Φόρτωση…</p>
+                        <div class="fast-box" data-day-fast></div>
+                        <ul class="saints-list" data-day-saints></ul>
+                    </article>
+                    {clock_pair_html(primary=False)}
                 </div>
             </div>
-            <div class="hub-card" id="homePersonalSummary" hidden style="margin:0 auto 1.25rem"></div>
-            <div class="home-quick-grid">
-                <a href="akolouthies/index.html" class="home-quick-card">
-                    <span class="home-quick-icon">{ico_svg('bell', 26)}</span>
-                    <span>Ακολουθίες</span>
-                </a>
-                <a href="topothesia/index.html#opportunityFinder" class="home-quick-card">
-                    <span class="home-quick-icon">{ico_svg('map-pin', 26)}</span>
-                    <span>Ευκαιρίες Κοντά μου</span>
-                </a>
-                <a href="proskynitari/index.html#dayBuilder" class="home-quick-card">
-                    <span class="home-quick-icon">{ico_svg('calendar', 26)}</span>
-                    <span>Σχεδιαστής Ημέρας</span>
-                </a>
-                <a href="analogio/index.html" class="home-quick-card">
-                    <span class="home-quick-icon">{ico_svg('book-open', 26)}</span>
-                    <span>Αναλόγιο Ημέρας</span>
-                </a>
-                <a href="odigos/index.html#pilgrimOfficeApp" class="home-quick-card">
-                    <span class="home-quick-icon">{ico_svg('compass', 26)}</span>
-                    <span>Γραφείο Προσκυνητή</span>
-                </a>
-                <a href="imerologio/nisteies/index.html#fastingRecipesBox" class="home-quick-card">
-                    <span class="home-quick-icon">{ico_svg('utensils', 26)}</span>
-                    <span>Νηστεία &amp; Γεύματα</span>
-                </a>
-                <a href="mones/index.html" class="home-quick-card">
-                    <span class="home-quick-icon">{ico_svg('landmark', 26)}</span>
-                    <span>Ιερές Μονές</span>
-                </a>
-                <a href="anazitisi/index.html" class="home-quick-card">
-                    <span class="home-quick-icon">{ico_svg('search', 26)}</span>
-                    <span>Έξυπνη Αναζήτηση</span>
-                </a>
-            </div>
-            <div id="homeSectionsHost">
-                <div class="home-sec" data-home-sec="calendars">
-                    <div class="dual-cal-grid">
-                        <article class="live-cal-card priority-old" id="oldDayCard">
-                            <p class="hero-kicker">Παλαιό · Ιουλιανό (Αγιορείτικο)</p>
-                            <h3 data-day-date>Φόρτωση…</h3>
-                            <div class="fast-box" data-day-fast></div>
-                            <p class="live-card-sub">Εορτές και μνήμες Αγίων</p>
-                            <ul class="saints-list" data-day-saints></ul>
-                            <div data-day-readings></div>
-                            <p class="source-line" data-day-source>Ανάκτηση δεδομένων…</p>
-                        </article>
-                        <article class="live-cal-card" id="newDayCard">
-                            <p class="hero-kicker">Νέο · Εκκλησιαστικό (Ελλάδος)</p>
-                            <h3 data-day-date>Φόρτωση…</h3>
-                            <div class="fast-box" data-day-fast></div>
-                            <p class="live-card-sub">Εορτές και μνήμες Αγίων</p>
-                            <ul class="saints-list" data-day-saints></ul>
-                            <div data-day-readings></div>
-                            <p class="source-line" data-day-source>Ανάκτηση δεδομένων…</p>
-                        </article>
-                    </div>
-                </div>
 
-                <div class="home-sec" data-home-sec="personal-cal" style="margin-top:1.35rem">
-                    <div class="planner-card">
-                        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem">
-                            <h3 class="live-card-sub" style="margin:0">Το Προσωπικό μου Ημερολόγιο (Επόμενες 14 ημέρες)</h3>
-                            <a class="control-btn mini-save-btn" href="proskynitari/index.html#wsPersonalCalApp">Πλήρες Ημερολόγιο &amp; Νέα Καταχώριση →</a>
-                        </div>
-                        <div class="hub-grid" id="homePersonalCalList" style="margin-top:0.75rem"></div>
-                    </div>
-                </div>
-
-                <div class="home-sec" data-home-sec="clocks" style="margin-top:1.35rem">
-                    <div class="clocks-grid">
-                        <article class="clock-card">
-                            <p class="hero-kicker">Κοσμική ώρα</p>
-                            <h3>Ώρα Ελλάδος (Europe/Athens)</h3>
-                            <div class="clock-value" id="civilClock">--:--:--</div>
-                            <p class="clock-meta">Συγχρονισμένη σε ώρα Ελλάδος ανεξαρτήτως ζώνης επισκέπτη</p>
-                        </article>
-                        <article class="clock-card">
-                            <p class="hero-kicker">Αγιορείτικο σύστημα</p>
-                            <h3>Βυζαντινή ώρα (ενδεικτική)</h3>
-                            <div class="clock-value" id="byzClock">--:--:--</div>
-                            <p class="clock-meta" id="byz24h">24ωρη ένδειξη: --:--:--</p>
-                            <p class="clock-meta">12:00 κατά τη δύση του ηλίου στον Άθωνα</p>
-                        </article>
-                    </div>
-                    <div class="solar-strip">
-                        <span id="solarSunrise">Ανατολή: —</span>
-                        <span id="solarSunset">Δύση: —</span>
-                        <span id="ivirClock">Σύστημα Ιβήρων (από ανατολή): —</span>
-                        <a href="ora-athonos/index.html">Αναλογικό ρολόι &amp; επεξήγηση →</a>
-                    </div>
-                    <p class="live-note centered" id="liveDayStatus" role="status" aria-live="polite"></p>
-                </div>
-
-                <div class="home-sec" data-home-sec="spotlight" style="margin-top:1.35rem">
-                    <div class="dual-cal-grid">
-                        <article class="hub-card" id="seasonalSpotlight"></article>
-                        <article class="hub-card">
-                            <span class="hub-card-kicker">Για ενορίες &amp; ορθόδοξες σελίδες</span>
-                            <h3>Δωρεάν Αγιορείτικα Widgets</h3>
-                            <p>Ενσωματώστε δωρεάν το ζωντανό Βυζαντινό Ρολόι ή το Διπλό Εορτολόγιο στην ιστοσελίδα ή το blog σας, με ελαφρύ κώδικα χωρίς παρακολούθηση χρηστών.</p>
-                            <a class="hub-card-link" href="widgets/index.html">Κώδικας Ενσωμάτωσης →</a>
-                        </article>
-                    </div>
-                </div>
-
-                <div class="home-sec" data-home-sec="feasts" style="margin-top:1.35rem">
-                    <h3 class="live-card-sub" id="feastsCountdownHeading" style="text-align:center">Προσεχείς Μεγάλες Εορτές (Παλαιό &amp; Νέο)</h3>
-                    <div class="countdown-grid" id="feastsCountdown" data-limit="6"></div>
-                </div>
-
-                <div class="home-sec" data-home-sec="monasteries" style="margin-top:1.35rem">
-                    <div class="planner-card">
-                        <h3 class="live-card-sub" style="margin:0 0 0.65rem">Αγαπημένες Ιερές Μονές μου</h3>
-                        <div class="hub-grid" id="homeMonasteriesList"></div>
-                    </div>
-                </div>
-
-                <div class="home-sec" data-home-sec="archive" style="margin-top:1.35rem">
-                    <div style="text-align:center">
-                        <h3 class="live-card-sub" style="display:inline-block;margin:0 0.75rem 0 0">Από το Αρχείο της Συντροφιάς</h3>
-                        <button type="button" class="control-btn" id="archiveShuffleBtn">Ανακαλύψτε κάτι διαφορετικό ↻</button>
-                    </div>
-                    <div class="dual-cal-grid" id="archiveSpotlight" style="margin-top:0.75rem"></div>
-                </div>
-
-                <div class="home-sec" data-home-sec="news" style="margin-top:1.35rem">
-                    <div class="planner-card">
-                        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem">
-                            <h3 class="live-card-sub" style="margin:0">Πρόσφατα Αγιορείτικα Νέα</h3>
-                            <a class="control-btn mini-save-btn" href="epikairotita/index.html">Όλες οι Ειδήσεις →</a>
-                        </div>
-                        <div class="hub-grid" id="homeNewsList" style="margin-top:0.75rem"></div>
-                    </div>
-                </div>
-
-                <div class="home-sec" data-home-sec="weather" style="margin-top:1.35rem">
-                    <div class="weather-strip">
-                        <span id="homeWeather">Ανάκτηση πρόγνωσης καιρού Άθωνα (Open-Meteo)…</span>
-                        <a href="kairos/index.html">Καρυές · Δάφνη · Κορυφή Άθωνα (7 ημέρες) →</a>
-                    </div>
-                </div>
+            <div class="home-weather-grid" id="homeWeatherForecastSection">
+                <article class="live-cal-card home-weather-card">
+                    <h2 class="cal-col-title" data-home-i18n="athosWeatherTitle">Πρόγνωση Καιρού Άθωνα</h2>
+                    <div id="homeAthosWeatherBox" class="home-weather-body">Φόρτωση…</div>
+                </article>
+                <article class="live-cal-card home-weather-card">
+                    <h2 class="cal-col-title" data-home-i18n="marineWeatherTitle">Θαλάσσια Πρόγνωση (Μποφόρ)</h2>
+                    <div id="homeMarineWeatherBox" class="home-weather-body">Φόρτωση…</div>
+                </article>
             </div>
         </div>
     </section>'''
-
-    archive_manifest = {
-        'monasteries': [
-            {'name': f'Ιερά Μονή {m["name"]}', 'desc': m['desc'], 'href': f'mones/moni-{i:02d}/index.html'}
-            for i, m in enumerate(DATA['monasteries'], 1)
-        ],
-        'photos': [
-            {
-                'src': it['src'],
-                'caption': it.get('caption') or f'Καθίδρυμα / Φύση #{idx}',
-                'href': 'odoiporiko/fysi/index.html',
-            }
-            for idx, it in enumerate(CATEGORIES['nature'][:52], 1)
-        ],
-    }
-    archive_json = json.dumps(archive_manifest, ensure_ascii=False).replace('<', '\\u003c')
 
     home_body = (
         hero_html
@@ -1059,11 +985,13 @@ def build():
     write_page(
         'index.html',
         'Αρχική',
-        'Αγιορείτικο Προσκύνημα — Ορθόδοξη προσκυνηματική συντροφιά στο Άγιον Όρος. Κατάλογος 20 Ιερών Μονών και 6 Σκητών, αγιογραφίες, φωτογραφίες, χάρτες, βίντεο και οδηγός προσκυνητή.',
+        'Αγιορείτικο Προσκύνημα — Ορθόδοξη προσκυνηματική συντροφιά στο Άγιον Όρος. Ιουλιανό & Γρηγοριανό εορτολόγιο, νηστειολόγιο, βυζαντινή ώρα, καιρός και θαλάσσια πρόγνωση.',
         home_body,
         extra_ld=home_ld,
         include_player=True,
-        extra_scripts=f'<script id="archiveSpotlightData" type="application/json">{archive_json}</script>' + live_scripts('index.html'),
+        extra_scripts=live_scripts('index.html'),
+        body_class='home-page',
+        minimal_home=True,
     )
 
     # 2. ΣΥΝΤΡΟΦΙΑ (syntrofia/index.html)
