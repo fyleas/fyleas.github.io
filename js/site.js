@@ -704,7 +704,10 @@
     const loadedScriptPaths = new Set();
     const inFlightScripts = new Map();
     document.querySelectorAll('script[src]').forEach((sc) => {
-        try { loadedScriptPaths.add(new URL(sc.src, window.location.href).pathname); } catch (e) {}
+        try {
+            const u = new URL(sc.src, window.location.href);
+            loadedScriptPaths.add(u.pathname + u.search);
+        } catch (e) {}
     });
 
     function runAllMounts() {
@@ -716,7 +719,8 @@
     function loadScriptSequentially(absUrl, attempt = 0) {
         let path = '';
         try {
-            path = new URL(absUrl, window.location.href).pathname;
+            const u = new URL(absUrl, window.location.href);
+            path = u.pathname + u.search;
         } catch (e) {
             return Promise.resolve(false);
         }
@@ -836,11 +840,19 @@
                 if (accBtn) accBtn.setAttribute('aria-expanded', 'false');
             }
 
-            // Sync document metadata, icon hrefs, body class, fixed bg & root base before pushState
+            // Sync document metadata, canonical/hreflang, OG/Twitter, JSON-LD & icon hrefs before pushState
             document.title = nextDoc.title || document.title;
             document.documentElement.lang = nextDoc.documentElement.lang || 'el';
             document.body.className = nextDoc.body?.className || '';
             document.body.dataset.siteRoot = nextDoc.body?.dataset?.siteRoot || './';
+
+            const syncHeadSelector = (selector) => {
+                document.head.querySelectorAll(selector).forEach((n) => n.remove());
+                nextDoc.head.querySelectorAll(selector).forEach((n) => document.head.appendChild(document.importNode(n, true)));
+            };
+            syncHeadSelector('link[rel="canonical"], link[rel="alternate"][hreflang]');
+            syncHeadSelector('meta[name="description"], meta[property^="og:"], meta[name^="twitter:"]');
+            syncHeadSelector('script[type="application/ld+json"]');
 
             document.head.querySelectorAll('link[rel*="icon"], link[rel="manifest"]').forEach((curLink) => {
                 const rawHref = curLink.getAttribute('href');
@@ -864,9 +876,15 @@
             if (curBg && !nextBg) curBg.remove();
             else if (!curBg && nextBg) document.body.prepend(document.importNode(nextBg, true));
 
-            // Update URL & History before scripts inspect window.location
+            // Save outgoing scroll position on forward nav & update URL/History before scripts inspect window.location
+            const popScrollY = !pushHistory && typeof history.state?.athosScrollY === 'number'
+                ? history.state.athosScrollY
+                : null;
             if (pushHistory) {
-                history.pushState({ athosNav: true }, '', resolved.href);
+                try {
+                    history.replaceState({ ...(history.state || {}), athosNav: true, athosScrollY: window.scrollY }, '');
+                } catch (e) {}
+                history.pushState({ athosNav: true, athosScrollY: 0 }, '', resolved.href);
             }
 
             // Swap main workspace & chrome links while preserving #navToggle listener & #chantPlayer audio element!
@@ -953,6 +971,10 @@
             if (targetEl) {
                 targetEl.scrollIntoView({ behavior: 'auto' });
                 focusElementSafely(targetEl);
+            } else if (popScrollY !== null) {
+                window.scrollTo({ top: popScrollY, behavior: 'instant' });
+                focusElementSafely(qs('#main'));
+                requestAnimationFrame(() => window.scrollTo({ top: popScrollY, behavior: 'instant' }));
             } else {
                 window.scrollTo(0, 0);
                 focusElementSafely(qs('#main'));
@@ -1000,6 +1022,16 @@
         mountAll: runAllMounts,
         navigateTo: (url) => navigateSoft(url, true)
     };
+
+    // Global lightweight Service Worker bootstrap so SW installs even from pages without athos_hub.js
+    if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+        const regGlobalSw = () => {
+            const rootRel = document.body?.dataset?.siteRoot || './';
+            navigator.serviceWorker.register(`${rootRel}sw.js`, { scope: rootRel }).catch(() => {});
+        };
+        if (document.readyState === 'complete') regGlobalSw();
+        else window.addEventListener('load', regGlobalSw, { once: true });
+    }
 
     // ===== Global Auth-Required Prompt (triggered by AthosAccount.requireAuth) =====
     window.addEventListener('athos:auth-required', (e) => {

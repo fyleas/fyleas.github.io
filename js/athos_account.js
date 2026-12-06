@@ -94,7 +94,23 @@
     }
 
     function setSharedDevice(enabled) {
-        sharedDeviceMode = Boolean(enabled);
+        const nextMode = Boolean(enabled);
+        const prevMode = sharedDeviceMode;
+        if (nextMode !== prevMode && activeScope && activeScope !== 'guest') {
+            const oldBackend = prevMode ? sessionStorage : localStorage;
+            const newBackend = nextMode ? sessionStorage : localStorage;
+            [...SCOPED_BASE_KEYS, 'athos-ws-dirty-slots-v1'].forEach((bk) => {
+                const k = scopedKeyName(bk, activeScope);
+                try {
+                    const v = oldBackend.getItem(k);
+                    if (v !== null) {
+                        newBackend.setItem(k, v);
+                        oldBackend.removeItem(k);
+                    }
+                } catch (e) {}
+            });
+        }
+        sharedDeviceMode = nextMode;
         try {
             if (sharedDeviceMode) {
                 sessionStorage.setItem(SHARED_DEV_KEY, '1');
@@ -104,6 +120,15 @@
                 localStorage.removeItem(SHARED_DEV_KEY);
             }
         } catch (e) {}
+        if (currentUser && typeof loadFirebaseAuthSdk === 'function') {
+            loadFirebaseAuthSdk()
+                .then(({ auth, authMod }) => authMod.setPersistence(
+                    auth,
+                    sharedDeviceMode ? authMod.browserSessionPersistence : authMod.browserLocalPersistence
+                ))
+                .catch(() => {});
+        }
+        emitAccountChanged('device-mode');
     }
 
     function storageBackendForScope(scope) {
@@ -445,9 +470,16 @@
     async function signOutUser(opts) {
         cancelPendingSync();
         const prevUid = currentUser?.uid || null;
+        try {
+            localStorage.removeItem(SESSION_HINT_KEY);
+            sessionStorage.removeItem(SESSION_HINT_KEY);
+        } catch (e) {}
         if (!opts?.forceLocal) {
             const { auth, authMod } = await loadFirebaseAuthSdk();
             await authMod.signOut(auth); // Do NOT swallow network/SDK errors!
+        } else {
+            // Even on forceLocal, attempt background Firebase Auth signOut so persistence does not auto-restore on reload
+            loadFirebaseAuthSdk().then(({ auth, authMod }) => authMod.signOut(auth)).catch(() => {});
         }
         if (prevUid && sharedDeviceMode) clearScopeStorage(prevUid);
         applySessionTransition(null, opts?.forceLocal ? 'local-session-cleared' : 'explicit-logout');

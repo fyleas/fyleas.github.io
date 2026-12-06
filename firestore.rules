@@ -41,7 +41,14 @@ service cloud.firestore {
         && request.resource.data.syncCategories is map
         && (!('shortcuts' in request.resource.data) || (request.resource.data.shortcuts is list && request.resource.data.shortcuts.size() <= 5))
         && (!('filters' in request.resource.data) || request.resource.data.filters is map)
-        && (!('calendarLayers' in request.resource.data) || request.resource.data.calendarLayers is map);
+        && (!('calendarLayers' in request.resource.data) || request.resource.data.calendarLayers is map)
+        && request.resource.data.syncCategories.keys().size() <= 12
+        && (!('profile' in request.resource.data) || (
+          request.resource.data.profile is map
+          && request.resource.data.profile.keys().hasOnly(['firstName', 'locality', 'interests', 'confirmedFeast'])
+          && (!('firstName' in request.resource.data.profile) || (request.resource.data.profile.firstName is string && request.resource.data.profile.firstName.size() <= 40))
+          && (!('interests' in request.resource.data.profile) || (request.resource.data.profile.interests is list && request.resource.data.profile.interests.size() <= 20))
+        ));
     }
 
     match /users/{uid}/state/bookmarks {
@@ -70,7 +77,13 @@ service cloud.firestore {
         && (!('newsRead' in request.resource.data) || (request.resource.data.newsRead is list && request.resource.data.newsRead.size() <= 120))
         && (!('churches' in request.resource.data) || (request.resource.data.churches is list && request.resource.data.churches.size() <= 20))
         && (!('recipes' in request.resource.data) || (request.resource.data.recipes is list && request.resource.data.recipes.size() <= 30))
-        && (!('mealPlan' in request.resource.data) || request.resource.data.mealPlan is map);
+        && (!('mealPlan' in request.resource.data) || (request.resource.data.mealPlan is map && request.resource.data.mealPlan.keys().size() <= 14))
+        && (!('mapMarks' in request.resource.data) || (
+          request.resource.data.mapMarks is map
+          && request.resource.data.mapMarks.keys().hasOnly(['visited', 'want'])
+          && (!('visited' in request.resource.data.mapMarks) || (request.resource.data.mapMarks.visited is list && request.resource.data.mapMarks.visited.size() <= 35))
+          && (!('want' in request.resource.data.mapMarks) || (request.resource.data.mapMarks.want is list && request.resource.data.mapMarks.want.size() <= 35))
+        ));
     }
 
     match /users/{uid}/state/collections {
@@ -91,7 +104,7 @@ service cloud.firestore {
           'schemaVersion', 'revision', 'updatedAt', 'lastReading', 'lastAudio', 'paths', 'vocab'
         ])
         && hasValidMeta(request.resource.data)
-        && (!('paths' in request.resource.data) || request.resource.data.paths is map)
+        && (!('paths' in request.resource.data) || (request.resource.data.paths is map && request.resource.data.paths.keys().size() <= 20))
         && (!('vocab' in request.resource.data) || (request.resource.data.vocab is list && request.resource.data.vocab.size() <= 120));
     }
 

@@ -1,7 +1,10 @@
 /* Service Worker for Αγιορείτικο Προσκύνημα (GitHub Pages Root) */
 const SHELL_PREFIX = 'athos-shell-';
-const SHELL_CACHE = 'athos-shell-v15';
+const SHELL_CACHE = 'athos-shell-v16';
+const MEDIA_CACHE = 'athos-media-v1';
+const MAX_MEDIA_ENTRIES = 80;
 const PACK_CACHE = 'athos-pilgrim-pack-v1';
+const NET_TIMEOUT_MS = 6500;
 
 const PRECACHE_URLS = [
     './',
@@ -94,9 +97,33 @@ function offlineFallbackHtml(requestedPath) {
     );
 }
 
+async function fetchWithTimeout(req, ms) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms || NET_TIMEOUT_MS);
+    try {
+        return await fetch(req, { signal: ctrl.signal });
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function putBoundedMedia(req, res) {
+    try {
+        const cache = await caches.open(MEDIA_CACHE);
+        await cache.put(req, res);
+        const keys = await cache.keys();
+        if (keys.length > MAX_MEDIA_ENTRIES) {
+            const excess = keys.length - MAX_MEDIA_ENTRIES;
+            await Promise.all(keys.slice(0, excess).map((k) => cache.delete(k)));
+        }
+    } catch (e) {}
+}
+
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(SHELL_CACHE).then((cache) => cache.addAll(PRECACHE_URLS))
+        caches.open(SHELL_CACHE).then((cache) => Promise.allSettled(
+            PRECACHE_URLS.map((u) => cache.add(u).catch(() => null))
+        ))
     );
 });
 
@@ -118,10 +145,13 @@ self.addEventListener('fetch', (event) => {
     if (NO_CACHE_HOSTS.has(url.hostname)) return;
     if (url.origin !== self.location.origin) return;
 
-    // Navigation requests: network-first, preserving query/directory routes, honest 503 fallback if uncached
+    // Do not buffer huge streaming video/audio blobs inside Service Worker runtime caches
+    if (/\.(mp4|webm|mov|avi|mp3|ogg|wav)$/i.test(url.pathname)) return;
+
+    // Navigation requests: network-first with bounded timeout; check SHELL_CACHE before older PACK_CACHE
     if (req.mode === 'navigate' || req.headers.get('X-Athos-Nav') === '1' || (req.headers.get('accept') || '').includes('text/html')) {
         event.respondWith(
-            fetch(req)
+            fetchWithTimeout(req, NET_TIMEOUT_MS)
                 .then((res) => {
                     if (res && res.ok) {
                         const copy = res.clone();
@@ -132,32 +162,42 @@ self.addEventListener('fetch', (event) => {
                 })
                 .catch(async () => {
                     const normUrl = normalizeNavRequest(req.url);
-                    const packHit = await caches.match(normUrl, { cacheName: PACK_CACHE, ignoreSearch: true })
-                        || await caches.match(req, { cacheName: PACK_CACHE, ignoreSearch: true });
-                    if (packHit) return packHit;
                     const shellHit = await caches.match(normUrl, { cacheName: SHELL_CACHE, ignoreSearch: true })
                         || await caches.match(req, { cacheName: SHELL_CACHE, ignoreSearch: true });
-                    return shellHit || offlineFallbackHtml(url.pathname);
+                    if (shellHit) return shellHit;
+                    const packHit = await caches.match(normUrl, { cacheName: PACK_CACHE, ignoreSearch: true })
+                        || await caches.match(req, { cacheName: PACK_CACHE, ignoreSearch: true });
+                    return packHit || offlineFallbackHtml(url.pathname);
                 })
         );
         return;
     }
 
-    // Static same-origin JS/CSS/JSON/images: network-first so new deployments take effect cleanly while staying offline-capable
+    const isImageAsset = /\.(jpg|jpeg|png|webp|avif|gif|ico)$/i.test(url.pathname);
+
+    // Static same-origin JS/CSS/JSON/images: network-first; images bounded in MEDIA_CACHE, code/data in SHELL_CACHE
     event.respondWith(
-        fetch(req)
+        fetchWithTimeout(req, NET_TIMEOUT_MS)
             .then((res) => {
                 if (res && res.ok) {
                     const copy = res.clone();
-                    event.waitUntil(caches.open(SHELL_CACHE).then((c) => c.put(req, copy)).catch(() => {}));
+                    if (isImageAsset) {
+                        event.waitUntil(putBoundedMedia(req, copy));
+                    } else {
+                        event.waitUntil(caches.open(SHELL_CACHE).then((c) => c.put(req, copy)).catch(() => {}));
+                    }
                 }
                 return res;
             })
             .catch(async () => {
-                const packHit = await caches.match(req, { cacheName: PACK_CACHE });
-                if (packHit) return packHit;
                 const shellHit = await caches.match(req, { cacheName: SHELL_CACHE });
-                return shellHit || new Response('', { status: 504, statusText: 'Offline' });
+                if (shellHit) return shellHit;
+                if (isImageAsset) {
+                    const mediaHit = await caches.match(req, { cacheName: MEDIA_CACHE });
+                    if (mediaHit) return mediaHit;
+                }
+                const packHit = await caches.match(req, { cacheName: PACK_CACHE });
+                return packHit || new Response('', { status: 504, statusText: 'Offline' });
             })
     );
 });

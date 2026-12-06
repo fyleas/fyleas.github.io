@@ -1755,6 +1755,7 @@
                     });
                 })
                 .catch((err) => {
+                    swRegistered = false;
                     if (packStatus) packStatus.textContent = `Το Service Worker δεν εγκαταστάθηκε (${err?.message || 'σφάλμα'}).`;
                 });
 
@@ -1919,7 +1920,7 @@
                             const timer = setTimeout(() => {
                                 try { ch.port1.close(); } catch (e) {}
                                 resolve({ ok: false, count: 0, total: uniq.length, timedOut: true });
-                            }, 15000);
+                            }, 45000);
                             ch.port1.onmessage = (ev) => {
                                 clearTimeout(timer);
                                 try { ch.port1.close(); } catch (e) {}
@@ -1976,21 +1977,27 @@
                 if (busy) return;
                 busy = true;
                 try {
-                    if (window.AthosAccount) window.AthosAccount.removeKey(PACK_META_KEY);
-                    else try { localStorage.removeItem(PACK_META_KEY); } catch (e) {}
-                    await clearPackFromIdb();
                     const target = navigator.serviceWorker.controller || swRegRef?.active;
+                    let cacheCleared = true;
                     if (target) {
-                        await new Promise((resolve) => {
+                        const ack = await new Promise((resolve) => {
                             const ch = new MessageChannel();
-                            const timer = setTimeout(() => { try { ch.port1.close(); } catch (e) {} resolve(false); }, 5000);
-                            ch.port1.onmessage = () => { clearTimeout(timer); try { ch.port1.close(); } catch (e) {} resolve(true); };
+                            const timer = setTimeout(() => { try { ch.port1.close(); } catch (e) {} resolve({ ok: false, timedOut: true }); }, 6000);
+                            ch.port1.onmessage = (ev) => { clearTimeout(timer); try { ch.port1.close(); } catch (e) {} resolve(ev.data || { ok: false }); };
                             target.postMessage({ type: 'CLEAR_PACK' }, [ch.port2]);
                         });
+                        cacheCleared = Boolean(ack?.ok);
                     } else if ('caches' in window) {
-                        await caches.delete('athos-pilgrim-pack-v1').catch(() => false);
+                        await caches.delete('athos-pilgrim-pack-v1').catch(() => { cacheCleared = false; });
                     }
-                    await renderMeta();
+                    await clearPackFromIdb();
+                    if (cacheCleared) {
+                        if (window.AthosAccount) window.AthosAccount.removeKey(PACK_META_KEY);
+                        else try { localStorage.removeItem(PACK_META_KEY); } catch (e) {}
+                        await renderMeta();
+                    } else {
+                        packStatus.textContent = 'Δεν επιβεβαιώθηκε η διαγραφή της προσωρινής μνήμης εκτός σύνδεσης.';
+                    }
                 } finally {
                     busy = false;
                 }

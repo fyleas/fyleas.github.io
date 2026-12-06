@@ -1667,42 +1667,48 @@
             delCloudBtn?.addEventListener('click', async () => {
                 const user = acc.getUser();
                 if (!user) return;
+                const uid = user.uid;
                 setSyncBadge('Διαγραφή συγχρονισμένων εγγράφων Firestore…');
-                acc.cancelPendingSync();
-                try {
+                const execDeleteCloud = async () => {
+                    acc.writeKey(KEYS.syncConsent, '0');
+                    if (syncConsentCb) syncConsentCb.checked = false;
                     const { auth, db, authMod, fsMod } = await acc.loadFirebaseSdk();
                     await authMod.reauthenticateWithPopup(auth.currentUser, new authMod.GoogleAuthProvider());
+                    if (acc.getUser()?.uid !== uid) throw new Error('account-changed-during-op');
                     const batch = fsMod.writeBatch(db);
-                    FIXED_SLOTS.forEach((slot) => batch.delete(fsMod.doc(db, 'users', user.uid, 'state', slot)));
+                    FIXED_SLOTS.forEach((slot) => batch.delete(fsMod.doc(db, 'users', uid, 'state', slot)));
                     await batch.commit();
-                    acc.writeKey(KEYS.syncConsent, '0');
+                    if (acc.getUser()?.uid !== uid) throw new Error('account-changed-during-op');
                     acc.writeKey(KEYS.revs, {});
                     acc.writeKey(KEYS.tombstones, {});
                     acc.removeKey('athos-ws-synced-ids-v1');
                     acc.saveDirtySlots([]);
-                    if (syncConsentCb) syncConsentCb.checked = false;
                     if (mergePreviewBox) {
                         mergePreviewBox.replaceChildren();
                         mergePreviewBox.hidden = true;
                     }
                     setSyncBadge('Όλα τα 7 συγχρονισμένα έγγραφα διαγράφηκαν από το cloud (τα τοπικά δεδομένα παραμένουν και ο αυτόματος συγχρονισμός απενεργοποιήθηκε).');
+                };
+                try {
+                    if (core.runExclusiveCloudOp) await core.runExclusiveCloudOp(execDeleteCloud);
+                    else { acc.cancelPendingSync(); await execDeleteCloud(); }
                 } catch (err) {
                     setSyncBadge(`Δεν ολοκληρώθηκε η διαγραφή cloud: ${err?.code || err?.message}`);
                 }
             }, { signal });
 
-            let delAccFirestoreDeleted = false;
+            let delAccFirestoreDeletedUid = null;
             delAccBtn?.addEventListener('click', async () => {
                 const user = acc.getUser();
                 if (!user) return;
                 if (!window.confirm('Οριστική διαγραφή όλων των συγχρονισμένων δεδομένων και του λογαριασμού Firebase Auth;')) return;
                 const uid = user.uid;
-                acc.cancelPendingSync();
                 acc.setDeletingUid(uid);
-                let firestoreDeleted = delAccFirestoreDeleted;
-                try {
+                let firestoreDeleted = (delAccFirestoreDeletedUid === uid);
+                const execDeleteAccount = async () => {
                     const { auth, db, authMod, fsMod } = await acc.loadFirebaseSdk();
                     await authMod.reauthenticateWithPopup(auth.currentUser, new authMod.GoogleAuthProvider());
+                    if (acc.getUser()?.uid !== uid) throw new Error('account-changed-during-op');
                     if (!firestoreDeleted) {
                         const batch = fsMod.writeBatch(db);
                         FIXED_SLOTS.forEach((slot) => batch.delete(fsMod.doc(db, 'users', uid, 'state', slot)));
@@ -1716,11 +1722,12 @@
                             }
                         }
                         firestoreDeleted = true;
-                        delAccFirestoreDeleted = true;
+                        delAccFirestoreDeletedUid = uid;
                     }
 
+                    if (acc.getUser()?.uid !== uid) throw new Error('account-changed-during-op');
                     await authMod.deleteUser(auth.currentUser);
-                    delAccFirestoreDeleted = false;
+                    delAccFirestoreDeletedUid = null;
                     acc.clearScopeStorage(uid);
                     try {
                         localStorage.removeItem('athos-firebase-session-hint');
@@ -1731,6 +1738,10 @@
                     acc.setDeletingUid(null);
                     if (authStatusEl) authStatusEl.textContent = 'Επιβεβαιωμένη οριστική διαγραφή δεδομένων Firestore και λογαριασμού Auth.';
                     setSyncBadge('Ο λογαριασμός και όλα τα δεδομένα cloud διαγράφηκαν οριστικά.');
+                };
+                try {
+                    if (core.runExclusiveCloudOp) await core.runExclusiveCloudOp(execDeleteAccount);
+                    else { acc.cancelPendingSync(); await execDeleteAccount(); }
                 } catch (err) {
                     acc.setDeletingUid(null);
                     if (firestoreDeleted) {

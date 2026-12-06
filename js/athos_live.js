@@ -1015,6 +1015,14 @@
             cur.placeIds = cur.placeIds.filter((x) => x !== id);
             cur.monis = cur.monis.filter((m) => normPlaceToken(m) !== tok && m !== idOrName);
             cur.itinerary = cur.itinerary.filter((it) => it.placeId !== id);
+            if (id && window.AthosAccount?.isSignedIn?.()) {
+                const tombs = window.AthosAccount.readKey('athos-ws-tombstones-v1', {});
+                const cleanT = tombs && typeof tombs === 'object' ? { ...tombs } : {};
+                const tp = Array.isArray(cleanT.tripPlaceIds) ? [...cleanT.tripPlaceIds] : [];
+                if (!tp.includes(id)) tp.unshift(id);
+                cleanT.tripPlaceIds = tp.slice(0, 50);
+                window.AthosAccount.writeKey('athos-ws-tombstones-v1', cleanT);
+            }
             return writePlan(cur);
         },
         togglePlace: (idOrName, meta) => {
@@ -3516,22 +3524,34 @@
     let clockTimerStarted = false;
     let weatherTimerStarted = false;
 
+    function handleClockDayRoll(newDayKey) {
+        if (qs('#oldDayCard') && !qs('#monthGrid')) {
+            loadDualDayCards(newDayKey);
+        }
+        if (qs('#feastsCountdown')) {
+            const limit = Number(qs('#feastsCountdown').dataset.limit || 6);
+            renderCountdownGrid(qs('#feastsCountdown'), newDayKey, limit);
+        }
+        if (typeof sharedState === 'object' && !sharedState.explicitDate) {
+            sharedState.date = newDayKey;
+            syncAllContextLinks();
+        }
+    }
+
     function mountLivePrimary() {
         const todayKey = athensDateKey(new Date());
 
         if (qs('#civilClock') || qs('#byzClock')) {
-            tickClocks((newDayKey) => {
-                if (qs('#oldDayCard') && !qs('#monthGrid')) {
-                    loadDualDayCards(newDayKey);
-                }
-                if (qs('#feastsCountdown')) {
-                    const limit = Number(qs('#feastsCountdown').dataset.limit || 6);
-                    renderCountdownGrid(qs('#feastsCountdown'), newDayKey, limit);
-                }
-            });
+            tickClocks(handleClockDayRoll);
             if (!clockTimerStarted) {
                 clockTimerStarted = true;
-                setInterval(() => { if (qs('#civilClock') || qs('#byzClock')) tickClocks(null); }, 1000);
+                setInterval(() => {
+                    if (document.hidden) return;
+                    if (qs('#civilClock') || qs('#byzClock')) tickClocks(handleClockDayRoll);
+                }, 1000);
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden && (qs('#civilClock') || qs('#byzClock'))) tickClocks(handleClockDayRoll);
+                });
             }
         }
 
@@ -3583,6 +3603,7 @@
             if (!weatherTimerStarted) {
                 weatherTimerStarted = true;
                 setInterval(() => {
+                    if (document.hidden) return;
                     if (qs('#homeWeather') || qs('#weatherGrid')) {
                         renderWeatherTargets(qs('#weatherGrid')?.dataset.full === 'true');
                     }
@@ -4785,6 +4806,9 @@
             if (qpDate && isValidDateKey(qpDate)) {
                 sharedState.date = qpDate;
                 sharedState.explicitDate = true;
+            } else {
+                sharedState.date = athensDateKey(new Date());
+                sharedState.explicitDate = false;
             }
             if (qpCal === 'old' || qpCal === 'new' || qpCal === 'both') sharedState.calendar = qpCal;
         } catch (e) {}

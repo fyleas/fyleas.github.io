@@ -1,0 +1,28 @@
+name: Static Build and Regression Checks
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rebuild static site and ensure generated output is up to date
+        run: python scripts/build_site.py
+      - name: Validate JavaScript syntax
+        run: |
+          for f in js/*.js sw.js; do
+            node --check "$f"
+          done
+      - name: Run unit and contract regression tests
+        run: node tests/regression.mjs

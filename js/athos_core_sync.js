@@ -85,6 +85,23 @@
     let syncStateCode = 'local'; // local | pending | syncing | synced | conflict | offline | error
     const hydratedSessions = new Map(); // uid -> { epoch, at }
     const HYDRATE_FRESH_MS = 60000;
+    let activeSyncPromise = null;
+    let exclusiveCloudLock = 0;
+    let syncOpSeq = 0;
+
+    async function runExclusiveCloudOp(fn) {
+        exclusiveCloudLock++;
+        syncOpSeq++;
+        acc.cancelPendingSync();
+        try {
+            if (activeSyncPromise) {
+                try { await activeSyncPromise; } catch (e) {}
+            }
+            return await fn();
+        } finally {
+            exclusiveCloudLock = Math.max(0, exclusiveCloudLock - 1);
+        }
+    }
 
     function clearScoped(uid) {
         if (uid) hydratedSessions.delete(uid);
@@ -370,6 +387,11 @@
                 next.vocab = Array.from(new Set(slotDataMap.reading.vocab.map(vocabSig).filter(Boolean)));
             }
         }
+        if (slotDataMap.trips && slotDataMap.trips.currentTrip) {
+            const ct = slotDataMap.trips.currentTrip;
+            const tpIds = Array.isArray(ct.placeIds) && ct.placeIds.length ? ct.placeIds : (Array.isArray(ct.monis) ? ct.monis : []);
+            next.tripPlaces = Array.from(new Set(tpIds.map((x) => String(x || '')).filter(Boolean)));
+        }
         if (slotDataMap.calendar && Array.isArray(slotDataMap.calendar.events)) {
             next.events = Array.from(new Set(slotDataMap.calendar.events.map((e) => e?.id).filter(Boolean)));
         }
@@ -498,9 +520,10 @@
         if (enabledSlots.includes('preferences') && cloudData.preferences) {
             const cp = cloudData.preferences;
             const curP = readPrefs();
+            const prefsDirty = dirtySlots.includes('preferences');
             // Security fix: NEVER allow remote cloud snapshot to silently flip local sensitive consent from false -> true!
             const safeSyncCats = { ...curP.syncCategories };
-            if (cp.syncCategories && typeof cp.syncCategories === 'object') {
+            if (!prefsDirty && cp.syncCategories && typeof cp.syncCategories === 'object') {
                 Object.keys(safeSyncCats).forEach((k) => {
                     if (safeSyncCats[k] === true && cp.syncCategories[k] === false) {
                         safeSyncCats[k] = false;
@@ -509,31 +532,39 @@
             }
             const mergedCalLayers = (curP.calendarLayers || (cp.calendarLayers && typeof cp.calendarLayers === 'object'))
                 ? {
-                    ...(curP.calendarLayers && typeof curP.calendarLayers === 'object' && !Array.isArray(curP.calendarLayers) ? curP.calendarLayers : {}),
-                    ...(cp.calendarLayers && typeof cp.calendarLayers === 'object' && !Array.isArray(cp.calendarLayers) ? cp.calendarLayers : {})
+                    ...(cp.calendarLayers && typeof cp.calendarLayers === 'object' && !Array.isArray(cp.calendarLayers) ? cp.calendarLayers : {}),
+                    ...(curP.calendarLayers && typeof curP.calendarLayers === 'object' && !Array.isArray(curP.calendarLayers) ? curP.calendarLayers : {})
                 }
                 : undefined;
-            const merged = {
-                ...curP,
-                calendar: ['old', 'new', 'both'].includes(cp.calendar) ? cp.calendar : curP.calendar,
-                fontScale: ['normal', 'large', 'xlarge'].includes(cp.fontScale) ? cp.fontScale : curP.fontScale,
-                theme: ['byzantine-dark', 'parchment-light', 'high-contrast'].includes(cp.theme) ? cp.theme : curP.theme,
-                language: cp.language === 'en' ? 'en' : curP.language,
-                timezone: cp.timezone === 'local' ? 'local' : curP.timezone,
-                layers: cp.layers && typeof cp.layers === 'object' ? { ...curP.layers, ...cp.layers } : curP.layers,
-                ...(mergedCalLayers ? { calendarLayers: mergedCalLayers } : {}),
-                trackCheckpoints: typeof cp.trackCheckpoints === 'boolean' ? cp.trackCheckpoints : curP.trackCheckpoints,
-                simpleMode: typeof cp.simpleMode === 'boolean' ? cp.simpleMode : curP.simpleMode,
-                shortcuts: Array.isArray(cp.shortcuts) ? cp.shortcuts.slice(0, 5) : curP.shortcuts,
-                filters: cp.filters && typeof cp.filters === 'object' ? { ...(curP.filters || {}), ...cp.filters } : curP.filters,
-                homeOrder: Array.isArray(cp.homeOrder) && cp.homeOrder.length ? cp.homeOrder : curP.homeOrder,
-                syncCategories: safeSyncCats
-            };
+            const merged = prefsDirty
+                ? {
+                    ...curP,
+                    layers: cp.layers && typeof cp.layers === 'object' ? { ...cp.layers, ...(curP.layers || {}) } : curP.layers,
+                    ...(mergedCalLayers ? { calendarLayers: mergedCalLayers } : {}),
+                    filters: cp.filters && typeof cp.filters === 'object' ? { ...cp.filters, ...(curP.filters || {}) } : curP.filters,
+                    syncCategories: safeSyncCats
+                }
+                : {
+                    ...curP,
+                    calendar: ['old', 'new', 'both'].includes(cp.calendar) ? cp.calendar : curP.calendar,
+                    fontScale: ['normal', 'large', 'xlarge'].includes(cp.fontScale) ? cp.fontScale : curP.fontScale,
+                    theme: ['byzantine-dark', 'parchment-light', 'high-contrast'].includes(cp.theme) ? cp.theme : curP.theme,
+                    language: ['el', 'en'].includes(cp.language) ? cp.language : curP.language,
+                    timezone: ['Europe/Athens', 'local'].includes(cp.timezone) ? cp.timezone : curP.timezone,
+                    layers: cp.layers && typeof cp.layers === 'object' ? { ...curP.layers, ...cp.layers } : curP.layers,
+                    ...(mergedCalLayers ? { calendarLayers: mergedCalLayers } : {}),
+                    trackCheckpoints: typeof cp.trackCheckpoints === 'boolean' ? cp.trackCheckpoints : curP.trackCheckpoints,
+                    simpleMode: typeof cp.simpleMode === 'boolean' ? cp.simpleMode : curP.simpleMode,
+                    shortcuts: Array.isArray(cp.shortcuts) ? cp.shortcuts.slice(0, 5) : curP.shortcuts,
+                    filters: cp.filters && typeof cp.filters === 'object' ? { ...(curP.filters || {}), ...cp.filters } : curP.filters,
+                    homeOrder: Array.isArray(cp.homeOrder) && cp.homeOrder.length ? cp.homeOrder : curP.homeOrder,
+                    syncCategories: safeSyncCats
+                };
             savePrefs(merged, false);
-            if (cp.profile && prefsBefore.syncCategories?.profile === true) {
+            if (!prefsDirty && cp.profile && prefsBefore.syncCategories?.profile === true) {
                 saveProfile(cp.profile, false);
             }
-            localRevs.preferences = Math.max(localRevs.preferences || 0, Number(cp.revision) || 0);
+            localRevs.preferences = Number(cp.revision) || 0;
             applied++;
         }
 
@@ -711,12 +742,24 @@
 
         if (enabledSlots.includes('trips') && cloudData.trips) {
             const tripsDirty = dirtySlots.includes('trips');
+            const delTripPlaces = new Set(tombs.tripPlaceIds || []);
+            const prevTripPlaces = new Set(prevSynced.tripPlaces || []);
             if (cloudData.trips.currentTrip) {
                 const rt = cloudData.trips.currentTrip;
                 const localT = window.AthosPlan ? window.AthosPlan.getPlan() : readScopedJSON('athos-pilgrimage-plan-v1', null);
+                const mergedPlaceIds = mergeListThreeWay(
+                    rt.placeIds || rt.monis || [],
+                    localT?.placeIds || localT?.monis || [],
+                    (id) => String(id || ''),
+                    delTripPlaces,
+                    prevTripPlaces,
+                    30,
+                    { localWinsOnTie: tripsDirty }
+                );
+                const allowedPlaceSet = new Set(mergedPlaceIds);
                 const itinMap = new Map();
-                const remoteItin = sanitizeTripItinerary(rt.itinerary);
-                const localItin = Array.isArray(localT?.itinerary) ? localT.itinerary : [];
+                const remoteItin = sanitizeTripItinerary(rt.itinerary).filter((it) => !it.placeId || allowedPlaceSet.has(it.placeId));
+                const localItin = (Array.isArray(localT?.itinerary) ? localT.itinerary : []).filter((it) => !it?.placeId || allowedPlaceSet.has(it.placeId));
                 if (tripsDirty) {
                     remoteItin.forEach((it) => itinMap.set(it.placeId || it.date || JSON.stringify(it), it));
                     localItin.forEach((it) => {
@@ -741,12 +784,8 @@
                     checks: tripsDirty
                         ? Array.from(new Set([...(localT?.checks || []), ...(rt.checks || [])])).slice(0, 20)
                         : (Array.isArray(rt.checks) ? rt.checks.slice(0, 20) : (localT?.checks || [])),
-                    placeIds: tripsDirty
-                        ? Array.from(new Set([...(localT?.placeIds || []), ...(rt.placeIds || rt.monis || [])])).slice(0, 30)
-                        : Array.from(new Set(rt.placeIds || rt.monis || localT?.placeIds || [])).slice(0, 30),
-                    monis: tripsDirty
-                        ? Array.from(new Set([...(localT?.monis || []), ...(rt.monis || rt.placeIds || [])])).slice(0, 30)
-                        : Array.from(new Set(rt.monis || rt.placeIds || localT?.monis || [])).slice(0, 30),
+                    placeIds: mergedPlaceIds,
+                    monis: mergedPlaceIds,
                     itinerary: Array.from(itinMap.values()).slice(0, 30),
                     placeNames: {
                         ...(rt.placeNames && typeof rt.placeNames === 'object' && !Array.isArray(rt.placeNames) ? rt.placeNames : {}),
@@ -764,7 +803,7 @@
                 const nextH = [...(Array.isArray(curH) ? curH : []), ...cloudData.trips.history.filter((x) => x && !seenH.has(`${x.arrival || ''}|${x.departure || ''}`))].slice(0, 10);
                 acc.writeKey(KEYS.tripsHistory, nextH);
             }
-            localRevs.trips = Math.max(localRevs.trips || 0, Number(cloudData.trips.revision) || 0);
+            localRevs.trips = Number(cloudData.trips.revision) || 0;
             applied++;
         }
 
@@ -938,21 +977,33 @@
         }
 
         if (slot === 'trips') {
-            const rt = remoteDoc.currentTrip;
-            const lt = local.currentTrip;
+            const rt = remoteDoc.currentTrip ? sanitizeTripForCloud(remoteDoc.currentTrip) : null;
+            const lt = local.currentTrip ? sanitizeTripForCloud(local.currentTrip) : null;
+            const delTripPlaces = new Set(tombs.tripPlaceIds || []);
+            const prevTripPlaces = new Set(prevSynced.tripPlaces || []);
             let mergedTrip = null;
             if (rt && lt) {
+                const mergedPlaceIds = mergeListThreeWay(
+                    rt.placeIds || rt.monis || [],
+                    lt.placeIds || lt.monis || [],
+                    (id) => String(id || ''),
+                    delTripPlaces,
+                    prevTripPlaces,
+                    30,
+                    { localWinsOnTie: localIsDirty }
+                );
+                const allowedSet = new Set(mergedPlaceIds);
                 const itinMap = new Map();
-                const rItin = sanitizeTripItinerary(rt.itinerary);
-                const lItin = sanitizeTripItinerary(lt.itinerary);
+                const rItin = sanitizeTripItinerary(rt.itinerary).filter((it) => !it.placeId || allowedSet.has(it.placeId));
+                const lItin = sanitizeTripItinerary(lt.itinerary).filter((it) => !it.placeId || allowedSet.has(it.placeId));
                 (localIsDirty ? rItin : lItin).forEach((it) => itinMap.set(it.placeId || it.date || JSON.stringify(it), it));
                 (localIsDirty ? lItin : rItin).forEach((it) => itinMap.set(it.placeId || it.date || JSON.stringify(it), it));
                 mergedTrip = sanitizeTripForCloud({
                     arrival: localIsDirty ? (lt.arrival || rt.arrival || '') : (rt.arrival || lt.arrival || ''),
                     departure: localIsDirty ? (lt.departure || rt.departure || '') : (rt.departure || lt.departure || ''),
                     checks: Array.from(new Set([...(rt.checks || []), ...(lt.checks || [])])).slice(0, 20),
-                    placeIds: Array.from(new Set([...(rt.placeIds || rt.monis || []), ...(lt.placeIds || lt.monis || [])])).slice(0, 30),
-                    monis: Array.from(new Set([...(rt.monis || rt.placeIds || []), ...(lt.monis || lt.placeIds || [])])).slice(0, 30),
+                    placeIds: mergedPlaceIds,
+                    monis: mergedPlaceIds,
                     itinerary: Array.from(itinMap.values()).slice(0, 30),
                     placeNames: {
                         ...(rt.placeNames && typeof rt.placeNames === 'object' && !Array.isArray(rt.placeNames) ? rt.placeNames : {}),
@@ -999,6 +1050,9 @@
     }
 
     async function syncWithFirestore(mode, guardCtx) {
+        if (exclusiveCloudLock > 0) {
+            return { ok: false, reason: 'locked' };
+        }
         const user = acc.getUser();
         if (!user) {
             emitSyncStatus('Λειτουργία επισκέπτη — τα δεδομένα τηρούνται τοπικά.', 'local');
@@ -1006,6 +1060,7 @@
         }
         const capUid = guardCtx?.uid || user.uid;
         const capEpoch = guardCtx?.epoch ?? acc.getEpoch();
+        const capSyncSeq = syncOpSeq;
         if (acc.isStale(capUid, capEpoch)) return { ok: false, reason: 'stale' };
 
         if (acc.readRaw(KEYS.syncConsent) !== '1') {
@@ -1021,6 +1076,7 @@
         const prefs = readPrefs();
         const enabledSlots = FIXED_SLOTS.filter((slot) => prefs.syncCategories[slot] !== false);
         const localRevs = readRevs();
+        const capGensStart = typeof acc.getSlotGens === 'function' ? acc.getSlotGens() : {};
 
         if (mode === 'hydrate') {
             const cache = hydratedSessions.get(capUid);
@@ -1031,6 +1087,7 @@
 
         emitSyncStatus(mode === 'auto' || mode === 'hydrate' ? 'Συγχρονισμός cloud…' : 'Επικοινωνία με Cloud Firestore…', 'syncing');
 
+        const execSync = async () => {
         try {
             const sdk = await (acc.loadFirebaseFirestoreSdk ? acc.loadFirebaseFirestoreSdk() : acc.loadFirebaseSdk());
             const { db, fsMod } = sdk;
@@ -1045,7 +1102,7 @@
                     const dSnap = await fsMod.getDoc(ref);
                     if (dSnap.exists()) cloudData[slot] = dSnap.data();
                 }));
-                if (acc.isStale(capUid, capEpoch) || acc.readRaw(KEYS.syncConsent) !== '1') {
+                if (acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || exclusiveCloudLock > 0 || acc.readRaw(KEYS.syncConsent) !== '1') {
                     return { ok: false, reason: 'aborted' };
                 }
 
@@ -1061,10 +1118,12 @@
                 }
 
                 let applied = 0;
+                const nowGens = typeof acc.getSlotGens === 'function' ? acc.getSlotGens() : {};
                 if (foundSlots.length) {
-                    const targetPullSlots = mode === 'hydrate'
-                        ? foundSlots.filter((s) => (Number(cloudData[s]?.revision) || 0) > (localRevs[s] || 0))
+                    const candidateSlots = mode === 'hydrate'
+                        ? foundSlots.filter((s) => (Number(cloudData[s]?.revision) || 0) !== (localRevs[s] || 0))
                         : foundSlots;
+                    const targetPullSlots = candidateSlots.filter((s) => (nowGens[s] || 0) === (capGensStart[s] || 0));
                     if (targetPullSlots.length) applied = applyCloudSnapshot(cloudData, targetPullSlots);
                 }
                 hydratedSessions.set(capUid, { epoch: capEpoch, at: Date.now() });
@@ -1106,17 +1165,20 @@
                         const sSnap = await tx.get(ref);
                         if (sSnap.exists()) remoteDocs[slot] = sSnap.data();
                     }
-                    if (acc.isStale(capUid, capEpoch) || acc.readRaw(KEYS.syncConsent) !== '1') {
+                    if (acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || exclusiveCloudLock > 0 || acc.readRaw(KEYS.syncConsent) !== '1') {
                         throw new Error('stale-or-revoked');
                     }
-                    const aheadSlots = slotsToWrite.filter((s) => (Number(remoteDocs[s]?.revision) || 0) > (localRevs[s] || 0));
+                    const aheadSlots = slotsToWrite.filter((s) => {
+                        const rRev = Number(remoteDocs[s]?.revision) || 0;
+                        return rRev > 0 && rRev !== (localRevs[s] || 0);
+                    });
                     const nextRevs = { ...localRevs };
                     const mergedDocs = {};
                     let written = 0;
                     slotsToWrite.forEach((slot) => {
                         const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
-                        const baseRev = Math.max(Number(nextRevs[slot]) || 0, Number(remoteDocs[slot]?.revision) || 0);
-                        nextRevs[slot] = baseRev + 1;
+                        const serverRev = Number(remoteDocs[slot]?.revision) || 0;
+                        nextRevs[slot] = serverRev + 1;
                         const mergedPayload = stripUndefinedDeep(aheadSlots.includes(slot)
                             ? computePureSlotMerge(slot, remoteDocs[slot], localSnap[slot], mergeCtx)
                             : localSnap[slot]);
@@ -1134,16 +1196,19 @@
                     const existingSnap = await fsMod.getDoc(ref);
                     if (existingSnap.exists()) remoteDocs[slot] = existingSnap.data();
                 }));
-                if (acc.isStale(capUid, capEpoch) || acc.readRaw(KEYS.syncConsent) !== '1') return { ok: false, reason: 'stale' };
-                const aheadSlots = slotsToWrite.filter((s) => (Number(remoteDocs[s]?.revision) || 0) > (localRevs[s] || 0));
+                if (acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || exclusiveCloudLock > 0 || acc.readRaw(KEYS.syncConsent) !== '1') return { ok: false, reason: 'stale' };
+                const aheadSlots = slotsToWrite.filter((s) => {
+                    const rRev = Number(remoteDocs[s]?.revision) || 0;
+                    return rRev > 0 && rRev !== (localRevs[s] || 0);
+                });
                 const nextRevs = { ...localRevs };
                 const mergedDocs = {};
                 const batch = typeof fsMod.writeBatch === 'function' ? fsMod.writeBatch(db) : null;
                 let written = 0;
                 slotsToWrite.forEach((slot) => {
                     const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
-                    const baseRev = Math.max(Number(nextRevs[slot]) || 0, Number(remoteDocs[slot]?.revision) || 0);
-                    nextRevs[slot] = baseRev + 1;
+                    const serverRev = Number(remoteDocs[slot]?.revision) || 0;
+                    nextRevs[slot] = serverRev + 1;
                     const mergedPayload = stripUndefinedDeep(aheadSlots.includes(slot)
                         ? computePureSlotMerge(slot, remoteDocs[slot], localSnap[slot], mergeCtx)
                         : localSnap[slot]);
@@ -1157,7 +1222,7 @@
             }
 
             // ONLY apply side effects AFTER transaction committed cleanly!
-            if (acc.isStale(capUid, capEpoch)) return { ok: false, reason: 'stale' };
+            if (acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || exclusiveCloudLock > 0) return { ok: false, reason: 'stale' };
             if (txOutcome.aheadSlots.length) {
                 applyCloudSnapshot(txOutcome.mergedDocs, txOutcome.aheadSlots);
             }
@@ -1182,6 +1247,7 @@
                     }
                     if (s === 'collections') delete cleanTombs.colIds;
                     if (s === 'reading') delete cleanTombs.vocabIds;
+                    if (s === 'trips') delete cleanTombs.tripPlaceIds;
                     if (s === 'calendar') delete cleanTombs.eventIds;
                 }
             });
@@ -1201,6 +1267,13 @@
                 emitSyncStatus(`Σύγκρουση/Σφάλμα συγχρονισμού (${code || err?.message || 'offline'}).`, 'conflict');
             }
             return { ok: false, error: code || err?.message };
+        }
+        };
+        activeSyncPromise = execSync();
+        try {
+            return await activeSyncPromise;
+        } finally {
+            activeSyncPromise = null;
         }
     }
 
@@ -1262,6 +1335,7 @@
         localSnapshotForUpload,
         applyCloudSnapshot,
         syncWithFirestore,
+        runExclusiveCloudOp,
         getSyncStatus: () => ({ text: syncStatusText, state: syncStateCode })
     };
 })();
