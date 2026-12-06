@@ -199,8 +199,14 @@
         if (idx < 0 && existingList.length >= 150) {
             return { ok: false, error: 'Το προσωπικό ημερολόγιο έφτασε το όριο των 150 καταχωρίσεων. Διαγράψτε παλαιότερη καταχώριση πριν προσθέσετε νέα.' };
         }
+        if (raw.endDate && isStrictlyValidCivilDate(raw.endDate) && isStrictlyValidCivilDate(raw.date) && raw.endDate < raw.date) {
+            return { ok: false, error: 'Η ημερομηνία λήξης δεν μπορεί να προηγείται της ημερομηνίας έναρξης.' };
+        }
         const clean = sanitizeEvent(raw, idx >= 0 ? existingList[idx].updatedRev : 0);
         if (!clean) return { ok: false, error: 'Ελέγξτε τον τίτλο και την ημερομηνία (έγκυρη πολιτική ημερομηνία).' };
+        if (!clean.allDay && (!clean.endDate || clean.endDate === clean.date) && clean.endTime < clean.startTime) {
+            return { ok: false, error: 'Η ώρα λήξης δεν μπορεί να είναι νωρίτερα από την ώρα έναρξης την ίδια ημέρα (ορίστε επόμενη ημερομηνία λήξης).' };
+        }
         if (idx >= 0) existingList[idx] = clean;
         else existingList.unshift(clean);
         const res = writeEvents(existingList);
@@ -900,17 +906,23 @@
 
     function feastAutoReset(checklists) {
         let changed = false;
-        const now = new Date();
-        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const y = today.getFullYear();
+        const todayKey = ctx.athensDateKey(new Date());
+        const y = Number(todayKey.slice(0, 4));
         Object.keys(checklists).forEach((fid) => {
             const f = checklists[fid];
             if (!f || !f.date) return;
             const [mm, dd] = f.date.split('-').map(Number);
-            const feastDate = new Date(y, mm - 1, dd);
-            // If feast date has passed and there are completed tasks, reset
-            if (feastDate < today && Array.isArray(f.tasks) && f.tasks.some((t) => t.done)) {
-                f.tasks.forEach((t) => { t.done = false; });
+            if (!mm || !dd) return;
+            const thisYearOcc = `${y}-${pad2(mm)}-${pad2(dd)}`;
+            if (!isStrictlyValidCivilDate(thisYearOcc)) return;
+            const nextOcc = thisYearOcc < todayKey ? `${y + 1}-${pad2(mm)}-${pad2(dd)}` : thisYearOcc;
+            // Only reset ONCE per passed occurrence cycle so tasks planned for next year stay checked (16.1)
+            if (thisYearOcc < todayKey && f.lastResetOccurrence !== thisYearOcc) {
+                f.lastResetOccurrence = thisYearOcc;
+                f.activeOccurrence = nextOcc;
+                if (Array.isArray(f.tasks) && f.tasks.some((t) => t.done)) {
+                    f.tasks.forEach((t) => { t.done = false; });
+                }
                 changed = true;
             }
         });
@@ -946,7 +958,7 @@
             'PRODID:-//Agioritiko Proskynima//Feast Organizer//EL',
             'CALSCALE:GREGORIAN',
             'BEGIN:VEVENT',
-            `UID:athos-feast-${Date.now()}@fyleas.github.io`,
+            `UID:athos-feast-${String(feast.id || feast.date).replace(/[^a-zA-Z0-9_-]/g, '-')}@fyleas.github.io`,
             `DTSTAMP:${stamp}`,
             `DTSTART;VALUE=DATE:${dStr}`,
             `DTEND;VALUE=DATE:${dEndStr}`,
@@ -1472,8 +1484,8 @@
         const checklists = readFeastChecklists();
         if (!checklists || typeof checklists !== 'object') return [];
         const results = [];
-        const today = new Date();
-        const y = today.getFullYear();
+        const y = Number(String(dateKey || '').slice(0, 4)) || new Date().getFullYear();
+        const years = [y - 1, y, y + 1];
         Object.keys(checklists).forEach(function (fid) {
             var f = checklists[fid];
             if (!f || !f.date) return;
@@ -1481,21 +1493,14 @@
             if (parts.length < 2) return;
             var mm = parts[0], dd = parts[1];
             var advDays = f.advanceDays || 7;
-            // Build target date string for this year
-            var targetFull = y + '-' + pad2(mm) + '-' + pad2(dd);
-            // Check if dateKey is within the advance window
-            if (isStrictlyValidCivilDate(targetFull)) {
-                var windowStart = ctx.shiftCivilKey(targetFull, -advDays);
-                if (dateKey >= windowStart && dateKey <= targetFull) {
-                    results.push(f);
-                }
-            }
-            // Also check next year
-            var targetNext = (y + 1) + '-' + pad2(mm) + '-' + pad2(dd);
-            if (isStrictlyValidCivilDate(targetNext)) {
-                var windowStartNext = ctx.shiftCivilKey(targetNext, -advDays);
-                if (dateKey >= windowStartNext && dateKey <= targetNext) {
-                    results.push(f);
+            for (var yi = 0; yi < years.length; yi++) {
+                var targetFull = years[yi] + '-' + pad2(mm) + '-' + pad2(dd);
+                if (isStrictlyValidCivilDate(targetFull)) {
+                    var windowStart = ctx.shiftCivilKey(targetFull, -advDays);
+                    if (dateKey >= windowStart && dateKey <= targetFull) {
+                        results.push(f);
+                        break;
+                    }
                 }
             }
         });

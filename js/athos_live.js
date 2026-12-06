@@ -777,6 +777,8 @@
         return btn;
     }
 
+    const renderedFastCache = { old: null, new: null };
+
     window.AthosContext = {
         getDate: () => sharedState.date,
         getCal: () => sharedState.calendar,
@@ -800,11 +802,15 @@
         },
         fetchPointWeather: (pt, wantDaily) => fetchPointWeather(pt, wantDaily),
         fetchDayStatus: (civilKey, calendarKind, signal) => fetchDayWithFallback(civilKey, calendarKind, signal),
+        getRenderedFastInfo: (calKind) => renderedFastCache[calKind === 'new' ? 'new' : 'old'] || null,
         translateFastInfo: (res) => {
             if (!res) return null;
             if (res.provider === 'orthocal') {
                 const d = res.entry?.value || {};
                 const ab = Array.isArray(d.fast_abstentions) ? d.fast_abstentions : [];
+                const noOil = ab.includes('oil') || d.fast_level === 2 || d.fast_level === 4;
+                const allowFish = ab.includes('fish') ? false : (String(d.fast_exception_desc || '').toLowerCase().includes('fish') || d.fast_level === 3);
+                const noMeat = ab.includes('meat') || ab.includes('dairy') || (d.fast_level > 0);
                 return {
                     provider: 'orthocal',
                     stale: Boolean(res.entry?.stale),
@@ -812,9 +818,14 @@
                     exceptionDesc: translateFast(d.fast_exception_desc),
                     abstentions: ab,
                     abstentionsText: ab.map((f) => FOODS_EL[f] || f).join(', '),
-                    noOil: ab.includes('oil') || d.fast_level === 2 || d.fast_level === 4,
-                    allowFish: ab.includes('fish') ? false : (String(d.fast_exception_desc || '').toLowerCase().includes('fish') || d.fast_level === 3),
-                    noMeat: ab.includes('meat') || ab.includes('dairy') || (d.fast_level > 0)
+                    noOil,
+                    allowFish,
+                    noMeat,
+                    allowMeat: !noMeat,
+                    allowDairy: !ab.includes('dairy') && !noMeat,
+                    allowEggs: !ab.includes('eggs') && !noMeat,
+                    allowOil: !noOil,
+                    allowWine: !ab.includes('wine') && !noOil
                 };
             }
             const row = res.row || {};
@@ -823,6 +834,9 @@
             const monIdx = Number(row.fasting_monks_index);
             const layTxt = f.levels?.[layIdx] || 'Δεν παρέχεται';
             const monTxt = f.levels?.[monIdx] || 'Δεν παρέχεται';
+            const noOil = layIdx >= 5;
+            const allowFish = Number.isFinite(layIdx) && layIdx >= 1 && layIdx <= 3;
+            const noMeat = layIdx >= 2;
             return {
                 provider: 'ocma',
                 stale: Boolean(res.entry?.stale),
@@ -830,9 +844,14 @@
                 exceptionDesc: `Λαϊκοί: ${layTxt} · Μοναχοί (πηγή): ${monTxt}`,
                 abstentions: [],
                 abstentionsText: '',
-                noOil: layIdx >= 5,
-                allowFish: Number.isFinite(layIdx) && layIdx >= 1 && layIdx <= 3,
-                noMeat: layIdx >= 2
+                noOil,
+                allowFish,
+                noMeat,
+                allowMeat: !noMeat,
+                allowDairy: !noMeat,
+                allowEggs: !noMeat,
+                allowOil: !noOil,
+                allowWine: !noOil
             };
         },
         getGreekEortologioEntries,
@@ -1259,6 +1278,10 @@
         if (fastBox) fastBox.replaceChildren();
         if (saintsList) saintsList.replaceChildren();
         if (readingsBox) readingsBox.replaceChildren();
+
+        if (result) {
+            renderedFastCache[calendarKind === 'new' ? 'new' : 'old'] = window.AthosContext.translateFastInfo(result);
+        }
 
         if (!result) {
             if (isConciseHome && saintsList) {

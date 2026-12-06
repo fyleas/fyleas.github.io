@@ -274,6 +274,51 @@
         return `${pid}|${dt}|${dy}`;
     }
 
+    function mergeMealPlanDocs(remoteMp, localMp, localWins) {
+        const r = remoteMp && typeof remoteMp === 'object' && !Array.isArray(remoteMp) ? remoteMp : null;
+        const l = localMp && typeof localMp === 'object' && !Array.isArray(localMp) ? localMp : null;
+        if (!r && !l) return null;
+        const winner = localWins ? (l || r) : (r || l);
+        const loser = localWins ? r : l;
+        const merged = { ...(loser || {}), ...(winner || {}) };
+        if (r?.meals && typeof r.meals === 'object' && l?.meals && typeof l.meals === 'object') {
+            merged.meals = localWins ? { ...r.meals, ...l.meals } : { ...l.meals, ...r.meals };
+        }
+        if (!merged.planStartDate && r?.planStartDate) {
+            merged.planStartDate = r.planStartDate;
+        }
+        const byDate = new Map();
+        const addDays = (arr) => {
+            if (!Array.isArray(arr)) return;
+            arr.forEach((d) => {
+                if (!d || typeof d !== 'object' || !d.recipeId || !d.date) return;
+                byDate.set(String(d.date), {
+                    date: String(d.date).slice(0, 10),
+                    recipeId: String(d.recipeId).slice(0, 60),
+                    title: String(d.title || '').slice(0, 120)
+                });
+            });
+        };
+        addDays(loser?.days);
+        addDays(winner?.days);
+        if (byDate.size || Array.isArray(winner?.days) || Array.isArray(loser?.days)) {
+            let sorted = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+            const anchorStart = merged.planStartDate || '';
+            if (sorted.length > 7 && anchorStart) {
+                const futureOrActive = sorted.filter((d) => d.date >= anchorStart);
+                if (futureOrActive.length) sorted = futureOrActive;
+            }
+            merged.days = sorted.slice(0, 7);
+        }
+        if (Array.isArray(winner?.checkedItems) || Array.isArray(loser?.checkedItems)) {
+            merged.checkedItems = Array.from(new Set([
+                ...(Array.isArray(loser?.checkedItems) ? loser.checkedItems : []),
+                ...(Array.isArray(winner?.checkedItems) ? winner.checkedItems : [])
+            ])).slice(0, 80);
+        }
+        return merged;
+    }
+
     function mergeCalendarEventsPair(first, second) {
         const wRev = Number(first?.updatedRev) || 1;
         const sRev = Number(second?.updatedRev) || 1;
@@ -666,18 +711,8 @@
             if (fl.mealPlan && typeof fl.mealPlan === 'object' && !Array.isArray(fl.mealPlan)) {
                 const curMp = readScopedJSON(KEYS.mealPlan, {});
                 const safeCurMp = curMp && typeof curMp === 'object' && !Array.isArray(curMp) ? curMp : {};
-                const mergedMeal = followsDirty
-                    ? { ...fl.mealPlan, ...safeCurMp }
-                    : { ...safeCurMp, ...fl.mealPlan };
-                if (fl.mealPlan.meals && typeof fl.mealPlan.meals === 'object' && safeCurMp.meals && typeof safeCurMp.meals === 'object') {
-                    mergedMeal.meals = followsDirty
-                        ? { ...fl.mealPlan.meals, ...safeCurMp.meals }
-                        : { ...safeCurMp.meals, ...fl.mealPlan.meals };
-                }
-                if (!mergedMeal.planStartDate && fl.mealPlan.planStartDate) {
-                    mergedMeal.planStartDate = fl.mealPlan.planStartDate;
-                }
-                acc.writeKey(KEYS.mealPlan, mergedMeal);
+                const mergedMeal = mergeMealPlanDocs(fl.mealPlan, safeCurMp, followsDirty);
+                if (mergedMeal) acc.writeKey(KEYS.mealPlan, mergedMeal);
             }
             if (Array.isArray(fl.newsRead)) {
                 const curNr = readScopedJSON('athos-news-read-v1', []);
@@ -949,19 +984,7 @@
             const prevCh = new Set(prevSynced.churches || []);
             const prevRc = new Set(prevSynced.recipes || []);
 
-            const rMp = remoteDoc.mealPlan && typeof remoteDoc.mealPlan === 'object' && !Array.isArray(remoteDoc.mealPlan) ? remoteDoc.mealPlan : null;
-            const lMp = local.mealPlan && typeof local.mealPlan === 'object' && !Array.isArray(local.mealPlan) ? local.mealPlan : null;
-            let mergedMealPlan = null;
-            if (rMp || lMp) {
-                mergedMealPlan = localIsDirty
-                    ? { ...(rMp || {}), ...(lMp || {}) }
-                    : { ...(lMp || {}), ...(rMp || {}) };
-                if (rMp?.meals && typeof rMp.meals === 'object' && lMp?.meals && typeof lMp.meals === 'object') {
-                    mergedMealPlan.meals = localIsDirty
-                        ? { ...rMp.meals, ...lMp.meals }
-                        : { ...lMp.meals, ...rMp.meals };
-                }
-            }
+            const mergedMealPlan = mergeMealPlanDocs(remoteDoc.mealPlan, local.mealPlan, localIsDirty);
 
             return stripUndefinedDeep({
                 monasteries: mergeListThreeWay(remoteDoc.monasteries, local.monasteries, (x) => String(x || ''), delM, prevM, 26),

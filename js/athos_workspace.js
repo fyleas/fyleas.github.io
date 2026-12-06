@@ -932,6 +932,13 @@
         if (!isPlainObj(data)) {
             return { ok: false, error: 'Μη έγκυρη δομή αντιγράφου JSON.' };
         }
+        if (data.schemaVersion !== undefined) {
+            const verStr = String(data.schemaVersion).trim();
+            const major = Number(verStr.split('.')[0]);
+            if (!/^\d+(?:\.\d+)?$/.test(verStr) || !Number.isFinite(major) || major < 1 || major > 3) {
+                return { ok: false, error: `Μη συμβατή έκδοση αντιγράφου JSON (${verStr || 'άγνωστη'}).` };
+            }
+        }
         const hasKnownSection = BACKUP_RECOGNIZED_KEYS.some((k) => Object.prototype.hasOwnProperty.call(data, k));
         if (!hasKnownSection) {
             return { ok: false, error: 'Το αρχείο JSON δεν περιέχει αναγνωρισμένα δεδομένα προσκυνηταρίου.' };

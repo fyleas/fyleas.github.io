@@ -215,35 +215,56 @@
     }
 
     async function purgeScopeOfflineData(scope) {
-        if (!scope || scope === 'guest') return;
+        if (!scope || scope === 'guest') return true;
+        let idbOk = true;
         try {
             if ('indexedDB' in window) {
-                const req = window.indexedDB.open('athos-offline-v1', 1);
-                req.onsuccess = () => {
+                idbOk = await new Promise((resolve) => {
                     try {
-                        const db = req.result;
-                        if (db.objectStoreNames.contains('packs')) {
-                            const tx = db.transaction('packs', 'readwrite');
-                            tx.objectStore('packs').delete(`pack-${scope}`);
-                        }
-                        db.close();
-                    } catch (e) {}
-                };
+                        const req = window.indexedDB.open('athos-offline-v1', 1);
+                        req.onerror = () => resolve(false);
+                        req.onblocked = () => resolve(false);
+                        req.onsuccess = () => {
+                            const db = req.result;
+                            try {
+                                if (!db.objectStoreNames.contains('packs')) {
+                                    db.close();
+                                    resolve(true);
+                                    return;
+                                }
+                                const tx = db.transaction('packs', 'readwrite');
+                                tx.objectStore('packs').delete(`pack-${scope}`);
+                                tx.oncomplete = () => { try { db.close(); } catch (e) {} resolve(true); };
+                                tx.onerror = () => { try { db.close(); } catch (e) {} resolve(false); };
+                                tx.onabort = () => { try { db.close(); } catch (e) {} resolve(false); };
+                            } catch (e) {
+                                try { db.close(); } catch (err) {}
+                                resolve(false);
+                            }
+                        };
+                    } catch (e) {
+                        resolve(false);
+                    }
+                });
             }
-        } catch (e) {}
+        } catch (e) {
+            idbOk = false;
+        }
+        let cacheOk = true;
         if ('caches' in window) {
             const safeScope = String(scope || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
             if (safeScope) {
-                try { await caches.delete(`athos-pilgrim-pack-${safeScope}-v1`); } catch (e) {}
+                try { await caches.delete(`athos-pilgrim-pack-${safeScope}-v1`); } catch (e) { cacheOk = false; }
             }
             if (sharedDeviceMode) {
-                try { await caches.delete('athos-pilgrim-pack-v1'); } catch (e) {}
+                try { await caches.delete('athos-pilgrim-pack-v1'); } catch (e) { cacheOk = false; }
             }
         }
+        return idbOk && cacheOk;
     }
 
     function clearScopeStorage(uid) {
-        if (!uid || uid === 'guest') return;
+        if (!uid || uid === 'guest') return Promise.resolve(true);
         SCOPED_BASE_KEYS.forEach((bk) => {
             const k = scopedKeyName(bk, uid);
             try { sessionStorage.removeItem(k); } catch (e) {}
@@ -251,8 +272,9 @@
         });
         try { localStorage.removeItem(`athos-uid-${uid}:cloud`); } catch (e) {}
         if (uid === activeScope) resetSlotGens();
-        purgeScopeOfflineData(uid);
+        const purgePromise = purgeScopeOfflineData(uid);
         try { window.dispatchEvent(new CustomEvent('athos:scope-cleared', { detail: { uid } })); } catch (e) {}
+        return purgePromise;
     }
 
     function readDirtySlots() {
@@ -487,7 +509,7 @@
             // Even on forceLocal, attempt background Firebase Auth signOut so persistence does not auto-restore on reload
             loadFirebaseAuthSdk().then(({ auth, authMod }) => authMod.signOut(auth)).catch(() => {});
         }
-        if (prevUid && sharedDeviceMode) clearScopeStorage(prevUid);
+        if (prevUid && sharedDeviceMode) await clearScopeStorage(prevUid);
         applySessionTransition(null, opts?.forceLocal ? 'local-session-cleared' : 'explicit-logout');
     }
 

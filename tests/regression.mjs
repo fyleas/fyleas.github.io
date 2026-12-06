@@ -385,4 +385,49 @@ function loadSyncRuntime(opts = {}) {
     }
 }
 
+// 10. Single-day inverted endTime < startTime rejection (15.5) & structured fasting booleans (17.2)
+{
+    const { ctx, signInAs } = loadSyncRuntime({ withLive: true, withCalendar: true });
+    await signInAs('u-time');
+    const { AthosPersonalCalendar: cal, AthosContext: actx } = ctx;
+
+    const invTime = cal.saveEvent({ title: 'Bad Time', date: '2026-07-10', allDay: false, startTime: '18:00', endTime: '09:00' });
+    assert.equal(invTime.ok, false, 'Single-day event with endTime < startTime must be rejected');
+
+    const invDate = cal.saveEvent({ title: 'Bad Date', date: '2026-07-10', endDate: '2026-07-08', allDay: true });
+    assert.equal(invDate.ok, false, 'Event with endDate < date must be rejected');
+
+    const fastObj = actx.translateFastInfo({
+        provider: 'orthocal',
+        entry: { value: { fast_level: 2, fast_level_desc: 'Fast', fast_exception_desc: '', fast_abstentions: ['meat', 'dairy', 'oil'] } }
+    });
+    assert.equal(fastObj.allowMeat, false);
+    assert.equal(fastObj.allowDairy, false);
+    assert.equal(fastObj.allowOil, false);
+    assert.equal(fastObj.noOil, true);
+}
+
+// 11. MealPlan.days cross-device merge by date (17.3) & backup schemaVersion guard (18.1)
+{
+    const { ctx, signInAs } = loadSyncRuntime({ withLive: true, withCalendar: true, withWorkspace: true });
+    await signInAs('u-mp');
+    const { AthosAccount: acc, AthosCore: core, AthosBackup: backup } = ctx;
+
+    const mergedFollows = core.computePureSlotMerge('follows', {
+        monasteries: [], feasts: [], mapMarks: { visited: [], want: [] }, churches: [], recipes: [], newsRead: [],
+        mealPlan: { servings: 4, planStartDate: '2026-12-07', days: [{ date: '2026-12-07', recipeId: 'rec-1', title: 'Φακές' }], checkedItems: ['φακές'] }
+    }, {
+        monasteries: [], feasts: [], mapMarks: { visited: [], want: [] }, churches: [], recipes: [], newsRead: [],
+        mealPlan: { servings: 4, planStartDate: '2026-12-07', days: [{ date: '2026-12-08', recipeId: 'rec-2', title: 'Ρεβίθια' }], checkedItems: ['ρεβίθια'] }
+    }, { localDirtySlots: ['follows'] });
+
+    assert.equal(mergedFollows.mealPlan.days.length, 2, 'mealPlan.days must merge entries across dates');
+    assert.equal(mergedFollows.mealPlan.days[0].date, '2026-12-07');
+    assert.equal(mergedFollows.mealPlan.days[1].date, '2026-12-08');
+    assert.ok(mergedFollows.mealPlan.checkedItems.includes('φακές') && mergedFollows.mealPlan.checkedItems.includes('ρεβίθια'));
+
+    const badVer = backup.importPayload({ schemaVersion: '99.0', followedMonasteries: ['moni-01'] }, 'u-mp', acc.getEpoch());
+    assert.equal(badVer.ok, false, 'Incompatible future schemaVersion must be rejected');
+}
+
 console.log('ALL REGRESSION CHECKS PASSED');

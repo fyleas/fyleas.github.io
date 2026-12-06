@@ -806,6 +806,24 @@
         let activeCat = 'all';
         let extResults = [];
         let extAbort = null;
+        let searchSeq = 0;
+        let extErrorNote = '';
+        const sig = hubAbort ? { signal: hubAbort.signal } : undefined;
+        if (hubAbort) {
+            hubAbort.signal.addEventListener('abort', () => {
+                searchSeq++;
+                if (extAbort) { extAbort.abort(); extAbort = null; }
+            }, { once: true });
+        }
+
+        function safeExternalUrl(rawUrl) {
+            try {
+                const u = new URL(String(rawUrl || '').trim(), window.location.href);
+                return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
+            } catch (e) {
+                return '';
+            }
+        }
 
         try {
             const p = new URLSearchParams(window.location.search);
@@ -1126,9 +1144,10 @@
             const filtered = activeCat === 'all' ? groups : groups.filter((g) => g.key === activeCat);
             const total = filtered.reduce((acc, g) => acc + g.items.length, 0);
             if (statusEl) {
-                statusEl.textContent = total
+                const baseMsg = total
                     ? `Βρέθηκαν ${total} αποτελέσματα σε ${filtered.length} κατηγορίες για «${raw}».`
                     : `Δεν βρέθηκαν τοπικά αποτελέσματα για «${raw}».`;
+                statusEl.textContent = extErrorNote ? `${baseMsg} (${extErrorNote})` : baseMsg;
             }
 
             filtered.forEach((g) => {
@@ -1141,8 +1160,13 @@
                     if (it.cat) card.append(createEl('span', 'hub-card-kicker', it.cat));
                     const h3 = document.createElement('h3');
                     const a = document.createElement('a');
-                    a.href = it.external ? it.url : relToRoot(it.url);
-                    if (it.external) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+                    if (it.external) {
+                        const safeHref = safeExternalUrl(it.url);
+                        a.href = safeHref || '#';
+                        if (safeHref) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+                    } else {
+                        a.href = relToRoot(it.url);
+                    }
                     a.textContent = it.title;
                     h3.append(a);
                     card.append(h3);
@@ -1216,61 +1240,99 @@
             if (raw.length < 2) return;
             if (extAbort) extAbort.abort();
             extAbort = new AbortController();
+            const capSeq = ++searchSeq;
+            const capAbort = extAbort;
             extResults = [];
+            extErrorNote = '';
             if (statusEl) statusEl.textContent = `Ερώτημα σε Crossref & OpenAlex για «${raw}»…`;
             try {
+                const fetchJsonWithErr = async (url, label) => {
+                    try {
+                        const r = await fetch(url, { signal: capAbort.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+                        if (!r.ok) return { ok: false, label, err: `HTTP ${r.status}` };
+                        return { ok: true, label, data: await r.json() };
+                    } catch (e) {
+                        if (e?.name === 'AbortError') return { aborted: true, label };
+                        return { ok: false, label, err: 'network' };
+                    }
+                };
                 const [crRes, oaRes] = await Promise.all([
-                    fetch(`https://api.crossref.org/works?query=${encodeURIComponent(raw)}&rows=5&select=DOI,title,published,URL`, { signal: extAbort.signal, credentials: 'omit' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-                    fetch(`https://api.openalex.org/works?search=${encodeURIComponent(raw)}&per-page=5&select=id,doi,title,publication_year`, { signal: extAbort.signal, credentials: 'omit' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+                    fetchJsonWithErr(`https://api.crossref.org/works?query=${encodeURIComponent(raw)}&rows=5&select=DOI,title,published,URL`, 'Crossref'),
+                    fetchJsonWithErr(`https://api.openalex.org/works?search=${encodeURIComponent(raw)}&per-page=5&select=id,doi,title,publication_year`, 'OpenAlex')
                 ]);
+                if (capSeq !== searchSeq || capAbort.signal.aborted || hubAbort?.signal?.aborted) return;
+                if (extToggle && !extToggle.checked) return;
+
+                const failedLabels = [crRes, oaRes].filter((x) => !x.aborted && !x.ok).map((x) => x.label);
+                if (failedLabels.length) {
+                    extErrorNote = `Προσωρινή αδυναμία επικοινωνίας: ${failedLabels.join(' & ')}`;
+                }
+
                 const seen = new Set();
-                (crRes?.message?.items || []).forEach((it) => {
+                (crRes?.data?.message?.items || []).forEach((it) => {
                     const key = (it.DOI || '').toLowerCase();
                     if (!key || seen.has(key)) return;
+                    const extHref = safeExternalUrl(it.URL || `https://doi.org/${it.DOI}`);
+                    if (!extHref) return;
                     seen.add(key);
                     extResults.push({
                         id: `cr-${key}`,
                         title: Array.isArray(it.title) ? it.title[0] : (it.title || it.DOI),
                         desc: `Crossref · ${it.published?.['date-parts']?.[0]?.[0] || ''}`,
-                        url: it.URL || `https://doi.org/${it.DOI}`,
+                        url: extHref,
                         external: true,
                         libType: 'Βιβλιογραφία',
                         cat: 'Crossref'
                     });
                 });
-                (oaRes?.results || []).forEach((it) => {
+                (oaRes?.data?.results || []).forEach((it) => {
                     const key = (it.doi || it.id || '').toLowerCase();
                     if (!key || seen.has(key)) return;
+                    const extHref = safeExternalUrl(it.doi || it.id);
+                    if (!extHref) return;
                     seen.add(key);
                     extResults.push({
                         id: `oa-${key}`,
                         title: it.title || it.id,
                         desc: `OpenAlex · ${it.publication_year || ''}`,
-                        url: it.doi || it.id,
+                        url: extHref,
                         external: true,
                         libType: 'Βιβλιογραφία',
                         cat: 'OpenAlex'
                     });
                 });
-            } catch (e) {}
-            renderAll();
+            } catch (e) {
+                if (e?.name === 'AbortError' || capSeq !== searchSeq) return;
+                extErrorNote = 'Προσωρινή αδυναμία επικοινωνίας με εξωτερικούς καταλόγους';
+            }
+            if (capSeq === searchSeq && !hubAbort?.signal?.aborted) renderAll();
         }
 
         input.addEventListener('input', () => {
+            searchSeq++;
+            if (extAbort) { extAbort.abort(); extAbort = null; }
             extResults = [];
+            extErrorNote = '';
             renderAll();
-        });
-        extBtn?.addEventListener('click', runExternalCatalogSearch);
+        }, sig);
+        extBtn?.addEventListener('click', runExternalCatalogSearch, sig);
         extToggle?.addEventListener('change', () => {
-            if (extToggle.checked && input.value.trim().length >= 2) runExternalCatalogSearch();
-            else { extResults = []; renderAll(); }
-        });
+            if (extToggle.checked && input.value.trim().length >= 2) {
+                runExternalCatalogSearch();
+            } else {
+                searchSeq++;
+                if (extAbort) { extAbort.abort(); extAbort = null; }
+                extResults = [];
+                extErrorNote = '';
+                renderAll();
+            }
+        }, sig);
         catBtns.forEach((b) => {
             b.addEventListener('click', () => {
                 activeCat = b.dataset.searchCat;
                 catBtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
                 renderAll();
-            });
+            }, sig);
         });
 
         renderAll();

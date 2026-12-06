@@ -162,6 +162,19 @@ def ico_svg(name, size=20):
     )
 
 CREATED = []
+CHANGED_ROUTES = set()
+
+
+def write_if_changed(out_path: Path, content: str) -> bool:
+    if out_path.exists():
+        try:
+            if out_path.read_text(encoding='utf-8') == content:
+                return False
+        except Exception:
+            pass
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(content, encoding='utf-8')
+    return True
 
 
 def esc(val):
@@ -683,7 +696,8 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
     <script defer src="{esc(rel(route, 'js/site.js'))}"></script>
 </body>
 </html>'''
-    out_path.write_text(html_doc, encoding='utf-8')
+    if write_if_changed(out_path, html_doc):
+        CHANGED_ROUTES.add(route)
     CREATED.append((route, title, description))
 
 
@@ -3674,10 +3688,19 @@ def build():
     </div></section>'''
     write_page(evg_route, 'Διαδραστικό Ευαγγέλιο (Γραμματική & Λεξικό)', 'Διαδραστική μελέτη του Πατριαρχικού Κειμένου 1904 ανά λέξη: λήμμα, γραμματική μορφή, λεξικογραφικές σημασίες και προσωπικό λεξιλόγιο.', evg_body, group=evg_route, extra_scripts=live_scripts(evg_route, with_growth_next=True))
 
-    # 12. SITEMAP.XML (Clean Search-Console compliant XML with hreflang + image tags)
+    # 12. SITEMAP.XML (Clean Search-Console compliant XML; preserves unchanged lastmod for reproducible builds)
     from datetime import datetime, timezone
     today_iso = datetime.now(timezone.utc).strftime('%Y-%m-%d')
     rfc_date = datetime.now(timezone.utc).strftime('%a, %d %b %Y %H:%M:%S +0000')
+    existing_sitemap_dates = {}
+    sitemap_path = ROOT / 'sitemap.xml'
+    if sitemap_path.exists():
+        try:
+            sm_prev = sitemap_path.read_text(encoding='utf-8')
+            for m in re.finditer(r'<loc>(.*?)</loc>\s*<lastmod>(.*?)</lastmod>', sm_prev):
+                existing_sitemap_dates[m.group(1)] = m.group(2)
+        except Exception:
+            pass
     urls_xml = []
     daily_routes = {'index.html', 'imerologio/index.html', 'imerologio/anagnosmata/index.html', 'imerologio/nisteies/index.html', 'synaxari/index.html', 'kairos/index.html', 'epikairotita/index.html'}
     featured_imgs = {
@@ -3688,10 +3711,12 @@ def build():
     for r, t, _ in CREATED:
         prio = '1.0' if r == 'index.html' else ('0.8' if r.count('/') == 1 else '0.6')
         freq = 'daily' if r in daily_routes else 'weekly'
+        loc_url = esc(canonical_url(r))
+        lastmod = today_iso if (r in CHANGED_ROUTES or loc_url not in existing_sitemap_dates) else existing_sitemap_dates[loc_url]
         lines_u = [
             '  <url>',
-            f'    <loc>{esc(canonical_url(r))}</loc>',
-            f'    <lastmod>{today_iso}</lastmod>',
+            f'    <loc>{loc_url}</loc>',
+            f'    <lastmod>{lastmod}</lastmod>',
             f'    <changefreq>{freq}</changefreq>',
             f'    <priority>{prio}</priority>',
         ]
@@ -3715,9 +3740,9 @@ def build():
         + '\n'.join(urls_xml)
         + '\n</urlset>\n'
     )
-    (ROOT / 'sitemap.xml').write_text(sitemap, encoding='utf-8')
+    write_if_changed(sitemap_path, sitemap)
 
-    # 12B. FEED.XML (RSS 2.0 Discovery Feed for Readers, Aggregators & Search Engines)
+    # 12B. FEED.XML (RSS 2.0 Discovery Feed; preserves pubDate/lastBuildDate unless feed entries change)
     feed_routes = [
         'index.html', 'imerologio/index.html', 'imerologio/eortes/index.html',
         'imerologio/anagnosmata/index.html', 'imerologio/nisteies/index.html',
@@ -3726,22 +3751,42 @@ def build():
         'kairos/index.html', 'ora-athonos/index.html',
         'kartes/index.html', 'syntages/index.html', 'widgets/index.html', 'proskynitari/index.html', 'aporrito/index.html'
     ]
+    feed_path = ROOT / 'feed.xml'
+    existing_feed_dates = {}
+    existing_feed_build = rfc_date
+    if feed_path.exists():
+        try:
+            fd_prev = feed_path.read_text(encoding='utf-8')
+            m_bd = re.search(r'<lastBuildDate>(.*?)</lastBuildDate>', fd_prev)
+            if m_bd:
+                existing_feed_build = m_bd.group(1)
+            for m in re.finditer(r'<link>(.*?)</link>[\s\S]*?<pubDate>(.*?)</pubDate>', fd_prev):
+                existing_feed_dates[m.group(1)] = m.group(2)
+        except Exception:
+            pass
     created_map = {r: (t, d) for r, t, d in CREATED}
     rss_items = []
+    any_feed_changed = False
     for fr in feed_routes:
         if fr not in created_map:
             continue
         ft, fd = created_map[fr]
         furl = canonical_url(fr)
+        efurl = esc(furl)
+        route_dirty = (fr in CHANGED_ROUTES) or (efurl not in existing_feed_dates)
+        if route_dirty:
+            any_feed_changed = True
+        pub_dt = rfc_date if route_dirty else existing_feed_dates[efurl]
         rss_items.append(
             f'  <item>\n'
             f'    <title>{esc(ft)}</title>\n'
-            f'    <link>{esc(furl)}</link>\n'
-            f'    <guid isPermaLink="true">{esc(furl)}</guid>\n'
-            f'    <pubDate>{rfc_date}</pubDate>\n'
+            f'    <link>{efurl}</link>\n'
+            f'    <guid isPermaLink="true">{efurl}</guid>\n'
+            f'    <pubDate>{pub_dt}</pubDate>\n'
             f'    <description>{esc(fd)}</description>\n'
             f'  </item>'
         )
+    build_dt = rfc_date if any_feed_changed else existing_feed_build
     rss_xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n'
@@ -3750,12 +3795,12 @@ def build():
         f'  <link>{SITE_URL}</link>\n'
         '  <description>Διπλό αγιορείτικο εορτολόγιο, ημερήσια αναγνώσματα, 20 Ιερές Μονές, βυζαντινή ώρα, καιρός, χάρτης, συνταγές και οδηγός προσκυνητή.</description>\n'
         '  <language>el</language>\n'
-        f'  <lastBuildDate>{rfc_date}</lastBuildDate>\n'
+        f'  <lastBuildDate>{build_dt}</lastBuildDate>\n'
         f'  <atom:link href="{SITE_URL}feed.xml" rel="self" type="application/rss+xml"/>\n'
         + '\n'.join(rss_items)
         + '\n</channel>\n</rss>\n'
     )
-    (ROOT / 'feed.xml').write_text(rss_xml, encoding='utf-8')
+    write_if_changed(feed_path, rss_xml)
 
     # 12C. CUSTOM 404.HTML (Not included in sitemap; guides lost visitors back cleanly)
     not_found_html = f'''<!DOCTYPE html>

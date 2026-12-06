@@ -1191,7 +1191,7 @@
                     const calWarn = sensorAccuracy > 25 ? ' (συνιστάται βαθμονόμηση κίνησης «8»)' : ' (καλή βαθμονόμηση)';
                     compassAccuracyNote.textContent = `Αισθητήρας ±${Math.round(sensorAccuracy)}°${calWarn}`;
                 } else {
-                    compassAccuracyNote.textContent = headingMode === 'absolute' ? 'Απόλυτος αισθητήρας (καλή)' : 'Μαγνητικός αισθητήρας (κινήστε σε σχήμα 8 αν αποκλίνει)';
+                    compassAccuracyNote.textContent = headingMode === 'absolute' ? 'Απόλυτος αισθητήρας (άγνωστη ακρίβεια)' : 'Μαγνητικός αισθητήρας (κινήστε σε σχήμα 8 αν αποκλίνει)';
                 }
             }
 
@@ -1398,7 +1398,10 @@
                         });
                         renderLocationSummaryOnly(false); // No marker wipe or forced pan on watch ticks!
                     },
-                    () => {},
+                    (err) => {
+                        if (locAbort.signal.aborted) return;
+                        if (statusEl) statusEl.textContent = `Προσωρινή απώλεια ή σφάλμα GPS περιήγησης (${err?.message || 'άρνηση/timeout'}).`;
+                    },
                     { enableHighAccuracy: true, maximumAge: 10000 }
                 );
                 walkStartBtn.disabled = true;
@@ -1462,9 +1465,11 @@
                         return;
                     }
                     wakeLockRef = wl;
-                    wakeLockRef.addEventListener('release', () => {
-                        wakeLockRef = null;
-                        wakeLockBtn.textContent = 'Διατήρηση οθόνης ενεργής';
+                    wl.addEventListener('release', () => {
+                        if (wakeLockRef === wl) {
+                            wakeLockRef = null;
+                            if (!locAbort.signal.aborted) wakeLockBtn.textContent = 'Διατήρηση οθόνης ενεργής';
+                        }
                     });
                     wakeLockBtn.textContent = 'Οθόνη ενεργή ✓ (πατήστε για λήξη)';
                 } catch (e) {}

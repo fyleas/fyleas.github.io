@@ -663,7 +663,7 @@
                 const okTime = meta.mins <= maxPrepMins;
                 const okIngs = !selectedIngs.size || Array.from(selectedIngs).some((k) => meta.ings.some((ing) => ing.k === k));
                 const okExcl = !excludedAllergens.size || !meta.allergens.some((al) => excludedAllergens.has(al));
-                const okFast = activeCat !== 'all' || recipeFitsCurrentFast(c);
+                const okFast = recipeFitsCurrentFast(c);
                 const okAthos = !athosMode || !isMeatRecipe(c, meta);
                 const visible = okCat && okTime && okIngs && okExcl && okFast && okAthos;
                 c.hidden = !visible;
@@ -1957,17 +1957,20 @@
         const MEAL_PLAN_KEY = 'athos-meal-plan-v1';
 
         function saveRecipeToMealPlan(recipe, targetDate) {
-            if (!acc || !acc.requireAuth('save-meal-plan')) return false;
+            if (!acc || !acc.requireAuth('save-meal-plan')) return { ok: false, error: 'login-required' };
             const todayK = ctx.athensDateKey(new Date());
             const dateK = ctx.isValidDateKey?.(targetDate) ? targetDate : todayK;
             const raw = acc.readKey(MEAL_PLAN_KEY, null);
             const baseStartK = (raw && typeof raw === 'object' && ctx.isValidDateKey?.(raw.planStartDate))
                 ? raw.planStartDate
                 : dateK;
-            const days = (raw && typeof raw === 'object' && Array.isArray(raw.days))
+            const existingOther = (raw && typeof raw === 'object' && Array.isArray(raw.days))
                 ? raw.days.filter((x) => x && x.recipeId && x.date && x.date !== dateK)
                 : [];
-            days.push({ date: dateK, recipeId: recipe.id, title: recipe.title });
+            if (existingOther.length >= 7) {
+                return { ok: false, error: 'Το εβδομαδιαίο πλάνο έχει ήδη 7 καταχωρημένες ημέρες. Αφαιρέστε μία από τις Συνταγές (/syntages/) για να προσθέσετε νέα.' };
+            }
+            const days = [...existingOther, { date: dateK, recipeId: recipe.id, title: recipe.title }];
             days.sort((a, b) => String(a.date).localeCompare(String(b.date)));
             const clean = {
                 servings: Math.max(1, Math.min(10, Number(raw?.servings) || 4)),
@@ -1976,11 +1979,14 @@
                 checkedItems: Array.isArray(raw?.checkedItems) ? raw.checkedItems.slice(0, 80) : []
             };
             const res = acc.writeKey(MEAL_PLAN_KEY, clean, 'follows');
-            if (!res || !res.ok) return false;
-            return dateK;
+            if (!res || !res.ok) return { ok: false, error: res?.error || 'Αποτυχία αποθήκευσης στο πλάνο.' };
+            return { ok: true, date: dateK };
         }
 
         function inferFastingFromDom(calPref) {
+            // Prefer structured fasting calculation from AthosContext over HTML text scraping (17.2)
+            const structured = ctx.getRenderedFastInfo?.(calPref);
+            if (structured) return structured;
             const cardSel = calPref === 'new' ? '#newDayCard [data-day-fast]' : '#oldDayCard [data-day-fast]';
             const fastBox = qs(cardSel) || qs('#oldDayCard [data-day-fast]') || qs('#newDayCard [data-day-fast]');
             const rawTxt = (fastBox?.textContent || '').trim();
@@ -2049,9 +2055,14 @@
                 actionStatus.setAttribute('aria-live', 'polite');
 
                 addBtn.addEventListener('click', () => {
-                    const savedDate = saveRecipeToMealPlan(rec, targetK);
-                    if (!savedDate) return;
-                    const formatted = ctx.formatGreekDate(savedDate, false);
+                    const saveRes = saveRecipeToMealPlan(rec, targetK);
+                    if (!saveRes || !saveRes.ok) {
+                        if (saveRes?.error && saveRes.error !== 'login-required') {
+                            actionStatus.textContent = saveRes.error;
+                        }
+                        return;
+                    }
+                    const formatted = ctx.formatGreekDate(saveRes.date, false);
                     if (Ico) Ico.setCardStatus(addBtn, `Προστέθηκε (${formatted})`);
                     actionStatus.textContent = `Προστέθηκε στο πλάνο ημέρας (${formatted}).`;
                 });
