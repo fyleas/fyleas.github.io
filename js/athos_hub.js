@@ -521,9 +521,13 @@
 
             let monData = null;
             try {
-                const res = await fetch(relToRoot('data/monasteries.json'));
+                const res = await fetch(relToRoot('data/monasteries.json'), hubAbort ? { signal: hubAbort.signal } : undefined);
+                if (hubAbort?.signal?.aborted) return;
                 if (res.ok) monData = await res.json();
-            } catch (e) {}
+            } catch (e) {
+                if (e?.name === 'AbortError') return;
+            }
+            if (hubAbort?.signal?.aborted) return;
 
             const allInstitutions = monData
                 ? [...(monData.monasteries || []), ...(monData.sketes || [])]
@@ -589,7 +593,7 @@
             });
         }
 
-        window.addEventListener('athos:follows-updated', renderFollowedDashboard);
+        window.addEventListener('athos:follows-updated', renderFollowedDashboard, hubAbort ? { signal: hubAbort.signal } : undefined);
         renderFollowedDashboard();
     }
 
@@ -1820,6 +1824,11 @@
             document.body.prepend(bar);
         }
 
+        if (swSupported && navigator.serviceWorker?.controller && window.AthosAccount) {
+            try {
+                navigator.serviceWorker.controller.postMessage({ type: 'SET_PACK_SCOPE', scope: window.AthosAccount.getScope() });
+            } catch (e) {}
+        }
         if (swSupported && !swRegistered) {
             swRegistered = true;
             navigator.serviceWorker.register(relToRoot('sw.js'), { scope: relToRoot('') })

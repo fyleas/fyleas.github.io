@@ -154,14 +154,26 @@
         });
         const tz = validateIanaTz(raw.tz);
         const endDate = isStrictlyValidCivilDate(raw.endDate) && raw.endDate >= raw.date ? raw.endDate : '';
+        const nextRev = (Number(prevRev) || Number(raw.updatedRev) || 0) + 1;
+        const prevEvent = arguments.length > 2 ? arguments[2] : null;
+        const prevFr = prevEvent?.fieldRevs && typeof prevEvent.fieldRevs === 'object' ? prevEvent.fieldRevs : {};
+        const normEndDate = endDate;
+        const normStart = allDay ? '' : startTime;
+        const normEnd = allDay ? '' : endTime;
+        const fieldRevs = {
+            title: prevEvent && prevEvent.title === title ? (Number(prevFr.title) || 1) : nextRev,
+            date: prevEvent && prevEvent.date === raw.date && (prevEvent.endDate || '') === normEndDate ? (Number(prevFr.date) || 1) : nextRev,
+            time: prevEvent && Boolean(prevEvent.allDay) === allDay && (prevEvent.startTime || '') === normStart && (prevEvent.endTime || '') === normEnd ? (Number(prevFr.time) || 1) : nextRev,
+            meta: prevEvent && prevEvent.category === category && prevEvent.color === color && prevEvent.recurrence === recurrence ? (Number(prevFr.meta) || 1) : nextRev
+        };
         return {
             id,
             title,
             date: raw.date,
-            endDate,
+            endDate: normEndDate,
             allDay,
-            startTime: allDay ? '' : startTime,
-            endTime: allDay ? '' : endTime,
+            startTime: normStart,
+            endTime: normEnd,
             tz,
             category,
             color,
@@ -169,7 +181,8 @@
             exceptions,
             overrides,
             sourceRef: typeof raw.sourceRef === 'string' ? raw.sourceRef.slice(0, 64) : '',
-            updatedRev: (Number(prevRev) || Number(raw.updatedRev) || 0) + 1
+            updatedRev: nextRev,
+            fieldRevs
         };
     }
 
@@ -202,7 +215,7 @@
         if (raw.endDate && isStrictlyValidCivilDate(raw.endDate) && isStrictlyValidCivilDate(raw.date) && raw.endDate < raw.date) {
             return { ok: false, error: 'Η ημερομηνία λήξης δεν μπορεί να προηγείται της ημερομηνίας έναρξης.' };
         }
-        const clean = sanitizeEvent(raw, idx >= 0 ? existingList[idx].updatedRev : 0);
+        const clean = sanitizeEvent(raw, idx >= 0 ? existingList[idx].updatedRev : 0, idx >= 0 ? existingList[idx] : null);
         if (!clean) return { ok: false, error: 'Ελέγξτε τον τίτλο και την ημερομηνία (έγκυρη πολιτική ημερομηνία).' };
         if (!clean.allDay && (!clean.endDate || clean.endDate === clean.date) && clean.endTime < clean.startTime) {
             return { ok: false, error: 'Η ώρα λήξης δεν μπορεί να είναι νωρίτερα από την ώρα έναρξης την ίδια ημέρα (ορίστε επόμενη ημερομηνία λήξης).' };
@@ -1843,5 +1856,6 @@
         window.AthosPageNav.onUnmount('calendar', cleanupCalendarModule);
     } else {
         (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['calendar', mountCalendarModule]);
+        (window.__ATHOS_UNMOUNTS = window.__ATHOS_UNMOUNTS || []).push(['calendar', cleanupCalendarModule]);
     }
 })();

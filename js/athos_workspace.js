@@ -887,38 +887,66 @@
             return { ok: false, error: 'Το αρχείο JSON δεν περιέχει αναγνωρισμένα δεδομένα προσκυνηταρίου.' };
         }
 
-        // Snapshot every storage key + dirty slots before any mutation for atomic rollback
+        // Snapshot every storage key + dirty slots before any mutation for verified rollback (F-33)
+        acc.cancelPendingSync();
         const MISSING = Symbol('missing');
         const snapKeys = new Map();
         BACKUP_TOUCHED_KEYS.forEach((k) => {
             snapKeys.set(k, acc.readKey(k, MISSING));
         });
         const snapDirty = acc.readDirtySlots();
+        let importedCount = 0;
+        let skippedCount = 0;
+        const skippedReasons = [];
 
         const rollback = () => {
+            let rollbackOk = true;
             BACKUP_TOUCHED_KEYS.forEach((k) => {
                 const prev = snapKeys.get(k);
-                if (prev === MISSING) acc.removeKey(k, false);
-                else acc.writeKey(k, prev, null);
+                if (prev === MISSING) {
+                    acc.removeKey(k);
+                } else {
+                    const rw = acc.writeKey(k, prev, null);
+                    if (!rw || rw.ok === false) rollbackOk = false;
+                }
             });
             acc.saveDirtySlots(snapDirty);
+            return rollbackOk;
         };
 
         const ensureWrite = (res) => {
             if (!res || res.ok === false) {
                 throw new Error(res?.error || 'Αποτυχία εγγραφής κατά την εισαγωγή αντιγράφου.');
             }
+            importedCount++;
         };
 
         try {
             if (isPlainObj(data.profile)) ensureWrite(saveProfile(data.profile, false));
             const curLib = lib || window.AthosLibrary;
             if (Array.isArray(data.library) && curLib) {
-                for (const it of data.library.slice(0, 100)) {
-                    if (!isPlainObj(it) || !String(it.title || '').trim()) continue;
+                for (let li = 0; li < data.library.length; li++) {
+                    const it = data.library[li];
+                    if (li >= 100) {
+                        skippedCount++;
+                        if (!skippedReasons.includes('όριο 100 σελιδοδεικτών')) skippedReasons.push('όριο 100 σελιδοδεικτών');
+                        continue;
+                    }
+                    if (!isPlainObj(it) || !String(it.title || '').trim()) {
+                        skippedCount++;
+                        if (!skippedReasons.includes('μη έγκυρος σελιδοδείκτης')) skippedReasons.push('μη έγκυρος σελιδοδείκτης');
+                        continue;
+                    }
                     const r = curLib.save(it);
-                    if (r && r.ok === false && r.error && !r.error.includes('όριο των 100')) {
-                        ensureWrite(r);
+                    if (r && r.ok === false) {
+                        if (r.error && r.error.includes('όριο των 100')) {
+                            skippedCount++;
+                            if (!skippedReasons.includes('όριο 100 σελιδοδεικτών')) skippedReasons.push('όριο 100 σελιδοδεικτών');
+                        } else {
+                            ensureWrite(r);
+                        }
+                    } else {
+                        importedCount++;
                     }
                 }
             }
@@ -942,11 +970,28 @@
             if (Array.isArray(data.personalFeasts)) ensureWrite(savePersonalFeasts(data.personalFeasts.filter((f) => isPlainObj(f) && f.mmdd)));
             if (Array.isArray(data.familyFeasts)) ensureWrite(acc.writeKey(KEYS.familyFeasts, data.familyFeasts.filter((f) => isPlainObj(f)).slice(0, 40)));
             if (Array.isArray(data.personalEvents) && window.AthosPersonalCalendar) {
-                for (const ev of data.personalEvents.slice(0, 150)) {
-                    if (!isPlainObj(ev)) continue;
+                for (let ei = 0; ei < data.personalEvents.length; ei++) {
+                    const ev = data.personalEvents[ei];
+                    if (ei >= 150) {
+                        skippedCount++;
+                        if (!skippedReasons.includes('όριο 150 συμβάντων')) skippedReasons.push('όριο 150 συμβάντων');
+                        continue;
+                    }
+                    if (!isPlainObj(ev)) {
+                        skippedCount++;
+                        if (!skippedReasons.includes('μη έγκυρο συμβάν')) skippedReasons.push('μη έγκυρο συμβάν');
+                        continue;
+                    }
                     const r = window.AthosPersonalCalendar.saveEvent(ev);
-                    if (r && r.ok === false && r.error && !r.error.includes('όριο των 150') && !r.error.includes('τίτλο')) {
-                        ensureWrite(r);
+                    if (r && r.ok === false) {
+                        if (r.error && (r.error.includes('όριο των 150') || r.error.includes('τίτλο') || r.error.includes('ώρα λήξης'))) {
+                            skippedCount++;
+                            if (!skippedReasons.includes(r.error)) skippedReasons.push(r.error);
+                        } else {
+                            ensureWrite(r);
+                        }
+                    } else {
+                        importedCount++;
                     }
                 }
             }
@@ -960,6 +1005,7 @@
             if (isPlainObj(data.tripPlan) && window.AthosPlan) {
                 const r = window.AthosPlan.setPlan(data.tripPlan);
                 if (r && r.ok === false) ensureWrite(r);
+                else importedCount++;
             }
             if (Array.isArray(data.tripsHistory)) ensureWrite(acc.writeKey(KEYS.tripsHistory, data.tripsHistory.filter((x) => isPlainObj(x)).slice(0, 10), 'trips'));
             if (isPlainObj(data.studyPlanner) && Array.isArray(data.studyPlanner.activeDays)) {
@@ -976,10 +1022,17 @@
             if (isPlainObj(data.pilgrimageReadiness) && Array.isArray(data.pilgrimageReadiness.tasks)) {
                 ensureWrite(acc.writeKey('athos-pilgrimage-readiness-v1', data.pilgrimageReadiness, null));
             }
-            return { ok: true };
+            return { ok: true, importedCount, skippedCount, skippedReasons };
         } catch (writeErr) {
-            rollback();
-            return { ok: false, error: writeErr?.message || 'Αποτυχία εγγραφής — επαναφέρθηκαν τα προηγούμενα δεδομένα.', rolledBack: true };
+            const rbOk = rollback();
+            return {
+                ok: false,
+                error: rbOk
+                    ? (writeErr?.message || 'Αποτυχία εγγραφής — επαναφέρθηκαν τα προηγούμενα δεδομένα.')
+                    : 'Κρίσιμο σφάλμα αποθήκευσης: μερική αποτυχία επαναφοράς (ελέγξτε τη μνήμη browser).',
+                rolledBack: rbOk,
+                rollbackFailed: !rbOk
+            };
         }
     }
 
@@ -2214,7 +2267,9 @@
                     }
                     renderAllWorkspacePanels();
                     window.dispatchEvent(new CustomEvent('athos:study-updated'));
-                    setSyncBadge('Εισήχθησαν επιτυχώς όλα τα δεδομένα από το αντίγραφο JSON ✓');
+                    setSyncBadge(res.skippedCount > 0
+                        ? `Εισήχθησαν ${res.importedCount} στοιχεία · Παραλείφθηκαν ${res.skippedCount} (${res.skippedReasons.slice(0, 2).join(', ')}).`
+                        : `Εισήχθησαν επιτυχώς ${res.importedCount} στοιχεία/ενότητες από το αντίγραφο JSON ✓`);
                 } catch (err) {
                     setSyncBadge('Μη έγκυρο αρχείο αντιγράφου JSON.');
                 }
@@ -3686,5 +3741,6 @@
         window.AthosPageNav.onUnmount('workspace', cleanupWorkspace);
     } else {
         (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['workspace', mountWorkspace]);
+        (window.__ATHOS_UNMOUNTS = window.__ATHOS_UNMOUNTS || []).push(['workspace', cleanupWorkspace]);
     }
 })();

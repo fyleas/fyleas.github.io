@@ -6,23 +6,42 @@ const MAX_MEDIA_ENTRIES = 80;
 const PACK_PREFIX = 'athos-pilgrim-pack-';
 const LEGACY_PACK_CACHE = 'athos-pilgrim-pack-v1';
 const NET_TIMEOUT_MS = 6500;
+let activePackScope = 'guest';
+let packJobSeq = 0;
 
-function packCacheName(scope) {
-    const clean = String(scope || 'guest').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'guest';
-    return `${PACK_PREFIX}${clean}-v1`;
+function normalizePackScope(scope) {
+    return String(scope || 'guest').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'guest';
 }
 
+function packCacheName(scope) {
+    return `${PACK_PREFIX}${normalizePackScope(scope)}-v1`;
+}
+
+// Strict per-account pack cache lookup (F-35: NEVER cross-reads another UID's pack cache)
 async function matchAnyPackCache(reqOrUrl, opts) {
     try {
-        const keys = await caches.keys();
-        const packKeys = keys.filter((k) => k === LEGACY_PACK_CACHE || k.startsWith(PACK_PREFIX));
-        for (const k of packKeys) {
-            const hit = await caches.match(reqOrUrl, { ...(opts || {}), cacheName: k });
-            if (hit) return hit;
+        const scopedName = packCacheName(activePackScope);
+        const scopedHit = await caches.match(reqOrUrl, { ...(opts || {}), cacheName: scopedName });
+        if (scopedHit) return scopedHit;
+        if (activePackScope === 'guest') {
+            return await caches.match(reqOrUrl, { ...(opts || {}), cacheName: LEGACY_PACK_CACHE });
         }
     } catch (e) {}
     return null;
 }
+
+const CORE_PRECACHE_SET = new Set([
+    './',
+    './index.html',
+    './css/style.css',
+    './js/site.js',
+    './js/athos_icons.js',
+    './js/athos_account.js',
+    './js/athos_core_sync.js',
+    './js/athos_live.js',
+    './data/eortologio-gr.js',
+    './manifest.webmanifest'
+]);
 
 const PRECACHE_URLS = [
     './',
@@ -138,10 +157,14 @@ async function putBoundedMedia(req, res) {
 }
 
 self.addEventListener('install', (event) => {
+    const coreUrls = PRECACHE_URLS.filter((u) => CORE_PRECACHE_SET.has(u));
+    const optionalUrls = PRECACHE_URLS.filter((u) => !CORE_PRECACHE_SET.has(u));
     event.waitUntil(
-        caches.open(SHELL_CACHE).then((cache) => Promise.allSettled(
-            PRECACHE_URLS.map((u) => cache.add(u).catch(() => null))
-        ))
+        caches.open(SHELL_CACHE).then(async (cache) => {
+            // Mandatory core shell resources MUST succeed so broken builds cannot activate (F-36)
+            await cache.addAll(coreUrls);
+            await Promise.allSettled(optionalUrls.map((u) => cache.add(u).catch(() => null)));
+        })
     );
 });
 
@@ -229,6 +252,15 @@ self.addEventListener('message', (event) => {
         return;
     }
 
+    if (data.type === 'SET_PACK_SCOPE') {
+        const nextScope = normalizePackScope(data.scope);
+        if (nextScope !== activePackScope) {
+            packJobSeq++; // Abort any in-flight pack build belonging to prior account (F-05)
+            activePackScope = nextScope;
+        }
+        return;
+    }
+
     if (data.type === 'CACHE_PACK' && Array.isArray(data.urls)) {
         const cleanUrls = [];
         const seen = new Set();
@@ -242,15 +274,27 @@ self.addEventListener('message', (event) => {
             } catch (e) {}
             if (cleanUrls.length >= 80) break;
         }
-        const targetCacheName = packCacheName(data.scope);
+        const capScope = normalizePackScope(data.scope);
+        activePackScope = capScope;
+        const myJob = ++packJobSeq;
+        const targetCacheName = packCacheName(capScope);
         event.waitUntil((async () => {
             try {
                 const cache = await caches.open(targetCacheName);
                 let okCount = 0;
                 const failed = [];
+                let cancelled = false;
                 for (const u of cleanUrls) {
+                    if (myJob !== packJobSeq) {
+                        cancelled = true;
+                        break;
+                    }
                     try {
                         const r = await fetch(u, { cache: 'reload' });
+                        if (myJob !== packJobSeq) {
+                            cancelled = true;
+                            break;
+                        }
                         if (r && r.ok) {
                             await cache.put(u, r);
                             okCount++;
@@ -263,9 +307,10 @@ self.addEventListener('message', (event) => {
                 }
                 if (port) {
                     port.postMessage({
-                        ok: okCount === cleanUrls.length && cleanUrls.length > 0,
-                        partial: okCount > 0 && failed.length > 0,
-                        count: okCount,
+                        ok: !cancelled && okCount === cleanUrls.length && cleanUrls.length > 0,
+                        cancelled,
+                        partial: !cancelled && okCount > 0 && failed.length > 0,
+                        count: cancelled ? 0 : okCount,
                         total: cleanUrls.length,
                         failed
                     });
@@ -278,11 +323,13 @@ self.addEventListener('message', (event) => {
     }
 
     if (data.type === 'CLEAR_PACK') {
-        const targetCacheName = packCacheName(data.scope);
+        const capScope = normalizePackScope(data.scope);
+        packJobSeq++; // Abort any running CACHE_PACK immediately (F-05)
+        const targetCacheName = packCacheName(capScope);
         event.waitUntil(
             Promise.all([
                 caches.delete(targetCacheName).catch(() => false),
-                caches.delete(LEGACY_PACK_CACHE).catch(() => false)
+                capScope === 'guest' ? caches.delete(LEGACY_PACK_CACHE).catch(() => false) : Promise.resolve(false)
             ])
                 .then(([okScoped, okLegacy]) => caches.has(targetCacheName).catch(() => false).then((stillThere) => {
                     if (port) port.postMessage({ ok: Boolean(okScoped || okLegacy || !stillThere) });

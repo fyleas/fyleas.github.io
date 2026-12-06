@@ -261,6 +261,7 @@
         let compassLineLayer = null;
         let compassPolyline = null;
         let compassTargetPin = null;
+        let lastLineSig = '';
         let userMarker = null;
         let userAccCircle = null;
         let followGpsView = false;
@@ -1121,6 +1122,9 @@
 
         function drawCompassTargetLine(target) {
             if (!compassLineLayer || !window.L || !target) return;
+            const sig = `${activePos.lat.toFixed(6)}|${activePos.lon.toFixed(6)}|${target.id}|${target.lat.toFixed(6)}|${target.lon.toFixed(6)}`;
+            if (sig === lastLineSig && compassPolyline && compassLineLayer.hasLayer(compassPolyline)) return;
+            lastLineSig = sig;
             const pts = [[activePos.lat, activePos.lon], [target.lat, target.lon]];
             if (compassPolyline && compassLineLayer.hasLayer(compassPolyline)) {
                 compassPolyline.setLatLngs(pts);
@@ -1147,8 +1151,8 @@
 
         function applyMapRotation(deg) {
             if (!mapRotator) return;
-            // Temporarily hold North-up (0 deg) during interactive map-click picking so Leaflet click coords never drift (F-14)
-            if (autoRotateMap && !pickTargetMode) {
+            // Temporarily hold North-up (0 deg) during interactive map-click picking OR when heading is relative (F-13/F-14)
+            if (autoRotateMap && !pickTargetMode && headingMode !== 'relative') {
                 mapBearing = ((Math.round(deg) % 360) + 360) % 360;
                 mapRotator.style.transform = `rotate(${-mapBearing}deg)`;
             } else {
@@ -1163,20 +1167,21 @@
                 if (compassManualRange) compassManualRange.value = String(currentHeading);
             }
             const hDeg = currentHeading;
-            const dirFull = fullDirectionLabel(hDeg);
+            const isRelativeOnly = headingMode === 'relative';
+            const dirFull = isRelativeOnly ? 'Σχετική γωνία' : fullDirectionLabel(hDeg);
             const headingStr = `${hDeg}° ${dirFull}`;
 
             if (compassDegreeBadge) compassDegreeBadge.textContent = headingStr;
             if (hudCompassHeading) hudCompassHeading.textContent = headingStr;
-            if (compassDialRing) compassDialRing.style.transform = `rotate(${-hDeg}deg)`;
-            if (hudCompassRing) hudCompassRing.style.transform = `rotate(${-hDeg}deg)`;
+            if (compassDialRing) compassDialRing.style.transform = isRelativeOnly ? '' : `rotate(${-hDeg}deg)`;
+            if (hudCompassRing) hudCompassRing.style.transform = isRelativeOnly ? '' : `rotate(${-hDeg}deg)`;
 
             if (compassNorthType) {
                 compassNorthType.textContent = headingMode === 'absolute'
                     ? 'Γεωγραφικός / Αληθής Βορράς'
                     : headingMode === 'magnetic'
                         ? 'Μαγνητικός Βορράς'
-                        : headingMode === 'relative'
+                        : isRelativeOnly
                             ? 'Σχετικός προσανατολισμός (όχι απόλυτος Βορράς)'
                             : 'Χειροκίνητη προσομοίωση (Υπολογιστής)';
             }
@@ -1185,8 +1190,8 @@
                 if (headingMode === 'manual') {
                     const gpsAccTxt = Number.isFinite(activePos.accuracy) ? ` · GPS ±${Math.round(activePos.accuracy)} μ.` : '';
                     compassAccuracyNote.textContent = `Χειροκίνητος έλεγχος${gpsAccTxt}`;
-                } else if (headingMode === 'relative') {
-                    compassAccuracyNote.textContent = 'Μόνο σχετική κλίση συσκευής — δεν παρέχεται αληθής/μαγνητικός Βορράς';
+                } else if (isRelativeOnly) {
+                    compassAccuracyNote.textContent = 'Μόνο σχετική κλίση συσκευής — το βέλος κατεύθυνσης απενεργοποιήθηκε (δεν παρέχεται Βορράς)';
                 } else if (typeof sensorAccuracy === 'number' && Number.isFinite(sensorAccuracy) && sensorAccuracy > 0) {
                     const calWarn = sensorAccuracy > 25 ? ' (συνιστάται βαθμονόμηση κίνησης «8»)' : ' (καλή βαθμονόμηση)';
                     compassAccuracyNote.textContent = `Αισθητήρας ±${Math.round(sensorAccuracy)}°${calWarn}`;
@@ -1201,8 +1206,12 @@
                     const spdTxt = Number.isFinite(gpsSpeedKmh) ? ` · ${gpsSpeedKmh.toFixed(1)} km/h` : '';
                     compassMovementNote.textContent = `${mvDeg}° ${fullDirectionLabel(mvDeg)}${spdTxt}`;
                     if (compassMoveArrow) {
-                        compassMoveArrow.hidden = false;
-                        compassMoveArrow.style.transform = `rotate(${Math.round((mvDeg - hDeg + 360) % 360)}deg)`;
+                        if (isRelativeOnly) {
+                            compassMoveArrow.hidden = true;
+                        } else {
+                            compassMoveArrow.hidden = false;
+                            compassMoveArrow.style.transform = `rotate(${Math.round((mvDeg - hDeg + 360) % 360)}deg)`;
+                        }
                     }
                 } else {
                     compassMovementNote.textContent = activePos.source === 'gps' ? 'Σταθερή θέση (κινηθείτε για ένδειξη πορείας)' : 'Αναμονή GPS';
@@ -1217,14 +1226,24 @@
             const dist = haversineKm(activePos.lat, activePos.lon, target.lat, target.lon);
             const brg = bearingDeg(activePos.lat, activePos.lon, target.lat, target.lon);
             const targetRelRot = (brg - hDeg + 360) % 360;
-            if (compassNeedle) compassNeedle.style.transform = `rotate(${Math.round(targetRelRot)}deg)`;
-            if (hudCompassDestArrow) hudCompassDestArrow.style.transform = `rotate(${Math.round(targetRelRot)}deg)`;
-            if (hudCompassDest) hudCompassDest.textContent = `${target.name}: ${Math.round(brg)}° ${bearingLabel(brg)} · ${dist.toFixed(1)} χλμ`;
+            if (compassNeedle) {
+                compassNeedle.hidden = isRelativeOnly;
+                if (!isRelativeOnly) compassNeedle.style.transform = `rotate(${Math.round(targetRelRot)}deg)`;
+            }
+            if (hudCompassDestArrow) {
+                hudCompassDestArrow.hidden = isRelativeOnly;
+                if (!isRelativeOnly) hudCompassDestArrow.style.transform = `rotate(${Math.round(targetRelRot)}deg)`;
+            }
+            if (hudCompassDest) {
+                hudCompassDest.textContent = isRelativeOnly
+                    ? `${target.name}: ${Math.round(brg)}° ${bearingLabel(brg)} (χωρίς αληθή Βορρά) · ${dist.toFixed(1)} χλμ`
+                    : `${target.name}: ${Math.round(brg)}° ${bearingLabel(brg)} · ${dist.toFixed(1)} χλμ`;
+            }
             if (compassOut) {
                 const refSuffix = sensorRefMode === 'magnetic'
-                    ? ' · Μαγνητικός αισθητήρας'
-                    : sensorRefMode === 'relative'
-                        ? ' · Σχετικός προσανατολισμός (χωρίς απόλυτο Βορρά)'
+                    ? ' · Μαγνητικός αισθητήρας (προσεγγιστική)'
+                    : isRelativeOnly
+                        ? ' · Σχετικός αισθητήρας χωρίς Βορρά (βέλος ανενεργό)'
                         : '';
                 compassOut.textContent = `Προορισμός «${target.name}»: ${Math.round(brg)}° (${fullDirectionLabel(brg)}) · Ευθεία απόσταση ${dist.toFixed(1)} χλμ${refSuffix}. (Ενδεικτική κατεύθυνση — δεν αποτελεί μονοπάτι.)`;
             }
@@ -1324,8 +1343,13 @@
             if (typeof coords.speed === 'number' && Number.isFinite(coords.speed) && coords.speed >= 0) {
                 gpsSpeedKmh = coords.speed * 3.6;
                 if (coords.speed < 0.4) {
+                    // Explicitly stationary — do NOT fall through into noisy displacement fallback (F-15)
                     gpsMoveHeading = null;
-                } else if (typeof coords.heading === 'number' && Number.isFinite(coords.heading) && !Number.isNaN(coords.heading)) {
+                    prevGpsCoord = { lat: coords.latitude, lon: coords.longitude };
+                    prevGpsTs = nowTs;
+                    return;
+                }
+                if (typeof coords.heading === 'number' && Number.isFinite(coords.heading) && !Number.isNaN(coords.heading)) {
                     gpsMoveHeading = coords.heading;
                 }
             } else if (!hasGoodAcc) {
@@ -1509,9 +1533,10 @@
                     const isAbs = ev.type === 'deviceorientationabsolute' || ev.absolute === true;
                     if (isAbs) gotAbsolute = true;
                     if (!hasWebkit && !isAbs && gotAbsolute) return;
+                    const scrAngle = Number(window.screen?.orientation?.angle ?? window.orientation ?? 0) || 0;
                     const h = hasWebkit
                         ? ev.webkitCompassHeading
-                        : (typeof ev.alpha === 'number' && Number.isFinite(ev.alpha) ? (360 - ev.alpha) % 360 : null);
+                        : (typeof ev.alpha === 'number' && Number.isFinite(ev.alpha) ? (((360 - ev.alpha) + scrAngle + 360) % 360) : null);
                     if (h !== null && Number.isFinite(h)) {
                         const refKind = isAbs ? 'absolute' : (hasWebkit ? 'magnetic' : 'relative');
                         headingMode = refKind;
@@ -1538,7 +1563,7 @@
             if (extAbort.church) extAbort.church.abort();
             extAbort.church = new AbortController();
 
-            if (churchStatus) churchStatus.textContent = `Αναζήτηση Ορθοδόξων ναών εντός ${radM / 1000} χλμ (OpenStreetMap)…`;
+            if (churchStatus) churchStatus.textContent = `Αναζήτηση Ορθοδόξων ναών εντός ${radM / 1000} χλμ (OpenStreetMap — αποστολή στρογγυλεμένων συντεταγμένων χωρίς cookies)…`;
             if (churchList) churchList.replaceChildren();
 
             const query = `[out:json][timeout:18];nwr(around:${radM},${capLat.toFixed(4)},${capLon.toFixed(4)})["amenity"="place_of_worship"]["religion"="christian"]["denomination"~"^(orthodox|greek_orthodox)$"];out center 30;`;
@@ -1732,7 +1757,7 @@
             if (extAbort.weather) extAbort.weather.abort();
             extAbort.weather = new AbortController();
 
-            weatherGeoOut.textContent = 'Ανάκτηση πρόγνωσης Open-Meteo…';
+            weatherGeoOut.textContent = 'Ανάκτηση πρόγνωσης Open-Meteo (στρογγυλεμένες συντεταγμένες χωρίς cookies/λογαριασμό)…';
             try {
                 const url = `https://api.open-meteo.com/v1/forecast?latitude=${rLat}&longitude=${rLon}&current=temperature_2m,wind_speed_10m&daily=temperature_2m_min,temperature_2m_max,precipitation_probability_max&timezone=auto&forecast_days=1`;
                 const res = await fetch(url, { signal: extAbort.weather.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
@@ -2351,6 +2376,7 @@
                 compassLineLayer = null;
                 compassPolyline = null;
                 compassTargetPin = null;
+                lastLineSig = '';
                 userMarker = null;
                 userAccCircle = null;
             }

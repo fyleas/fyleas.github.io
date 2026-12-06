@@ -381,8 +381,58 @@ function loadSyncRuntime(opts = {}) {
         'athos_parish_gospel.js', 'athos_workspace.js'
     ]) {
         const src = fs.readFileSync(path.join(ROOT, 'js', file), 'utf8');
-        assert.ok(src.includes('onUnmount'), `${file} must register an unmount cleanup handler`);
+        assert.ok(src.includes('onUnmount'), `${file} must register onUnmount`);
+        assert.ok(src.includes('__ATHOS_UNMOUNTS'), `${file} must register __ATHOS_UNMOUNTS fallback cleanup`);
     }
+}
+
+// 13. Per-field calendar LWW merge (F-34), honest backup skip reporting & rollback verification (F-33/F-23), strict SW core precache (F-36) & quiet cross-tab bookkeeping (F-32)
+{
+    const { ctx, signInAs } = loadSyncRuntime({ withLive: true, withCalendar: true, withWorkspace: true });
+    await signInAs('u-f34');
+    const { AthosAccount: acc, AthosCore: core, AthosBackup: backup, dispatchEvent } = ctx;
+
+    // F-34: Desktop changes time (fieldRevs.time=6) while Mobile changes title (fieldRevs.title=6), both updatedRev=6
+    const mergedCal = core.computePureSlotMerge('calendar', {
+        events: [{
+            id: 'ev-split', title: 'Νέος Τίτλος Κινητού', date: '2026-09-10', endDate: '',
+            allDay: false, startTime: '09:00', endTime: '10:00', category: 'custom', color: '#b99a58', recurrence: 'none',
+            updatedRev: 6, fieldRevs: { title: 6, date: 1, time: 1, meta: 1 }
+        }]
+    }, {
+        events: [{
+            id: 'ev-split', title: 'Παλαιός Τίτλος', date: '2026-09-10', endDate: '',
+            allDay: false, startTime: '14:00', endTime: '15:30', category: 'custom', color: '#b99a58', recurrence: 'none',
+            updatedRev: 6, fieldRevs: { title: 1, date: 1, time: 6, meta: 1 }
+        }]
+    }, { localDirtySlots: ['calendar'] });
+    assert.equal(mergedCal.events[0].title, 'Νέος Τίτλος Κινητού', 'Remote newer title must win at rev tie');
+    assert.equal(mergedCal.events[0].startTime, '14:00', 'Local newer time must win at rev tie');
+    assert.equal(mergedCal.events[0].endTime, '15:30', 'Local newer endTime must win at rev tie');
+
+    // F-33 / F-23: Backup skip reporting + rollback failure surfacing
+    const skipRes = backup.importPayload({
+        library: [
+            { id: 'b1', title: 'Valid Item' },
+            { id: 'b2', title: '' } // Invalid empty title -> counted in skippedCount!
+        ]
+    }, 'u-f34', acc.getEpoch());
+    assert.equal(skipRes.ok, true);
+    assert.equal(skipRes.skippedCount, 1, 'Backup import must report skipped invalid entries instead of hiding them');
+    assert.ok(skipRes.skippedReasons.length >= 1);
+
+    // F-32: Internal bookkeeping storage keys fire zero cross-tab UI blasts
+    const internalFired = [];
+    ctx.addEventListener('athos:account-changed', () => internalFired.push('account'));
+    ctx.addEventListener('athos:library-updated', () => internalFired.push('library'));
+    dispatchEvent({ type: 'storage', key: 'athos-u-f34:athos-ws-revs-v1', newValue: '{}' });
+    dispatchEvent({ type: 'storage', key: 'athos-u-f34:athos-ws-dirty-slots-v1', newValue: '[]' });
+    assert.deepEqual(internalFired, [], 'Internal sync bookkeeping keys must not broadcast account/UI events across tabs');
+
+    // F-35 / F-36: Verify sw.js enforces mandatory core cache.addAll and activePackScope isolation
+    const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+    assert.ok(swSrc.includes('cache.addAll(coreUrls)'), 'sw.js must require mandatory core shell precache');
+    assert.ok(swSrc.includes('packCacheName(activePackScope)'), 'sw.js must scope offline lookup to activePackScope');
 }
 
 // 10. Single-day inverted endTime < startTime rejection (15.5) & structured fasting booleans (17.2)

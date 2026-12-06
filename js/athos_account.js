@@ -383,6 +383,11 @@
     function emitAccountChanged(reason) {
         const st = getScopeState();
         updateHeaderAccountUI();
+        try {
+            if ('serviceWorker' in navigator && navigator.serviceWorker?.controller) {
+                navigator.serviceWorker.controller.postMessage({ type: 'SET_PACK_SCOPE', scope: activeScope });
+            }
+        } catch (e) {}
         subscribers.forEach((fn) => {
             try { fn(st, reason); } catch (e) {}
         });
@@ -912,6 +917,16 @@
         'athos-gospel-vocab-v1': 'athos:vocab-updated'
     };
 
+    const IGNORED_STORAGE_EVENTS = new Set([
+        'athos-ws-revs-v1',
+        'athos-ws-tombstones-v1',
+        'athos-ws-synced-ids-v1',
+        'athos-ws-dirty-slots-v1',
+        'athos-firebase-sync-consent',
+        'athos-offline-pack-v1',
+        'athos-live-v1:'
+    ]);
+
     window.addEventListener('storage', (e) => {
         if (!e || !e.key) return;
         if (e.key === SESSION_HINT_KEY) {
@@ -930,8 +945,11 @@
                     updateHeaderAccountUI();
                 }
                 window.dispatchEvent(new CustomEvent(STORAGE_EVENT_MAP[matchedBase], { detail: { key: e.key, source: 'cross-tab' } }));
-            } else {
-                emitAccountChanged('cross-tab-storage');
+                return;
+            }
+            const isIgnored = Array.from(IGNORED_STORAGE_EVENTS).some((bk) => e.key === bk || e.key.startsWith(bk) || e.key.endsWith(':' + bk));
+            if (!isIgnored) {
+                updateHeaderAccountUI();
             }
         }
     });

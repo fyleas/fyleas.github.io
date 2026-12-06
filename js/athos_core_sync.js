@@ -438,6 +438,22 @@
         const sRev = Number(second?.updatedRev) || 1;
         const winner = sRev >= wRev ? second : first;
         const loser = winner === second ? first : second;
+        const pickGroup = (groupKey) => {
+            const wf = Number(winner?.fieldRevs?.[groupKey]) || 0;
+            const lf = Number(loser?.fieldRevs?.[groupKey]) || 0;
+            if (wf === 0 && lf === 0) return winner;
+            return lf > wf ? loser : winner;
+        };
+        const titleSrc = pickGroup('title');
+        const dateSrc = pickGroup('date');
+        const timeSrc = pickGroup('time');
+        const metaSrc = pickGroup('meta');
+        const mergedFieldRevs = {
+            title: Math.max(Number(winner?.fieldRevs?.title) || 0, Number(loser?.fieldRevs?.title) || 0) || Math.max(wRev, sRev),
+            date: Math.max(Number(winner?.fieldRevs?.date) || 0, Number(loser?.fieldRevs?.date) || 0) || Math.max(wRev, sRev),
+            time: Math.max(Number(winner?.fieldRevs?.time) || 0, Number(loser?.fieldRevs?.time) || 0) || Math.max(wRev, sRev),
+            meta: Math.max(Number(winner?.fieldRevs?.meta) || 0, Number(loser?.fieldRevs?.meta) || 0) || Math.max(wRev, sRev)
+        };
         const mergedExceptions = Array.from(new Set([
             ...(Array.isArray(winner?.exceptions) ? winner.exceptions : []),
             ...(Array.isArray(loser?.exceptions) ? loser.exceptions : [])
@@ -450,6 +466,18 @@
         });
         return {
             ...winner,
+            title: titleSrc.title,
+            date: dateSrc.date,
+            endDate: dateSrc.endDate || '',
+            allDay: timeSrc.allDay,
+            startTime: timeSrc.startTime || '',
+            endTime: timeSrc.endTime || '',
+            tz: timeSrc.tz || winner.tz || 'Europe/Athens',
+            category: metaSrc.category,
+            color: metaSrc.color,
+            recurrence: metaSrc.recurrence,
+            updatedRev: Math.max(wRev, sRev),
+            fieldRevs: mergedFieldRevs,
             exceptions: mergedExceptions,
             overrides: mergedOverrides
         };
@@ -640,7 +668,8 @@
             recurrence: ev.recurrence || 'none',
             exceptions: Array.isArray(ev.exceptions) ? ev.exceptions.slice(0, 40) : [],
             overrides: ev.overrides && typeof ev.overrides === 'object' ? ev.overrides : {},
-            updatedRev: Number(ev.updatedRev) || 1
+            updatedRev: Number(ev.updatedRev) || 1,
+            ...(ev.fieldRevs && typeof ev.fieldRevs === 'object' ? { fieldRevs: ev.fieldRevs } : {})
         }));
 
         const prefPayload = {

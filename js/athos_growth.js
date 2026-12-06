@@ -2152,5 +2152,6 @@
         window.AthosPageNav.onUnmount('growth', cleanupGrowth);
     } else {
         (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['growth', mountGrowth]);
+        (window.__ATHOS_UNMOUNTS = window.__ATHOS_UNMOUNTS || []).push(['growth', cleanupGrowth]);
     }
 })();

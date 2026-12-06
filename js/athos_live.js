@@ -3610,15 +3610,16 @@
 
         const barInput = qs('#sharedDateInput');
         if (barInput) {
+            const liveSig = liveAbort ? { signal: liveAbort.signal } : undefined;
             barInput.value = AthosContext.getDate();
             barInput.addEventListener('change', () => {
                 if (isValidDateKey(barInput.value)) setSharedContext({ date: barInput.value, explicitDate: true }, { push: true });
-            });
-            qs('#sharedPrevBtn')?.addEventListener('click', () => setSharedContext({ date: shiftCivilKey(AthosContext.getDate(), -1), explicitDate: true }, { push: true }));
-            qs('#sharedNextBtn')?.addEventListener('click', () => setSharedContext({ date: shiftCivilKey(AthosContext.getDate(), 1), explicitDate: true }, { push: true }));
-            qs('#sharedTodayBtn')?.addEventListener('click', () => setSharedContext({ date: athensDateKey(new Date()), explicitDate: true }, { push: true }));
+            }, liveSig);
+            qs('#sharedPrevBtn')?.addEventListener('click', () => setSharedContext({ date: shiftCivilKey(AthosContext.getDate(), -1), explicitDate: true }, { push: true }), liveSig);
+            qs('#sharedNextBtn')?.addEventListener('click', () => setSharedContext({ date: shiftCivilKey(AthosContext.getDate(), 1), explicitDate: true }, { push: true }), liveSig);
+            qs('#sharedTodayBtn')?.addEventListener('click', () => setSharedContext({ date: athensDateKey(new Date()), explicitDate: true }, { push: true }), liveSig);
             document.querySelectorAll('[data-shared-cal]').forEach((b) => {
-                b.addEventListener('click', () => setSharedContext({ calendar: b.dataset.sharedCal }, { push: true, persistPref: true }));
+                b.addEventListener('click', () => setSharedContext({ calendar: b.dataset.sharedCal }, { push: true, persistPref: true }), liveSig);
             });
             qs('#sharedShareBtn')?.addEventListener('click', async () => {
                 const label = formatGreekDate(AthosContext.getDate(), false);
@@ -3629,7 +3630,7 @@
                     await navigator.clipboard.writeText(window.location.href);
                     setText('sharedDateLabel', `Αντιγράφηκε σύνδεσμος για ${label}`);
                 } catch (e) {}
-            });
+            }, liveSig);
         }
 
         if (qs('#feastsCountdown') && !qs('#civilClock')) {
@@ -4904,5 +4905,8 @@
     if (window.AthosPageNav) {
         window.AthosPageNav.onMount('live', mountLivePage);
         window.AthosPageNav.onUnmount?.('live', unmountLivePage);
-    } else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['live', mountLivePage]);
+    } else {
+        (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['live', mountLivePage]);
+        (window.__ATHOS_UNMOUNTS = window.__ATHOS_UNMOUNTS || []).push(['live', unmountLivePage]);
+    }
 })();

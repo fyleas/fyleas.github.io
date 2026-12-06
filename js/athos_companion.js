@@ -979,6 +979,7 @@
         window.AthosPageNav.onUnmount('companion', cleanupCompanionModule);
     } else {
         (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['companion', mountCompanionModule]);
+        (window.__ATHOS_UNMOUNTS = window.__ATHOS_UNMOUNTS || []).push(['companion', cleanupCompanionModule]);
     }
 
     window.AthosCompanion = {
