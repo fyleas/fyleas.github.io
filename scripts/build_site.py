@@ -220,7 +220,7 @@ LAZY_SCRIPTS_FOR_PAGE = {
     'widgets/': ['js/athos_growth.js', 'js/athos_companion.js'],
     'en/calendar/': ['js/athos_hub.js', 'js/athos_growth.js', 'js/athos_companion.js'],
     'evangelio/': ['js/athos_parish_gospel.js', 'js/athos_companion.js'],
-    'proskynima/': ['js/athos_companion.js', 'js/athos_hub.js'],
+    'proskynima/': ['js/athos_companion.js', 'js/athos_hub.js', 'js/athos_qr.js'],
     'akolouthies/': ['js/athos_parish_gospel.js', 'js/athos_qr.js', 'js/athos_calendar.js', 'js/athos_companion.js'],
     'kairos/': ['js/athos_calendar.js', 'js/athos_hub.js', 'js/athos_companion.js'],
     'analogio/': ['js/athos_analogion.js', 'js/athos_hub.js', 'js/athos_companion.js'],
@@ -2401,6 +2401,7 @@ def build():
                 <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.55rem">
                     <button type="button" class="icon-btn icon-btn-labeled" id="planShareExportBtn">{ico_svg('download', 18)}<span>Εξαγωγή Κοινού Σχεδίου (.json)</span></button>
                     <button type="button" class="icon-btn icon-btn-labeled" id="planShareCopyBtn">{ico_svg('copy', 18)}<span>Αντιγραφή Περίληψης</span></button>
+                    <button type="button" class="icon-btn icon-btn-labeled" id="planShareQrBtn">{ico_svg('share-2', 18)}<span>Σύνδεσμος &amp; QR Συντροφιάς</span></button>
                     <button type="button" class="icon-btn icon-btn-labeled" id="planShareImportBtn">{ico_svg('upload', 18)}<span>Εισαγωγή Σχεδίου Φίλου</span></button>
                     <input type="file" id="planShareFile" accept="application/json" hidden>
                 </div>
@@ -2465,6 +2466,8 @@ def build():
                 <p>Περιγραφές μονοπατιών και αρχεία GPX (<a href="https://filathonites.org/path-information/" target="_blank" rel="noopener noreferrer">Filathonites</a>). Η βατότητα ελέγχεται επιτόπου.</p>
             </article>
         </div>
+
+        <div id="thematicPilgrimagesApp" class="personal-app-panel"></div>
 
         <div id="pilgrimageReadinessApp" class="personal-app-panel"></div>
     </div></section>'''

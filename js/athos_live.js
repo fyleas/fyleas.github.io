@@ -3543,6 +3543,105 @@
         });
 
         qs('#planShareImportBtn')?.addEventListener('click', () => qs('#planShareFile')?.click());
+
+        const encodeFellowshipRendezvous = (payload) => {
+            const slim = { a: payload.arrival || '', d: payload.departure || '', p: Array.isArray(payload.placeIds) ? payload.placeIds : [] };
+            let encoded = '';
+            try {
+                encoded = btoa(unescape(encodeURIComponent(JSON.stringify(slim))))
+                    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            } catch (e) {
+                encoded = JSON.stringify(slim);
+            }
+            return `${relToRoot('proskynima/index.html')}?rendezvous=${encodeURIComponent(encoded)}`;
+        };
+
+        const showSharedPreviewBox = (rawObj, headingLabel) => {
+            if (!sharePreviewHost) return;
+            const rawIds = Array.isArray(rawObj.placeIds) ? rawObj.placeIds : (Array.isArray(rawObj.p) ? rawObj.p : []);
+            const validIds = rawIds.map((id) => resolvePlaceRecord(id)).filter(Boolean);
+            const rawA = rawObj.arrival || rawObj.a || '';
+            const rawD = rawObj.departure || rawObj.d || '';
+            const arrK = isValidDateKey(rawA) ? rawA : '';
+            const depK = isValidDateKey(rawD) ? rawD : '';
+            sharePreviewHost.replaceChildren();
+            const box = createEl('div', 'hub-card');
+            box.append(createEl('span', 'hub-card-kicker', headingLabel || 'Προεπισκόπηση Εισαγωγής Σχεδίου Συντροφιάς'));
+            box.append(createEl('h3', '', `${arrK || '—'} έως ${depK || '—'} · ${validIds.length} Ι. Μονές / Σκήτες`));
+            box.append(createEl('p', 'muted-sub', validIds.map((p) => p.name).join(' · ') || 'Καμία στάση'));
+            const btnRow = createEl('div', 'hero-cta-row');
+            btnRow.style.justifyContent = 'flex-start';
+            btnRow.style.marginTop = '0.5rem';
+            const applyBtn = createEl('button', 'btn-ecclesiastical', 'Εφαρμογή στο Πρόγραμμά μου');
+            applyBtn.type = 'button';
+            applyBtn.addEventListener('click', () => {
+                const res = window.AthosPlan.setPlan({
+                    arrival: arrK || buildState().arrival,
+                    departure: depK || buildState().departure,
+                    placeIds: validIds.map((p) => p.id),
+                    checks: Array.isArray(rawObj.checks) ? rawObj.checks.filter((c) => typeof c === 'string') : buildState().checks
+                });
+                if (!res || !res.ok) {
+                    if (shareStatusEl) {
+                        shareStatusEl.textContent = res?.error === 'login-required'
+                            ? 'Απαιτείται σύνδεση με Google για αποθήκευση του σχεδίου.'
+                            : (res?.error || 'Αποτυχία αποθήκευσης σχεδίου.');
+                    }
+                    return;
+                }
+                sharePreviewHost.replaceChildren();
+                if (shareStatusEl) shareStatusEl.textContent = `Εισήχθη το κοινό πρόγραμμα (${validIds.length} στάσεις) στον δικό σας τοπικό χώρο.`;
+            });
+            const cancelBtn = createEl('button', 'control-btn', 'Ακύρωση');
+            cancelBtn.type = 'button';
+            cancelBtn.addEventListener('click', () => sharePreviewHost.replaceChildren());
+            btnRow.append(applyBtn, cancelBtn);
+            box.append(btnRow);
+            sharePreviewHost.append(box);
+        };
+
+        qs('#planShareQrBtn')?.addEventListener('click', async () => {
+            const payload = buildPortableSharePayload();
+            const shareRel = encodeFellowshipRendezvous(payload);
+            let shareUrl = shareRel;
+            try {
+                const u = new URL(shareRel, window.location.href);
+                shareUrl = (u.hostname === '127.0.0.1' || u.hostname === 'localhost')
+                    ? `https://fyleas.github.io${u.pathname}${u.search}`
+                    : u.href;
+            } catch (e) {}
+            if (sharePreviewHost) {
+                sharePreviewHost.replaceChildren();
+                const card = createEl('div', 'hub-card');
+                card.append(createEl('span', 'hub-card-kicker', 'Σύνδεσμος & QR Συντροφιάς (μόνο Μονές & Ημερομηνίες)'));
+                if (window.AthosQR?.createSvg) {
+                    card.append(window.AthosQR.createSvg(shareUrl, 160));
+                }
+                const aLink = createEl('a', 'muted-sub', shareUrl);
+                aLink.href = shareUrl;
+                aLink.style.wordBreak = 'break-all';
+                card.append(aLink);
+                sharePreviewHost.append(card);
+            }
+            try { await navigator.clipboard.writeText(shareUrl); } catch (e) {}
+            if (shareStatusEl) shareStatusEl.textContent = 'Δημιουργήθηκε σύνδεσμος & QR συντροφιάς (χωρίς προσωπικές σημειώσεις/GPS).';
+        });
+
+        try {
+            const rdvParam = new URLSearchParams(window.location.search).get('rendezvous');
+            if (rdvParam) {
+                const b64 = rdvParam.replace(/-/g, '+').replace(/_/g, '/');
+                const padded = b64 + '==='.slice((b64.length + 3) % 4);
+                const rawJson = rdvParam.trim().startsWith('{')
+                    ? rdvParam
+                    : decodeURIComponent(escape(atob(padded)));
+                const parsed = JSON.parse(rawJson);
+                if (parsed && typeof parsed === 'object') {
+                    showSharedPreviewBox(parsed, 'Λήψη Κοινού Σχεδίου Συντροφιάς (μέσω Συνδέσμου / QR)');
+                }
+            }
+        } catch (e) {}
+
         qs('#planShareFile')?.addEventListener('change', async (e) => {
             const f = e.target.files?.[0];
             if (!f || !sharePreviewHost) return;
@@ -3553,43 +3652,7 @@
             try {
                 const raw = JSON.parse(await f.text());
                 if (!raw || raw.schema !== 'athos-shared-plan-v1') throw new Error('bad-schema');
-                const validIds = (Array.isArray(raw.placeIds) ? raw.placeIds : []).map((id) => resolvePlaceRecord(id)).filter(Boolean);
-                const arrK = isValidDateKey(raw.arrival) ? raw.arrival : '';
-                const depK = isValidDateKey(raw.departure) ? raw.departure : '';
-                sharePreviewHost.replaceChildren();
-                const box = createEl('div', 'hub-card');
-                box.append(createEl('span', 'hub-card-kicker', 'Προεπισκόπηση Εισαγωγής Σχεδίου Συντροφιάς'));
-                box.append(createEl('h3', '', `${arrK || '—'} έως ${depK || '—'} · ${validIds.length} Ι. Μονές / Σκήτες`));
-                box.append(createEl('p', 'muted-sub', validIds.map((p) => p.name).join(' · ') || 'Καμία στάση'));
-                const btnRow = createEl('div', 'hero-cta-row');
-                btnRow.style.justifyContent = 'flex-start';
-                btnRow.style.marginTop = '0.5rem';
-                const applyBtn = createEl('button', 'btn-ecclesiastical', 'Εφαρμογή στο Πρόγραμμά μου');
-                applyBtn.type = 'button';
-                applyBtn.addEventListener('click', () => {
-                    const res = window.AthosPlan.setPlan({
-                        arrival: arrK || buildState().arrival,
-                        departure: depK || buildState().departure,
-                        placeIds: validIds.map((p) => p.id),
-                        checks: Array.isArray(raw.checks) ? raw.checks.filter((c) => typeof c === 'string') : buildState().checks
-                    });
-                    if (!res || !res.ok) {
-                        if (shareStatusEl) {
-                            shareStatusEl.textContent = res?.error === 'login-required'
-                                ? 'Απαιτείται σύνδεση με Google για αποθήκευση του σχεδίου.'
-                                : (res?.error || 'Αποτυχία αποθήκευσης σχεδίου.');
-                        }
-                        return;
-                    }
-                    sharePreviewHost.replaceChildren();
-                    if (shareStatusEl) shareStatusEl.textContent = `Εισήχθη το κοινό πρόγραμμα (${validIds.length} στάσεις) στον δικό σας τοπικό χώρο.`;
-                });
-                const cancelBtn = createEl('button', 'control-btn', 'Ακύρωση');
-                cancelBtn.type = 'button';
-                cancelBtn.addEventListener('click', () => sharePreviewHost.replaceChildren());
-                btnRow.append(applyBtn, cancelBtn);
-                box.append(btnRow);
-                sharePreviewHost.append(box);
+                showSharedPreviewBox(raw, 'Προεπισκόπηση Εισαγωγής Σχεδίου Συντροφιάς');
             } catch (err) {
                 if (shareStatusEl) shareStatusEl.textContent = 'Μη έγκυρο αρχείο σχεδίου προσκυνήματος (athos-shared-plan-v1).';
             }

@@ -1743,12 +1743,113 @@
         });
     }
 
+    /* ===== Thematic Pilgrimages (#thematicPilgrimagesApp on /proskynima/) ===== */
+    const THEMATIC_PILGRIMAGES = [
+        {
+            id: 'theme-modern-saints',
+            kicker: 'Θεματικό Προσκύνημα',
+            title: 'Στα βήματα των Σύγχρονων Αγιορειτών Αγίων',
+            desc: 'Όσιος Παΐσιος (Κουτλουμουσίου / Παναγούδα), Όσιος Σιλουανός (Αγ. Παντελεήμονος), Νέα Σκήτη & Καυσοκαλύβια (Όσιος Πορφύριος).',
+            placeIds: ['moni-06', 'moni-19', 'skiti-02', 'skiti-03']
+        },
+        {
+            id: 'theme-theotokos-icons',
+            kicker: 'Θεματικό Προσκύνημα',
+            title: 'Θαυματουργές Εικόνες της Παναγίας',
+            desc: 'Πρωτάτο («Άξιον Εστίν»), Ιβήρων (Πορταΐτισσα), Βατοπέδι (Τιμία Ζώνη & Παραμυθία), Χιλανδαρίου (Τριχερούσα), Δοχειαρίου (Γοργοϋπήκοος).',
+            placeIds: ['karyes', 'moni-03', 'moni-02', 'moni-04', 'moni-10']
+        },
+        {
+            id: 'theme-byzantine-foundations',
+            kicker: 'Θεματικό Προσκύνημα',
+            title: 'Πρώτες Κοινοβιακές Ιδρύσεις (10ος αιώνας)',
+            desc: 'Ξηροποτάμου (~920), Μεγίστη Λαύρα (963), Βατοπέδι (~972) και Ιβήρων (~980).',
+            placeIds: ['moni-08', 'moni-01', 'moni-02', 'moni-03']
+        },
+        {
+            id: 'theme-gentle-intro',
+            kicker: 'Ήπιο Εισαγωγικό (2–3 ημέρες)',
+            title: 'Πρώτη Επίσκεψη — Δυτική Πλευρά & Καρυές',
+            desc: 'Εύκολη πρόσβαση από το λιμάνι της Δάφνης: Ξηροποτάμου, Καρυές, Κουτλουμουσίου και Αγίου Παντελεήμονος.',
+            placeIds: ['moni-08', 'karyes', 'moni-06', 'moni-19']
+        }
+    ];
+
+    function initThematicPilgrimages() {
+        const host = qs('#thematicPilgrimagesApp');
+        if (!host) return;
+        const places = window.ATHOS_PLACES?.places || [];
+        host.replaceChildren();
+        const h = createEl('h2', 'section-title', 'Θεματικά Προσκυνήματα (1 Κλικ Προσθήκη στο Πρόγραμμα)');
+        h.style.fontSize = '1.3rem';
+        const sub = createEl('p', 'muted-sub', 'Τεκμηριωμένα προσχέδια διαδρομών βάσει ιστορικών συσχετίσεων — εφαρμόζονται με 1 κλικ και ελέγχονται αυτόματα από τον Έλεγχο Ετοιμότητας.');
+        const statusP = createEl('p', 'live-note', '');
+        statusP.style.marginTop = '0.45rem';
+        const grid = createEl('div', 'hub-grid');
+        grid.style.marginTop = '0.75rem';
+
+        THEMATIC_PILGRIMAGES.forEach((th) => {
+            const card = createEl('article', 'hub-card');
+            card.append(createEl('span', 'hub-card-kicker', th.kicker));
+            card.append(createEl('h3', '', th.title));
+            card.append(createEl('p', 'muted-sub', th.desc));
+
+            if (window.AthosTrails) {
+                let totalKm = 0;
+                let totalAsc = 0;
+                let totalSafe = 0;
+                for (let i = 0; i < th.placeIds.length - 1; i++) {
+                    const seg = window.AthosTrails.estimateSegment(th.placeIds[i], th.placeIds[i + 1], { pace: 'normal' });
+                    if (seg && seg.ok) {
+                        totalKm += seg.km;
+                        if (Number.isFinite(seg.ascentM)) totalAsc += seg.ascentM;
+                        totalSafe += seg.safeMin;
+                    }
+                }
+                if (totalKm > 0) {
+                    card.append(createEl('p', 'live-note', `Μετακινήσεις μεταξύ στάσεων: ~${Math.round(totalKm * 10) / 10} χλμ. (+${totalAsc} μ.) · ~${window.AthosTrails.formatDuration(totalSafe)}`));
+                }
+            }
+
+            const btn = createEl('button', 'btn-ecclesiastical', 'Εφαρμογή στο Πρόγραμμά μου');
+            btn.type = 'button';
+            btn.dataset.thematicApply = th.id;
+            btn.style.marginTop = '0.5rem';
+            btn.addEventListener('click', () => {
+                if (!window.AthosPlan) return;
+                const cur = window.AthosPlan.getPlan();
+                const moniNames = th.placeIds
+                    .map((pid) => places.find((p) => p.id === pid)?.name || '')
+                    .filter(Boolean);
+                const validPlaceIds = th.placeIds.filter((pid) => pid.startsWith('moni-') || pid.startsWith('skiti-'));
+                const targetIds = validPlaceIds.length ? validPlaceIds : th.placeIds;
+                const res = window.AthosPlan.setPlan({
+                    ...cur,
+                    placeIds: targetIds,
+                    monis: moniNames
+                });
+                if (!res?.ok) {
+                    statusP.textContent = res?.error === 'login-required'
+                        ? 'Απαιτείται σύνδεση με Google για εφαρμογή θεματικού προσκυνήματος.'
+                        : (res?.error || 'Αποτυχία αποθήκευσης.');
+                    return;
+                }
+                statusP.textContent = `Εφαρμόστηκε το θεματικό προσκύνημα «${th.title}» (${targetIds.length} στάσεις) και ενημερώθηκε ο Έλεγχος Ετοιμότητας.`;
+            });
+            card.append(btn);
+            grid.append(card);
+        });
+
+        host.append(h, sub, statusP, grid);
+    }
+
     /* ===== Mount ===== */
     function mountCompanionModule() {
         renderContextualNextStrip();
         initPilgrimageReadiness();
         initMonasteryLiveDossier();
         initOfflineFieldMode();
+        initThematicPilgrimages();
     }
 
     window.addEventListener('athos:account-changed', renderContextualNextStrip);
@@ -1780,6 +1881,7 @@
         buildPilgrimageReminderCard,
         evaluatePreflight: evaluatePilgrimagePreflight,
         findFeastsInRange,
+        thematicPilgrimages: THEMATIC_PILGRIMAGES,
         refresh: renderContextualNextStrip
     };
 })();

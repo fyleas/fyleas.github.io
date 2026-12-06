@@ -110,6 +110,7 @@ function loadSyncRuntime(opts = {}) {
     if (opts.withCompanion) runFile('athos_companion.js');
     if (opts.withHub) runFile('athos_hub.js');
     if (opts.withGrowth) runFile('athos_growth.js');
+    if (opts.withLocation) runFile('athos_location.js');
     const signInAs = async (uid) => {
         const p = ctx.AthosAccount.bootAuthObserver();
         for (let i = 0; i < 30 && !authCb; i++) await new Promise((r) => setTimeout(r, 1));
@@ -931,6 +932,34 @@ function loadSyncRuntime(opts = {}) {
     assert.ok(fs.readFileSync(path.join(ROOT, 'odigos', 'index.html'), 'utf8').includes('id="athosGlossaryBox"'), 'Pilgrim guide must include #athosGlossaryBox');
     assert.ok(fs.readFileSync(path.join(ROOT, 'proskynima', 'index.html'), 'utf8').includes('id="offlineFieldCard"'), 'Pilgrimage page must include #offlineFieldCard');
     assert.ok(fs.readFileSync(path.join(ROOT, 'proskynitari', 'index.html'), 'utf8').includes('id="wsAnnualIcsBtn"'), 'Workspace page must include #wsAnnualIcsBtn');
+}
+
+// 17. Phase 3 Interoperability: Historical Map Timeline (963-now), Thematic Pilgrimages & Companion QR/Link hosts
+{
+    const { ctx } = loadSyncRuntime({ withData: true, withLive: true, withCompanion: true, withLocation: true });
+    const { AthosTimeline: tl, AthosCompanion: comp, ATHOS_PLACES: ap } = ctx;
+    const validIds = new Set((ap?.places || []).map((p) => p.id));
+
+    assert.ok(tl && Array.isArray(tl.ERAS) && tl.ERAS.length >= 5, 'AthosTimeline ERAS must exist');
+    const earlyIds = new Set(tl.getEraPlaces('963-1100').map((p) => p.id));
+    assert.ok(earlyIds.has('moni-01') && earlyIds.has('moni-02') && earlyIds.has('moni-03'), '963-1100 era must include Lavra, Vatopedi, Iviron');
+    assert.equal(earlyIds.has('moni-13'), false, '963-1100 era must exclude Simonopetra (founded 1257)');
+    const lateByzIds = new Set(tl.getEraPlaces('1100-1453').map((p) => p.id));
+    assert.ok(lateByzIds.has('moni-13') && lateByzIds.has('moni-05'), '1100-1453 era must include Simonopetra & Dionysiou');
+    assert.equal(tl.getEraPlaces('all').length, (ap?.places || []).length, 'All era must return full places catalog');
+
+    assert.ok(Array.isArray(comp.thematicPilgrimages) && comp.thematicPilgrimages.length >= 4, 'Thematic pilgrimages must exist');
+    for (const th of comp.thematicPilgrimages) {
+        assert.ok(th.placeIds.length >= 3, `Theme ${th.id} must have >=3 stops`);
+        for (const pid of th.placeIds) {
+            assert.ok(validIds.has(pid), `Theme ${th.id} references unknown placeId ${pid}`);
+        }
+    }
+
+    const prHtml = fs.readFileSync(path.join(ROOT, 'proskynima', 'index.html'), 'utf8');
+    assert.ok(prHtml.includes('id="thematicPilgrimagesApp"'), 'proskynima must host #thematicPilgrimagesApp');
+    assert.ok(prHtml.includes('id="planShareQrBtn"'), 'proskynima must host #planShareQrBtn');
+    assert.ok(prHtml.includes('athos_qr.js'), 'proskynima must include athos_qr.js');
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');

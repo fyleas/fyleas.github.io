@@ -248,6 +248,7 @@
 
         let focusedPlaceId = '';
         let activeMapFilter = 'all';
+        let activeChronoEra = 'all';
         try {
             const pq = new URLSearchParams(window.location.search).get('place');
             if (pq && placesData.some((p) => p.id === pq)) focusedPlaceId = pq;
@@ -576,12 +577,17 @@
             const plannedIds = new Set(plan.placeIds || []);
             const plannedPts = [];
 
+            const eraPlaceSet = (activeChronoEra !== 'all')
+                ? new Set(getChronoEraPlaces(activeChronoEra).map((p) => p.id))
+                : null;
+
             placesData.forEach((pl) => {
                 const isVisited = myMap.visited.includes(pl.id);
                 const isWant = myMap.want.includes(pl.id);
                 const isPlanned = plannedIds.has(pl.id);
                 const isFocused = focusedPlaceId === pl.id;
 
+                if (eraPlaceSet && !eraPlaceSet.has(pl.id)) return;
                 if (activeMapFilter === 'visited' && !isVisited) return;
                 if (activeMapFilter === 'want' && !isWant) return;
                 if (activeMapFilter === 'planned' && !isPlanned) return;
@@ -739,6 +745,43 @@
                 bar.append(b);
             });
             mapDiv.before(bar);
+
+            // Historical Timeline Era Filter Bar (Χρονομηχανή Άθωνα)
+            const tBar = createEl('div', 'cal-toolbar');
+            tBar.id = 'mapTimelineBar';
+            tBar.style.cssText = 'justify-content:flex-start;margin-top:0.4rem';
+            const tLbl = createEl('span', 'muted-sub', 'Χρονομηχανή:');
+            tBar.append(tLbl);
+            const tSummary = createEl('p', 'live-note', '');
+            tSummary.id = 'mapChronoSummary';
+            tSummary.style.marginTop = '0.35rem';
+
+            const updateChronoSummary = () => {
+                const era = ATHOS_CHRONO_ERAS.find((e) => e.id === activeChronoEra) || ATHOS_CHRONO_ERAS[0];
+                if (era.id === 'all') {
+                    tSummary.textContent = 'Προβολή όλων των 20 Ιερών Μονών, 6 Σκητών και λιμένων (963–Σήμερα).';
+                    return;
+                }
+                const eraPlaces = getChronoEraPlaces(era.id);
+                const names = eraPlaces.slice(0, 6).map((p) => p.name).join(', ');
+                tSummary.textContent = `${era.label}: ${era.desc}${names ? ` · Ενδεικτικά στον χάρτη (${eraPlaces.length}): ${names}` : ''}`;
+            };
+
+            ATHOS_CHRONO_ERAS.forEach((era) => {
+                const eb = createEl('button', 'control-btn mini-save-btn', era.shortLabel);
+                eb.type = 'button';
+                eb.dataset.chronoEra = era.id;
+                eb.setAttribute('aria-pressed', era.id === activeChronoEra ? 'true' : 'false');
+                eb.addEventListener('click', () => {
+                    activeChronoEra = era.id;
+                    tBar.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === eb)));
+                    updateChronoSummary();
+                    drawPlaceMarkers();
+                });
+                tBar.append(eb);
+            });
+            updateChronoSummary();
+            mapDiv.before(tBar, tSummary);
         }
 
         function renderLocationSummaryOnly(shouldCenterMap) {
@@ -2384,6 +2427,57 @@
 
         updateLocationView(true);
     }
+
+    const ATHOS_CHRONO_ERAS = [
+        {
+            id: 'all',
+            shortLabel: 'Όλες οι εποχές',
+            label: 'Όλες οι Ιστορικές Περίοδοι',
+            desc: 'Συνολική προβολή Αγίου Όρους.',
+            placeIds: []
+        },
+        {
+            id: '963-1100',
+            shortLabel: '963–1100',
+            label: '963–1100 · Α΄ Κοινοβιακή Άνθηση',
+            desc: 'Ίδρυση Μεγίστης Λαύρας (963) από τον Όσιο Αθανάσιο, Βατοπεδίου (~972), Ιβήρων (~980) και πρώτων μεγάλων μονών.',
+            placeIds: ['moni-01', 'moni-02', 'moni-03', 'moni-08', 'moni-09', 'moni-10', 'moni-11', 'moni-12', 'moni-14', 'moni-15', 'moni-16', 'moni-18', 'moni-19', 'moni-20', 'karyes']
+        },
+        {
+            id: '1100-1453',
+            shortLabel: '1100–1453',
+            label: '1100–1453 · Υστεροβυζαντινή Περίοδος',
+            desc: 'Ανοικοδόμηση Χιλανδαρίου (1198), Σίμωνος Πέτρας (1257), Γρηγορίου (1345), Κουτλουμουσίου & Παντοκράτορος (1363), Διονυσίου (1375) · Αγ. Γρηγόριος Παλαμάς.',
+            placeIds: ['moni-04', 'moni-05', 'moni-06', 'moni-07', 'moni-13', 'moni-17', 'moni-02', 'moni-18', 'karyes']
+        },
+        {
+            id: '1453-1821',
+            shortLabel: '1453–1821',
+            label: '1453–1821 · Μεταβυζαντινή Περίοδος & Σκήτες',
+            desc: 'Ανάπτυξη των Σκητών (Αγία Άννα, Προφήτης Ηλίας, Τίμιος Πρόδρομος), κίνημα Κολλυβάδων (Όσιος Νικόδημος) και Άγιος Κοσμάς ο Αιτωλός.',
+            placeIds: ['skiti-01', 'skiti-04', 'skiti-05', 'moni-07', 'moni-12', 'karyes']
+        },
+        {
+            id: '1821-now',
+            shortLabel: '1821–Σήμερα',
+            label: '1821–Σήμερα · Νεότεροι & Σύγχρονοι Άγιοι',
+            desc: 'Όσιος Σιλουανός (Αγ. Παντελεήμονος), Όσιος Πορφύριος (Καυσοκαλύβια), Όσιος Παΐσιος (Παναγούδα Κουτλουμουσίου), Όσιος Εφραίμ (Κατουνάκια), Νέα Σκήτη & Σκήτη Αγ. Ανδρέου.',
+            placeIds: ['moni-06', 'moni-19', 'skiti-02', 'skiti-03', 'skiti-06', 'moni-01', 'karyes', 'dafni']
+        }
+    ];
+
+    function getChronoEraPlaces(eraId) {
+        const list = window.ATHOS_PLACES?.places || [];
+        const era = ATHOS_CHRONO_ERAS.find((e) => e.id === eraId);
+        if (!era || era.id === 'all') return list;
+        const set = new Set(era.placeIds);
+        return list.filter((p) => set.has(p.id));
+    }
+
+    window.AthosTimeline = {
+        ERAS: ATHOS_CHRONO_ERAS,
+        getEraPlaces: getChronoEraPlaces
+    };
 
     function mountLocation() {
         unmountLocation();
