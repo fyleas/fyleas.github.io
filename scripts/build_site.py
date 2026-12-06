@@ -612,8 +612,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
         </div>
     </footer>'''
         if (minimal_home or minimal_footer)
-        else f'''<aside id="contextualNextStrip" class="contextual-companion-strip" aria-label="Σχετικά επόμενα βήματα" hidden></aside>
-    <footer class="main-footer">
+        else f'''    <footer class="main-footer">
         <div class="wrap footer-content">
             <div class="footer-brand-bar">
                 <img src="{esc(rel(route, 'photos/hero_icon_cross.jpg'))}" alt="" width="56" height="56" loading="lazy" class="footer-emblem">

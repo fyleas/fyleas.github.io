@@ -1142,6 +1142,18 @@ function loadSyncRuntime(opts = {}) {
     assert.ok(subLinks.length >= 25, 'Top menu must expose categorized subcategories');
     assert.equal(new Set(subLinks).size, subLinks.length, 'Menu subcategories must not repeat across categories');
     assert.ok(!idxHtml.includes("{'name':") && idxHtml.includes('class="feast-cell-label"'), 'Feasts table must format feast dict entries cleanly with mobile labels');
+    for (const [subName, subHtml] of [
+        ['imerologio', fs.readFileSync(path.join(ROOT, 'imerologio', 'index.html'), 'utf8')],
+        ['mones', fs.readFileSync(path.join(ROOT, 'mones', 'index.html'), 'utf8')],
+        ['proskynitari', wspHtml],
+        ['evangelio', evgHtml],
+    ]) {
+        assert.ok(!subHtml.includes('contextualNextStrip') && !subHtml.includes('Σχετικά επόμενα βήματα'), `${subName} must not contain contextualNextStrip`);
+    }
+    const compJs = fs.readFileSync(path.join(ROOT, 'js', 'athos_companion.js'), 'utf8');
+    for (const badTxt of ['Χειμερινή περίοδος', 'Μικρότερη μέρα', 'Πρωινός Στοχασμός', 'Σχετικά Επόμενα Βήματα']) {
+        assert.ok(!compJs.includes(badTxt), `athos_companion.js must not contain ${badTxt}`);
+    }
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');
