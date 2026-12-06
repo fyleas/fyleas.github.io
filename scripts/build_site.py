@@ -1082,6 +1082,16 @@ def build():
         for i, s in enumerate(DATA['sketes'], 1)
     )
 
+    def format_feast_cell(f):
+        if isinstance(f, dict):
+            nm = (f.get('name') or '').strip()
+            dt = (f.get('date') or '').strip()
+            if nm and dt:
+                return f'<strong>{esc(nm)}</strong><span class="feast-date-sub">{esc(dt)}</span>'
+            return esc(nm or dt or '—')
+        s = str(f or '').strip()
+        return esc(s) if s else '—'
+
     def feast_table_row(inst_id, title, detail_route):
         h = HIST_ITEMS.get(inst_id, {})
         feasts = list(h.get('feasts') or [])
@@ -1089,10 +1099,10 @@ def build():
             feasts.append('—')
         return (
             f'<tr>'
-            f'<td><a href="{esc(detail_route)}">{esc(title)}</a></td>'
-            f'<td>{esc(feasts[0])}</td>'
-            f'<td>{esc(feasts[1])}</td>'
-            f'<td>{esc(feasts[2])}</td>'
+            f'<td class="feast-inst-cell"><a href="{esc(detail_route)}">{esc(title)}</a></td>'
+            f'<td><span class="feast-cell-label" data-home-i18n="secDFCol1">1η Πανήγυρις</span>{format_feast_cell(feasts[0])}</td>'
+            f'<td><span class="feast-cell-label" data-home-i18n="secDFCol2">2η Πανήγυρις</span>{format_feast_cell(feasts[1])}</td>'
+            f'<td><span class="feast-cell-label" data-home-i18n="secDFCol3">3η Πανήγυρις</span>{format_feast_cell(feasts[2])}</td>'
             f'</tr>'
         )
 

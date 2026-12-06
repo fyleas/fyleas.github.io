@@ -1141,6 +1141,7 @@ function loadSyncRuntime(opts = {}) {
     const subLinks = [...idxHtml.matchAll(/class="nav-sublist"[\s\S]*?<\/ul>/g)].flatMap((m) => [...m[0].matchAll(/href="([^"]+)"/g)].map((x) => x[1]));
     assert.ok(subLinks.length >= 25, 'Top menu must expose categorized subcategories');
     assert.equal(new Set(subLinks).size, subLinks.length, 'Menu subcategories must not repeat across categories');
+    assert.ok(!idxHtml.includes("{'name':") && idxHtml.includes('class="feast-cell-label"'), 'Feasts table must format feast dict entries cleanly with mobile labels');
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');
