@@ -1,6 +1,6 @@
 /* Service Worker for Αγιορείτικο Προσκύνημα (GitHub Pages Root) */
 const SHELL_PREFIX = 'athos-shell-';
-const SHELL_CACHE = 'athos-shell-v13';
+const SHELL_CACHE = 'athos-shell-v14';
 const PACK_CACHE = 'athos-pilgrim-pack-v1';
 
 const PRECACHE_URLS = [
@@ -22,6 +22,7 @@ const PRECACHE_URLS = [
     './js/athos_parish_gospel.js',
     './js/athos_analogion.js',
     './js/athos_guide.js',
+    './js/media_data.js',
     './js/vendor/suncalc.js',
     './data/eortologio-gr.js',
     './data/synaxari-full.js',

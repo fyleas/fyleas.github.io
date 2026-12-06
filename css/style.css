@@ -4258,6 +4258,42 @@ body.home-page .home-minimal-brand {
     margin: 1.4rem 0 0.75rem;
 }
 
+.home-guide-list,
+.home-useful-links {
+    margin: 0.5rem 0 1rem;
+    padding-left: 1.25rem;
+    display: grid;
+    gap: 0.65rem;
+}
+
+.home-guide-list li::marker,
+.home-useful-links li::marker {
+    color: var(--color-gold-light);
+}
+
+.home-useful-links a {
+    color: var(--color-gold-light);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.home-gallery-tabs {
+    justify-content: center;
+    margin-bottom: 1rem;
+}
+
+.home-posts-list {
+    margin-top: 1rem;
+}
+
+body.home-page .home-editorial-card .reading-card,
+body.home-page .home-editorial-card .hub-card,
+body.home-page .home-editorial-card .monastery-card,
+body.home-page .home-editorial-card .video-item,
+body.home-page .home-editorial-card .reading-item {
+    background: rgba(18, 15, 11, 0.78);
+}
+
 .home-minimal-brand {
     justify-content: center;
     text-align: center;

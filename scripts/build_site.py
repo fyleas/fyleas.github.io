@@ -1001,9 +1001,229 @@ def build():
         </div>
     </section>'''
 
+    def home_inst_card_html(item, detail_route):
+        rank_html = f'<span class="monastery-rank">{esc(item["rank"])}</span>' if item.get('rank') else ''
+        name_esc = esc(item['name'])
+        tel_val = item.get('tel') or ''
+        email_val = item.get('email') or ''
+        tel_html = (
+            f'<div class="monastery-contact-row"><span class="moni-contact-label">{ico_svg("phone", 16)} Τηλ.</span> '
+            f'<a href="{esc(item["telHref"])}" class="contact-link">{esc(tel_val)}</a></div>'
+            if tel_val else ''
+        )
+        email_html = (
+            f'<div class="monastery-contact-row"><span class="moni-contact-label">{ico_svg("mail", 16)} Email</span> '
+            f'<a href="mailto:{esc(email_val)}" class="contact-link">{esc(email_val)}</a></div>'
+            if email_val else ''
+        )
+        search_attr = esc(f"{item['name']} {item['desc']} {tel_val} {email_val}")
+        return (
+            f'<article class="monastery-card" data-filter-item data-search="{search_attr}">'
+            f'{rank_html}'
+            f'<h3><a href="{esc(detail_route)}">{name_esc}</a></h3>'
+            f'<p>{esc(item["desc"])}</p>'
+            f'<div class="monastery-contact">{tel_html}{email_html}</div>'
+            f'</article>'
+        )
+
+    home_mon_cards = ''.join(
+        home_inst_card_html(m, f'mones/moni-{i:02d}/index.html')
+        for i, m in enumerate(DATA['monasteries'], 1)
+    )
+    home_sk_cards = ''.join(
+        home_inst_card_html(s, f'mones/skiti-{i:02d}/index.html')
+        for i, s in enumerate(DATA['sketes'], 1)
+    )
+
+    home_video_cards = []
+    for yt in YOUTUBE_VIDEOS:
+        home_video_cards.append(
+            f'<article class="video-item">'
+            f'<div class="video-wrapper video-slot" data-src="{esc(yt["src"])}" data-watch="{esc(yt["watchUrl"])}" data-thumb="{esc(yt["thumb"])}" data-title="{esc(yt["caption"])}">'
+            f'<a class="yt-facade-btn" href="{esc(yt["watchUrl"])}" target="_blank" rel="noopener noreferrer"><span class="yt-facade-play">▶</span><span class="yt-facade-label">Άνοιγμα στο YouTube</span></a>'
+            f'</div>'
+            f'<div class="video-footer"><p class="video-caption">{esc(yt["caption"])}</p>'
+            f'<a class="video-ext-link" href="{esc(yt["watchUrl"])}" target="_blank" rel="noopener noreferrer">Παρακολούθηση στο YouTube →</a></div>'
+            f'</article>'
+        )
+    for lv in EXISTING_LOCAL_VIDEOS + NEW_LOCAL_VIDEOS:
+        home_video_cards.append(
+            f'<article class="video-item">'
+            f'<video controls preload="none" playsinline src="{esc(lv["src"])}"></video>'
+            f'<div class="video-footer"><p class="video-caption">{esc(lv["name"])}</p></div>'
+            f'</article>'
+        )
+    home_videos_html = ''.join(home_video_cards)
+    home_posts_flat_html = ''.join(
+        f'<a href="{esc(p["url"])}" target="_blank" rel="noopener noreferrer" class="reading-item">'
+        f'<span>{esc(p["title"])}</span>'
+        f'<span class="reading-item-cta reading-item-icon" title="Άνοιγμα ανάρτησης">{ico_svg("external-link", 18)}</span></a>'
+        for p in DATA['posts']
+    )
+    home_app = DATA['app']
+
+    home_sections_c_to_i = f'''
+            <article class="home-editorial-card" id="homeSectionC">
+                <header class="page-intro">
+                    <p class="hero-kicker" data-home-i18n="secCKicker">Γ΄ · Προετοιμασία &amp; Τυπικό</p>
+                    <h2 class="home-section-heading" data-home-i18n="secCTitle">Οδηγός Προσκυνητή</h2>
+                    {diamond_svg()}
+                </header>
+                <div class="editorial-prose">
+                    <p data-home-i18n="secCIntro">Για την πραγματοποίηση ενός προσκυνήματος στο Άγιον Όρος απαιτείται έγκαιρη οργάνωση, καθώς ισχύει αυστηρό τυπικό εισόδου και φιλοξενίας. Σύμφωνα με τις οδηγίες της Αγιορειτικής Εστίας και των Ιερών Μονών (όπως της Ιεράς Μονής Παντοκράτορος), τα βασικά βήματα είναι τα εξής:</p>
+                    <ul class="home-guide-list">
+                        <li><strong data-home-i18n="secCStep1Title">Έκδοση Διαμονητηρίου.</strong> <span data-home-i18n="secCStep1Pre">Αποτελεί την υποχρεωτική άδεια εισόδου και παραμονής (διάρκειας 4 ημερών / 3 διανυκτερεύσεων) και αφορά αποκλειστικά άνδρες. Η κράτηση γίνεται τηλεφωνικά έως και 1 μήνα νωρίτερα στο Γραφείο Προσκυνητών Αγίου Όρους στη Θεσσαλονίκη (Εγνατία 109, Τ.Κ. 54635, email:</span> <a href="mailto:info@agioritikiestia.gr">info@agioritikiestia.gr</a><span data-home-i18n="secCStep1Post">, τηλέφωνο ημεδαπών: 2310 252575, αλλοδαπών: 2310 252578). Το κόστος ανέρχεται στα 25€ για Ορθοδόξους, 30€–35€ για αλλοδόξους, 10€–18€ για ειδικές κατηγορίες (μαθητές, φοιτητές, κληρωτούς) και δωρεάν για πολύτεκνους.</span></li>
+                        <li><strong data-home-i18n="secCStep2Title">Κράτηση Φιλοξενίας.</strong> <span data-home-i18n="secCStep2Body">Αφού εξασφαλιστεί η ημερομηνία του Διαμονητηρίου, ο προσκυνητής οφείλει να επικοινωνήσει τηλεφωνικά με το Αρχονταρίκι της κάθε Ιεράς Μονής ή Σκήτης που επιθυμεί να επισκεφθεί, ώστε να δηλώσει την άφιξή του και να εξασφαλίσει διανυκτέρευση. Η φιλοξενία στα Μοναστήρια παρέχεται δωρεάν.</span></li>
+                        <li><strong data-home-i18n="secCStep3Title">Προκράτηση Ακτοπλοϊκών Εισιτηρίων.</strong> <span data-home-i18n="secCStep3Body">Η πρόσβαση γίνεται αποκλειστικά διά θαλάσσης από την Ουρανούπολη (για τη δυτική πλευρά και τη Δάφνη) ή την Ιερισσό (για την ανατολική πλευρά). Απαιτείται έγκαιρη κράτηση θέσης στα πλοία (π.χ. μέσω της κοινοπραξίας Αγιορειτικές Γραμμές).</span></li>
+                        <li><strong data-home-i18n="secCStep4Title">Παραλαβή Εγγράφων &amp; Είσοδος.</strong> <span data-home-i18n="secCStep4Body">Την ημέρα της εισόδου, ο προσκυνητής προσέρχεται τουλάχιστον μία ώρα νωρίτερα στο Γραφείο Προσκυνητών της Ουρανούπολης (ή στο λιμάνι της Ιερισσού, κατόπιν συνεννόησης) με την Αστυνομική του Ταυτότητα ή το Διαβατήριο, ώστε να παραλάβει το έντυπο Διαμονητήριο πριν την επιβίβαση.</span></li>
+                    </ul>
+                    <h3 class="home-subheading" data-home-i18n="secCRulesHeading">Βασικοί Κανόνες Συμπεριφοράς:</h3>
+                    <ul class="home-guide-list">
+                        <li data-home-i18n="secCRule1">Απαιτείται σεμνή και ευπρεπής ένδυση (υποχρεωτικά μακριά παντελόνια και μακρυμάνικα ρούχα· απαγορεύονται οι βερμούδες και τα κοντά παντελόνια).</li>
+                        <li data-home-i18n="secCRule2">Απαγορεύονται αυστηρά οι βιντεοκάμερες, τα drones, το κάπνισμα στους μοναστηριακούς χώρους, καθώς και η φωτογράφηση εντός των Μονών χωρίς ειδική άδεια.</li>
+                    </ul>
+                    <h3 class="home-subheading" data-home-i18n="secCWebHeading">Χρήσιμες ιστοσελίδες</h3>
+                    <ul class="home-useful-links">
+                        <li><a href="https://www.agioritikiestia.gr/" target="_blank" rel="noopener noreferrer">www.agioritikiestia.gr</a></li>
+                        <li><a href="https://www.agioreitikes-grammes.com/" target="_blank" rel="noopener noreferrer">www.agioreitikes-grammes.com</a></li>
+                        <li><a href="http://www.microathos.gr/" target="_blank" rel="noopener noreferrer">www.microathos.gr</a></li>
+                    </ul>
+                </div>
+            </article>
+
+            <article class="home-editorial-card" id="homeSectionD">
+                <header class="page-intro">
+                    <p class="hero-kicker" data-home-i18n="secDKicker">Δ΄ · Ιερές Μονές &amp; Σκήτες</p>
+                    <h2 class="home-section-heading" data-home-i18n="secDTitle">Ιερά Καθιδρύματα</h2>
+                    {diamond_svg()}
+                </header>
+                <div class="monastery-toolbar">
+                    <label for="filterInput" class="sr-only">Αναζήτηση Μονής ή Σκήτης</label>
+                    <input type="search" id="filterInput" class="search-input" placeholder="Αναζήτηση Μονής ή Σκήτης (π.χ. Λαύρα, Βατοπέδι, Αγίας Άννας)...">
+                    <div class="view-toggle-group" role="group" aria-label="Τρόπος προβολής καταλόγου">
+                        <button type="button" class="icon-btn icon-btn-labeled is-active" id="viewCardsBtn" aria-pressed="true" title="Προβολή καρτών">{ico_svg('layout-grid', 18)}<span>Κάρτες</span></button>
+                        <button type="button" class="icon-btn icon-btn-labeled" id="viewCompactBtn" aria-pressed="false" title="Προβολή καταλόγου">{ico_svg('list', 18)}<span>Κατάλογος</span></button>
+                    </div>
+                </div>
+                <p id="filterCount" class="status-line" aria-live="polite"></p>
+                <div class="monastery-grid" id="monasteryGrid">{home_mon_cards}</div>
+                <div class="subsection-heading"><h3 data-home-i18n="secDSketesHeading">Ιερές Σκήτες</h3></div>
+                <div class="skete-grid" id="sketeGrid">{home_sk_cards}</div>
+                <div class="hero-cta-row" style="margin-top:1.5rem">
+                    <a href="https://www.athoszone.com/tilefonikos-katalogos-agioy-oroys/" target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical secondary" data-home-i18n="secDPhoneDirBtn">Τηλεφωνικός Κατάλογος Αγίου Όρους (athoszone.com) ↗</a>
+                </div>
+            </article>
+
+            <article class="home-editorial-card" id="homeSectionE">
+                <header class="page-intro">
+                    <p class="hero-kicker" data-home-i18n="secEKicker">Ε΄ · Οπτικό Υλικό</p>
+                    <h2 class="home-section-heading" data-home-i18n="secETitle">Αγιορείτικο Οδοιπορικό (Οπτικό Υλικό)</h2>
+                    {diamond_svg()}
+                </header>
+                <h3 class="home-subheading" style="text-align:center" data-home-i18n="secEPhotosHeading">Φωτογραφίες</h3>
+                <div class="cal-toolbar home-gallery-tabs" role="group" aria-label="Κατηγορίες φωτογραφιών">
+                    <button type="button" class="control-btn is-active" data-home-gallery-cat="nature" aria-pressed="true" data-home-i18n="secECatNature">Καθιδρύματα και φύση (459)</button>
+                    <button type="button" class="control-btn" data-home-gallery-cat="team" aria-pressed="false" data-home-i18n="secECatTeam">Η ομάδα μας (92)</button>
+                    <button type="button" class="control-btn" data-home-gallery-cat="agiografies" aria-pressed="false" data-home-i18n="secECatIcons">Ιερές Εικόνες και Αγιογραφίες (19)</button>
+                    <button type="button" class="control-btn" data-home-gallery-cat="maps" aria-pressed="false" data-home-i18n="secECatMaps">Χάρτες (7)</button>
+                </div>
+                <div class="gallery-toolbar">
+                    <div>
+                        <label class="sr-only" for="gallerySearch">Αναζήτηση στη συλλογή</label>
+                        <input id="gallerySearch" class="search-input" type="search" placeholder="Αναζήτηση τίτλου ή αριθμού...">
+                    </div>
+                    <p id="galleryCount" class="status-line" aria-live="polite"></p>
+                </div>
+                <div class="gallery-grid" id="galleryGrid"></div>
+                <div class="pager">
+                    <button type="button" class="icon-btn icon-btn-labeled" id="prevPage" aria-label="Προηγούμενη σελίδα">{ico_svg('chevron-left', 18)}<span>Προηγούμενη</span></button>
+                    <span id="pageCount"></span>
+                    <button type="button" class="icon-btn icon-btn-labeled" id="nextPage" aria-label="Επόμενη σελίδα"><span>Επόμενη</span>{ico_svg('chevron-right', 18)}</button>
+                </div>
+                <div class="hero-cta-row" style="margin-top:1rem">
+                    <a href="odoiporiko/fysi/index.html" class="btn-ecclesiastical secondary" data-home-i18n="secECatNatureLink">Καθιδρύματα &amp; Φύση →</a>
+                    <a href="odoiporiko/syntrofia/index.html" class="btn-ecclesiastical secondary" data-home-i18n="secECatTeamLink">Η ομάδα μας →</a>
+                    <a href="odoiporiko/agiografies/index.html" class="btn-ecclesiastical secondary" data-home-i18n="secECatIconsLink">Ιερές Εικόνες &amp; Αγιογραφίες →</a>
+                    <a href="odoiporiko/xartes/index.html" class="btn-ecclesiastical secondary" data-home-i18n="secECatMapsLink">Χάρτες →</a>
+                </div>
+                <dialog id="galleryDialog" class="dialog-lightbox" aria-label="Προβολή εικόνας">
+                    <div class="dialog-top">
+                        <span id="dialogNumber"></span>
+                        <div class="dialog-top-actions">
+                            <button type="button" class="icon-btn" id="dialogZoom" aria-pressed="false" aria-label="Μεγέθυνση εικόνας" title="Μεγέθυνση 2×">2×</button>
+                            <button type="button" class="icon-btn" id="dialogClose" aria-label="Κλείσιμο προβολής" title="Κλείσιμο" autofocus>{ico_svg('x', 20)}</button>
+                        </div>
+                    </div>
+                    <div class="dialog-stage"><img id="dialogPhoto" alt=""></div>
+                    <p id="dialogCaption" class="dialog-caption"></p>
+                    <div class="hero-cta-row">
+                        <button type="button" class="icon-btn icon-btn-labeled" id="dialogPrev" aria-label="Προηγούμενη εικόνα">{ico_svg('chevron-left', 18)}<span>Προηγούμενη</span></button>
+                        <button type="button" class="icon-btn icon-btn-labeled" id="dialogNext" aria-label="Επόμενη εικόνα"><span>Επόμενη</span>{ico_svg('chevron-right', 18)}</button>
+                        <a class="icon-btn icon-btn-labeled" id="dialogOriginal" target="_blank" rel="noopener noreferrer">{ico_svg('external-link', 18)}<span>Πλήρης εικόνα</span></a>
+                    </div>
+                </dialog>
+            </article>
+
+            <article class="home-editorial-card" id="homeSectionF">
+                <header class="page-intro">
+                    <p class="hero-kicker" data-home-i18n="secFKicker">ΣΤ΄ · Βίντεο &amp; Πνευματικές Αναρτήσεις</p>
+                    <h2 class="home-section-heading" data-home-i18n="secFTitle">Οπτικοακουστικό Αρχείο</h2>
+                    {diamond_svg()}
+                </header>
+                <div class="video-grid" id="videoGrid">{home_videos_html}</div>
+                <h3 class="home-subheading" style="margin-top:2rem;text-align:center" data-home-i18n="secFPostsHeading">Πνευματικές αναρτήσεις</h3>
+                <div class="reading-list home-posts-list">{home_posts_flat_html}</div>
+            </article>
+
+            <article class="home-editorial-card" id="homeSectionG">
+                <header class="page-intro">
+                    <p class="hero-kicker" data-home-i18n="secGKicker">Ζ΄ · Εκκλησιαστικές &amp; Αθωνικές Πηγές</p>
+                    <h2 class="home-section-heading" data-home-i18n="secGTitle">Προτεινόμενα Κανάλια</h2>
+                    {diamond_svg()}
+                </header>
+                <div class="hub-grid">
+                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK1">Πατριαρχείο</span><h3><a href="https://ec-patr.org/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN1">Οικουμενικό Πατριαρχείο</a></h3><p class="muted-sub">ec-patr.org</p></article>
+                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK2">Αρχιεπισκοπή Ελλάδος</span><h3><a href="https://www.iaath.gr/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN2">Ιερά Αρχιεπισκοπή Αθηνών &amp; Εκκλησία της Ελλάδος</a></h3><p class="muted-sub"><a href="https://www.iaath.gr/" target="_blank" rel="noopener noreferrer">iaath.gr</a> · <a href="https://ecclesiagreece.gr/" target="_blank" rel="noopener noreferrer">ecclesiagreece.gr</a></p></article>
+                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK3">Αγία Γραφή</span><h3><a href="https://apostoliki-diakonia.gr/holybible/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN3">Αποστολική Διακονία — Παλαιά &amp; Καινή Διαθήκη</a></h3><p class="muted-sub">apostoliki-diakonia.gr</p></article>
+                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK4">Πνευματικό Περιοδικό</span><h3><a href="https://www.pemptousia.gr/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN4">Πεμπτουσία</a></h3><p class="muted-sub">pemptousia.gr</p></article>
+                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK5">Χάρτες &amp; Διαδρομές</span><h3><a href="https://www.mountathosatlas.gr/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN5">Αθωνικά Μονοπάτια (Mount Athos Atlas)</a></h3><p class="muted-sub">mountathosatlas.gr</p></article>
+                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK6">Πύλη Αγίου Όρους</span><h3><a href="https://www.mountathos.org/" target="_blank" rel="noopener noreferrer">mountathos.org</a></h3><p class="muted-sub" data-home-i18n="secGD6">Κιβωτός Αγίου Όρους &amp; Ψηφιακά Προσκυνητάρια</p></article>
+                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK7">Συναξαριστής</span><h3><a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">saint.gr</a></h3><p class="muted-sub" data-home-i18n="secGD7">Ορθόδοξος Συναξαριστής &amp; Εορτολόγιο</p></article>
+                </div>
+            </article>
+
+            <article class="home-editorial-card" id="homeSectionH">
+                <header class="page-intro">
+                    <p class="hero-kicker" data-home-i18n="secHKicker">Η΄ · Μοναστηριακή Τράπεζα</p>
+                    <h2 class="home-section-heading" data-home-i18n="secHTitle">Αγιορείτικες Συνταγές</h2>
+                    {diamond_svg()}
+                </header>
+                <div class="reading-card">
+                    <h3 data-home-i18n="secHName">Αγιορείτικες Συνταγές — π. Νικήτας</h3>
+                    <p style="margin:0.75rem 0 1.25rem;color:var(--color-text-muted)" data-home-i18n="secHDesc">Παραδοσιακή αγιορείτικη μαγειρική και νηστίσιμα εδέσματα από τον μοναχό π. Νικήτα Αγιορείτη.</p>
+                    <div class="hero-cta-row">
+                        <a href="https://www.youtube.com/@agioritikessintages" target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical" data-home-i18n="secHBtn">agioreitikessintages (YouTube) ↗</a>
+                        <a href="syntages/index.html" class="btn-ecclesiastical secondary" data-home-i18n="secHLocalBtn">Αγιορείτικες Συνταγές &amp; Νηστεία →</a>
+                    </div>
+                </div>
+            </article>
+
+            <article class="home-editorial-card" id="homeSectionI">
+                <header class="page-intro">
+                    <p class="hero-kicker" data-home-i18n="secIKicker">Θ΄ · Ψηφιακά Βοηθήματα</p>
+                    <h2 class="home-section-heading" data-home-i18n="secITitle">Προτεινόμενες Εφαρμογές</h2>
+                    {diamond_svg()}
+                </header>
+                <div class="reading-card">
+                    <h3 data-home-i18n="secIName">{esc(home_app['name'])}</h3>
+                    <p style="margin:0.75rem 0 1.25rem;color:var(--color-text-muted)" data-home-i18n="secIDesc">{esc(home_app['desc'])}</p>
+                    <a href="{esc(home_app['url'])}" target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical">{esc(home_app['cta'])} →</a>
+                </div>
+            </article>'''
+
     home_body = (
         hero_html
-        + live_home_section
+        + live_home_section.replace('        </div>\n    </section>', home_sections_c_to_i + '\n        </div>\n    </section>')
         + closing_quote
     )
     write_page(
@@ -1013,7 +1233,7 @@ def build():
         home_body,
         extra_ld=home_ld,
         include_player=True,
-        extra_scripts=live_scripts('index.html'),
+        extra_scripts=live_scripts('index.html') + '\n    <script defer src="js/media_data.js"></script>',
         body_class='home-page',
         minimal_home=True,
     )

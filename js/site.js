@@ -219,9 +219,22 @@
         }
 
         const galleryDataEl = qs('#galleryData');
-        if (galleryDataEl && !galleryDataEl.dataset.siteMounted) {
-            galleryDataEl.dataset.siteMounted = '1';
-            const allItems = JSON.parse(galleryDataEl.textContent);
+        const galleryCatBtns = Array.from(document.querySelectorAll('[data-home-gallery-cat]'));
+        if ((galleryDataEl || (galleryCatBtns.length && window.MEDIA_CATEGORIES)) && !qs('#galleryGrid')?.dataset.siteMounted) {
+            const galleryHost = galleryDataEl || qs('#galleryGrid');
+            if (galleryHost) galleryHost.dataset.siteMounted = '1';
+            const getCatItems = (cat) => {
+                if (cat && window.MEDIA_CATEGORIES && Array.isArray(window.MEDIA_CATEGORIES[cat])) {
+                    const rootRel = document.body?.dataset.siteRoot || './';
+                    return window.MEDIA_CATEGORIES[cat].map((it) => ({
+                        ...it,
+                        src: it.src.startsWith('http') || it.src.startsWith(rootRel) ? it.src : `${rootRel}${it.src}`
+                    }));
+                }
+                return galleryDataEl ? JSON.parse(galleryDataEl.textContent) : [];
+            };
+            let activeGalleryCat = galleryCatBtns[0]?.dataset.homeGalleryCat || '';
+            let allItems = getCatItems(activeGalleryCat);
             const grid = qs('#galleryGrid');
             const galleryCount = qs('#galleryCount');
             const gallerySearch = qs('#gallerySearch');
@@ -238,7 +251,7 @@
             const prevPhotoBtn = qs('#dialogPrev');
             const nextPhotoBtn = qs('#dialogNext');
 
-            const PAGE_SIZE = 24;
+            const PAGE_SIZE = galleryCatBtns.length ? 12 : 24;
             let filtered = allItems;
             let page = 0;
             let currentIndex = 0;
@@ -339,6 +352,21 @@
                 if (nextBtn) nextBtn.disabled = page >= totalPages - 1;
             }
 
+            galleryCatBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    activeGalleryCat = btn.dataset.homeGalleryCat || '';
+                    galleryCatBtns.forEach((b) => {
+                        const isOn = b === btn;
+                        b.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+                        b.classList.toggle('is-active', isOn);
+                    });
+                    allItems = getCatItems(activeGalleryCat);
+                    const q = normalizeGreek(gallerySearch?.value.trim() || '');
+                    filtered = q ? allItems.filter((it) => normalizeGreek(it.name).includes(q)) : allItems;
+                    page = 0;
+                    renderPage();
+                }, { signal: sig });
+            });
             gallerySearch?.addEventListener('input', () => {
                 const q = normalizeGreek(gallerySearch.value.trim());
                 filtered = allItems.filter((it) => normalizeGreek(it.name).includes(q));
