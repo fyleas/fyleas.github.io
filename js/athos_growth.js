@@ -592,18 +592,30 @@
                     planStartDate: baseStartK,
                     needsAnchorConfirm,
                     days: normalizeMealDays(raw.days, baseStartK),
-                    checkedItems: Array.isArray(raw.checkedItems) ? raw.checkedItems.map((s) => String(s).slice(0, 80)).slice(0, 80) : []
+                    checkedItems: Array.isArray(raw.checkedItems) ? raw.checkedItems.map((s) => String(s).slice(0, 80)).slice(0, 80) : [],
+                    deletedDates: Array.isArray(raw.deletedDates) ? raw.deletedDates.map((d) => String(d).slice(0, 10)).filter(Boolean).slice(0, 20) : [],
+                    uncheckedItems: Array.isArray(raw.uncheckedItems) ? raw.uncheckedItems.map((s) => String(s).slice(0, 80)).filter(Boolean).slice(0, 80) : []
                 }
-                : { servings: 4, planStartDate: baseStartK, needsAnchorConfirm: false, days: [], checkedItems: [] };
+                : { servings: 4, planStartDate: baseStartK, needsAnchorConfirm: false, days: [], checkedItems: [], deletedDates: [], uncheckedItems: [] };
         };
         const writeMealPlan = (mp) => {
             if (acc && !acc.requireAuth('save-meal-plan')) return { ok: false, error: 'login-required' };
             const startK = ctx.isValidDateKey?.(mp.planStartDate) ? mp.planStartDate : getMealStartDate();
+            const cleanDays = normalizeMealDays(mp.days || [], startK);
+            const activeDateSet = new Set(cleanDays.map((d) => d.date));
+            const cleanChecked = Array.isArray(mp.checkedItems) ? Array.from(new Set(mp.checkedItems.map((s) => String(s).slice(0, 80)))).slice(0, 80) : [];
+            const checkedSet = new Set(cleanChecked);
             const clean = {
                 servings: Math.max(1, Math.min(10, Number(mp.servings) || 4)),
                 planStartDate: startK,
-                days: normalizeMealDays(mp.days || [], startK),
-                checkedItems: Array.isArray(mp.checkedItems) ? Array.from(new Set(mp.checkedItems.map((s) => String(s).slice(0, 80)))).slice(0, 80) : []
+                days: cleanDays,
+                checkedItems: cleanChecked,
+                deletedDates: Array.from(new Set(
+                    (Array.isArray(mp.deletedDates) ? mp.deletedDates : []).map((d) => String(d).slice(0, 10)).filter((d) => d && !activeDateSet.has(d))
+                )).slice(-20),
+                uncheckedItems: Array.from(new Set(
+                    (Array.isArray(mp.uncheckedItems) ? mp.uncheckedItems : []).map((s) => String(s).slice(0, 80)).filter((s) => s && !checkedSet.has(s))
+                )).slice(0, 80)
             };
             if (acc) return acc.writeKey(MEAL_PLAN_KEY, clean, 'follows');
             ctx.safeStorageSet(MEAL_PLAN_KEY, JSON.stringify(clean));
@@ -1193,7 +1205,9 @@
                         servings: mp.servings,
                         planStartDate: chosen,
                         days: normalizeMealDays(rawDays, chosen),
-                        checkedItems: mp.checkedItems || []
+                        checkedItems: mp.checkedItems || [],
+                        deletedDates: mp.deletedDates || [],
+                        uncheckedItems: mp.uncheckedItems || []
                     });
                     if (!res?.ok) {
                         anchorStatus.textContent = res?.error === 'login-required'
@@ -1318,7 +1332,11 @@
                         : createEl('button', 'control-btn mini-save-btn', 'Αφαίρεση');
                     remBtn.addEventListener('click', () => {
                         const cur = readMealPlan();
-                        cur.days.splice(idx, 1);
+                        const removed = cur.days.splice(idx, 1)[0];
+                        if (removed?.date) {
+                            cur.deletedDates = Array.isArray(cur.deletedDates) ? [...cur.deletedDates] : [];
+                            if (!cur.deletedDates.includes(removed.date)) cur.deletedDates.push(removed.date);
+                        }
                         const res = writeMealPlan(cur);
                         if (!res?.ok) return;
                         renderMealPlannerUI();
@@ -1358,9 +1376,16 @@
                     cb.addEventListener('change', () => {
                         const cur = readMealPlan();
                         const nextSet = new Set(cur.checkedItems || []);
-                        if (cb.checked) nextSet.add(lineTxt);
-                        else nextSet.delete(lineTxt);
+                        const unSet = new Set(cur.uncheckedItems || []);
+                        if (cb.checked) {
+                            nextSet.add(lineTxt);
+                            unSet.delete(lineTxt);
+                        } else {
+                            nextSet.delete(lineTxt);
+                            unSet.add(lineTxt);
+                        }
                         cur.checkedItems = Array.from(nextSet);
+                        cur.uncheckedItems = Array.from(unSet);
                         const res = writeMealPlan(cur);
                         if (!res?.ok) {
                             cb.checked = !cb.checked;
@@ -1454,6 +1479,7 @@
                 resetShopBtn.type = 'button';
                 resetShopBtn.addEventListener('click', () => {
                     const cur = readMealPlan();
+                    cur.uncheckedItems = Array.from(new Set([...(cur.uncheckedItems || []), ...(cur.checkedItems || [])]));
                     cur.checkedItems = [];
                     const res = writeMealPlan(cur);
                     if (!res?.ok) {
@@ -1467,7 +1493,17 @@
                     ? Ico.makeControl({ icon: 'trash-2', label: 'Καθαρισμός προγράμματος γευμάτων', tooltip: 'Καθαρισμός', labeled: true, shortLabel: 'Καθαρισμός' })
                     : createEl('button', 'control-btn', 'Καθαρισμός');
                 clearPlanBtn.addEventListener('click', () => {
-                    const res = writeMealPlan({ servings: mp.servings, planStartDate: ctx.athensDateKey(new Date()), days: [], checkedItems: [] });
+                    const cur = readMealPlan();
+                    const deletedDates = Array.from(new Set([...(cur.deletedDates || []), ...(cur.days || []).map((d) => d.date).filter(Boolean)]));
+                    const uncheckedItems = Array.from(new Set([...(cur.uncheckedItems || []), ...(cur.checkedItems || [])]));
+                    const res = writeMealPlan({
+                        servings: mp.servings,
+                        planStartDate: ctx.athensDateKey(new Date()),
+                        days: [],
+                        checkedItems: [],
+                        deletedDates,
+                        uncheckedItems
+                    });
                     if (!res?.ok) {
                         shopStatus.textContent = res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google.' : (res?.error || 'Αποτυχία αποθήκευσης.');
                         return;
@@ -1532,6 +1568,7 @@
                     cur.days = cur.days.filter((x) => x.date !== targetDate);
                     cur.days.push({ date: targetDate, recipeId: rid, title: titleTxt });
                     cur.days.sort((a, b) => a.date.localeCompare(b.date));
+                    cur.deletedDates = (cur.deletedDates || []).filter((d) => d !== targetDate);
                     const res = writeMealPlan(cur);
                     if (!res?.ok) {
                         if (Ico) Ico.setCardStatus(addPlanBtn, res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google' : (res?.error || 'Αποτυχία αποθήκευσης'));
@@ -1871,6 +1908,7 @@
                         mp.days = (mp.days || []).filter((x) => x.date !== targetDate);
                         mp.days.push({ date: targetDate, recipeId: r.rid, title: r.title });
                         mp.days.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+                        mp.deletedDates = Array.isArray(mp.deletedDates) ? mp.deletedDates.filter((d) => d !== targetDate) : [];
                         let res = { ok: true };
                         if (acc) {
                             res = acc.writeKey(MEAL_PLAN_KEY, mp, 'follows');
@@ -1976,7 +2014,9 @@
                 servings: Math.max(1, Math.min(10, Number(raw?.servings) || 4)),
                 planStartDate: baseStartK,
                 days: days.slice(0, 7),
-                checkedItems: Array.isArray(raw?.checkedItems) ? raw.checkedItems.slice(0, 80) : []
+                checkedItems: Array.isArray(raw?.checkedItems) ? raw.checkedItems.slice(0, 80) : [],
+                deletedDates: Array.isArray(raw?.deletedDates) ? raw.deletedDates.filter((d) => d !== dateK).slice(0, 20) : [],
+                uncheckedItems: Array.isArray(raw?.uncheckedItems) ? raw.uncheckedItems.slice(0, 80) : []
             };
             const res = acc.writeKey(MEAL_PLAN_KEY, clean, 'follows');
             if (!res || !res.ok) return { ok: false, error: res?.error || 'Αποτυχία αποθήκευσης στο πλάνο.' };

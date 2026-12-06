@@ -361,6 +361,8 @@ function loadSyncRuntime(opts = {}) {
     ctx.addEventListener('athos:follows-updated', () => fired.push('follows'));
     ctx.addEventListener('athos:account-changed', () => fired.push('account'));
 
+    await signInAs('abc');
+    fired.length = 0;
     dispatchEvent({ type: 'storage', key: 'athos-u-abc:athos-personal-events-v1', newValue: '[]' });
     assert.deepEqual(fired, ['calendar'], 'Cross-tab storage edit on calendar key must dispatch ONLY athos:calendar-updated');
 
@@ -505,13 +507,40 @@ function loadSyncRuntime(opts = {}) {
     assert.deepEqual(acc.readKey('athos-followed-monasteries-v1', []), ['moni-01'], 'User A must recover own follows');
     assert.equal(core.readPrefs().language, 'en', 'User A must recover own language');
 
-    // Fail-safe setSharedDevice: rollback & stay non-shared if sessionStorage throws quota error
+    // Fail-safe setSharedDevice:
+    // 1) If Firebase setPersistence rejects, sharedDeviceMode MUST stay false & localStorage intact
+    acc.loadFirebaseAuthSdk = async () => ({
+        auth: {},
+        authMod: {
+            browserSessionPersistence: 'SESSION',
+            browserLocalPersistence: 'LOCAL',
+            setPersistence: async () => { throw new Error('network-error'); }
+        }
+    });
+    const failPers = acc.setSharedDevice(true);
+    const failPersOk = await failPers.persistencePromise;
+    assert.equal(failPersOk, false, 'Failed setPersistence must resolve false');
+    assert.equal(acc.isSharedDevice(), false, 'sharedDeviceMode must stay false on persistence failure');
+    assert.deepEqual(acc.readKey('athos-followed-monasteries-v1', []), ['moni-01'], 'Original localStorage data must remain intact');
+
+    // 2) If setPersistence succeeds but sessionStorage throws quota error, rollback & revert persistence
+    let revertedToLocal = false;
+    acc.loadFirebaseAuthSdk = async () => ({
+        auth: {},
+        authMod: {
+            browserSessionPersistence: 'SESSION',
+            browserLocalPersistence: 'LOCAL',
+            setPersistence: async (_a, p) => { if (p === 'LOCAL') revertedToLocal = true; }
+        }
+    });
     const origSsSet = ss.setItem;
     ss.setItem = () => { throw new Error('QuotaExceededError'); };
     const failShared = acc.setSharedDevice(true);
+    const failSharedOk = await failShared.persistencePromise;
     ss.setItem = origSsSet;
-    assert.equal(failShared.ok, false, 'Failed storage migration must abort shared-device switch');
+    assert.equal(failSharedOk, false, 'Failed storage migration must resolve false');
     assert.equal(acc.isSharedDevice(), false, 'sharedDeviceMode must stay false on failed migration');
+    assert.equal(revertedToLocal, true, 'Firebase persistence must revert on failed storage migration');
     assert.deepEqual(acc.readKey('athos-followed-monasteries-v1', []), ['moni-01'], 'Original localStorage data must remain intact');
 
     // Two distinct saints on same mmdd+cal must coexist via canonical feastSig
@@ -570,6 +599,194 @@ function loadSyncRuntime(opts = {}) {
     assert.equal(r2, 'DONE');
     assert.equal(r3.ok, true);
     assert.deepEqual(order, ['excl-start', 'excl-end', 'sync-start', 'sync-end']);
+}
+
+// 13. Cloud control dataGeneration blocks resurrection, queued consentRevision abort, and post-tx slotGen guard
+{
+    const { ctx, signInAs } = loadSyncRuntime();
+    const { AthosAccount: acc, AthosCore: core } = ctx;
+    await signInAs('u-ctrl');
+    acc.writeKey('athos-firebase-sync-consent', '1');
+    acc.writeKey('athos-library-v2', [{ id: 'bm-local', type: 'Σημείωση', title: 'Local Kept' }], 'bookmarks');
+    core.writeDataGen(0);
+
+    // Server has state/control indicating cloud wipe at dataGeneration: 2 while all 7 state docs are deleted
+    let resurrectedWrite = false;
+    acc.loadFirebaseFirestoreSdk = async () => ({
+        db: {},
+        fsMod: {
+            doc: (_db, _u, _uid, _s, slot) => ({ slot }),
+            serverTimestamp: () => 'TS',
+            runTransaction: async (_db, fn) => fn({
+                get: async (ref) => {
+                    if (ref.slot === 'control') {
+                        return { exists: () => true, data: () => ({ dataGeneration: 2, deletedAt: '2026-12-06T22:00:00Z', revision: 2 }) };
+                    }
+                    return { exists: () => false };
+                },
+                set: () => { resurrectedWrite = true; }
+            })
+        }
+    });
+    const wipeRes = await core.syncWithFirestore('auto', { uid: 'u-ctrl', epoch: acc.getEpoch() });
+    assert.equal(wipeRes.ok, false);
+    assert.equal(wipeRes.reason, 'cloud-wiped', 'Stale device must detect cloud-wiped and refuse resurrection');
+    assert.equal(resurrectedWrite, false, 'Deleted cloud docs MUST NOT be recreated after cloud wipe');
+    assert.equal(core.readDataGen(), 2, 'Local device must adopt server dataGeneration');
+    assert.equal(acc.readRaw('athos-firebase-sync-consent'), '0', 'Auto-sync consent must turn off on stale device after cloud wipe');
+    assert.equal(acc.readKey('athos-library-v2', []).length, 1, 'Local data must remain safely stored locally');
+
+    // Queued sync must abort if consent/categories change while queued before executing
+    acc.writeKey('athos-firebase-sync-consent', '1');
+    acc.writeKey('athos-library-v2', [{ id: 'bm-q', type: 'Σημείωση', title: 'Queued' }], 'bookmarks');
+    let queuedPushedSlots = [];
+    let releaseBlocker;
+    const blockerPromise = new Promise((r) => { releaseBlocker = r; });
+    acc.loadFirebaseFirestoreSdk = async () => ({
+        db: {},
+        fsMod: {
+            doc: (_db, _u, _uid, _s, slot) => ({ slot }),
+            serverTimestamp: () => 'TS',
+            runTransaction: async (_db, fn) => fn({
+                get: async () => ({ exists: () => false }),
+                set: (ref) => { queuedPushedSlots.push(ref.slot); }
+            })
+        }
+    });
+    const exclHold = core.runExclusiveCloudOp(() => blockerPromise);
+    const queuedSync = core.syncWithFirestore('push', { uid: 'u-ctrl', epoch: acc.getEpoch() });
+    // Toggle syncCategories.bookmarks OFF while push is still queued!
+    const pToggle = core.readPrefs();
+    pToggle.syncCategories.bookmarks = false;
+    core.savePrefs(pToggle);
+    releaseBlocker();
+    const [, queuedRes] = await Promise.all([exclHold, queuedSync]);
+    assert.equal(queuedPushedSlots.includes('bookmarks'), false, 'Disabled category toggled while queued MUST NOT be pushed');
+    assert.equal(queuedRes.ok, true);
+
+    // Post-tx slotGen guard: local edit during async tx commit must NOT be overwritten by applyCloudSnapshot!
+    acc.writeKey('athos-library-v2', [{ id: 'bm-v1', type: 'Σημείωση', title: 'Before TX' }], 'bookmarks');
+    const prefOn = core.readPrefs();
+    prefOn.syncCategories.bookmarks = true;
+    core.savePrefs(prefOn);
+    core.saveRevs({ bookmarks: 1 });
+    acc.loadFirebaseFirestoreSdk = async () => ({
+        db: {},
+        fsMod: {
+            doc: (_db, _u, _uid, _s, slot) => ({ slot }),
+            serverTimestamp: () => 'TS',
+            runTransaction: async (_db, fn) => {
+                const txOut = await fn({
+                    get: async (ref) => ref.slot === 'bookmarks'
+                        ? { exists: () => true, data: () => ({ revision: 3, items: [{ id: 'bm-remote', type: 'Σημείωση', title: 'Remote' }] }) }
+                        : { exists: () => false },
+                    set: () => {}
+                });
+                // Simulate user editing bookmark right as transaction commits!
+                acc.writeKey('athos-library-v2', [{ id: 'bm-local-newer', type: 'Σημείωση', title: 'Edited Mid-TX' }], 'bookmarks');
+                return txOut;
+            }
+        }
+    });
+    await core.syncWithFirestore('auto', { uid: 'u-ctrl', epoch: acc.getEpoch() });
+    const afterBm = acc.readKey('athos-library-v2', []);
+    assert.equal(afterBm.some((b) => b.id === 'bm-local-newer'), true, 'Mid-tx local edit must NOT be overwritten by applyCloudSnapshot');
+    assert.equal(afterBm.some((b) => b.id === 'bm-remote'), false, 'Ahead remote merge must defer when local slotGen changed mid-tx');
+    assert.equal(acc.readDirtySlots().includes('bookmarks'), true, 'Mid-tx edited slot must remain dirty for follow-up sync');
+}
+
+// 14. Post-merge cloud sanitizer, writeKey policy, cross-tab UID guard, composite bmSig, canonical feastSig, mealPlan tombstones & backup syncCategories
+{
+    const { ctx, signInAs } = loadSyncRuntime({ withLive: true, withWorkspace: true });
+    const { AthosAccount: acc, AthosCore: core, AthosLibrary: lib, AthosBackup: backup, window: win } = ctx;
+    await signInAs('u-sec14');
+
+    // Enforce KEY_REGISTRY inside AthosAccount.writeKey
+    assert.equal(acc.writeKey('athos-unknown-hack-v9', { x: 1 }, 'follows').ok, false, 'Unregistered key must be rejected');
+    assert.equal(acc.writeKey('athos-reading-paths-v1', { p1: '2026-12-06' }, 'follows').ok, false, 'Mismatched dirtySlot must be rejected');
+    const localOnlyWrite = acc.writeKey('athos-family-feasts-v1', [{ id: 'fam-1', mmdd: '01-01', cal: 'new', label: 'Private' }], 'follows');
+    assert.equal(localOnlyWrite.ok, true);
+    assert.equal(acc.readDirtySlots().includes('follows'), false, 'Local-only key MUST NOT mark cloud slot dirty');
+
+    // Mandatory post-merge sanitizer strips legacy leaked note/localNote from remoteDoc
+    const cleanFollows = core.computePureSlotMerge('follows', {
+        monasteries: [],
+        feasts: [{ id: 'f1', title: 'Εορτή', mmdd: '05-21', cal: 'new', note: 'LEGACY_REMOTE_LEAK' }],
+        mapMarks: { visited: [], want: [] },
+        churches: [{ id: 'ch-1', name: 'Ναός', localNote: 'SECRET_CHURCH_NOTE' }],
+        recipes: [],
+        newsRead: []
+    }, { monasteries: [], feasts: [], mapMarks: { visited: [], want: [] }, churches: [], recipes: [], newsRead: [] }, {});
+    assert.equal('note' in cleanFollows.feasts[0], false, 'Post-merge sanitizer must strip note from legacy remote feast');
+    assert.equal('localNote' in cleanFollows.churches[0], false, 'Post-merge sanitizer must strip localNote from legacy remote church');
+
+    // MealPlan tombstones prevent deleted days & unchecked grocery items from resurrecting
+    const mergedMp = core.computePureSlotMerge('follows', {
+        monasteries: [], feasts: [], mapMarks: { visited: [], want: [] }, churches: [], recipes: [], newsRead: [],
+        mealPlan: {
+            servings: 4,
+            planStartDate: '2026-12-07',
+            days: [
+                { date: '2026-12-07', recipeId: 'rec-1', title: 'Φακές' },
+                { date: '2026-12-08', recipeId: 'rec-2', title: 'Ρεβίθια' }
+            ],
+            checkedItems: ['λάδι', 'λεμόνι']
+        }
+    }, {
+        monasteries: [], feasts: [], mapMarks: { visited: [], want: [] }, churches: [], recipes: [], newsRead: [],
+        mealPlan: {
+            servings: 4,
+            planStartDate: '2026-12-07',
+            days: [{ date: '2026-12-08', recipeId: 'rec-2', title: 'Ρεβίθια' }],
+            deletedDates: ['2026-12-07'],
+            checkedItems: ['λάδι'],
+            uncheckedItems: ['λεμόνι']
+        }
+    }, { localDirtySlots: ['follows'] }).mealPlan;
+    assert.deepEqual(mergedMp.days.map((d) => d.date), ['2026-12-08'], 'Deleted meal day MUST NOT resurrect from remote device');
+    assert.equal(mergedMp.checkedItems.includes('λεμόνι'), false, 'Unchecked grocery item MUST NOT re-check from remote device');
+    assert.equal(mergedMp.checkedItems.includes('λάδι'), true);
+
+    // Composite bmSig tombstone isolation: removing one dated bookmark keeps sibling date
+    lib.save({ id: 'saint-nicholas', type: 'Άγιος', title: 'Άγιος Νικόλαος', civilDate: '2026-12-06', calendar: 'new' });
+    lib.save({ id: 'saint-nicholas', type: 'Άγιος', title: 'Άγιος Νικόλαος', civilDate: '2026-12-19', calendar: 'old' });
+    const remOne = lib.remove('saint-nicholas', '2026-12-06', 'new');
+    assert.equal(remOne.removed, true);
+    const mergedBm = core.computePureSlotMerge('bookmarks', {
+        items: [
+            { id: 'saint-nicholas', type: 'Άγιος', title: 'Άγιος Νικόλαος', civilDate: '2026-12-06', calendar: 'new' },
+            { id: 'saint-nicholas', type: 'Άγιος', title: 'Άγιος Νικόλαος', civilDate: '2026-12-19', calendar: 'old' }
+        ]
+    }, { items: lib.read() }, {
+        tombs: acc.readKey('athos-ws-tombstones-v1', {}),
+        localDirtySlots: ['bookmarks']
+    });
+    assert.equal(mergedBm.items.length, 1);
+    assert.equal(mergedBm.items[0].civilDate, '2026-12-19', 'Removing one dated bookmark must NOT tombstone sibling date');
+
+    // Canonical feastSig preserves identity across title edits
+    assert.equal(
+        core.feastSig({ id: 'custom-1', title: 'Αγίου Γεωργίου', mmdd: '04-23', cal: 'new' }),
+        core.feastSig({ id: 'custom-1', title: 'Αγ. Γεωργίου Μεγαλομάρτυρος', mmdd: '04-23', cal: 'new' }),
+        'Canonical feastSig with id must remain stable when title is edited'
+    );
+
+    // Backup preferences import must preserve local syncCategories opt-ins
+    const pBefore = core.readPrefs();
+    pBefore.syncCategories.profile = true;
+    core.savePrefs(pBefore);
+    backup.importPayload({
+        schemaVersion: '1.0',
+        preferences: { language: 'en', syncCategories: { profile: false, bookmarks: false } }
+    }, 'u-sec14', acc.getEpoch());
+    assert.equal(core.readPrefs().language, 'en');
+    assert.equal(core.readPrefs().syncCategories.profile, true, 'Backup restore MUST NOT overwrite local syncCategories');
+
+    // Cross-tab storage listener must ignore keys belonging to another UID
+    let wrongTabEvents = 0;
+    win.addEventListener('athos:follows-updated', () => { wrongTabEvents++; });
+    win.dispatchEvent({ type: 'storage', key: 'athos-u-OTHER_USER:athos-followed-monasteries-v1', newValue: '[]' });
+    assert.equal(wrongTabEvents, 0, 'Cross-tab storage events for another UID MUST be ignored');
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');

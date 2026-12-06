@@ -540,8 +540,12 @@
         if (patch.calendar && ['old', 'new', 'both'].includes(patch.calendar)) {
             next.calendar = patch.calendar;
             // Explicit calendar choice persists ONLY when explicitly confirmed by user selector, never via URL browsing override!
-            if (opts?.persistPref === true && window.AthosAccount) {
-                window.AthosAccount.writeKey('athos-pref-calendar', next.calendar, 'preferences');
+            if (opts?.persistPref === true) {
+                if (window.AthosAccount?.isSignedIn() && window.AthosCore?.savePrefs) {
+                    window.AthosCore.savePrefs({ ...window.AthosCore.readPrefs(), calendar: next.calendar });
+                } else if (window.AthosAccount) {
+                    window.AthosAccount.writeKey('athos-pref-calendar', next.calendar);
+                }
             }
         }
         if (patch.service !== undefined) next.service = String(patch.service || '').slice(0, 40);
@@ -697,10 +701,9 @@
         if (window.AthosAccount) {
             const t = window.AthosAccount.readKey('athos-ws-tombstones-v1', {});
             const clean = t && typeof t === 'object' ? { ...t } : {};
-            const bmIds = Array.isArray(clean.bookmarkIds) ? clean.bookmarkIds : [];
+            const bmIds = Array.isArray(clean.bookmarkIds) ? [...clean.bookmarkIds] : [];
             const compSig = `${cid}|${civilDate || ''}|${calendar || ''}`;
-            [compSig, cid].forEach((sig) => { if (!bmIds.includes(sig)) bmIds.unshift(sig); });
-            if (cid !== id && !bmIds.includes(id)) bmIds.unshift(id);
+            if (!bmIds.includes(compSig)) bmIds.unshift(compSig);
             clean.bookmarkIds = bmIds.slice(0, 80);
             window.AthosAccount.writeKey('athos-ws-tombstones-v1', clean);
         }
@@ -878,7 +881,7 @@
                         if (!it?.id) return;
                         const cid = canonicalLibId(it.id);
                         const compSig = `${cid}|${it.civilDate || ''}|${it.calendar || ''}`;
-                        [compSig, cid].forEach((sig) => { if (!bmIds.includes(sig)) bmIds.unshift(sig); });
+                        if (!bmIds.includes(compSig)) bmIds.unshift(compSig);
                     });
                     clean.bookmarkIds = bmIds.slice(0, 80);
                     window.AthosAccount.writeKey('athos-ws-tombstones-v1', clean);
@@ -904,11 +907,10 @@
             if (removed?.id && window.AthosAccount) {
                 const t = window.AthosAccount.readKey('athos-ws-tombstones-v1', {});
                 const clean = t && typeof t === 'object' ? { ...t } : {};
-                const bmIds = Array.isArray(clean.bookmarkIds) ? clean.bookmarkIds : [];
+                const bmIds = Array.isArray(clean.bookmarkIds) ? [...clean.bookmarkIds] : [];
                 const cid = canonicalLibId(removed.id);
                 const compSig = `${cid}|${removed.civilDate || ''}|${removed.calendar || ''}`;
-                [compSig, cid].forEach((sig) => { if (!bmIds.includes(sig)) bmIds.unshift(sig); });
-                if (cid !== removed.id && !bmIds.includes(removed.id)) bmIds.unshift(removed.id);
+                if (!bmIds.includes(compSig)) bmIds.unshift(compSig);
                 clean.bookmarkIds = bmIds.slice(0, 80);
                 window.AthosAccount.writeKey('athos-ws-tombstones-v1', clean);
             }

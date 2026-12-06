@@ -18,6 +18,22 @@ service cloud.firestore {
         && (resource == null || data.revision == resource.data.revision + 1);
     }
 
+    // Persistent control metadata per user (e.g., monotonic cloud wipe generation)
+    match /users/{uid}/state/control {
+      allow read, delete: if isSignedInOwner(uid);
+      allow create, update: if isSignedInOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'schemaVersion', 'revision', 'updatedAt', 'dataGeneration', 'deletedAt', 'consentChangedAt'
+        ])
+        && hasValidMeta(request.resource.data)
+        && request.resource.data.dataGeneration is int
+        && request.resource.data.dataGeneration >= 1
+        && request.resource.data.dataGeneration <= 1000000
+        && (resource == null || request.resource.data.dataGeneration > resource.data.dataGeneration)
+        && (!('deletedAt' in request.resource.data) || request.resource.data.deletedAt == null || (request.resource.data.deletedAt is string && request.resource.data.deletedAt.size() <= 40))
+        && (!('consentChangedAt' in request.resource.data) || request.resource.data.consentChangedAt == null || (request.resource.data.consentChangedAt is string && request.resource.data.consentChangedAt.size() <= 40));
+    }
+
     // Strict owner-only access on the 7 fixed per-user state documents
     match /users/{uid}/state/preferences {
       allow read, delete: if isSignedInOwner(uid);

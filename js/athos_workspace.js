@@ -1000,7 +1000,11 @@
                 ensureWrite(acc.writeKey(KEYS.eventNotes, { ...curN, ...data.personalEventNotes }));
             }
             if (Array.isArray(data.collections)) ensureWrite(saveCollections(data.collections.filter((c) => isPlainObj(c) && c.id)));
-            if (isPlainObj(data.preferences)) ensureWrite(savePrefs(data.preferences));
+            if (isPlainObj(data.preferences)) {
+                const importedPrefs = { ...data.preferences };
+                delete importedPrefs.syncCategories;
+                ensureWrite(savePrefs({ ...importedPrefs, syncCategories: readPrefs().syncCategories }));
+            }
             if (isPlainObj(data.checkpoints)) ensureWrite(acc.writeKey(KEYS.reading, data.checkpoints, 'reading'));
             if (isPlainObj(data.tripPlan) && window.AthosPlan) {
                 const r = window.AthosPlan.setPlan(data.tripPlan);
@@ -1246,7 +1250,12 @@
                         setSyncBadge(res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google.' : (res?.error || 'Αποτυχία αφαίρεσης.'));
                         return;
                     }
-                    if (removed) recordTombstone('feastKeys', `${removed.mmdd}|${removed.cal}`);
+                    if (removed) {
+                        const fSig = core.feastSig
+                            ? core.feastSig(removed)
+                            : (removed.id ? `id:${removed.id}` : `${removed.mmdd || ''}|${removed.cal || ''}|${String(removed.title || '').trim().toLowerCase().slice(0, 40)}`);
+                        if (fSig) recordTombstone('feastKeys', fSig);
+                    }
                     renderPersonalFeastsUI();
                     renderDashboardSummary();
                 });
@@ -1256,6 +1265,14 @@
             });
         }
 
+        const colBmSig = (b) => (b && b.id) ? `${b.id}|${b.civilDate || ''}|${b.calendar || ''}` : '';
+        const colHasBookmark = (itemIds, b) => {
+            const list = Array.isArray(itemIds) ? itemIds : [];
+            const exact = colBmSig(b);
+            if (exact && list.includes(exact)) return true;
+            return Boolean(b && b.id && list.includes(b.id) && !list.some((x) => String(x).startsWith(`${b.id}|`)));
+        };
+
         function renderCollectionsUI() {
             const box = qs('#wsCollectionsList');
             if (!box) return;
@@ -1264,7 +1281,7 @@
             box.replaceChildren();
             cols.forEach((col, cIdx) => {
                 const card = createEl('article', 'hub-card');
-                const matched = bmItems.filter((b) => (col.itemIds || []).includes(b.id));
+                const matched = bmItems.filter((b) => colHasBookmark(col.itemIds, b));
                 card.append(createEl('span', 'hub-card-kicker', `Συλλογή (${matched.length} στοιχεία)`));
                 card.append(createEl('h3', '', col.name));
 
@@ -1274,7 +1291,10 @@
                     sel.style.marginTop = '0.45rem';
                     sel.append(new Option('+ Προσθήκη στοιχείου...', ''));
                     bmItems.slice(0, 30).forEach((b) => {
-                        if (!(col.itemIds || []).includes(b.id)) sel.append(new Option(b.title.slice(0, 48), b.id));
+                        if (!colHasBookmark(col.itemIds, b)) {
+                            const lbl = b.civilDate ? `${b.title.slice(0, 38)} (${b.civilDate})` : b.title.slice(0, 48);
+                            sel.append(new Option(lbl, colBmSig(b)));
+                        }
                     });
                     sel.addEventListener('change', () => {
                         if (!sel.value) return;
@@ -1778,21 +1798,28 @@
                 const want = sharedDevCb.checked;
                 const res = acc.setSharedDevice(want);
                 if (res && res.ok === false) {
-                    sharedDevCb.checked = !want;
+                    sharedDevCb.checked = acc.isSharedDevice();
                     setSyncBadge(res.error || 'Αποτυχία αλλαγής λειτουργίας κοινόχρηστης συσκευής.');
                     return;
                 }
-                setSyncBadge(want
-                    ? 'Λειτουργία κοινόχρηστης συσκευής: τα στοιχεία της συνεδρίας θα εκκαθαριστούν κατά την έξοδο.'
-                    : 'Απενεργοποιήθηκε η λειτουργία κοινόχρηστης συσκευής.');
+                if (res?.pending) setSyncBadge('Ενημέρωση λειτουργίας συνεδρίας Firebase…');
                 if (res?.persistencePromise) {
                     try {
                         const okPers = await res.persistencePromise;
                         if (okPers === false) {
-                            setSyncBadge('Προειδοποίηση: δεν κατέστη δυνατή η ενημέρωση Firebase persistence (ελέγξτε τη σύνδεση).');
+                            sharedDevCb.checked = acc.isSharedDevice();
+                            setSyncBadge('Αδυναμία ενημέρωσης Firebase persistence — η λειτουργία συσκευής δεν άλλαξε.');
+                            return;
                         }
-                    } catch (e) {}
+                    } catch (e) {
+                        sharedDevCb.checked = acc.isSharedDevice();
+                        setSyncBadge('Αδυναμία ενημέρωσης Firebase persistence — η λειτουργία συσκευής δεν άλλαξε.');
+                        return;
+                    }
                 }
+                setSyncBadge(acc.isSharedDevice()
+                    ? 'Λειτουργία κοινόχρηστης συσκευής: τα στοιχεία της συνεδρίας θα εκκαθαριστούν κατά την έξοδο.'
+                    : 'Απενεργοποιήθηκε η λειτουργία κοινόχρηστης συσκευής.');
             }, { signal });
 
             syncConsentCb?.addEventListener('change', () => {
@@ -1824,10 +1851,27 @@
                     const { auth, db, authMod, fsMod } = await acc.loadFirebaseSdk();
                     await authMod.reauthenticateWithPopup(auth.currentUser, new authMod.GoogleAuthProvider());
                     if (acc.getUser()?.uid !== uid) throw new Error('account-changed-during-op');
+                    const controlRef = fsMod.doc(db, 'users', uid, 'state', 'control');
+                    let curCtrl = null;
+                    try {
+                        const cSnap = await fsMod.getDoc(controlRef);
+                        if (cSnap && cSnap.exists()) curCtrl = cSnap.data();
+                    } catch (e) {}
+                    const prevGen = Math.max(Number(curCtrl?.dataGeneration) || 0, core.readDataGen ? core.readDataGen() : 0);
+                    const nextGen = prevGen + 1;
+                    const nextCtrlRev = Math.max(Number(curCtrl?.revision) || 0, prevGen) + 1;
                     const batch = fsMod.writeBatch(db);
                     FIXED_SLOTS.forEach((slot) => batch.delete(fsMod.doc(db, 'users', uid, 'state', slot)));
+                    batch.set(controlRef, {
+                        schemaVersion: 2,
+                        revision: nextCtrlRev,
+                        dataGeneration: nextGen,
+                        deletedAt: new Date().toISOString(),
+                        updatedAt: fsMod.serverTimestamp()
+                    });
                     await batch.commit();
                     if (acc.getUser()?.uid !== uid) throw new Error('account-changed-during-op');
+                    if (core.writeDataGen) core.writeDataGen(nextGen);
                     acc.writeKey(KEYS.revs, {});
                     acc.writeKey(KEYS.tombstones, {});
                     acc.removeKey('athos-ws-synced-ids-v1');
@@ -1861,10 +1905,11 @@
                     if (!firestoreDeleted) {
                         const batch = fsMod.writeBatch(db);
                         FIXED_SLOTS.forEach((slot) => batch.delete(fsMod.doc(db, 'users', uid, 'state', slot)));
+                        batch.delete(fsMod.doc(db, 'users', uid, 'state', 'control'));
                         await batch.commit();
 
                         // Mandatory server read-back verification before deleting Firebase Auth user!
-                        for (const slot of FIXED_SLOTS) {
+                        for (const slot of [...FIXED_SLOTS, 'control']) {
                             const chk = await fsMod.getDoc(fsMod.doc(db, 'users', uid, 'state', slot));
                             if (chk.exists()) {
                                 throw new Error(`Το έγγραφο ${slot} δεν διαγράφηκε ακόμη από τον διακομιστή.`);
@@ -2036,7 +2081,8 @@
                     const mmdd = b.dataset.feastMmdd;
                     const cal = b.dataset.feastCal || 'new';
                     if (!cur.some((x) => x.mmdd === mmdd && x.cal === cal && String(x.title || '').trim() === String(b.dataset.feastPreset || '').trim())) {
-                        cur.push({ id: `${mmdd}-${cal}-${Date.now().toString(36)}`, title: b.dataset.feastPreset, mmdd, cal });
+                        const slug = String(b.dataset.feastPreset || '').trim().toLowerCase().replace(/[^a-z0-9\u0370-\u03ff\u1f00-\u1fff]+/gi, '-').slice(0, 32);
+                        cur.push({ id: `preset-${mmdd}-${cal}-${slug}`, title: b.dataset.feastPreset, mmdd, cal });
                         const res = savePersonalFeasts(cur);
                         if (!res?.ok) {
                             setSyncBadge(res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google.' : (res?.error || 'Αποτυχία αποθήκευσης.'));

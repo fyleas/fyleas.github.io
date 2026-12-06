@@ -42,6 +42,7 @@
         'athos-ws-revs-v1',
         'athos-ws-tombstones-v1',
         'athos-ws-synced-ids-v1',
+        'athos-ws-data-gen-v1',
         'athos-firebase-sync-consent',
         'athos-ws-dirty-slots-v1',
         'athos-study-planner-v1',
@@ -76,6 +77,7 @@
     let syncHandlerFn = null;
     let autoSyncTimer = null;
     let deletingUid = null;
+    let writePolicy = null;
     const slotGens = {};
     const subscribers = new Set();
 
@@ -93,10 +95,7 @@
         return sharedDeviceMode;
     }
 
-    function setSharedDevice(enabled, opts) {
-        const nextMode = Boolean(enabled);
-        const prevMode = sharedDeviceMode;
-        const fromCrossTab = Boolean(opts?.fromCrossTab);
+    function applySharedDeviceTransition(nextMode, prevMode, fromCrossTab) {
         const migrated = [];
         if (nextMode !== prevMode && activeScope && activeScope !== 'guest') {
             const oldBackend = prevMode ? sessionStorage : localStorage;
@@ -133,24 +132,50 @@
                 }
             } catch (e) {}
         }
-        let persistencePromise = Promise.resolve(true);
-        if (currentUser && typeof loadFirebaseAuthSdk === 'function') {
-            persistencePromise = loadFirebaseAuthSdk()
+        emitAccountChanged(fromCrossTab ? 'cross-tab-device-mode' : 'device-mode');
+        return { ok: true, mode: sharedDeviceMode };
+    }
+
+    function setSharedDevice(enabled, opts) {
+        const nextMode = Boolean(enabled);
+        const prevMode = sharedDeviceMode;
+        const fromCrossTab = Boolean(opts?.fromCrossTab);
+        if (currentUser && !fromCrossTab && nextMode !== prevMode) {
+            const capUid = currentUser.uid;
+            const capEpoch = epoch;
+            const authLoader = window.AthosAccount?.loadFirebaseAuthSdk || loadFirebaseAuthSdk;
+            const persistencePromise = authLoader()
                 .then(({ auth, authMod }) => authMod.setPersistence(
                     auth,
-                    sharedDeviceMode ? authMod.browserSessionPersistence : authMod.browserLocalPersistence
-                ).then(() => true))
+                    nextMode ? authMod.browserSessionPersistence : authMod.browserLocalPersistence
+                ).then(() => ({ auth, authMod })))
+                .then(({ auth, authMod }) => {
+                    if (capEpoch !== epoch || currentUser?.uid !== capUid) return false;
+                    const res = applySharedDeviceTransition(nextMode, sharedDeviceMode, false);
+                    if (!res.ok) {
+                        authMod.setPersistence(
+                            auth,
+                            prevMode ? authMod.browserSessionPersistence : authMod.browserLocalPersistence
+                        ).catch(() => {});
+                        emitAccountChanged('device-mode-error');
+                        return false;
+                    }
+                    return true;
+                })
                 .catch((err) => {
                     try {
                         window.dispatchEvent(new CustomEvent('athos:device-mode-error', {
                             detail: { message: err?.message || 'persistence-failed' }
                         }));
                     } catch (e) {}
+                    emitAccountChanged('device-mode-error');
                     return false;
                 });
+            return { ok: true, pending: true, mode: prevMode, persistencePromise };
         }
-        emitAccountChanged(fromCrossTab ? 'cross-tab-device-mode' : 'device-mode');
-        return { ok: true, mode: sharedDeviceMode, persistencePromise };
+        const res = applySharedDeviceTransition(nextMode, prevMode, fromCrossTab);
+        if (!res.ok) return res;
+        return { ok: true, mode: sharedDeviceMode, persistencePromise: Promise.resolve(true) };
     }
 
     function storageBackendForScope(scope) {
@@ -206,6 +231,10 @@
         }
     }
 
+    function registerWritePolicy(policy) {
+        writePolicy = policy && typeof policy === 'object' ? policy : null;
+    }
+
     function writeKey(baseKey, val, dirtySlot, scopeOverride) {
         const sc = scopeOverride || activeScope || 'guest';
         // Central auth guard: block ALL personal writes for unauthenticated guest
@@ -215,12 +244,28 @@
         if (deletingUid && sc === deletingUid && !scopeOverride) {
             return { ok: false, error: 'account-deleting' };
         }
+        let effectiveDirtySlot = dirtySlot;
+        if (writePolicy?.registry && (!scopeOverride || scopeOverride === activeScope)) {
+            const reg = writePolicy.registry[baseKey];
+            const isInternalSystem = baseKey === 'athos-offline-pack-v1' || baseKey.startsWith('athos-live-v1:');
+            if (!reg && !isInternalSystem && !GUEST_ALLOWED_KEYS.has(baseKey)) {
+                return { ok: false, error: 'unregistered-key' };
+            }
+            if (reg?.localOnly) {
+                effectiveDirtySlot = null;
+            } else if (reg?.slot && effectiveDirtySlot !== undefined && effectiveDirtySlot !== null && effectiveDirtySlot !== reg.slot) {
+                return { ok: false, error: 'invalid-slot' };
+            }
+        }
         const k = scopedKeyName(baseKey, sc);
         const backend = storageBackendForScope(sc);
         const strVal = typeof val === 'string' ? val : JSON.stringify(val);
         const res = safeSetBackend(backend, k, strVal);
-        if (res.ok && dirtySlot && FIXED_SLOTS.includes(dirtySlot) && sc !== 'guest' && !deletingUid && sc === activeScope) {
-            markDirtySlot(dirtySlot);
+        if (res.ok && typeof writePolicy?.onWrite === 'function') {
+            try { writePolicy.onWrite(baseKey, val, effectiveDirtySlot, sc); } catch (e) {}
+        }
+        if (res.ok && effectiveDirtySlot && FIXED_SLOTS.includes(effectiveDirtySlot) && sc !== 'guest' && !deletingUid && sc === activeScope) {
+            markDirtySlot(effectiveDirtySlot);
             scheduleAutoSync();
         }
         return res;
@@ -724,8 +769,13 @@
                     msgLine.hidden = false;
                     msgLine.textContent = `Αποτυχία αποσύνδεσης δικτύου (${err?.code || 'offline'}).`;
                     addMenuAction('Εκκαθάριση μόνο τοπικής συνεδρίας', async () => {
-                        await signOutUser({ forceLocal: true });
-                        closeAccountMenu(false);
+                        try {
+                            await signOutUser({ forceLocal: true });
+                            closeAccountMenu(false);
+                        } catch (e2) {
+                            msgLine.hidden = false;
+                            msgLine.textContent = e2?.message || 'Αποτυχία εκκαθάρισης τοπικής συνεδρίας.';
+                        }
                     }, true);
                 }
             }, true);
@@ -921,6 +971,7 @@
         'athos-ws-revs-v1',
         'athos-ws-tombstones-v1',
         'athos-ws-synced-ids-v1',
+        'athos-ws-data-gen-v1',
         'athos-ws-dirty-slots-v1',
         'athos-firebase-sync-consent',
         'athos-offline-pack-v1',
@@ -939,7 +990,13 @@
             return;
         }
         if (e.key.startsWith('athos-')) {
-            const matchedBase = Object.keys(STORAGE_EVENT_MAP).find((bk) => e.key === bk || e.key.endsWith(':' + bk));
+            const isGuest = !activeScope || activeScope === 'guest';
+            const expectedPrefix = isGuest ? '' : `athos-u-${activeScope}:`;
+            const matchesActiveScope = isGuest
+                ? !e.key.startsWith('athos-u-')
+                : e.key.startsWith(expectedPrefix);
+            if (!matchesActiveScope) return;
+            const matchedBase = Object.keys(STORAGE_EVENT_MAP).find((bk) => e.key === bk || e.key === expectedPrefix + bk);
             if (matchedBase) {
                 if (matchedBase === 'athos-workspace-prefs-v1' || matchedBase === 'athos-profile-v1') {
                     updateHeaderAccountUI();
@@ -947,7 +1004,7 @@
                 window.dispatchEvent(new CustomEvent(STORAGE_EVENT_MAP[matchedBase], { detail: { key: e.key, source: 'cross-tab' } }));
                 return;
             }
-            const isIgnored = Array.from(IGNORED_STORAGE_EVENTS).some((bk) => e.key === bk || e.key.startsWith(bk) || e.key.endsWith(':' + bk));
+            const isIgnored = Array.from(IGNORED_STORAGE_EVENTS).some((bk) => e.key === bk || e.key.startsWith(bk) || e.key === expectedPrefix + bk);
             if (!isIgnored) {
                 updateHeaderAccountUI();
             }
@@ -996,6 +1053,7 @@
         clearDirtySlotIfGen,
         cancelPendingSync,
         scheduleAutoSync,
+        registerWritePolicy,
         registerSyncHandler: (fn) => { syncHandlerFn = fn; },
         setDeletingUid: (uidOrNull) => { deletingUid = uidOrNull; if (uidOrNull) cancelPendingSync(); },
         getGuestSummary,

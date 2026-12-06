@@ -25,6 +25,7 @@
         revs: 'athos-ws-revs-v1',
         tombstones: 'athos-ws-tombstones-v1',
         syncedIds: 'athos-ws-synced-ids-v1',
+        dataGen: 'athos-ws-data-gen-v1',
         syncConsent: 'athos-firebase-sync-consent',
         events: 'athos-personal-events-v1',
         eventNotes: 'athos-personal-event-notes-v1',
@@ -64,7 +65,14 @@
         'athos-feast-checklists-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: true },
         'athos-pilgrimage-readiness-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: true },
         'athos-analogion-prefs-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: false },
-        'athos-pilgrim-office-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: true }
+        'athos-pilgrim-office-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: true },
+        // Internal sync metadata keys (strictly local per UID)
+        'athos-ws-revs-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: false },
+        'athos-ws-tombstones-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: false },
+        'athos-ws-synced-ids-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: false },
+        'athos-ws-data-gen-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: false },
+        'athos-firebase-sync-consent': { slot: null, localOnly: true, schemaVersion: 1, sensitive: false },
+        'athos-reader-bookmarks-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: false }
     };
 
     const HOME_SECTIONS_META = [
@@ -88,6 +96,30 @@
     let cloudOpQueue = Promise.resolve();
     let exclusiveCloudLock = 0;
     let syncOpSeq = 0;
+    let consentRevision = 0;
+    let lastConsentVal = null;
+    let lastSyncCatsSig = null;
+
+    if (typeof acc.registerWritePolicy === 'function') {
+        acc.registerWritePolicy({
+            registry: KEY_REGISTRY,
+            onWrite: (baseKey, val) => {
+                if (baseKey === KEYS.syncConsent) {
+                    const str = String(val ?? '');
+                    if (str !== lastConsentVal) {
+                        lastConsentVal = str;
+                        consentRevision++;
+                    }
+                } else if (baseKey === KEYS.prefs && val && typeof val === 'object') {
+                    const sig = JSON.stringify(val.syncCategories || {});
+                    if (sig !== lastSyncCatsSig) {
+                        lastSyncCatsSig = sig;
+                        consentRevision++;
+                    }
+                }
+            }
+        });
+    }
 
     function enqueueCloudOp(taskFn) {
         const run = cloudOpQueue.then(() => taskFn(), () => taskFn());
@@ -318,7 +350,13 @@
     }
 
     const bmSig = (it) => (it && it.id) ? `${it.id}|${it.civilDate || ''}|${it.calendar || ''}` : '';
-    const feastSig = (f) => (f && f.mmdd) ? `${f.mmdd}|${f.cal || ''}|${String(f.title || '').trim().toLowerCase().slice(0, 40)}` : '';
+    const feastLegacySig = (f) => (f && f.mmdd) ? `${f.mmdd}|${f.cal || ''}|${String(f.title || '').trim().toLowerCase().slice(0, 40)}` : '';
+    const feastSig = (f) => {
+        if (!f || typeof f !== 'object') return '';
+        const cid = String(f.id || f.feastId || '').trim();
+        if (cid) return `id:${cid.slice(0, 80)}`;
+        return feastLegacySig(f);
+    };
     const vocabSig = (v) => (v && typeof v === 'object') ? String(v.norm || v.lemma || v.word || '') : String(v || '');
 
     // Canonical cloud serializers — strictly strip private fields (`note`, `localNote`, etc.) regardless of loaded page modules (Section 10)
@@ -346,6 +384,223 @@
             placeNames: h.placeNames && typeof h.placeNames === 'object' && !Array.isArray(h.placeNames) ? h.placeNames : {},
             completedAt: typeof h.completedAt === 'string' ? h.completedAt.slice(0, 40) : undefined
         });
+    }
+
+    function sanitizeReadingPaths(rawPaths) {
+        if (!rawPaths || typeof rawPaths !== 'object' || Array.isArray(rawPaths)) return {};
+        const out = {};
+        Object.keys(rawPaths).slice(0, 20).forEach((pid) => {
+            const val = rawPaths[pid];
+            const k = String(pid).slice(0, 60);
+            if (typeof val === 'string') {
+                out[k] = val.slice(0, 40);
+            } else if (typeof val === 'boolean') {
+                out[k] = val;
+            } else if (val && typeof val === 'object' && !Array.isArray(val)) {
+                const copy = { ...val };
+                delete copy.note;
+                delete copy.notes;
+                delete copy.localNote;
+                delete copy.reflection;
+                out[k] = copy;
+            }
+        });
+        return out;
+    }
+
+    function sanitizeChurchItemForCloud(c) {
+        if (typeof c === 'string') return c.slice(0, 80);
+        if (!c || typeof c !== 'object') return null;
+        return stripUndefinedDeep({
+            id: typeof c.id === 'string' ? c.id.slice(0, 80) : undefined,
+            name: typeof c.name === 'string' ? c.name.slice(0, 120) : undefined,
+            title: typeof c.title === 'string' ? c.title.slice(0, 120) : undefined,
+            locality: typeof c.locality === 'string' ? c.locality.slice(0, 80) : undefined,
+            type: typeof c.type === 'string' ? c.type.slice(0, 40) : undefined,
+            addedAt: typeof c.addedAt === 'string' ? c.addedAt.slice(0, 40) : undefined
+        });
+    }
+
+    function sanitizeFeastItemForCloud(f) {
+        if (!f || typeof f !== 'object' || !f.mmdd) return null;
+        return stripUndefinedDeep({
+            id: typeof f.id === 'string' ? f.id.slice(0, 80) : (typeof f.feastId === 'string' ? f.feastId.slice(0, 80) : undefined),
+            feastId: typeof f.feastId === 'string' ? f.feastId.slice(0, 80) : undefined,
+            title: String(f.title || '').slice(0, 100),
+            mmdd: String(f.mmdd).slice(0, 10),
+            cal: f.cal === 'old' ? 'old' : 'new'
+        });
+    }
+
+    function sanitizeMealPlanForCloud(mp) {
+        if (!mp || typeof mp !== 'object' || Array.isArray(mp)) return null;
+        const clean = {
+            servings: Math.max(1, Math.min(10, Number(mp.servings) || 4)),
+            planStartDate: typeof mp.planStartDate === 'string' ? mp.planStartDate.slice(0, 10) : '',
+            days: (Array.isArray(mp.days) ? mp.days : [])
+                .filter((d) => d && typeof d === 'object' && d.date && d.recipeId)
+                .map((d) => ({
+                    date: String(d.date).slice(0, 10),
+                    recipeId: String(d.recipeId).slice(0, 60),
+                    title: String(d.title || '').slice(0, 120)
+                }))
+                .slice(0, 7),
+            checkedItems: Array.from(new Set(
+                (Array.isArray(mp.checkedItems) ? mp.checkedItems : []).map((s) => String(s).slice(0, 80))
+            )).slice(0, 80),
+            deletedDates: Array.from(new Set(
+                (Array.isArray(mp.deletedDates) ? mp.deletedDates : []).map((s) => String(s).slice(0, 10)).filter(Boolean)
+            )).slice(0, 20),
+            uncheckedItems: Array.from(new Set(
+                (Array.isArray(mp.uncheckedItems) ? mp.uncheckedItems : []).map((s) => String(s).slice(0, 80)).filter(Boolean)
+            )).slice(0, 80)
+        };
+        if (mp.meals && typeof mp.meals === 'object' && !Array.isArray(mp.meals)) {
+            const safeMeals = {};
+            Object.keys(mp.meals).slice(0, 14).forEach((dk) => {
+                const mv = mp.meals[dk];
+                if (typeof mv === 'string') safeMeals[dk] = mv.slice(0, 80);
+                else if (mv && typeof mv === 'object' && !Array.isArray(mv)) {
+                    const copy = { ...mv };
+                    delete copy.note;
+                    delete copy.localNote;
+                    safeMeals[dk] = copy;
+                }
+            });
+            clean.meals = safeMeals;
+        }
+        return stripUndefinedDeep(clean);
+    }
+
+    function sanitizeCalendarEventForCloud(ev) {
+        if (!ev || typeof ev !== 'object' || !ev.id) return null;
+        const cleanOverrides = {};
+        if (ev.overrides && typeof ev.overrides === 'object' && !Array.isArray(ev.overrides)) {
+            Object.keys(ev.overrides).slice(0, 20).forEach((dk) => {
+                const ov = ev.overrides[dk];
+                if (!ov || typeof ov !== 'object' || Array.isArray(ov)) return;
+                const safeOv = { ...ov };
+                delete safeOv.note;
+                delete safeOv.localNote;
+                cleanOverrides[String(dk).slice(0, 16)] = safeOv;
+            });
+        }
+        return stripUndefinedDeep({
+            id: String(ev.id).slice(0, 80),
+            title: String(ev.title || '').slice(0, 140),
+            date: String(ev.date || '').slice(0, 16),
+            endDate: String(ev.endDate || '').slice(0, 16),
+            allDay: Boolean(ev.allDay),
+            startTime: String(ev.startTime || '').slice(0, 10),
+            endTime: String(ev.endTime || '').slice(0, 10),
+            tz: String(ev.tz || 'Europe/Athens').slice(0, 48),
+            category: String(ev.category || 'custom').slice(0, 32),
+            color: String(ev.color || '#b99a58').slice(0, 24),
+            recurrence: String(ev.recurrence || 'none').slice(0, 24),
+            exceptions: Array.isArray(ev.exceptions) ? ev.exceptions.slice(0, 40).map((x) => String(x).slice(0, 20)) : [],
+            overrides: cleanOverrides,
+            updatedRev: Number(ev.updatedRev) || 1,
+            ...(ev.fieldRevs && typeof ev.fieldRevs === 'object' ? { fieldRevs: ev.fieldRevs } : {})
+        });
+    }
+
+    function sanitizeSlotPayloadForCloud(slot, rawPayload, prefsArg) {
+        const p = prefsArg || readPrefs();
+        const src = rawPayload && typeof rawPayload === 'object' ? rawPayload : {};
+        if (slot === 'preferences') {
+            const out = {
+                calendar: ['old', 'new', 'both'].includes(src.calendar) ? src.calendar : 'old',
+                fontScale: ['normal', 'large', 'xlarge'].includes(src.fontScale) ? src.fontScale : 'normal',
+                theme: ['byzantine-dark', 'parchment-light', 'high-contrast'].includes(src.theme) ? src.theme : 'byzantine-dark',
+                language: src.language === 'en' ? 'en' : 'el',
+                timezone: src.timezone === 'local' ? 'local' : 'Europe/Athens',
+                layers: src.layers && typeof src.layers === 'object' && !Array.isArray(src.layers) ? src.layers : { feasts: true, fasting: true, personalCal: true },
+                trackCheckpoints: Boolean(src.trackCheckpoints),
+                simpleMode: Boolean(src.simpleMode),
+                filters: src.filters && typeof src.filters === 'object' && !Array.isArray(src.filters) ? src.filters : {},
+                homeOrder: Array.isArray(src.homeOrder) && src.homeOrder.length ? src.homeOrder.slice(0, 12) : [...DEFAULT_HOME_ORDER],
+                syncCategories: src.syncCategories && typeof src.syncCategories === 'object' && !Array.isArray(src.syncCategories) ? src.syncCategories : getDefaultPrefs().syncCategories,
+                shortcuts: Array.isArray(src.shortcuts) ? src.shortcuts.slice(0, 5) : [],
+                calendarLayers: src.calendarLayers && typeof src.calendarLayers === 'object' && !Array.isArray(src.calendarLayers) ? src.calendarLayers : {}
+            };
+            if (p.syncCategories?.profile === true && src.profile && typeof src.profile === 'object') {
+                out.profile = {
+                    firstName: sanitizeText(src.profile.firstName || '', 40),
+                    locality: sanitizeLocality(src.profile.locality),
+                    interests: sanitizeInterests(src.profile.interests),
+                    confirmedFeast: sanitizeFeast(src.profile.confirmedFeast)
+                };
+            }
+            return stripUndefinedDeep(out);
+        }
+        if (slot === 'bookmarks') {
+            return stripUndefinedDeep({
+                items: (Array.isArray(src.items) ? src.items : []).map(serializeBookmarkForCloud).filter(Boolean).slice(0, 100)
+            });
+        }
+        if (slot === 'follows') {
+            const safeMeal = sanitizeMealPlanForCloud(src.mealPlan);
+            return stripUndefinedDeep({
+                monasteries: Array.isArray(src.monasteries) ? src.monasteries.filter((x) => typeof x === 'string' && x).slice(0, 26) : [],
+                feasts: (Array.isArray(src.feasts) ? src.feasts : []).map(sanitizeFeastItemForCloud).filter(Boolean).slice(0, 40),
+                mapMarks: {
+                    visited: Array.isArray(src.mapMarks?.visited) ? src.mapMarks.visited.filter((x) => typeof x === 'string' && x).slice(0, 35) : [],
+                    want: Array.isArray(src.mapMarks?.want) ? src.mapMarks.want.filter((x) => typeof x === 'string' && x).slice(0, 35) : []
+                },
+                churches: (Array.isArray(src.churches) ? src.churches : []).map(sanitizeChurchItemForCloud).filter(Boolean).slice(0, 20),
+                recipes: Array.isArray(src.recipes) ? src.recipes.filter((x) => typeof x === 'string' && x).slice(0, 30) : [],
+                ...(safeMeal ? { mealPlan: safeMeal } : {}),
+                newsRead: Array.isArray(src.newsRead) ? src.newsRead.filter((x) => typeof x === 'string' && x).slice(-120) : []
+            });
+        }
+        if (slot === 'collections') {
+            return stripUndefinedDeep({
+                folders: (Array.isArray(src.folders) ? src.folders : [])
+                    .filter((c) => c && typeof c === 'object' && c.id)
+                    .map((c) => ({
+                        id: String(c.id).slice(0, 80),
+                        name: String(c.name || 'Συλλογή').slice(0, 80),
+                        itemIds: Array.isArray(c.itemIds) ? c.itemIds.map((x) => String(x).slice(0, 120)).slice(0, 100) : []
+                    }))
+                    .slice(0, 12)
+            });
+        }
+        if (slot === 'reading') {
+            const cleanVocab = (Array.isArray(src.vocab) ? src.vocab : []).slice(0, 120).map((v) => {
+                if (typeof v === 'string') return v.slice(0, 120);
+                if (!v || typeof v !== 'object') return null;
+                const copy = { ...v };
+                delete copy.note;
+                delete copy.localNote;
+                return copy;
+            }).filter(Boolean);
+            return stripUndefinedDeep({
+                lastReading: src.lastReading && typeof src.lastReading === 'object' ? { ...src.lastReading, note: undefined } : (src.lastReading || null),
+                lastAudio: src.lastAudio && typeof src.lastAudio === 'object' ? { ...src.lastAudio, note: undefined } : (src.lastAudio || null),
+                paths: sanitizeReadingPaths(src.paths),
+                vocab: cleanVocab
+            });
+        }
+        if (slot === 'trips') {
+            return stripUndefinedDeep({
+                currentTrip: src.currentTrip ? sanitizeTripForCloud(src.currentTrip) : null,
+                history: (Array.isArray(src.history) ? src.history : []).map(sanitizeTripHistoryItem).filter(Boolean).slice(0, 10)
+            });
+        }
+        if (slot === 'calendar') {
+            return stripUndefinedDeep({
+                events: (Array.isArray(src.events) ? src.events : []).map(sanitizeCalendarEventForCloud).filter(Boolean).slice(0, 150)
+            });
+        }
+        return stripUndefinedDeep(src);
+    }
+
+    function readDataGen() {
+        return Number(acc.readKey(KEYS.dataGen, 0)) || 0;
+    }
+
+    function writeDataGen(n) {
+        acc.writeKey(KEYS.dataGen, Math.max(0, Number(n) || 0));
     }
 
     function serializeKeyForCloud(baseKey, rawVal, prefsArg) {
@@ -401,13 +656,23 @@
         if (!merged.planStartDate && r?.planStartDate) {
             merged.planStartDate = r.planStartDate;
         }
+        const winnerDeleted = new Set(Array.isArray(winner?.deletedDates) ? winner.deletedDates.map((d) => String(d).slice(0, 10)) : []);
+        const loserDeleted = new Set(Array.isArray(loser?.deletedDates) ? loser.deletedDates.map((d) => String(d).slice(0, 10)) : []);
+        const winnerActiveDates = new Set((Array.isArray(winner?.days) ? winner.days : []).map((d) => String(d?.date || '').slice(0, 10)).filter(Boolean));
+        const loserActiveDates = new Set((Array.isArray(loser?.days) ? loser.days : []).map((d) => String(d?.date || '').slice(0, 10)).filter(Boolean));
+        const effectiveDeletedDates = new Set();
+        winnerDeleted.forEach((dk) => { if (dk && !winnerActiveDates.has(dk)) effectiveDeletedDates.add(dk); });
+        loserDeleted.forEach((dk) => { if (dk && !winnerActiveDates.has(dk) && !loserActiveDates.has(dk)) effectiveDeletedDates.add(dk); });
+
         const byDate = new Map();
         const addDays = (arr) => {
             if (!Array.isArray(arr)) return;
             arr.forEach((d) => {
                 if (!d || typeof d !== 'object' || !d.recipeId || !d.date) return;
-                byDate.set(String(d.date), {
-                    date: String(d.date).slice(0, 10),
+                const dk = String(d.date).slice(0, 10);
+                if (effectiveDeletedDates.has(dk)) return;
+                byDate.set(dk, {
+                    date: dk,
                     recipeId: String(d.recipeId).slice(0, 60),
                     title: String(d.title || '').slice(0, 120)
                 });
@@ -424,12 +689,20 @@
             }
             merged.days = sorted.slice(0, 7);
         }
-        if (Array.isArray(winner?.checkedItems) || Array.isArray(loser?.checkedItems)) {
-            merged.checkedItems = Array.from(new Set([
-                ...(Array.isArray(loser?.checkedItems) ? loser.checkedItems : []),
-                ...(Array.isArray(winner?.checkedItems) ? winner.checkedItems : [])
-            ])).slice(0, 80);
-        }
+        merged.deletedDates = Array.from(effectiveDeletedDates).slice(-20);
+
+        const wChecked = new Set(Array.isArray(winner?.checkedItems) ? winner.checkedItems.map((s) => String(s).slice(0, 80)) : []);
+        const lChecked = new Set(Array.isArray(loser?.checkedItems) ? loser.checkedItems.map((s) => String(s).slice(0, 80)) : []);
+        const wUnchecked = new Set(Array.isArray(winner?.uncheckedItems) ? winner.uncheckedItems.map((s) => String(s).slice(0, 80)) : []);
+        const lUnchecked = new Set(Array.isArray(loser?.uncheckedItems) ? loser.uncheckedItems.map((s) => String(s).slice(0, 80)) : []);
+        const finalChecked = [];
+        wChecked.forEach((item) => { if (!finalChecked.includes(item)) finalChecked.push(item); });
+        lChecked.forEach((item) => { if (!wUnchecked.has(item) && !finalChecked.includes(item)) finalChecked.push(item); });
+        merged.checkedItems = finalChecked.slice(0, 80);
+        merged.uncheckedItems = Array.from(new Set([
+            ...Array.from(wUnchecked),
+            ...Array.from(lUnchecked).filter((item) => !wChecked.has(item))
+        ])).slice(0, 80);
         return merged;
     }
 
@@ -698,10 +971,10 @@
 
         const safeMealPlan = mealPlan && typeof mealPlan === 'object' && !Array.isArray(mealPlan) ? mealPlan : null;
 
-        return stripUndefinedDeep({
-            preferences: prefPayload,
-            bookmarks: { items: bm },
-            follows: {
+        return {
+            preferences: sanitizeSlotPayloadForCloud('preferences', prefPayload, prefs),
+            bookmarks: sanitizeSlotPayloadForCloud('bookmarks', { items: bm }, prefs),
+            follows: sanitizeSlotPayloadForCloud('follows', {
                 monasteries: Array.isArray(monis) ? monis.slice(0, 26) : [],
                 feasts,
                 mapMarks: {
@@ -712,20 +985,20 @@
                 recipes: Array.isArray(favRecipes) ? favRecipes.slice(0, 30) : [],
                 ...(safeMealPlan ? { mealPlan: safeMealPlan } : {}),
                 newsRead: Array.isArray(newsRead) ? newsRead.slice(-120) : []
-            },
-            collections: { folders: cols },
-            reading: {
+            }, prefs),
+            collections: sanitizeSlotPayloadForCloud('collections', { folders: cols }, prefs),
+            reading: sanitizeSlotPayloadForCloud('reading', {
                 lastReading: cp.lastReading || null,
                 lastAudio: cp.lastAudio || null,
                 paths: rPaths && typeof rPaths === 'object' ? rPaths : {},
                 vocab: Array.isArray(vocab) ? vocab.slice(0, 120) : []
-            },
-            trips: {
+            }, prefs),
+            trips: sanitizeSlotPayloadForCloud('trips', {
                 currentTrip: sanitizeTripForCloud(trip),
                 history: Array.isArray(tripHist) ? tripHist.slice(0, 10) : []
-            },
-            calendar: { events: safeEvents }
-        });
+            }, prefs),
+            calendar: sanitizeSlotPayloadForCloud('calendar', { events: safeEvents }, prefs)
+        };
     }
 
     function applyCloudSnapshot(cloudData, enabledSlots) {
@@ -824,7 +1097,9 @@
                 const delF = new Set(tombs.feastKeys || []);
                 const prevF = new Set(prevSyncedIds.feasts || []);
                 const curF = readPersonalFeasts();
-                const mergedF = mergeListThreeWay(fl.feasts, curF, feastSig, delF, prevF, 40);
+                const mergedF = mergeListThreeWay(fl.feasts, curF, feastSig, delF, prevF, 40, {
+                    isDeleted: (item, sig) => !item || delF.has(sig) || (item.id && delF.has(`id:${item.id}`)) || (item.feastId && delF.has(`id:${item.feastId}`)) || delF.has(feastLegacySig(item)) || delF.has(`${item.mmdd || ''}|${item.cal || ''}`)
+                });
                 acc.writeKey(KEYS.feasts, mergedF);
             }
             if (fl.mapMarks && typeof fl.mapMarks === 'object') {
@@ -1093,7 +1368,7 @@
             } else if (remoteDoc.profile && out.syncCategories?.profile === true) {
                 out.profile = remoteDoc.profile;
             }
-            return stripUndefinedDeep(out);
+            return sanitizeSlotPayloadForCloud('preferences', out, { syncCategories: safeSyncCats });
         }
 
         if (slot === 'bookmarks') {
@@ -1111,7 +1386,7 @@
                     isDeleted: (it, sig) => !it?.id || delBm.has(sig) || delBm.has(it.id)
                 }
             );
-            return { items };
+            return sanitizeSlotPayloadForCloud('bookmarks', { items });
         }
 
         if (slot === 'follows') {
@@ -1129,9 +1404,12 @@
 
             const mergedMealPlan = mergeMealPlanDocs(remoteDoc.mealPlan, local.mealPlan, localIsDirty);
 
-            return stripUndefinedDeep({
+            return sanitizeSlotPayloadForCloud('follows', {
                 monasteries: mergeListThreeWay(remoteDoc.monasteries, local.monasteries, (x) => String(x || ''), delM, prevM, 26),
-                feasts: mergeListThreeWay(remoteDoc.feasts, local.feasts, feastSig, delF, prevF, 40, { localWinsOnTie: localIsDirty }),
+                feasts: mergeListThreeWay(remoteDoc.feasts, local.feasts, feastSig, delF, prevF, 40, {
+                    localWinsOnTie: localIsDirty,
+                    isDeleted: (item, sig) => !item || delF.has(sig) || (item.id && delF.has(`id:${item.id}`)) || (item.feastId && delF.has(`id:${item.feastId}`)) || delF.has(feastLegacySig(item)) || delF.has(`${item.mmdd || ''}|${item.cal || ''}`)
+                }),
                 mapMarks: {
                     visited: mergeListThreeWay(remoteDoc.mapMarks?.visited, local.mapMarks?.visited, (x) => String(x || ''), delMap, prevV, 35),
                     want: mergeListThreeWay(remoteDoc.mapMarks?.want, local.mapMarks?.want, (x) => String(x || ''), delMap, prevW, 35)
@@ -1166,7 +1444,7 @@
                 name: String(cf.name || 'Συλλογή').slice(0, 80),
                 itemIds: Array.isArray(cf.itemIds) ? cf.itemIds : []
             }));
-            return { folders };
+            return sanitizeSlotPayloadForCloud('collections', { folders });
         }
 
         if (slot === 'reading') {
@@ -1174,7 +1452,7 @@
             const prevV = new Set(prevSynced.vocab || []);
             const rPaths = remoteDoc.paths && typeof remoteDoc.paths === 'object' && !Array.isArray(remoteDoc.paths) ? remoteDoc.paths : {};
             const lPaths = local.paths && typeof local.paths === 'object' && !Array.isArray(local.paths) ? local.paths : {};
-            return stripUndefinedDeep({
+            return sanitizeSlotPayloadForCloud('reading', {
                 lastReading: localIsDirty ? (local.lastReading || remoteDoc.lastReading || null) : (remoteDoc.lastReading || local.lastReading || null),
                 lastAudio: localIsDirty ? (local.lastAudio || remoteDoc.lastAudio || null) : (remoteDoc.lastAudio || local.lastAudio || null),
                 paths: localIsDirty ? { ...rPaths, ...lPaths } : { ...lPaths, ...rPaths },
@@ -1285,11 +1563,6 @@
             return { ok: false, reason: 'offline' };
         }
 
-        const prefs = readPrefs();
-        const enabledSlots = FIXED_SLOTS.filter((slot) => prefs.syncCategories[slot] !== false);
-        const localRevs = readRevs();
-        const capGensStart = typeof acc.getSlotGens === 'function' ? acc.getSlotGens() : {};
-
         if (mode === 'hydrate') {
             const cache = hydratedSessions.get(capUid);
             if (cache && cache.epoch === capEpoch && (Date.now() - cache.at) < HYDRATE_FRESH_MS) {
@@ -1300,31 +1573,79 @@
         emitSyncStatus(mode === 'auto' || mode === 'hydrate' ? 'Συγχρονισμός cloud…' : 'Επικοινωνία με Cloud Firestore…', 'syncing');
 
         return enqueueCloudOp(async () => {
-            if (exclusiveCloudLock > 0 || acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || acc.readRaw(KEYS.syncConsent) !== '1') {
+            const isAborted = (capConsentRev) => (
+                exclusiveCloudLock > 0
+                || acc.isStale(capUid, capEpoch)
+                || syncOpSeq !== capSyncSeq
+                || (capConsentRev !== undefined && consentRevision !== capConsentRev)
+                || acc.readRaw(KEYS.syncConsent) !== '1'
+            );
+            if (isAborted()) {
                 return { ok: false, reason: 'aborted' };
             }
             const runSyncPass = async (passMode) => {
-                if (acc.isStale(capUid, capEpoch) || acc.readRaw(KEYS.syncConsent) !== '1') {
+                // Re-read consent, enabled categories, local revisions, and generation INSIDE queued op!
+                const capConsentRev = consentRevision;
+                if (isAborted(capConsentRev)) {
                     return { ok: false, reason: 'aborted' };
                 }
+                const prefs = readPrefs();
+                const enabledSlots = FIXED_SLOTS.filter((slot) => prefs.syncCategories[slot] !== false);
+                let localRevs = readRevs();
+                const localGen = readDataGen();
+                const capGensStart = typeof acc.getSlotGens === 'function' ? acc.getSlotGens() : {};
+
                 const sdk = await (acc.loadFirebaseFirestoreSdk ? acc.loadFirebaseFirestoreSdk() : acc.loadFirebaseSdk());
                 const { db, fsMod } = sdk;
-                if (acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || exclusiveCloudLock > 0 || acc.readRaw(KEYS.syncConsent) !== '1') {
+                if (isAborted(capConsentRev)) {
                     return { ok: false, reason: 'aborted' };
                 }
 
+                const controlRef = fsMod.doc(db, 'users', capUid, 'state', 'control');
+
                 if (passMode === 'preview' || passMode === 'pull' || passMode === 'hydrate') {
                     const cloudData = {};
-                    await Promise.all(enabledSlots.map(async (slot) => {
-                        const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
-                        const dSnap = await fsMod.getDoc(ref);
-                        if (dSnap.exists()) cloudData[slot] = dSnap.data();
-                    }));
-                    if (acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || exclusiveCloudLock > 0 || acc.readRaw(KEYS.syncConsent) !== '1') {
+                    let controlData = null;
+                    await Promise.all([
+                        ...enabledSlots.map(async (slot) => {
+                            const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
+                            const dSnap = await fsMod.getDoc(ref);
+                            if (dSnap.exists()) cloudData[slot] = dSnap.data();
+                        }),
+                        fsMod.getDoc(controlRef).then((cSnap) => {
+                            if (cSnap && cSnap.exists()) controlData = cSnap.data();
+                        }).catch(() => {})
+                    ]);
+                    if (isAborted(capConsentRev)) {
                         return { ok: false, reason: 'aborted' };
                     }
 
                     const foundSlots = Object.keys(cloudData);
+                    const serverGen = controlData ? (Number(controlData.dataGeneration) || 0) : 0;
+                    const serverDeletedAt = controlData?.deletedAt || null;
+
+                    if (serverGen > localGen) {
+                        if (serverDeletedAt && foundSlots.length === 0) {
+                            if (passMode === 'preview') {
+                                emitSyncStatus('Τα δεδομένα cloud διαγράφηκαν από άλλη συσκευή.', 'local');
+                                return { ok: true, mode: 'preview', cloudData, foundSlots, enabledSlots, cloudWiped: true, dataGeneration: serverGen };
+                            }
+                            writeDataGen(serverGen);
+                            saveRevs({});
+                            saveSyncedIds({});
+                            acc.writeKey(KEYS.syncConsent, '0');
+                            acc.cancelPendingSync();
+                            hydratedSessions.set(capUid, { epoch: capEpoch, at: Date.now() });
+                            emitSyncStatus('Τα δεδομένα cloud διαγράφηκαν από άλλη συσκευή — τα τοπικά δεδομένα διατηρήθηκαν τοπικά.', 'local');
+                            return { ok: false, reason: 'cloud-wiped', dataGeneration: serverGen };
+                        }
+                        // Server has newer lifecycle data: adopt new generation and reset stale pre-wipe sync baseline
+                        writeDataGen(serverGen);
+                        saveRevs({});
+                        saveSyncedIds({});
+                        localRevs = {};
+                    }
+
                     if (passMode === 'preview') {
                         emitSyncStatus(
                             foundSlots.length
@@ -1347,7 +1668,7 @@
                     hydratedSessions.set(capUid, { epoch: capEpoch, at: Date.now() });
 
                     // Run follow-up auto push INSIDE the same queued lock so there is zero deadlock or overlap
-                    if (passMode === 'hydrate' && acc.readDirtySlots().length && acc.readRaw(KEYS.syncConsent) === '1') {
+                    if (passMode === 'hydrate' && acc.readDirtySlots().length && !isAborted(capConsentRev)) {
                         return runSyncPass('auto');
                     }
 
@@ -1373,18 +1694,43 @@
                     prevSyncedIds: readSyncedIds(),
                     localDirtySlots: [...dirty]
                 };
-                let txOutcome = { remoteDocs: {}, mergedDocs: {}, aheadSlots: [], nextRevs: { ...localRevs }, written: 0 };
+                let txOutcome = { remoteDocs: {}, mergedDocs: {}, aheadSlots: [], nextRevs: { ...localRevs }, written: 0, serverGen: localGen, wipedDetected: false };
+
+                const buildWipedErr = (sGen) => {
+                    const err = new Error('cloud-wiped');
+                    err.code = 'cloud-wiped';
+                    err.serverGen = sGen;
+                    return err;
+                };
 
                 if (typeof fsMod.runTransaction === 'function') {
                     await fsMod.runTransaction(db, async (tx) => {
                         const remoteDocs = {};
+                        let controlData = null;
+                        const cSnap = await tx.get(controlRef);
+                        if (cSnap && cSnap.exists()) controlData = cSnap.data();
                         for (const slot of slotsToWrite) {
                             const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
                             const sSnap = await tx.get(ref);
                             if (sSnap.exists()) remoteDocs[slot] = sSnap.data();
                         }
-                        if (acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || exclusiveCloudLock > 0 || acc.readRaw(KEYS.syncConsent) !== '1') {
+                        if (isAborted(capConsentRev)) {
                             throw new Error('stale-or-revoked');
+                        }
+                        const serverGen = controlData ? (Number(controlData.dataGeneration) || 0) : 0;
+                        const serverDeletedAt = controlData?.deletedAt || null;
+                        if (serverGen > localGen && serverDeletedAt && Object.keys(remoteDocs).length === 0) {
+                            throw buildWipedErr(serverGen);
+                        }
+                        if (controlData && serverDeletedAt && serverGen >= localGen) {
+                            tx.set(controlRef, {
+                                schemaVersion: 2,
+                                revision: (Number(controlData.revision) || serverGen) + 1,
+                                dataGeneration: serverGen + 1,
+                                deletedAt: null,
+                                consentChangedAt: new Date().toISOString(),
+                                updatedAt: fsMod.serverTimestamp()
+                            });
                         }
                         const aheadSlots = slotsToWrite.filter((s) => {
                             const rRev = Number(remoteDocs[s]?.revision) || 0;
@@ -1397,24 +1743,37 @@
                             const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
                             const serverRev = Number(remoteDocs[slot]?.revision) || 0;
                             nextRevs[slot] = serverRev + 1;
-                            const mergedPayload = stripUndefinedDeep(aheadSlots.includes(slot)
+                            const rawMerged = aheadSlots.includes(slot)
                                 ? computePureSlotMerge(slot, remoteDocs[slot], localSnap[slot], mergeCtx)
-                                : localSnap[slot]);
+                                : localSnap[slot];
+                            const mergedPayload = sanitizeSlotPayloadForCloud(slot, rawMerged, prefs);
                             mergedDocs[slot] = { ...mergedPayload, revision: nextRevs[slot] };
                             tx.set(ref, { schemaVersion: 2, revision: nextRevs[slot], updatedAt: fsMod.serverTimestamp(), ...mergedPayload });
                             written++;
                         });
-                        txOutcome = { remoteDocs, mergedDocs, aheadSlots, nextRevs, written };
+                        const nextGenOut = (controlData && serverDeletedAt && serverGen >= localGen) ? (serverGen + 1) : serverGen;
+                        txOutcome = { remoteDocs, mergedDocs, aheadSlots, nextRevs, written, serverGen: nextGenOut };
                     });
                 } else {
                     // Only when runTransaction unavailable (e.g. simple mock SDK)
                     const remoteDocs = {};
-                    await Promise.all(slotsToWrite.map(async (slot) => {
-                        const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
-                        const existingSnap = await fsMod.getDoc(ref);
-                        if (existingSnap.exists()) remoteDocs[slot] = existingSnap.data();
-                    }));
-                    if (acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || exclusiveCloudLock > 0 || acc.readRaw(KEYS.syncConsent) !== '1') return { ok: false, reason: 'stale' };
+                    let controlData = null;
+                    await Promise.all([
+                        ...slotsToWrite.map(async (slot) => {
+                            const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
+                            const existingSnap = await fsMod.getDoc(ref);
+                            if (existingSnap.exists()) remoteDocs[slot] = existingSnap.data();
+                        }),
+                        fsMod.getDoc(controlRef).then((cSnap) => {
+                            if (cSnap && cSnap.exists()) controlData = cSnap.data();
+                        }).catch(() => {})
+                    ]);
+                    if (isAborted(capConsentRev)) return { ok: false, reason: 'stale' };
+                    const serverGen = controlData ? (Number(controlData.dataGeneration) || 0) : 0;
+                    const serverDeletedAt = controlData?.deletedAt || null;
+                    if (serverGen > localGen && serverDeletedAt && Object.keys(remoteDocs).length === 0) {
+                        throw buildWipedErr(serverGen);
+                    }
                     const aheadSlots = slotsToWrite.filter((s) => {
                         const rRev = Number(remoteDocs[s]?.revision) || 0;
                         return rRev > 0 && rRev !== (localRevs[s] || 0);
@@ -1423,26 +1782,45 @@
                     const mergedDocs = {};
                     const batch = typeof fsMod.writeBatch === 'function' ? fsMod.writeBatch(db) : null;
                     let written = 0;
+                    if (batch && controlData && serverDeletedAt && serverGen >= localGen) {
+                        batch.set(controlRef, {
+                            schemaVersion: 2,
+                            revision: (Number(controlData.revision) || serverGen) + 1,
+                            dataGeneration: serverGen + 1,
+                            deletedAt: null,
+                            consentChangedAt: new Date().toISOString(),
+                            updatedAt: fsMod.serverTimestamp()
+                        });
+                    }
                     slotsToWrite.forEach((slot) => {
                         const ref = fsMod.doc(db, 'users', capUid, 'state', slot);
                         const serverRev = Number(remoteDocs[slot]?.revision) || 0;
                         nextRevs[slot] = serverRev + 1;
-                        const mergedPayload = stripUndefinedDeep(aheadSlots.includes(slot)
+                        const rawMerged = aheadSlots.includes(slot)
                             ? computePureSlotMerge(slot, remoteDocs[slot], localSnap[slot], mergeCtx)
-                            : localSnap[slot]);
+                            : localSnap[slot];
+                        const mergedPayload = sanitizeSlotPayloadForCloud(slot, rawMerged, prefs);
                         mergedDocs[slot] = { ...mergedPayload, revision: nextRevs[slot] };
                         const payload = { schemaVersion: 2, revision: nextRevs[slot], updatedAt: fsMod.serverTimestamp(), ...mergedPayload };
                         if (batch) batch.set(ref, payload);
                         written++;
                     });
                     if (batch && written > 0) await batch.commit();
-                    txOutcome = { remoteDocs, mergedDocs, aheadSlots, nextRevs, written };
+                    const nextGenOut = (controlData && serverDeletedAt && serverGen >= localGen) ? (serverGen + 1) : serverGen;
+                    txOutcome = { remoteDocs, mergedDocs, aheadSlots, nextRevs, written, serverGen: nextGenOut };
                 }
 
                 // ONLY apply side effects AFTER transaction committed cleanly!
-                if (acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || exclusiveCloudLock > 0) return { ok: false, reason: 'stale' };
+                if (acc.isStale(capUid, capEpoch) || syncOpSeq !== capSyncSeq || exclusiveCloudLock > 0 || consentRevision !== capConsentRev) {
+                    return { ok: false, reason: 'stale' };
+                }
+                if (txOutcome.serverGen > localGen) writeDataGen(txOutcome.serverGen);
                 if (txOutcome.aheadSlots.length) {
-                    applyCloudSnapshot(txOutcome.mergedDocs, txOutcome.aheadSlots);
+                    const nowGensAfterTx = typeof acc.getSlotGens === 'function' ? acc.getSlotGens() : {};
+                    const safeAheadSlots = txOutcome.aheadSlots.filter((s) => (nowGensAfterTx[s] || 0) === (capGens[s] || 0));
+                    if (safeAheadSlots.length) {
+                        applyCloudSnapshot(txOutcome.mergedDocs, safeAheadSlots);
+                    }
                 }
                 saveRevs(txOutcome.nextRevs);
                 saveSyncedIds(extractSyncedIdsFromSlots(txOutcome.mergedDocs, mergeCtx.prevSyncedIds));
@@ -1481,6 +1859,16 @@
             } catch (err) {
                 if (acc.isStale(capUid, capEpoch)) return { ok: false, reason: 'stale' };
                 const code = err?.code || '';
+                if (code === 'cloud-wiped' || err?.message === 'cloud-wiped') {
+                    const wipeGen = Number(err?.serverGen) || (readDataGen() + 1);
+                    writeDataGen(wipeGen);
+                    saveRevs({});
+                    saveSyncedIds({});
+                    acc.writeKey(KEYS.syncConsent, '0');
+                    acc.cancelPendingSync();
+                    emitSyncStatus('Τα δεδομένα cloud διαγράφηκαν από άλλη συσκευή — απενεργοποιήθηκε η αυτόματη μεταφόρτωση.', 'local');
+                    return { ok: false, reason: 'cloud-wiped', dataGeneration: wipeGen };
+                }
                 if (code === 'permission-denied' || String(err?.message).includes('Missing or insufficient permissions')) {
                     emitSyncStatus('Πρόσβαση απορρίφθηκε (permission-denied): ελέγξτε firestore.rules.', 'error');
                 } else if (err?.message === 'stale-or-revoked') {
@@ -1543,11 +1931,16 @@
         saveRevs,
         readSyncedIds,
         saveSyncedIds,
+        readDataGen,
+        writeDataGen,
         readCollections,
         readPersonalFeasts,
         readCheckpoints,
         clearScoped,
+        feastSig,
+        feastLegacySig,
         computePureSlotMerge,
+        sanitizeSlotPayloadForCloud,
         serializeBookmarkForCloud,
         serializeKeyForCloud,
         sanitizeTripHistoryItem,
