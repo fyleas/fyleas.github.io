@@ -82,13 +82,31 @@
         const watchUrl = slot.dataset.watch || 'https://www.youtube.com/';
         const title = slot.dataset.title || 'Βίντεο';
 
+        const makeThumbImg = () => {
+            if (!thumb) return null;
+            const img = document.createElement('img');
+            img.className = 'yt-facade-thumb';
+            img.src = thumb;
+            img.alt = title;
+            img.loading = 'lazy';
+            img.referrerPolicy = 'no-referrer';
+            img.addEventListener('error', () => {
+                if (img.dataset.fb) return;
+                img.dataset.fb = '1';
+                const rootRel = document.body?.dataset?.siteRoot || './';
+                img.src = `${rootRel}photos/hero_icon_cross.jpg`;
+            });
+            return img;
+        };
+
         if (isFile) {
             const a = document.createElement('a');
             a.className = 'yt-facade-btn';
             a.href = watchUrl;
             a.target = '_blank';
             a.rel = 'noopener noreferrer';
-            if (thumb) a.style.backgroundImage = `url('${thumb}')`;
+            const tImg = makeThumbImg();
+            if (tImg) a.append(tImg);
             const play = document.createElement('span');
             play.className = 'yt-facade-play';
             play.textContent = '▶';
@@ -104,7 +122,8 @@
         btn.type = 'button';
         btn.className = 'yt-facade-btn';
         btn.setAttribute('aria-label', `Φόρτωση και αναπαραγωγή: ${title}`);
-        if (thumb) btn.style.backgroundImage = `url('${thumb}')`;
+        const tImg = makeThumbImg();
+        if (tImg) btn.append(tImg);
         const play = document.createElement('span');
         play.className = 'yt-facade-play';
         play.textContent = '▶';
@@ -1052,18 +1071,23 @@
         });
 
         const msg = document.createElement('span');
-        msg.textContent = 'Συνδεθείτε με Google για προσωπικές λειτουργίες.';
+        msg.textContent = 'Συνδεθείτε (Google ή Email) για προσωπικές λειτουργίες.';
         bar.append(msg);
 
         const signBtn = document.createElement('button');
         signBtn.type = 'button';
-        signBtn.textContent = 'Σύνδεση';
+        signBtn.textContent = 'Σύνδεση / Εγγραφή';
         Object.assign(signBtn.style, {
             background: '#b99a58', color: '#1a1612', border: 'none', borderRadius: '0.5rem',
             padding: '0.4rem 0.9rem', cursor: 'pointer', fontWeight: '600', fontSize: '0.9rem',
             whiteSpace: 'nowrap'
         });
         signBtn.addEventListener('click', async () => {
+            if (typeof window.AthosAccount?.openAuthModal === 'function') {
+                bar.remove();
+                window.AthosAccount.openAuthModal('login');
+                return;
+            }
             signBtn.textContent = '…';
             try {
                 await window.AthosAccount.signInWithGoogle();

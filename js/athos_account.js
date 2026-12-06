@@ -50,7 +50,8 @@
         'athos-feast-checklists-v1',
         'athos-pilgrimage-readiness-v1',
         'athos-analogion-prefs-v1',
-        'athos-pilgrim-office-v1'
+        'athos-pilgrim-office-v1',
+        'athos-byzantine-notebook-v1'
     ];
 
     // Keys that may be written without Google sign-in (device accessibility & public UI preference only)
@@ -568,6 +569,125 @@
         return cred;
     }
 
+    async function registerWithEmail(email, password, displayName) {
+        const cleanEmail = String(email || '').trim();
+        const cleanPass = String(password || '');
+        if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+            const err = new Error('Παρακαλούμε εισάγετε έγκυρη διεύθυνση email.');
+            err.code = 'auth/invalid-email';
+            throw err;
+        }
+        if (cleanPass.length < 6) {
+            const err = new Error('Ο κωδικός πρόσβασης πρέπει να έχει τουλάχιστον 6 χαρακτήρες.');
+            err.code = 'auth/weak-password';
+            throw err;
+        }
+        const { auth, authMod } = await loadFirebaseAuthSdk();
+        const mode = sharedDeviceMode ? authMod.browserSessionPersistence : authMod.browserLocalPersistence;
+        await authMod.setPersistence(auth, mode);
+        bootAuthObserver();
+        const cred = await authMod.createUserWithEmailAndPassword(auth, cleanEmail, cleanPass);
+        const cleanName = String(displayName || '').trim().slice(0, 48);
+        if (cleanName && cred?.user && typeof authMod.updateProfile === 'function') {
+            try { await authMod.updateProfile(cred.user, { displayName: cleanName }); } catch (e) {}
+            applySessionTransition(cred.user, 'auth-signed-in');
+        }
+        return cred;
+    }
+
+    async function signInWithEmail(email, password) {
+        const cleanEmail = String(email || '').trim();
+        const cleanPass = String(password || '');
+        if (!cleanEmail || !cleanPass) {
+            const err = new Error('Συμπληρώστε email και κωδικό πρόσβασης.');
+            err.code = 'auth/missing-credentials';
+            throw err;
+        }
+        const { auth, authMod } = await loadFirebaseAuthSdk();
+        const mode = sharedDeviceMode ? authMod.browserSessionPersistence : authMod.browserLocalPersistence;
+        await authMod.setPersistence(auth, mode);
+        bootAuthObserver();
+        return authMod.signInWithEmailAndPassword(auth, cleanEmail, cleanPass);
+    }
+
+    async function sendPasswordReset(email) {
+        const cleanEmail = String(email || '').trim();
+        if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+            const err = new Error('Εισάγετε πρώτα το email του λογαριασμού σας.');
+            err.code = 'auth/invalid-email';
+            throw err;
+        }
+        const { auth, authMod } = await loadFirebaseAuthSdk();
+        return authMod.sendPasswordResetEmail(auth, cleanEmail);
+    }
+
+    function promptPasswordDialog(emailLabel) {
+        return new Promise((resolve, reject) => {
+            const dlg = document.createElement('dialog');
+            dlg.className = 'athos-bottom-sheet auth-modal-dialog';
+            dlg.innerHTML = `<div class="athos-sheet-head"><h3>Επιβεβαίωση Κωδικού</h3><button type="button" class="icon-btn" id="reauthCloseBtn" aria-label="Κλείσιμο">✕</button></div>`;
+            const body = document.createElement('div');
+            body.style.paddingTop = '0.5rem';
+            const info = document.createElement('p');
+            info.className = 'live-note';
+            info.textContent = `Για λόγους ασφαλείας, πληκτρολογήστε τον κωδικό σας για ${emailLabel || 'τον λογαριασμό'}:`;
+            const pwIn = document.createElement('input');
+            pwIn.type = 'password';
+            pwIn.autocomplete = 'current-password';
+            pwIn.placeholder = 'Προσωπικός κωδικός πρόσβασης';
+            pwIn.style.width = '100%';
+            pwIn.style.marginTop = '0.65rem';
+            const row = document.createElement('div');
+            row.className = 'hero-cta-row';
+            row.style.justifyContent = 'flex-start';
+            row.style.marginTop = '0.85rem';
+            const okBtn = document.createElement('button');
+            okBtn.type = 'button';
+            okBtn.className = 'btn-ecclesiastical';
+            okBtn.textContent = 'Επιβεβαίωση';
+            const cancelBtn = document.createElement('button');
+            cancelBtn.type = 'button';
+            cancelBtn.className = 'control-btn';
+            cancelBtn.textContent = 'Ακύρωση';
+            row.append(okBtn, cancelBtn);
+            body.append(info, pwIn, row);
+            dlg.append(body);
+            document.body.append(dlg);
+            let done = false;
+            const finish = (val, isErr) => {
+                if (done) return;
+                done = true;
+                if (dlg.open) dlg.close();
+                dlg.remove();
+                if (isErr) reject(new Error('auth/cancelled'));
+                else resolve(val);
+            };
+            okBtn.addEventListener('click', () => finish(pwIn.value, false));
+            pwIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') finish(pwIn.value, false); });
+            cancelBtn.addEventListener('click', () => finish('', true));
+            dlg.querySelector('#reauthCloseBtn')?.addEventListener('click', () => finish('', true));
+            dlg.addEventListener('cancel', (e) => { e.preventDefault(); finish('', true); });
+            if (typeof dlg.showModal === 'function') dlg.showModal();
+            else dlg.setAttribute('open', '');
+            pwIn.focus();
+        });
+    }
+
+    async function reauthenticateCurrentUser() {
+        const { auth, authMod } = await loadFirebaseAuthSdk();
+        const user = auth?.currentUser || currentUser;
+        if (!user) throw new Error('not-signed-in');
+        const hasGoogle = Array.isArray(user.providerData)
+            && user.providerData.some((p) => p?.providerId === 'google.com');
+        if (hasGoogle || !user.email) {
+            return authMod.reauthenticateWithPopup(user, new authMod.GoogleAuthProvider());
+        }
+        const pwd = await promptPasswordDialog(user.email);
+        if (!pwd) throw new Error('auth/cancelled');
+        const cred = authMod.EmailAuthProvider.credential(user.email, pwd);
+        return authMod.reauthenticateWithCredential(user, cred);
+    }
+
     async function signOutUser(opts) {
         cancelPendingSync();
         const prevUid = currentUser?.uid || null;
@@ -597,9 +717,185 @@
         const code = err?.code || '';
         if (code === 'auth/popup-blocked') return 'Επιτρέψτε τα popups για τη σύνδεση Google.';
         if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'Η σύνδεση ακυρώθηκε.';
+        if (code === 'auth/email-already-in-use') return 'Υπάρχει ήδη λογαριασμός με αυτό το email. Δοκιμάστε «Σύνδεση με Email».';
+        if (code === 'auth/invalid-email') return 'Μη έγκυρη διεύθυνση email.';
+        if (code === 'auth/weak-password') return 'Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες.';
+        if (code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-credential') return 'Λανθασμένο email ή κωδικός πρόσβασης.';
+        if (code === 'auth/too-many-requests') return 'Πολλές αποτυχημένες προσπάθειες. Δοκιμάστε ξανά σε λίγο.';
+        if (code === 'auth/operation-not-allowed') return 'Η σύνδεση με email/κωδικό δεν έχει ενεργοποιηθεί ακόμη στο Firebase Auth.';
+        if (code === 'auth/missing-credentials') return err?.message || 'Συμπληρώστε email και κωδικό.';
         if (code === 'auth/unauthorized-domain') return 'Μη εξουσιοδοτημένος τομέας (unauthorized-domain).';
         if (code === 'auth/network-request-failed') return 'Εκτός σύνδεσης ή πρόβλημα δικτύου.';
         return `Σφάλμα σύνδεσης (${code || err?.message || 'άγνωστο'}).`;
+    }
+
+    function openAuthModal(initialTab) {
+        const existing = document.getElementById('athosAuthDialog');
+        if (existing) existing.remove();
+
+        const dlg = document.createElement('dialog');
+        dlg.id = 'athosAuthDialog';
+        dlg.className = 'athos-bottom-sheet auth-modal-dialog';
+
+        let activeTab = initialTab === 'register' ? 'register' : 'login';
+
+        const head = document.createElement('div');
+        head.className = 'athos-sheet-head';
+        const hTitle = document.createElement('h3');
+        hTitle.textContent = 'Είσοδος & Εγγραφή Λογαριασμού';
+        const closeB = document.createElement('button');
+        closeB.type = 'button';
+        closeB.className = 'icon-btn';
+        closeB.textContent = '✕';
+        closeB.setAttribute('aria-label', 'Κλείσιμο');
+        head.append(hTitle, closeB);
+
+        const body = document.createElement('div');
+        body.style.paddingTop = '0.45rem';
+
+        const gBtn = document.createElement('button');
+        gBtn.type = 'button';
+        gBtn.className = 'btn-ecclesiastical';
+        gBtn.style.width = '100%';
+        gBtn.textContent = 'Σύνδεση με Λογαριασμό Google';
+
+        const sep = document.createElement('p');
+        sep.className = 'muted-sub';
+        sep.style.textAlign = 'center';
+        sep.style.margin = '0.7rem 0 0.55rem';
+        sep.textContent = '— ή με προσωπικό email & κωδικό —';
+
+        const tabBar = document.createElement('div');
+        tabBar.className = 'cal-toolbar';
+        tabBar.style.justifyContent = 'center';
+        tabBar.style.marginBottom = '0.75rem';
+        const tabLoginBtn = document.createElement('button');
+        tabLoginBtn.type = 'button';
+        tabLoginBtn.className = 'control-btn';
+        tabLoginBtn.textContent = 'Σύνδεση';
+        const tabRegBtn = document.createElement('button');
+        tabRegBtn.type = 'button';
+        tabRegBtn.className = 'control-btn';
+        tabRegBtn.textContent = 'Νέα Εγγραφή';
+        tabBar.append(tabLoginBtn, tabRegBtn);
+
+        const form = document.createElement('form');
+        form.style.display = 'flex';
+        form.style.flexDirection = 'column';
+        form.style.gap = '0.55rem';
+
+        const nameIn = document.createElement('input');
+        nameIn.type = 'text';
+        nameIn.placeholder = 'Όνομα εμφάνισης (προαιρετικό, π.χ. Γεώργιος)';
+        nameIn.maxLength = 48;
+
+        const emailIn = document.createElement('input');
+        emailIn.type = 'email';
+        emailIn.placeholder = 'Διεύθυνση email (οποιοσδήποτε πάροχος)';
+        emailIn.required = true;
+        emailIn.autocomplete = 'email';
+
+        const passIn = document.createElement('input');
+        passIn.type = 'password';
+        passIn.placeholder = 'Κωδικός πρόσβασης (τουλάχιστον 6 χαρακτήρες)';
+        passIn.required = true;
+        passIn.minLength = 6;
+
+        const pass2In = document.createElement('input');
+        pass2In.type = 'password';
+        pass2In.placeholder = 'Επιβεβαίωση κωδικού πρόσβασης';
+        pass2In.minLength = 6;
+
+        const submitBtn = document.createElement('button');
+        submitBtn.type = 'submit';
+        submitBtn.className = 'btn-ecclesiastical secondary';
+
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'control-btn';
+        resetBtn.textContent = 'Επαναφορά κωδικού (Email)';
+
+        const statusMsg = document.createElement('p');
+        statusMsg.className = 'live-note';
+        statusMsg.setAttribute('role', 'status');
+
+        form.append(nameIn, emailIn, passIn, pass2In, submitBtn, resetBtn, statusMsg);
+        body.append(gBtn, sep, tabBar, form);
+        dlg.append(head, body);
+        document.body.append(dlg);
+
+        function syncTab() {
+            const isReg = activeTab === 'register';
+            tabLoginBtn.setAttribute('aria-pressed', isReg ? 'false' : 'true');
+            tabRegBtn.setAttribute('aria-pressed', isReg ? 'true' : 'false');
+            nameIn.hidden = !isReg;
+            pass2In.hidden = !isReg;
+            pass2In.required = isReg;
+            resetBtn.hidden = isReg;
+            passIn.autocomplete = isReg ? 'new-password' : 'current-password';
+            submitBtn.textContent = isReg ? 'Δημιουργία Λογαριασμού & Είσοδος' : 'Είσοδος με Email';
+            statusMsg.textContent = '';
+        }
+        syncTab();
+
+        tabLoginBtn.addEventListener('click', () => { activeTab = 'login'; syncTab(); });
+        tabRegBtn.addEventListener('click', () => { activeTab = 'register'; syncTab(); });
+
+        const closeDlg = () => {
+            if (dlg.open) dlg.close();
+            dlg.remove();
+        };
+        closeB.addEventListener('click', closeDlg);
+        dlg.addEventListener('cancel', (e) => { e.preventDefault(); closeDlg(); });
+        dlg.addEventListener('click', (e) => { if (e.target === dlg) closeDlg(); });
+
+        gBtn.addEventListener('click', async () => {
+            statusMsg.textContent = 'Άνοιγμα σύνδεσης Google…';
+            try {
+                await signInWithGoogle();
+                closeDlg();
+            } catch (err) {
+                statusMsg.textContent = friendlyAuthError(err);
+            }
+        });
+
+        resetBtn.addEventListener('click', async () => {
+            statusMsg.textContent = 'Αποστολή email επαναφοράς…';
+            try {
+                await sendPasswordReset(emailIn.value);
+                statusMsg.textContent = 'Εστάλη σύνδεσμος επαναφοράς κωδικού στο email σας (ελέγξτε και την ανεπιθύμητη αλληλογραφία).';
+            } catch (err) {
+                statusMsg.textContent = friendlyAuthError(err);
+            }
+        });
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (activeTab === 'register') {
+                if (passIn.value !== pass2In.value) {
+                    statusMsg.textContent = 'Οι δύο κωδικοί δεν ταιριάζουν.';
+                    return;
+                }
+                statusMsg.textContent = 'Δημιουργία λογαριασμού…';
+                try {
+                    await registerWithEmail(emailIn.value, passIn.value, nameIn.value);
+                    closeDlg();
+                } catch (err) {
+                    statusMsg.textContent = friendlyAuthError(err);
+                }
+            } else {
+                statusMsg.textContent = 'Έλεγχος στοιχείων…';
+                try {
+                    await signInWithEmail(emailIn.value, passIn.value);
+                    closeDlg();
+                } catch (err) {
+                    statusMsg.textContent = friendlyAuthError(err);
+                }
+            }
+        });
+
+        if (typeof dlg.showModal === 'function') dlg.showModal();
+        else dlg.setAttribute('open', '');
     }
 
     function closeAccountMenu(restoreFocus) {
@@ -731,7 +1027,7 @@
         }
 
         if (!currentUser) {
-            addMenuAction('Σύνδεση με Google (εδώ)', async () => {
+            addMenuAction('Σύνδεση με Google', async () => {
                 msgLine.hidden = false;
                 msgLine.textContent = 'Άνοιγμα σύνδεσης Google…';
                 try {
@@ -741,11 +1037,16 @@
                     msgLine.textContent = friendlyAuthError(err);
                 }
             });
+            addMenuAction('Σύνδεση / Εγγραφή με Email', () => {
+                closeAccountMenu(false);
+                openAuthModal('login');
+            });
             if (authStatus === 'offline-unverified' || authStatus === 'error') {
                 addMenuAction('Επανάληψη ελέγχου συνεδρίας', () => { bootAuthObserver(); });
             }
             addMenuLink('aporrito/index.html', 'Πολιτική Απορρήτου');
         } else {
+            addMenuLink('proskynitari/index.html#byzantineNotebookApp', 'Βυζαντινό Σημειωματάριο');
             addMenuLink('proskynitari/index.html#wsProfileApp', 'Το προφίλ μου');
             addMenuLink('proskynitari/index.html#wsPersonalCalApp', 'Το ημερολόγιό μου');
             addMenuLink('anagnostirio/index.html', 'Τα αποθηκευμένα μου');
@@ -965,7 +1266,8 @@
         'athos-reading-paths-v1': 'athos:reading-updated',
         'athos-study-planner-v1': 'athos:reading-updated',
         'athos-analogion-prefs-v1': 'athos:reading-updated',
-        'athos-gospel-vocab-v1': 'athos:vocab-updated'
+        'athos-gospel-vocab-v1': 'athos:vocab-updated',
+        'athos-byzantine-notebook-v1': 'athos:notebook-updated'
     };
 
     const IGNORED_STORAGE_EVENTS = new Set([
@@ -1028,6 +1330,11 @@
         loadFirebaseSdk: loadFirebaseFirestoreSdk,
         bootAuthObserver,
         signInWithGoogle,
+        registerWithEmail,
+        signInWithEmail,
+        sendPasswordReset,
+        reauthenticateCurrentUser,
+        openAuthModal,
         signOutUser,
         getScope: () => activeScope,
         getStatus: () => authStatus,

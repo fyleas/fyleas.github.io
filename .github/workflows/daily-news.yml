@@ -1,0 +1,31 @@
+name: Daily Orthodox News Update
+
+on:
+  schedule:
+    - cron: '15 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-news:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Aggregate official Greek Orthodox RSS feeds
+        run: |
+          python scripts/build_news.py
+          python scripts/build_site.py
+      - name: Commit and push updated news feeds if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet; then
+            git add data/news.json data/news.js
+            git commit -m "chore: daily Greek Orthodox RSS news update"
+            git push
+          fi

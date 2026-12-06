@@ -7,6 +7,12 @@ import json, html, os, re
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = json.loads((ROOT / 'data' / 'site_data.json').read_text(encoding='utf-8'))
+HIST_ITEMS = json.loads((ROOT / 'data' / 'monasteries_history.json').read_text(encoding='utf-8')).get('items', {})
+PLACES_BY_ID = {
+    p['id']: p
+    for p in json.loads((ROOT / 'data' / 'athos_places.json').read_text(encoding='utf-8')).get('places', [])
+    if isinstance(p, dict) and p.get('id')
+}
 MEDIA_JS = (ROOT / 'js' / 'media_data.js').read_text(encoding='utf-8')
 CATEGORIES = json.loads(
     re.search(r'window\.MEDIA_CATEGORIES\s*=\s*(\{.*?\});', MEDIA_JS, re.S).group(1)
@@ -25,7 +31,7 @@ YOUTUBE_VIDEOS = [
     {
         'src': 'https://www.youtube.com/embed/videoseries?list=PL8Q_VyyqmnTk4WHmzWcRY1SllPQ3aVFIn&autoplay=1',
         'watchUrl': 'https://www.youtube.com/playlist?list=PL8Q_VyyqmnTk4WHmzWcRY1SllPQ3aVFIn',
-        'thumb': '',
+        'thumb': 'https://i.ytimg.com/vi/NXNJoryjLZ4/hqdefault.jpg',
         'caption': 'Παναγία η Μητέρα του Φωτός (Πλήρης Σειρά)',
     },
     {
@@ -77,13 +83,19 @@ KEYWORDS = (
 )
 
 NAV_ITEMS = [
-    ('Η Συντροφιά', 'syntrofia/index.html'),
-    ('Άγιον Όρος', 'agion-oros/index.html'),
-    ('Ιερές Μονές', 'mones/index.html'),
-    ('Ημερολόγιο', 'imerologio/index.html'),
-    ('Πνευματικός Λόγος', 'pneumatikos-logos/index.html'),
-    ('Οδοιπορικό', 'odoiporiko/index.html'),
-    ('Οδηγός', 'odigos/index.html'),
+    ('Α΄ · Συντροφιά', 'syntrofia/index.html'),
+    ('Β΄ · Άγιον Όρος', 'agion-oros/index.html'),
+    ('Γ΄ · Οδηγός', 'odigos/index.html'),
+    ('Δ΄ · Ιερές Μονές', 'mones/index.html'),
+    ('Ε΄–ΣΤ΄ · Οδοιπορικό', 'odoiporiko/index.html'),
+    ('Ζ΄ · Κανάλια', 'index.html#homeSectionG'),
+    ('Η΄ · Συνταγές', 'syntages/index.html'),
+    ('Θ΄ · Εφαρμογές', 'index.html#homeSectionI'),
+    ('Ι΄ · Επικαιρότητα', 'epikairotita/index.html'),
+    ('ΙΑ΄ · Ημερολόγιο & Ευαγγέλιο', 'evangelio/index.html'),
+    ('Βυζαντινή Ώρα & Καιρός', 'ora-athonos/index.html'),
+    ('Υμνολογία', 'ymnologia/index.html'),
+    ('Πηγές & Απόρρητο', 'aporrito/index.html'),
     ('Αναζήτηση', 'anazitisi/index.html'),
 ]
 
@@ -206,7 +218,7 @@ def site_root_rel(route):
 
 
 LAZY_SCRIPTS_FOR_PAGE = {
-    'index.html': [],
+    'index.html': ['js/athos_hub.js'],
     'mones/': ['js/athos_hub.js', 'js/athos_qr.js', 'js/athos_location.js', 'js/athos_companion.js'],
     'imerologio/eortes/': ['js/athos_calendar.js', 'js/athos_hub.js', 'js/athos_growth.js', 'js/athos_companion.js'],
     'imerologio/nisteies/': ['js/athos_calendar.js', 'js/athos_growth.js', 'js/athos_hub.js', 'js/athos_companion.js'],
@@ -437,7 +449,7 @@ HREFLANG_PAIRS = {
 }
 
 
-def write_page(route, title, description, body_html, group='', parent=None, extra_ld=None, include_player=True, extra_scripts='', lang='el', body_class='', minimal_home=False):
+def write_page(route, title, description, body_html, group='', parent=None, extra_ld=None, include_player=True, extra_scripts='', lang='el', body_class='', minimal_home=False, minimal_footer=False):
     out_path = ROOT / route
     out_path.parent.mkdir(parents=True, exist_ok=True)
     canon = canonical_url(route)
@@ -511,11 +523,13 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
     nav_aria = 'Main navigation' if lang == 'en' else 'Κύρια πλοήγηση'
     brand_href = rel(route, 'en/index.html' if lang == 'en' else 'index.html')
     ws_title = 'My Workspace (Greek)' if lang == 'en' else 'Το Προσκυνητάρι μου'
-    footer_brand = 'Agioritiko Proskynima — Mount Athos Pilgrimage Companion' if lang == 'en' else 'Αγιορείτικο Προσκύνημα — Προσκυνηματική Συντροφιά'
-    footer_contact = 'Contact &amp; information: ' if lang == 'en' else 'Για πληροφορίες &amp; επικοινωνία: '
-    g1_title = 'Daily Companion' if lang == 'en' else 'Η καθημερινότητά μου'
-    g2_title = 'Explore Mount Athos' if lang == 'en' else 'Γνωριμία με τον Άθωνα'
-    g3_title = 'Spiritual Study' if lang == 'en' else 'Πνευματική μελέτη'
+    footer_brand = 'Agioritiko Proskynima – Mount Athos Pilgrimage Fellowship' if lang == 'en' else 'Αγιορείτικο Προσκύνημα – Προσκυνηματική Συντροφιά'
+    footer_contact = 'For information &amp; Contact: ' if lang == 'en' else 'Για πληροφορίες &amp; Επικοινωνία: '
+    footer_disclaimer_txt = (
+        'This website is private, informational, non-profit, and operates free of any financial gain. Visitors bear sole responsibility for verifying the information provided. Please notify us immediately if we inadvertently infringe any copyright.'
+        if lang == 'en'
+        else 'Ο παρών ιστόχωρος είναι ιδιωτικός, ενημερωτικός, μη κερδοσκοπικός και λειτουργεί αφιλοκερδώς. Οι επισκέπτες επωμίζονται την αποκλειστική ευθύνη για να επιβεβαιώσουν τις παρεχόμενες πληροφορίες. Ενημερώστε μας άμεσα στο ενδεχόμενο να θίγουμε άθελά μας πνευματικά δικαιώματα.'
+    )
     lang_switch_target = rel(route, 'index.html' if lang == 'en' else 'en/index.html')
     lang_switch_attr = 'el' if lang == 'en' else 'en'
     lang_switch_label = 'Ελληνικά' if lang == 'en' else 'English'
@@ -532,6 +546,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
         f'<div id="mobileSplash" class="mobile-splash" aria-hidden="true">'
         f'<img src="{esc(rel(route, "photos/hero_icon_cross.jpg"))}" alt="Αγιορείτικο Προσκύνημα" class="mobile-splash-img">'
         f'</div>'
+        f'<script>if(window.innerWidth>768||window.__athosSplashDone){{var s=document.getElementById("mobileSplash");if(s)s.hidden=true;}}</script>'
         if minimal_home else ''
     )
     fixed_bg_html = '<div class="home-fixed-bg" aria-hidden="true"></div>' if minimal_home else ''
@@ -547,9 +562,10 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
                     <p class="footer-contact"><span data-home-i18n="footerContact">Για πληροφορίες &amp; Επικοινωνία:</span> <a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a></p>
                 </div>
             </div>
+            <p class="footer-disclaimer" data-home-i18n="footerDisclaimer">{esc(footer_disclaimer_txt)}</p>
         </div>
     </footer>'''
-        if minimal_home
+        if (minimal_home or minimal_footer)
         else f'''<aside id="contextualNextStrip" class="contextual-companion-strip" aria-label="Σχετικά επόμενα βήματα" hidden></aside>
     <footer class="main-footer">
         <div class="wrap footer-content">
@@ -560,50 +576,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
                     <p class="footer-contact">{footer_contact}<a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a></p>
                 </div>
             </div>
-            <div class="footer-groups">
-                <section class="footer-group" aria-label="{g1_title}">
-                    <h2 class="footer-group-title">{g1_title}</h2>
-                    <div class="footer-icon-grid">
-                        <a class="footer-tile" href="{esc(rel(route, 'en/calendar/index.html' if lang == 'en' else 'imerologio/index.html'))}">{ico_svg('calendar', 20)}<span>{'Calendar' if lang == 'en' else 'Ημερολόγιο'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'synaxari/index.html'))}">{ico_svg('sun', 20)}<span>{'Synaxarion (EL)' if lang == 'en' else 'Συναξάρι'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'en/byzantine-time/index.html' if lang == 'en' else 'ora-athonos/index.html'))}">{ico_svg('clock', 20)}<span>{'Byzantine Time' if lang == 'en' else 'Ώρα Άθωνα'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'imerologio/nisteies/index.html'))}">{ico_svg('circle-check', 20)}<span>{'Fasting (EL)' if lang == 'en' else 'Νηστειολόγιο'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'syntages/index.html'))}">{ico_svg('utensils', 20)}<span>{'Recipes (EL)' if lang == 'en' else 'Συνταγές'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'proskynitari/index.html'))}">{ico_svg('user', 20)}<span>{'Workspace (EL)' if lang == 'en' else 'Προσκυνητάρι'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'akolouthies/index.html'))}">{ico_svg('bell', 20)}<span>{'Services (EL)' if lang == 'en' else 'Ακολουθίες'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'kartes/index.html'))}">{ico_svg('share-2', 20)}<span>{'Cards (EL)' if lang == 'en' else 'Κάρτες Ευχών'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'widgets/index.html'))}">{ico_svg('layout-grid', 20)}<span>{'Widgets'}</span></a>
-                    </div>
-                </section>
-                <section class="footer-group" aria-label="{g2_title}">
-                    <h2 class="footer-group-title">{g2_title}</h2>
-                    <div class="footer-icon-grid">
-                        <a class="footer-tile" href="{esc(rel(route, 'en/index.html' if lang == 'en' else 'index.html'))}">{ico_svg('landmark', 20)}<span>{'Home' if lang == 'en' else 'Αρχική'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'en/monasteries/index.html' if lang == 'en' else 'mones/index.html'))}">{ico_svg('landmark', 20)}<span>{'Monasteries' if lang == 'en' else 'Ιερές Μονές'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'topothesia/index.html'))}">{ico_svg('map-pin', 20)}<span>{'Map (EL)' if lang == 'en' else 'Χάρτης'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'proskynima/index.html'))}">{ico_svg('compass', 20)}<span>{'Planner (EL)' if lang == 'en' else 'Προσκύνημα'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'kairos/index.html'))}">{ico_svg('cloud-sun', 20)}<span>{'Weather (EL)' if lang == 'en' else 'Καιρός'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'odoiporiko/index.html'))}">{ico_svg('film', 20)}<span>{'Archive (EL)' if lang == 'en' else 'Οδοιπορικό'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'en/pilgrim-guide/index.html' if lang == 'en' else 'odigos/index.html'))}">{ico_svg('compass', 20)}<span>{'Pilgrim Guide' if lang == 'en' else 'Οδηγός'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'perihgiseis/index.html'))}">{ico_svg('navigation', 20)}<span>{'Tours (EL)' if lang == 'en' else 'Περιηγήσεις'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'agion-oros/index.html'))}">{ico_svg('book-open', 20)}<span>{'Mount Athos (EL)' if lang == 'en' else 'Άγιον Όρος'}</span></a>
-                    </div>
-                </section>
-                <section class="footer-group" aria-label="{g3_title}">
-                    <h2 class="footer-group-title">{g3_title}</h2>
-                    <div class="footer-icon-grid">
-                        <a class="footer-tile" href="{esc(rel(route, 'evangelio/index.html'))}">{ico_svg('book-open', 20)}<span>{'Gospel (EL)' if lang == 'en' else 'Ευαγγέλιο'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'imerologio/anagnosmata/index.html'))}">{ico_svg('file-pen', 20)}<span>{'Readings (EL)' if lang == 'en' else 'Αναγνώσματα'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'vivliothiki/index.html'))}">{ico_svg('landmark', 20)}<span>{'Library (EL)' if lang == 'en' else 'Βιβλιοθήκη'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'anagnostirio/index.html'))}">{ico_svg('bookmark', 20)}<span>{'Reader (EL)' if lang == 'en' else 'Αναγνωστήριο'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'analogio/index.html'))}">{ico_svg('headphones', 20)}<span>{'Chant Stand (EL)' if lang == 'en' else 'Αναλόγιο'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'epikairotita/index.html'))}">{ico_svg('rss', 20)}<span>{'News (EL)' if lang == 'en' else 'Επικαιρότητα'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'imerologio/kyklos/index.html'))}">{ico_svg('refresh-cw', 20)}<span>{'Year Cycle (EL)' if lang == 'en' else 'Κύκλος Έτους'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'pneumatikos-logos/index.html'))}">{ico_svg('heart', 20)}<span>{'Discourses (EL)' if lang == 'en' else 'Πνευμ. Λόγος'}</span></a>
-                        <a class="footer-tile" href="{esc(rel(route, 'anazitisi/index.html'))}">{ico_svg('search', 20)}<span>{'Search (EL)' if lang == 'en' else 'Αναζήτηση'}</span></a>
-                    </div>
-                </section>
-            </div>
+            <p class="footer-disclaimer">{esc(footer_disclaimer_txt)}</p>
             <div class="footer-utility-bar">
                 <a class="footer-util-link" href="{esc(rel(route, 'piges/index.html'))}">{ico_svg('check', 16)}<span>{sources_lbl}</span></a>
                 <a class="footer-util-link" href="{esc(privacy_target)}">{ico_svg('shield', 16)}<span>{privacy_lbl}</span></a>
@@ -924,8 +897,8 @@ def build():
         ('Ζ΄', 'Ψηφιακά βοηθήματα', 'Το Λαυριωτικό Εγκόλπιο για Android και λειτουργικοί σύνδεσμοι.', 'voithimata/index.html', 'apps'),
         ('Η΄', 'Βυζαντινή Υμνολογία', 'Ακρόαση του ψαλμού «Ἐξομολογεῖσθε τῷ Κυρίῳ».', 'ymnologia/index.html', 'ymnologia'),
         ('Θ΄', 'Εκκλησιαστικό Ημερολόγιο', 'Διπλό Παλαιό & Νέο μηνιαίο ημερολόγιο, νηστειολόγιο, αναγνώσματα και .ics.', 'imerologio/index.html', 'imerologio'),
-        ('Ι΄', 'Βυζαντινή Ώρα & Καιρός', 'Ρολόι Άθωνα (δύση/Ιβήρων) και πρόγνωση Καρυών, Δάφνης, Κορυφής.', 'ora-athonos/index.html', 'ora'),
-        ('ΙΑ΄', 'Ενημέρωση & Μεταδόσεις', 'Εκκλησιαστικές πηγές, πνευματικά αναγνώσματα και ακρόαση.', 'epikairotita/index.html', 'epikairotita'),
+        ('Ι΄', 'Εκκλησιαστική Επικαιρότητα', 'Καθημερινή ενημέρωση από επίσημες εκκλησιαστικές πηγές και ακρόαση.', 'epikairotita/index.html', 'epikairotita'),
+        ('ΙΑ΄', 'Ημερολόγιο, Ευαγγέλιο & Προσομοιώσεις', 'Πασχάλιο, Περικοπές, Ολόκληρο Ευαγγέλιο 1904, Κύκλος Έτους, Κάρτες & Προσομοιώσεις.', 'evangelio/index.html', 'evangelio'),
     ]
 
     closing_quote = '''
@@ -941,6 +914,7 @@ def build():
             <div class="home-cal-clocks home-concise-clocks">
                 <div class="home-clock-card">
                     <span class="clock-label" data-home-i18n="byzLabel">Βυζαντινή Ώρα</span>
+                    <div class="clock-sub-date" id="byzDate" data-byz-date>—</div>
                     <div class="clock-value" id="byzClock" data-byz-clock>--:--:--</div>
                     <span class="clock-sub-label" data-home-i18n="ivirLabel">Τάξη Ι.Μ. Ιβήρων</span>
                     <div class="clock-sub-value" id="ivirClock" data-ivir-clock>--:--:--</div>
@@ -1016,9 +990,12 @@ def build():
         </div>
     </section>'''
 
-    def home_inst_card_html(item, detail_route):
+    def home_inst_card_html(item, detail_route, inst_id=''):
         rank_html = f'<span class="monastery-rank">{esc(item["rank"])}</span>' if item.get('rank') else ''
         name_esc = esc(item['name'])
+        hist = HIST_ITEMS.get(inst_id, {})
+        founded_val = hist.get('founded') or ''
+        founded_html = f'<p class="monastery-founded">Ίδρ. {esc(founded_val)}</p>' if founded_val else ''
         tel_val = item.get('tel') or ''
         email_val = item.get('email') or ''
         tel_html = (
@@ -1031,30 +1008,54 @@ def build():
             f'<a href="mailto:{esc(email_val)}" class="contact-link">{esc(email_val)}</a></div>'
             if email_val else ''
         )
-        search_attr = esc(f"{item['name']} {item['desc']} {tel_val} {email_val}")
+        search_attr = esc(f"{item['name']} {founded_val} {tel_val} {email_val}")
         return (
             f'<article class="monastery-card" data-filter-item data-search="{search_attr}">'
             f'{rank_html}'
             f'<h3><a href="{esc(detail_route)}">{name_esc}</a></h3>'
-            f'<p>{esc(item["desc"])}</p>'
+            f'{founded_html}'
             f'<div class="monastery-contact">{tel_html}{email_html}</div>'
             f'</article>'
         )
 
     home_mon_cards = ''.join(
-        home_inst_card_html(m, f'mones/moni-{i:02d}/index.html')
+        home_inst_card_html(m, f'mones/moni-{i:02d}/index.html', f'moni-{i:02d}')
         for i, m in enumerate(DATA['monasteries'], 1)
     )
     home_sk_cards = ''.join(
-        home_inst_card_html(s, f'mones/skiti-{i:02d}/index.html')
+        home_inst_card_html(s, f'mones/skiti-{i:02d}/index.html', f'skiti-{i:02d}')
         for i, s in enumerate(DATA['sketes'], 1)
+    )
+
+    def feast_table_row(inst_id, title, detail_route):
+        h = HIST_ITEMS.get(inst_id, {})
+        feasts = list(h.get('feasts') or [])
+        while len(feasts) < 3:
+            feasts.append('—')
+        return (
+            f'<tr>'
+            f'<td><a href="{esc(detail_route)}">{esc(title)}</a></td>'
+            f'<td>{esc(feasts[0])}</td>'
+            f'<td>{esc(feasts[1])}</td>'
+            f'<td>{esc(feasts[2])}</td>'
+            f'</tr>'
+        )
+
+    home_feasts_rows_html = ''.join(
+        [feast_table_row(f'moni-{i:02d}', f'{m["rank"]}. Ι.Μ. {m["name"]}', f'mones/moni-{i:02d}/index.html') for i, m in enumerate(DATA['monasteries'], 1)]
+        + [feast_table_row(f'skiti-{i:02d}', s['name'], f'mones/skiti-{i:02d}/index.html') for i, s in enumerate(DATA['sketes'], 1)]
     )
 
     home_video_cards = []
     for yt in YOUTUBE_VIDEOS:
+        thumb_img = (
+            f'<img class="yt-facade-thumb" src="{esc(yt["thumb"])}" alt="{esc(yt["caption"])}" loading="lazy" referrerpolicy="no-referrer">'
+            if yt.get('thumb') else ''
+        )
         home_video_cards.append(
             f'<article class="video-item">'
             f'<div class="video-wrapper video-slot" data-src="{esc(yt["src"])}" data-watch="{esc(yt["watchUrl"])}" data-thumb="{esc(yt["thumb"])}" data-title="{esc(yt["caption"])}">'
+            f'{thumb_img}'
             f'<a class="yt-facade-btn" href="{esc(yt["watchUrl"])}" target="_blank" rel="noopener noreferrer"><span class="yt-facade-play">▶</span><span class="yt-facade-label">Άνοιγμα στο YouTube</span></a>'
             f'</div>'
             f'<div class="video-footer"><p class="video-caption">{esc(yt["caption"])}</p>'
@@ -1124,7 +1125,36 @@ def build():
                 <div class="monastery-grid" id="monasteryGrid">{home_mon_cards}</div>
                 <div class="subsection-heading"><h3 data-home-i18n="secDSketesHeading">Ιερές Σκήτες</h3></div>
                 <div class="skete-grid" id="sketeGrid">{home_sk_cards}</div>
-                <div class="hero-cta-row" style="margin-top:1.5rem">
+                <div class="subsection-heading" style="margin-top:2rem"><h3 data-home-i18n="secDFeastsHeading">Πανηγύρεις των Ιερών Μονών και Σκητών</h3></div>
+                <p class="live-note centered" data-home-i18n="secDFeastsNote">Κυριότερες πανηγύρεις (έως 3 ανά καθίδρυμα — Ιουλιανό εορτολόγιο Αγίου Όρους).</p>
+                <div class="table-scroll-wrap">
+                    <table class="feasts-table" aria-label="Πανηγύρεις Ιερών Μονών και Σκητών">
+                        <thead>
+                            <tr>
+                                <th data-home-i18n="secDFColInst">Ιερά Μονή / Σκήτη</th>
+                                <th data-home-i18n="secDFCol1">1η Πανήγυρις</th>
+                                <th data-home-i18n="secDFCol2">2η Πανήγυρις</th>
+                                <th data-home-i18n="secDFCol3">3η Πανήγυρις</th>
+                            </tr>
+                        </thead>
+                        <tbody>{home_feasts_rows_html}</tbody>
+                    </table>
+                </div>
+                <div class="hub-grid" style="margin-top:1.5rem">
+                    <article class="hub-card">
+                        <span class="hub-card-kicker" data-home-i18n="secDMapKicker">Γεωγραφία &amp; Διαδρομές</span>
+                        <h3><a href="topothesia/index.html" data-home-i18n="secDMapTitle">Διαδραστικός Χάρτης Αγίου Όρους</a></h3>
+                        <p data-home-i18n="secDMapDesc">Όλες οι Ιερές Μονές, Σκήτες, Καρυές και λιμένες στον χάρτη με συντεταγμένες και πυξίδα.</p>
+                        <a class="hub-card-link" href="topothesia/index.html" data-home-i18n="secDMapLink">Άνοιγμα Χάρτη →</a>
+                    </article>
+                    <article class="hub-card">
+                        <span class="hub-card-kicker" data-home-i18n="secDArkKicker">Επίσημο Αρχείο</span>
+                        <h3><a href="https://www.mountathos.org/el-GR/Proskinitaria/Psifiaka-Proskynitaria.aspx" target="_blank" rel="noopener noreferrer" data-home-i18n="secDArkTitle">Αθωνική Ψηφιακή Κιβωτός και Εικονικές Περιηγήσεις</a></h3>
+                        <p data-home-i18n="secDArkDesc">Ψηφιακά προσκυνητάρια, κειμήλια και εικονικές περιηγήσεις της Αθωνικής Πολιτείας.</p>
+                        <a class="hub-card-link" href="https://www.mountathos.org/el-GR/Proskinitaria/Psifiaka-Proskynitaria.aspx" target="_blank" rel="noopener noreferrer" data-home-i18n="secDArkLink">Επίσκεψη στη Κιβωτό ↗</a>
+                    </article>
+                </div>
+                <div class="hero-cta-row" style="margin-top:1.25rem">
                     <a href="https://www.athoszone.com/tilefonikos-katalogos-agioy-oroys/" target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical secondary" data-home-i18n="secDPhoneDirBtn">Τηλεφωνικός Κατάλογος Αγίου Όρους (athoszone.com) ↗</a>
                 </div>
             </article>
@@ -1192,18 +1222,16 @@ def build():
 
             <article class="home-editorial-card" id="homeSectionG">
                 <header class="page-intro">
-                    <p class="hero-kicker" data-home-i18n="secGKicker">Ζ΄ · Εκκλησιαστικές &amp; Αθωνικές Πηγές</p>
+                    <p class="hero-kicker" data-home-i18n="secGKicker">Ζ΄ · Εκκλησιαστικές Πηγές</p>
                     <h2 class="home-section-heading" data-home-i18n="secGTitle">Προτεινόμενα Κανάλια</h2>
                     {diamond_svg()}
                 </header>
                 <div class="hub-grid">
                     <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK1">Πατριαρχείο</span><h3><a href="https://ec-patr.org/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN1">Οικουμενικό Πατριαρχείο</a></h3><p class="muted-sub">ec-patr.org</p></article>
-                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK2">Αρχιεπισκοπή Ελλάδος</span><h3><a href="https://www.iaath.gr/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN2">Ιερά Αρχιεπισκοπή Αθηνών &amp; Εκκλησία της Ελλάδος</a></h3><p class="muted-sub"><a href="https://www.iaath.gr/" target="_blank" rel="noopener noreferrer">iaath.gr</a> · <a href="https://ecclesiagreece.gr/" target="_blank" rel="noopener noreferrer">ecclesiagreece.gr</a></p></article>
-                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK3">Αγία Γραφή</span><h3><a href="https://apostoliki-diakonia.gr/holybible/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN3">Αποστολική Διακονία — Παλαιά &amp; Καινή Διαθήκη</a></h3><p class="muted-sub">apostoliki-diakonia.gr</p></article>
+                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK2">Αρχιεπισκοπή Ελλάδος</span><h3><a href="https://www.iaath.gr/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN2">Αρχιεπισκοπή Αθηνών &amp; Εκκλησία της Ελλάδος</a></h3><p class="muted-sub"><a href="https://www.iaath.gr/" target="_blank" rel="noopener noreferrer">iaath.gr</a> · <a href="https://ecclesiagreece.gr/" target="_blank" rel="noopener noreferrer">ecclesiagreece.gr</a></p></article>
+                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK3">Αγία Γραφή</span><h3><a href="https://apostoliki-diakonia.gr/holybible/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN3">Αποστολική Διακονία — Παλαιά &amp; Καινή Διαθήκη</a></h3><p class="muted-sub">apostoliki-diakonia.gr/holybible</p></article>
                     <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK4">Πνευματικό Περιοδικό</span><h3><a href="https://www.pemptousia.gr/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN4">Πεμπτουσία</a></h3><p class="muted-sub">pemptousia.gr</p></article>
-                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK5">Χάρτες &amp; Διαδρομές</span><h3><a href="https://www.mountathosatlas.gr/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN5">Αθωνικά Μονοπάτια (Mount Athos Atlas)</a></h3><p class="muted-sub">mountathosatlas.gr</p></article>
-                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK6">Πύλη Αγίου Όρους</span><h3><a href="https://www.mountathos.org/" target="_blank" rel="noopener noreferrer">mountathos.org</a></h3><p class="muted-sub" data-home-i18n="secGD6">Κιβωτός Αγίου Όρους &amp; Ψηφιακά Προσκυνητάρια</p></article>
-                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK7">Συναξαριστής</span><h3><a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">saint.gr</a></h3><p class="muted-sub" data-home-i18n="secGD7">Ορθόδοξος Συναξαριστής &amp; Εορτολόγιο</p></article>
+                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK5L">Ραδιοφωνικός Σταθμός</span><h3><a href="https://www.radiolydia.com/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN5L">Λυδία η Φιλιππησία (Ζωντανή Μετάδοση)</a></h3><p class="muted-sub">radiolydia.com</p></article>
                 </div>
             </article>
 
@@ -1225,14 +1253,133 @@ def build():
 
             <article class="home-editorial-card" id="homeSectionI">
                 <header class="page-intro">
-                    <p class="hero-kicker" data-home-i18n="secIKicker">Θ΄ · Ψηφιακά Βοηθήματα</p>
-                    <h2 class="home-section-heading" data-home-i18n="secITitle">Προτεινόμενες Εφαρμογές</h2>
+                    <p class="hero-kicker" data-home-i18n="secIKicker">Θ΄ · Ψηφιακά Βοηθήματα &amp; Πόροι</p>
+                    <h2 class="home-section-heading" data-home-i18n="secITitle">Προτεινόμενες Εφαρμογές / Σελίδες</h2>
                     {diamond_svg()}
                 </header>
-                <div class="reading-card">
-                    <h3 data-home-i18n="secIName">{esc(home_app['name'])}</h3>
-                    <p style="margin:0.75rem 0 1.25rem;color:var(--color-text-muted)" data-home-i18n="secIDesc">{esc(home_app['desc'])}</p>
-                    <a href="{esc(home_app['url'])}" target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical">{esc(home_app['cta'])} →</a>
+                <div class="hub-grid">
+                    <article class="hub-card">
+                        <span class="hub-card-kicker">Android Εφαρμογή</span>
+                        <h3 data-home-i18n="secIName"><a href="{esc(home_app['url'])}" target="_blank" rel="noopener noreferrer">{esc(home_app['name'])}</a></h3>
+                        <p data-home-i18n="secIDesc">{esc(home_app['desc'])}</p>
+                        <a class="hub-card-link" href="{esc(home_app['url'])}" target="_blank" rel="noopener noreferrer">{esc(home_app['cta'])} ↗</a>
+                    </article>
+                    <article class="hub-card">
+                        <span class="hub-card-kicker">Ιερές Αγρυπνίες</span>
+                        <h3><a href="https://agrypnies.blogspot.com/" target="_blank" rel="noopener noreferrer">ΑΓΡΥΠΝΙΕΣ</a></h3>
+                        <p>Πρόγραμμα ιερών αγρυπνιών και πανηγύρεων.</p>
+                        <a class="hub-card-link" href="https://agrypnies.blogspot.com/" target="_blank" rel="noopener noreferrer">agrypnies.blogspot.com ↗</a>
+                    </article>
+                    <article class="hub-card">
+                        <span class="hub-card-kicker">Χάρτες &amp; Διαδρομές</span>
+                        <h3><a href="https://www.mountathosatlas.gr/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN5">Αθωνικά Μονοπάτια (Mount Athos Atlas)</a></h3>
+                        <p>Ψηφιακός χάρτης πεζοπορικών διαδρομών Αγίου Όρους.</p>
+                        <a class="hub-card-link" href="https://www.mountathosatlas.gr/" target="_blank" rel="noopener noreferrer">mountathosatlas.gr ↗</a>
+                    </article>
+                    <article class="hub-card">
+                        <span class="hub-card-kicker">Πύλη Αγίου Όρους</span>
+                        <h3><a href="https://www.mountathos.org/" target="_blank" rel="noopener noreferrer">mountathos.org</a></h3>
+                        <p data-home-i18n="secGD6">Κιβωτός Αγίου Όρους &amp; Ψηφιακά Προσκυνητάρια</p>
+                        <a class="hub-card-link" href="https://www.mountathos.org/" target="_blank" rel="noopener noreferrer">Άνοιγμα Πύλης ↗</a>
+                    </article>
+                    <article class="hub-card">
+                        <span class="hub-card-kicker">Συναξαριστής</span>
+                        <h3><a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">saint.gr</a></h3>
+                        <p data-home-i18n="secGD7">Ορθόδοξος Συναξαριστής &amp; Εορτολόγιο</p>
+                        <a class="hub-card-link" href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Επίσκεψη ↗</a>
+                    </article>
+                    <article class="hub-card">
+                        <span class="hub-card-kicker">Αθωνική Κληρονομιά</span>
+                        <h3><a href="https://www.athosfriends.org/" target="_blank" rel="noopener noreferrer" data-home-i18n="secI6Name">Φίλοι του Αγίου Όρους</a></h3>
+                        <p data-home-i18n="secI6Desc">Διεθνής οργανισμός προστασίας και ανάδειξης της αθωνικής κληρονομιάς.</p>
+                        <a class="hub-card-link" href="https://www.athosfriends.org/" target="_blank" rel="noopener noreferrer">athosfriends.org ↗</a>
+                    </article>
+                </div>
+            </article>
+
+            <article class="home-editorial-card" id="homeSectionJ">
+                <header class="page-intro">
+                    <p class="hero-kicker" data-home-i18n="secJKicker">Ι΄ · Καθημερινή Ενημέρωση</p>
+                    <h2 class="home-section-heading" data-home-i18n="secJTitle">Εκκλησιαστική Επικαιρότητα</h2>
+                    {diamond_svg()}
+                </header>
+                <p class="live-note centered" data-home-i18n="secJDesc">Καθημερινή συγκέντρωση ανακοινώσεων από επίσημες ελληνορθόδοξες ροές (Οικουμενικό Πατριαρχείο, Πεμπτουσία, Ι.Μ. Βατοπαιδίου, Ορθοδοξία News, Διακόνημα).</p>
+                <div class="hub-grid" id="homeNewsPreview" style="margin-top:1rem">
+                    <p class="muted-sub">Φόρτωση πρόσφατης εκκλησιαστικής επικαιρότητας…</p>
+                </div>
+                <div class="hero-cta-row" style="margin-top:1.25rem">
+                    <a href="epikairotita/index.html" class="btn-ecclesiastical" data-home-i18n="secJBtn">Πλήρης Ροή Επικαιρότητας &amp; Αναγνώστης →</a>
+                </div>
+            </article>
+
+            <article class="home-editorial-card" id="homeSectionK">
+                <header class="page-intro">
+                    <p class="hero-kicker" data-home-i18n="secKKicker">ΙΑ΄ · Λειτουργικά Εργαλεία &amp; Μελέτη</p>
+                    <h2 class="home-section-heading" data-home-i18n="secKTitle">Εκκλησιαστικό Ημερολόγιο, Ευαγγέλιο &amp; Προσομοιώσεις</h2>
+                    {diamond_svg()}
+                </header>
+                <div class="hub-grid">
+                    <article class="hub-card">
+                        <span class="hub-card-kicker" data-home-i18n="secK1K">1 · Πασχάλιο</span>
+                        <h3><a href="imerologio/eortes/index.html" data-home-i18n="secK1T">Μεγάλες Εορτές &amp; Πασχάλιο</a></h3>
+                        <p data-home-i18n="secK1D">Αντίστροφη μέτρηση Δεσποτικών και Θεομητορικών εορτών σε Παλαιό &amp; Νέο ημερολόγιο.</p>
+                        <a class="hub-card-link" href="imerologio/eortes/index.html" data-home-i18n="secK1L">Άνοιγμα Πασχαλίου →</a>
+                    </article>
+                    <article class="hub-card">
+                        <span class="hub-card-kicker" data-home-i18n="secK2K">2 · Ευρετήριο Περικοπών</span>
+                        <h3><a href="imerologio/anagnosmata/index.html" data-home-i18n="secK2T">Πότε διαβάζουν μια περικοπή ή παραβολή;</a></h3>
+                        <p data-home-i18n="secK2D">Αναζήτηση παραβολών, θαυμάτων και εορτών με ημερομηνία ανάγνωσης στην Εκκλησία.</p>
+                        <a class="hub-card-link" href="imerologio/anagnosmata/index.html" data-home-i18n="secK2L">Αναζήτηση Περικοπής →</a>
+                    </article>
+                    <article class="hub-card">
+                        <span class="hub-card-kicker" data-home-i18n="secK3K">3 · Πατριαρχικό Κείμενο 1904</span>
+                        <h3><a href="evangelio/index.html" data-home-i18n="secK3T">Διαδραστικό Ευαγγέλιο (Ολόκληρο Κείμενο)</a></h3>
+                        <p data-home-i18n="secK3D">Και τα 4 Ιερά Ευαγγέλια (Ματθαίος, Μάρκος, Λουκάς, Ιωάννης) με ανάλυση ανά λέξη.</p>
+                        <a class="hub-card-link" href="evangelio/index.html" data-home-i18n="secK3L">Μελέτη Ευαγγελίου →</a>
+                    </article>
+                    <article class="hub-card">
+                        <span class="hub-card-kicker" data-home-i18n="secK4K">4 · Παλαιό &amp; Νέο Μαζί</span>
+                        <h3><a href="imerologio/kyklos/index.html" data-home-i18n="secK4T">Εκκλησιαστικός Κύκλος του Έτους</a></h3>
+                        <p data-home-i18n="secK4D">Τριώδιο, Πεντηκοστάριο, νηστείες και ταυτόχρονη σύγκριση Παλαιού &amp; Νέου ημερολογίου.</p>
+                        <a class="hub-card-link" href="imerologio/kyklos/index.html" data-home-i18n="secK4L">Προβολή Κύκλου →</a>
+                    </article>
+                    <article class="hub-card">
+                        <span class="hub-card-kicker" data-home-i18n="secK5K">5 · Ευχετήριες Κάρτες</span>
+                        <h3><a href="kartes/index.html" data-home-i18n="secK5T">Δημιουργία Καρτών Εορτών &amp; Ευχών</a></h3>
+                        <p data-home-i18n="secK5D">Σχεδίαση καλαίσθητων βυζαντινών καρτών εορτής και προσκυνηματικών ευχών.</p>
+                        <a class="hub-card-link" href="kartes/index.html" data-home-i18n="secK5L">Δημιουργία Κάρτας →</a>
+                    </article>
+                    <article class="hub-card">
+                        <span class="hub-card-kicker" data-home-i18n="secK6K">6 · Διαδραστικοί Υπολογισμοί</span>
+                        <h3><a href="ora-athonos/index.html#byz-simulator" data-home-i18n="secK6T">Προσομοίωση Βυζαντινής Ώρας, Πάσχα &amp; Κινητών Εορτών</a></h3>
+                        <p data-home-i18n="secK6D">Εκπαιδευτικός προσομοιωτής ωρολογίου Άθωνα και υπολογιστής Πάσχα (1925–2099).</p>
+                        <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.5rem">
+                            <a class="hub-card-link" href="ora-athonos/index.html#byz-simulator" data-home-i18n="secK6L1">Βυζαντινή Ώρα →</a>
+                            <a class="hub-card-link" href="imerologio/eortes/index.html#paschaCalcBox" data-home-i18n="secK6L2">Υπολογιστής Πάσχα →</a>
+                        </div>
+                    </article>
+                </div>
+            </article>
+
+            <article class="home-editorial-card" id="homeSectionTrust">
+                <header class="page-intro">
+                    <p class="hero-kicker" data-home-i18n="secTrustKicker">Διαφάνεια &amp; Τεκμηρίωση</p>
+                    <h2 class="home-section-heading" data-home-i18n="secTrustTitle">Πολιτική Απορρήτου &amp; Κέντρο Αξιόπιστων Πηγών</h2>
+                    {diamond_svg()}
+                </header>
+                <div class="hub-grid">
+                    <article class="hub-card">
+                        <span class="hub-card-kicker">GDPR &amp; Προσωπικά Δεδομένα</span>
+                        <h3><a href="aporrito/index.html" data-home-i18n="secTrustPrivTitle">Πολιτική Απορρήτου και Δεδομένων</a></h3>
+                        <p data-home-i18n="secTrustPrivDesc">Πώς προστατεύονται τα δεδομένα λογαριασμού, η τοπική αποθήκευση και ο προαιρετικός συγχρονισμός cloud.</p>
+                        <a class="hub-card-link" href="aporrito/index.html" data-home-i18n="secTrustPrivLink">Ανάγνωση Πολιτικής →</a>
+                    </article>
+                    <article class="hub-card">
+                        <span class="hub-card-kicker">Επίσημες Εκκλησιαστικές &amp; Επιστημονικές Πηγές</span>
+                        <h3><a href="piges/index.html" data-home-i18n="secTrustSrcTitle">Κέντρο Αξιόπιστων Πηγών</a></h3>
+                        <p data-home-i18n="secTrustSrcDesc">Αναλυτική τεκμηρίωση των πηγών για Ιερά Καθιδρύματα, Πασχάλιο, Αγία Γραφή και μετεωρολογία.</p>
+                        <a class="hub-card-link" href="piges/index.html" data-home-i18n="secTrustSrcLink">Προβολή Πηγών →</a>
+                    </article>
                 </div>
             </article>'''
 
@@ -1451,45 +1598,54 @@ def build():
     )
 
     # 20 individual monastery pages & 6 skete pages
-    ark_virtual_tours = {2, 5, 7, 11, 14, 16}
-    loc_manuscripts = {
-        1: ('Χειρόγραφο Λαύρας Ω.141 (Βιβλιοθήκη Κογκρέσου)', 'https://www.loc.gov/item/00271051499-ma/'),
-        2: ('Χειρόγραφο Βατοπαιδίου 600 (Βιβλιοθήκη Κογκρέσου)', 'https://www.loc.gov/item/00271052017-ma/'),
-        3: ('Χειρόγραφο Ιβήρων 354 (Βιβλιοθήκη Κογκρέσου)', 'https://www.loc.gov/item/00271050495-ma/'),
-    }
+    def clean_inst_detail_html(item, inst_id, kind_label):
+        hist = HIST_ITEMS.get(inst_id, {})
+        place = PLACES_BY_ID.get(inst_id, {})
+        tel_val = item.get('tel') or ''
+        email_val = item.get('email') or ''
+        tel_row = (
+            f'<div class="monastery-contact-row"><span class="moni-contact-label">{ico_svg("phone", 16)} Τηλέφωνο</span> '
+            f'<a href="{esc(item["telHref"])}" class="contact-link">{esc(tel_val)}</a></div>'
+            if tel_val else ''
+        )
+        email_row = (
+            f'<div class="monastery-contact-row"><span class="moni-contact-label">{ico_svg("mail", 16)} Email</span> '
+            f'<a href="mailto:{esc(email_val)}" class="contact-link">{esc(email_val)}</a></div>'
+            if email_val else ''
+        )
+        maps_row = ''
+        if place.get('lat') and place.get('lon'):
+            maps_url = f'https://www.google.com/maps/search/?api=1&query={place["lat"]},{place["lon"]}'
+            maps_row = (
+                f'<div class="monastery-contact-row"><span class="moni-contact-label">{ico_svg("map-pin", 16)} Χάρτης</span> '
+                f'<a href="{esc(maps_url)}" target="_blank" rel="noopener noreferrer" class="contact-link" aria-label="Άνοιγμα τοποθεσίας στο Google Maps">'
+                f'{ico_svg("map-pin", 18)} <span>Προβολή στο Google Maps ↗</span></a></div>'
+            )
+        history_txt = hist.get('history') or item.get('desc') or ''
+        history_html = (
+            f'<div class="monastery-history-box">'
+            f'<p>{esc(history_txt)}</p>'
+            f'<p class="muted-sub" style="margin-top:0.65rem;font-size:0.85rem">Σύνοψη ιστορικών στοιχείων από την Ιερά Επιστασία / Ιερά Κοινότητα Αγίου Όρους.</p>'
+            f'</div>'
+        )
+        return (
+            f'<div class="monastery-detail-clean">'
+            f'<div class="monastery-contact">{tel_row}{email_row}{maps_row}</div>'
+            f'{history_html}'
+            f'</div>'
+        )
+
     for i, m in enumerate(DATA['monasteries'], 1):
         r = f'mones/moni-{i:02d}/index.html'
-        full_name = f'Ιερά Μονή {m["name"]}' if not m['name'].startswith('Αγίου') else f'Ιερά Μονή {m["name"]}'
-        ark_cta = (
-            '<a href="https://www.mountathos.org/el-GR/Proskinitaria/Psifiaka-Proskynitaria.aspx" '
-            'target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical secondary">Ψηφιακό Προσκυνητάριο (Κιβωτός) ↗</a>'
-            if i in ark_virtual_tours else ''
-        )
-        loc_cta = (
-            f'<a href="{esc(loc_manuscripts[i][1])}" target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical secondary">{esc(loc_manuscripts[i][0])} ↗</a>'
-            if i in loc_manuscripts else ''
-        )
-        vat_cta = (
-            '<a href="https://www.vatopedi.gr/" target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical secondary">Ιστοσελίδα Ι.Μ. Βατοπαιδίου ↗</a>'
-            if i == 2 else ''
-        )
+        full_name = f'Ιερά Μονή {m["name"]}'
         body = f'''
         <section class="page-section"><div class="wrap">
             {page_intro(f'Ιερά Μονή · {m["rank"]} στην Ιερά Τάξη', full_name)}
             <div class="detail-wrap">
-                {monastery_card_html(r, m, detail_route=r, show_detail_link=False, inst_id=f'moni-{i:02d}')}
-                <section id="monasteryLiveDossier" class="planner-card" data-place-id="moni-{i:02d}" aria-label="Ζωντανός Φάκελος Μονής" style="margin-top:1rem"></section>
-                <div class="planner-card qr-box" data-qr-host data-qr-url="{esc(canonical_url(r))}" data-qr-slug="moni-{i:02d}" style="margin-top:1rem"></div>
-                <p class="detail-note">Τα στοιχεία επικοινωνίας προέρχονται από τον κατάλογο της ιστοσελίδας. Επιβεβαιώστε έγκαιρα τηλεφωνικά ή με email τη δυνατότητα φιλοξενίας πριν από την άφιξή σας (και πριν από την αίτηση σε περίπτωση Ειδικού Διαμονητηρίου).</p>
-                <div class="hero-cta-row" style="margin-top:1.5rem">
-                    <a href="{esc(rel(r, mones_route))}" class="btn-ecclesiastical secondary">Πλήρης κατάλογος Μονών</a>
-                    <a href="{esc(rel(r, 'proskynima/index.html'))}" class="btn-ecclesiastical secondary">Σχεδιαστής Προσκυνήματος</a>
-                    <a href="{esc(rel(r, 'odigos/index.html'))}" class="btn-ecclesiastical secondary">Οδηγός Προσκυνητή</a>
-                    {ark_cta}{loc_cta}{vat_cta}
-                </div>
+                {clean_inst_detail_html(m, f'moni-{i:02d}', 'Ιερά Μονή')}
             </div>
         </div></section>'''
-        write_page(r, full_name, f'{full_name} — {m["desc"]}. Τηλέφωνο και email επικοινωνίας.', body, group=mones_route, parent=(mones_route, 'Ιερές Μονές και Σκήτες'), extra_scripts=live_scripts(r))
+        write_page(r, full_name, f'{full_name} — Τηλέφωνο, email, τοποθεσία και σύντομο ιστορικό.', body, group=mones_route, parent=(mones_route, 'Ιερές Μονές και Σκήτες'), extra_scripts=live_scripts(r), minimal_footer=True)
 
     for i, s in enumerate(DATA['sketes'], 1):
         r = f'mones/skiti-{i:02d}/index.html'
@@ -1497,17 +1653,10 @@ def build():
         <section class="page-section"><div class="wrap">
             {page_intro('Ιερά Σκήτη', s['name'])}
             <div class="detail-wrap">
-                {monastery_card_html(r, s, detail_route=r, show_detail_link=False, inst_id=f'skiti-{i:02d}')}
-                <section id="monasteryLiveDossier" class="planner-card" data-place-id="skiti-{i:02d}" aria-label="Ζωντανός Φάκελος Σκήτης" style="margin-top:1rem"></section>
-                <p class="detail-note">Τα στοιχεία επικοινωνίας προέρχονται από τον κατάλογο της ιστοσελίδας. Επιβεβαιώστε έγκαιρα τη δυνατότητα φιλοξενίας πριν από το προσκύνημα.</p>
-                <div class="hero-cta-row" style="margin-top:1.5rem">
-                    <a href="{esc(rel(r, mones_route))}" class="btn-ecclesiastical secondary">Πλήρης κατάλογος</a>
-                    <a href="{esc(rel(r, 'proskynima/index.html'))}" class="btn-ecclesiastical secondary">Σχεδιαστής Προσκυνήματος</a>
-                    <a href="{esc(rel(r, 'odigos/index.html'))}" class="btn-ecclesiastical secondary">Οδηγός Προσκυνητή</a>
-                </div>
+                {clean_inst_detail_html(s, f'skiti-{i:02d}', 'Ιερά Σκήτη')}
             </div>
         </div></section>'''
-        write_page(r, s['name'], f'{s["name"]} — {s["desc"]}. Στοιχεία επικοινωνίας.', body, group=mones_route, parent=(mones_route, 'Ιερές Μονές και Σκήτες'), extra_scripts=live_scripts(r))
+        write_page(r, s['name'], f'{s["name"]} — Τηλέφωνο, email, τοποθεσία και σύντομο ιστορικό.', body, group=mones_route, parent=(mones_route, 'Ιερές Μονές και Σκήτες'), extra_scripts=live_scripts(r), minimal_footer=True)
 
     # 6. ΟΔΟΙΠΟΡΙΚΟ (hub + 4 galleries + video + kanalia)
     od_route = 'odoiporiko/index.html'
@@ -1593,9 +1742,14 @@ def build():
     v_route = 'odoiporiko/video/index.html'
     v_cards = []
     for yt in YOUTUBE_VIDEOS:
+        thumb_img = (
+            f'<img class="yt-facade-thumb" src="{esc(yt["thumb"])}" alt="{esc(yt["caption"])}" loading="lazy" referrerpolicy="no-referrer">'
+            if yt.get('thumb') else ''
+        )
         v_cards.append(
             f'<article class="video-item">'
             f'<div class="video-wrapper video-slot" data-src="{esc(yt["src"])}" data-watch="{esc(yt["watchUrl"])}" data-thumb="{esc(yt["thumb"])}" data-title="{esc(yt["caption"])}">'
+            f'{thumb_img}'
             f'<a class="yt-facade-btn" href="{esc(yt["watchUrl"])}" target="_blank" rel="noopener noreferrer"><span class="yt-facade-play">▶</span><span class="yt-facade-label">Άνοιγμα στο YouTube</span></a>'
             f'</div>'
             f'<div class="video-footer"><p class="video-caption">{esc(yt["caption"])}</p>'
@@ -2042,12 +2196,14 @@ def build():
             <article class="clock-card">
                 <p class="hero-kicker">Κοσμική ώρα</p>
                 <h3>Ώρα Ελλάδος (Europe/Athens)</h3>
+                <p class="clock-meta" data-civil-date>—</p>
                 <div class="clock-value" id="civilClock">--:--:--</div>
                 <p class="clock-meta">Σταθερή αναφορά σε Europe/Athens</p>
             </article>
             <article class="clock-card">
                 <p class="hero-kicker">Αγιορείτικο σύστημα (Δύση = 12:00)</p>
                 <h3>Βυζαντινή ώρα (ενδεικτική)</h3>
+                <p class="clock-meta" id="byzDate" data-byz-date>—</p>
                 <div class="clock-value" id="byzClock">--:--:--</div>
                 <p class="clock-meta" id="byz24h">24ωρη ένδειξη: --:--:--</p>
             </article>
@@ -2142,7 +2298,7 @@ def build():
     epik_route = 'epikairotita/index.html'
     epik_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('ΙΑ΄ · Ενημέρωση & Ακρόαση', 'Εκκλησιαστικά Νέα, Αναγνώσματα & Μεταδόσεις', 'Συγκέντρωση τίτλων και συνδέσμων από εγκεκριμένες ροές RSS (Πεμπτουσία, Ι.Μ. Βατοπαιδίου, Διακόνημα, Ορθοδοξία), μαζί με βυζαντινή υμνολογία.')}
+        {page_intro('Ι΄ · Ενημέρωση & Ακρόαση', 'Εκκλησιαστικά Νέα, Αναγνώσματα & Μεταδόσεις', 'Καθημερινή συγκέντρωση τίτλων και συνδέσμων από επίσημες ροές RSS (Οικουμενικό Πατριαρχείο, Πεμπτουσία, Ι.Μ. Βατοπαιδίου, Διακόνημα, Ορθοδοξία News), μαζί με βυζαντινή υμνολογία.')}
 
         <div class="planner-card" id="newsReaderApp" style="margin-bottom:1.75rem">
             <h2 class="section-title" style="font-size:1.35rem">Αναγνώστης Εκκλησιαστικής Επικαιρότητας</h2>
@@ -2340,6 +2496,7 @@ def build():
             <select id="cycleCalSelect" class="cal-select">
                 <option value="old" selected>Παλαιό · Ιουλιανό (Αγιορείτικο)</option>
                 <option value="new">Νέο · Εκκλησιαστικό (Ελλάδος)</option>
+                <option value="both">Και τα δύο (Παλαιό &amp; Νέο μαζί)</option>
             </select>
         </div>
         <div class="hub-grid" id="cycleGrid" data-cal-href="{esc(rel(kyk_route, cal_route))}"></div>
@@ -3071,16 +3228,16 @@ def build():
     wsp_route = 'proskynitari/index.html'
     wsp_body = f'''
     <section class="page-section"><div class="wrap" id="workspaceApp">
-        {page_intro('Προσωπικός Χώρος', 'Το Προσκυνητάρι μου', 'Προσωπικό ψηφιακό προσκυνητάρι: οι προσωπικές λειτουργίες απαιτούν σύνδεση με Google και παραμένουν τοπικά στη συσκευή σας, εκτός αν ενεργοποιήσετε προαιρετικά τον συγχρονισμό cloud (οι ιδιωτικές σημειώσεις μένουν πάντα αυστηρά τοπικές).')}
+        {page_intro('Προσωπικός Χώρος', 'Το Προσκυνητάρι μου', 'Προσωπικό ψηφιακό προσκυνητάρι: οι προσωπικές λειτουργίες απαιτούν σύνδεση (Google ή Email & Κωδικό) και παραμένουν τοπικά στη συσκευή σας, εκτός αν ενεργοποιήσετε προαιρετικά τον συγχρονισμό cloud (το Βυζαντινό Σημειωματάριο και οι ιδιωτικές σημειώσεις μένουν πάντα αυστηρά τοπικές).')}
 
         <div class="planner-card" id="wsAuthCard">
-            <h2 class="section-title" style="font-size:1.3rem">Λογαριασμός Google, Απομόνωση Δεδομένων &amp; Αυτόματος Συγχρονισμός</h2>
+            <h2 class="section-title" style="font-size:1.3rem">Λογαριασμός (Google / Email), Απομόνωση Δεδομένων &amp; Αυτόματος Συγχρονισμός</h2>
             <p class="fast-main" id="wsAuthStatus" role="status">Λειτουργία επισκέπτη (Τοπική αποθήκευση στον browser σας).</p>
             <p class="live-note" id="wsSyncStatus" role="status" style="margin-top:0.35rem">Τοπικά μόνο.</p>
             <div class="live-note" id="wsMergePreview" hidden style="margin-top:0.45rem;color:var(--color-gold)"></div>
             <div class="hub-card" id="wsGuestMigrationBox" hidden style="margin-top:0.65rem"></div>
             <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.75rem">
-                <button type="button" class="btn-ecclesiastical" id="wsLoginBtn">Σύνδεση με Google (για προσωπικές λειτουργίες)</button>
+                <button type="button" class="btn-ecclesiastical" id="wsLoginBtn">Σύνδεση / Εγγραφή (Google ή Email)</button>
                 <button type="button" class="control-btn" id="wsLogoutBtn" hidden>Αποσύνδεση</button>
                 <button type="button" class="control-btn" id="wsSyncNowBtn">Συγχρονισμός Τώρα</button>
                 <label class="news-source-chk"><input type="checkbox" id="wsSyncConsent"><span>Επιτρέπω αυτόματο συγχρονισμό των επιλεγμένων κατηγοριών μου στο Cloud Firestore (ανά λογαριασμό)</span></label>
@@ -3088,6 +3245,8 @@ def build():
             </div>
             <p class="live-note" style="margin-top:0.45rem"><a href="{esc(rel(wsp_route, 'aporrito/index.html'))}">Διαβάστε αναλυτικά την Πολιτική Απορρήτου &amp; Δεδομένων (GDPR) →</a></p>
         </div>
+
+        <div id="byzantineNotebookApp" class="byzantine-notebook-panel" style="margin-top:1.5rem"></div>
 
         <div class="hub-grid" id="wsOverviewGrid" style="margin-top:1.35rem"></div>
 
@@ -3675,14 +3834,23 @@ def build():
         {page_intro('Διαδραστική Μελέτη', 'Διαδραστικό Ευαγγέλιο (Κλικ σε κάθε λέξη)', 'Εκκλησιαστικό Πατριαρχικό Κείμενο 1904: πατήστε οποιαδήποτε λέξη για να δείτε λήμμα, γραμματική ανάλυση, σημασία και παράλληλα χωρία.')}
         <div class="planner-card">
             <div class="cal-toolbar" style="justify-content:space-between">
-                <label class="muted-sub">Επιλογή Περικοπής:
+                <label class="muted-sub">Επιλογή Περικοπής ή Ιερού Ευαγγελίου:
                     <select id="gospelPassageSel" class="cal-select">
-                        <option value="john1">Κατὰ Ἰωάννην Α΄, 1, 3α (Επιλεγμένο απόσπασμα Προλόγου)</option>
-                        <option value="beatitudes">Κατὰ Ματθαῖον Ε΄, 3–4 (Πρώτοι δύο Μακαρισμοί)</option>
+                        <optgroup label="Επιλεγμένες Περικοπές Μελέτης">
+                            <option value="john1">Κατὰ Ἰωάννην Α΄, 1, 3α (Επιλεγμένο απόσπασμα Προλόγου)</option>
+                            <option value="beatitudes">Κατὰ Ματθαῖον Ε΄, 3–4 (Πρώτοι δύο Μακαρισμοί)</option>
+                        </optgroup>
+                        <optgroup label="Ολόκληρο το Ευαγγέλιο (Πατριαρχικό Κείμενο 1904)">
+                            <option value="book:matt">Κατὰ Ματθαῖον (Κεφ. Α΄–ΚΗ΄ · Πλήρες Κείμενο)</option>
+                            <option value="book:mark">Κατὰ Μᾶρκον (Κεφ. Α΄–ΙΣΤ΄ · Πλήρες Κείμενο)</option>
+                            <option value="book:luke">Κατὰ Λουκᾶν (Κεφ. Α΄–ΚΔ΄ · Πλήρες Κείμενο)</option>
+                            <option value="book:john">Κατὰ Ἰωάννην (Κεφ. Α΄–ΚΑ΄ · Πλήρες Κείμενο)</option>
+                        </optgroup>
                     </select>
                 </label>
                 <a class="control-btn" href="{esc(rel(evg_route, 'imerologio/anagnosmata/index.html'))}">Ημερήσια Αναγνώσματα &amp; Πατέρες →</a>
             </div>
+            <div id="gospelChapterWrap" class="cal-toolbar" hidden style="justify-content:flex-start;margin-top:0.65rem"></div>
             <h2 id="gospelPassageHeader" class="subsection-heading" style="margin-top:0.85rem">Κατὰ Ἰωάννην Α΄, 1, 3α (Επιλεγμένο απόσπασμα Προλόγου)</h2>
             <div id="gospelTokensHost" class="gospel-passage-flow" role="group" aria-label="Διαδραστικές λέξεις Ευαγγελίου"></div>
             <p class="muted-sub">Πατήστε οποιαδήποτε λέξη παραπάνω (ή επιλέξτε με Tab + Enter) για ανάλυση.</p>

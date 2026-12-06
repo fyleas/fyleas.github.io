@@ -66,6 +66,7 @@
         'athos-pilgrimage-readiness-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: true },
         'athos-analogion-prefs-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: false },
         'athos-pilgrim-office-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: true },
+        'athos-byzantine-notebook-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: true },
         // Internal sync metadata keys (strictly local per UID)
         'athos-ws-revs-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: false },
         'athos-ws-tombstones-v1': { slot: null, localOnly: true, schemaVersion: 1, sensitive: false },

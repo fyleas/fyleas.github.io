@@ -25,7 +25,8 @@
         tombstones: 'athos-ws-tombstones-v1',
         syncConsent: 'athos-firebase-sync-consent',
         events: 'athos-personal-events-v1',
-        eventNotes: 'athos-personal-event-notes-v1'
+        eventNotes: 'athos-personal-event-notes-v1',
+        byzantineNotebook: 'athos-byzantine-notebook-v1'
     };
 
     const CURATED_LOCALITIES = [
@@ -1803,7 +1804,194 @@
             }
         }
 
+        function renderByzantineNotebook() {
+            const host = qs('#byzantineNotebookApp');
+            if (!host) return;
+            const NOTEBOOK_CATS = ['Προσευχές & Ονόματα', 'Πνευματικές Σημειώσεις', 'Σημειώσεις Προσκυνήματος', 'Πατερικά Αποσπάσματα'];
+            const readNotes = () => {
+                const raw = acc.readKey(KEYS.byzantineNotebook, []);
+                return Array.isArray(raw) ? raw.filter((x) => x && typeof x === 'object') : [];
+            };
+            const saveNotes = (arr) => acc.writeKey(KEYS.byzantineNotebook, (arr || []).slice(0, 80), null);
+
+            let activeCat = host.dataset.nbCat || 'Όλα';
+            let editId = host.dataset.nbEditId || '';
+            let qFilter = host.dataset.nbSearch || '';
+
+            const entries = readNotes();
+            const editing = editId ? entries.find((x) => x.id === editId) : null;
+
+            host.replaceChildren();
+            const wrap = createEl('div', 'byzantine-notebook-shell');
+
+            const head = createEl('div', 'byzantine-notebook-header');
+            head.append(createEl('p', 'hero-kicker', 'Βυζαντινό Σημειωματάριο'));
+            const h2 = createEl('h2', 'section-title', 'Προσωπικό Σημειωματάριο');
+            h2.style.fontSize = '1.45rem';
+            head.append(h2);
+            head.append(createEl('p', 'live-note', 'Ιδιωτικό τετράδιο προσευχών, ονομάτων και πνευματικών σημειώσεων — τηρείται αυστηρά στον λογαριασμό σας σε αυτή τη συσκευή.'));
+            wrap.append(head);
+
+            // Compose / Edit Manuscript Card
+            const form = createEl('form', 'byzantine-notebook-form');
+            const topRow = createEl('div', 'bm-form-row');
+            const titleIn = document.createElement('input');
+            titleIn.type = 'text';
+            titleIn.placeholder = 'Τίτλος σημειώματος (π.χ. Ονόματα υπέρ υγείας, Σκέψεις Αγρυπνίας…)';
+            titleIn.maxLength = 100;
+            titleIn.value = editing ? (editing.title || '') : '';
+            titleIn.required = true;
+
+            const catSel = document.createElement('select');
+            catSel.className = 'cal-select';
+            NOTEBOOK_CATS.forEach((c) => {
+                const opt = new Option(c, c);
+                if ((editing?.category || NOTEBOOK_CATS[0]) === c) opt.selected = true;
+                catSel.append(opt);
+            });
+            topRow.append(titleIn, catSel);
+
+            const bodyTa = document.createElement('textarea');
+            bodyTa.className = 'byzantine-notebook-textarea';
+            bodyTa.rows = 5;
+            bodyTa.maxLength = 2500;
+            bodyTa.placeholder = 'Καταγράψτε εδώ προσευχές, ονόματα μνημονεύσεων, πατερικά λόγια ή προσωπικές εντυπώσεις…';
+            bodyTa.value = editing ? (editing.body || '') : '';
+            bodyTa.required = true;
+
+            const actRow = createEl('div', 'hero-cta-row');
+            actRow.style.justifyContent = 'flex-start';
+            const saveBtn = createEl('button', 'btn-ecclesiastical', editing ? 'Ενημέρωση Σημειώματος' : 'Αποθήκευση στο Σημειωματάριο');
+            saveBtn.type = 'submit';
+            actRow.append(saveBtn);
+            if (editing) {
+                const cancelEditBtn = createEl('button', 'control-btn', 'Ακύρωση Επεξεργασίας');
+                cancelEditBtn.type = 'button';
+                cancelEditBtn.addEventListener('click', () => {
+                    host.dataset.nbEditId = '';
+                    renderByzantineNotebook();
+                });
+                actRow.append(cancelEditBtn);
+            }
+            const statusP = createEl('p', 'live-note', '');
+            statusP.setAttribute('role', 'status');
+
+            form.append(topRow, bodyTa, actRow, statusP);
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (!acc.isSignedIn()) {
+                    acc.openAuthModal?.('login');
+                    return;
+                }
+                const cleanTitle = titleIn.value.trim().slice(0, 100);
+                const cleanBody = bodyTa.value.trim().slice(0, 2500);
+                if (!cleanTitle || !cleanBody) return;
+                const cur = readNotes();
+                const nowIso = new Date().toISOString().slice(0, 10);
+                if (editId && cur.some((x) => x.id === editId)) {
+                    const next = cur.map((x) => (x.id === editId
+                        ? { ...x, title: cleanTitle, category: catSel.value, body: cleanBody, updatedAt: nowIso }
+                        : x));
+                    const r = saveNotes(next);
+                    if (!r?.ok) { statusP.textContent = r?.error || 'Αποτυχία αποθήκευσης.'; return; }
+                    host.dataset.nbEditId = '';
+                } else {
+                    const item = {
+                        id: `nb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                        title: cleanTitle,
+                        category: catSel.value,
+                        body: cleanBody,
+                        createdAt: nowIso,
+                        updatedAt: nowIso
+                    };
+                    const r = saveNotes([item, ...cur]);
+                    if (!r?.ok) { statusP.textContent = r?.error || 'Αποτυχία αποθήκευσης.'; return; }
+                }
+                renderByzantineNotebook();
+            });
+            wrap.append(form);
+
+            // Toolbar: Category Tabs & Search
+            const filterBar = createEl('div', 'cal-toolbar');
+            filterBar.style.justifyContent = 'space-between';
+            filterBar.style.marginTop = '1rem';
+            const catGroup = createEl('div', 'cal-controls-group');
+            ['Όλα', ...NOTEBOOK_CATS].forEach((c) => {
+                const b = createEl('button', 'control-btn', c);
+                b.type = 'button';
+                b.setAttribute('aria-pressed', activeCat === c ? 'true' : 'false');
+                b.addEventListener('click', () => {
+                    host.dataset.nbCat = c;
+                    renderByzantineNotebook();
+                });
+                catGroup.append(b);
+            });
+            const searchIn = document.createElement('input');
+            searchIn.type = 'search';
+            searchIn.className = 'search-input';
+            searchIn.placeholder = 'Αναζήτηση στο σημειωματάριο…';
+            searchIn.style.maxWidth = '240px';
+            searchIn.value = qFilter;
+            searchIn.addEventListener('input', () => {
+                host.dataset.nbSearch = searchIn.value;
+                renderNotebookList();
+            });
+            filterBar.append(catGroup, searchIn);
+            wrap.append(filterBar);
+
+            const listHost = createEl('div', 'byzantine-notebook-grid');
+            listHost.style.marginTop = '0.9rem';
+            wrap.append(listHost);
+            host.append(wrap);
+
+            function renderNotebookList() {
+                const needle = (host.dataset.nbSearch || '').trim().toLowerCase();
+                const all = readNotes();
+                const shown = all.filter((it) => {
+                    if (activeCat !== 'Όλα' && it.category !== activeCat) return false;
+                    if (needle && !`${it.title} ${it.body} ${it.category}`.toLowerCase().includes(needle)) return false;
+                    return true;
+                });
+                listHost.replaceChildren();
+                if (!shown.length) {
+                    listHost.append(createEl('p', 'live-note', all.length
+                        ? 'Δεν βρέθηκαν σημειώσεις με αυτό το φίλτρο.'
+                        : 'Το Βυζαντινό Σημειωματάριο είναι έτοιμο. Προσθέστε την πρώτη σας προσευχή ή σημείωση παραπάνω.'));
+                    return;
+                }
+                shown.forEach((it) => {
+                    const card = createEl('article', 'byzantine-notebook-card');
+                    const meta = createEl('span', 'hub-card-kicker', `${it.category || 'Σημείωση'} · ${it.updatedAt || it.createdAt || ''}`);
+                    const h3 = createEl('h3', '', it.title || 'Σημείωμα');
+                    const p = createEl('p', 'byzantine-notebook-body', it.body || '');
+                    const btns = createEl('div', 'hero-cta-row');
+                    btns.style.justifyContent = 'flex-start';
+                    btns.style.marginTop = '0.65rem';
+                    const eBtn = createEl('button', 'control-btn mini-save-btn', 'Επεξεργασία');
+                    eBtn.type = 'button';
+                    eBtn.addEventListener('click', () => {
+                        host.dataset.nbEditId = it.id;
+                        renderByzantineNotebook();
+                        host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    });
+                    const dBtn = createEl('button', 'control-btn mini-save-btn', 'Διαγραφή');
+                    dBtn.type = 'button';
+                    dBtn.addEventListener('click', () => {
+                        const next = readNotes().filter((x) => x.id !== it.id);
+                        saveNotes(next);
+                        if (host.dataset.nbEditId === it.id) host.dataset.nbEditId = '';
+                        renderByzantineNotebook();
+                    });
+                    btns.append(eBtn, dBtn);
+                    card.append(meta, h3, p, btns);
+                    listHost.append(card);
+                });
+            }
+            renderNotebookList();
+        }
+
         function renderAllWorkspacePanels() {
+            renderByzantineNotebook();
             renderGuestMigrationBox();
             renderProfileAndFamilyUI();
             renderDashboardSummary();
@@ -1841,10 +2029,12 @@
                     gate.style.textAlign = 'center';
                     gate.style.padding = '2rem 1.5rem';
                     gate.append(createEl('h2', '', 'Ο Προσωπικός σας Χώρος'));
-                    gate.append(createEl('p', 'live-note', 'Συνδεθείτε με τον λογαριασμό Google σας για πρόσβαση στο προσωπικό ημερολόγιο, τις εορτές, τα προσκυνήματα, τη μελέτη και την εξατομίκευση.'));
+                    gate.append(createEl('p', 'live-note', 'Συνδεθείτε με Google ή εγγραφείτε με το δικό σας email & προσωπικό κωδικό για πρόσβαση στο Βυζαντινό Σημειωματάριο, το ημερολόγιο, τις εορτές και τα προσκυνήματά σας.'));
+                    const gateActions = createEl('div', 'hero-cta-row');
+                    gateActions.style.justifyContent = 'center';
+                    gateActions.style.marginTop = '1rem';
                     const gateBtn = createEl('button', 'btn-ecclesiastical', 'Σύνδεση με Google');
                     gateBtn.type = 'button';
-                    gateBtn.style.marginTop = '1rem';
                     gateBtn.addEventListener('click', async () => {
                         gateBtn.textContent = 'Άνοιγμα σύνδεσης Google…';
                         try { await acc.signInWithGoogle(); }
@@ -1855,7 +2045,14 @@
                                 : `Σφάλμα σύνδεσης (${code || err?.message || 'cancelled'}).`;
                         }
                     });
-                    gate.append(gateBtn);
+                    const emailLoginBtn = createEl('button', 'btn-ecclesiastical secondary', 'Σύνδεση / Εγγραφή με Email');
+                    emailLoginBtn.type = 'button';
+                    emailLoginBtn.id = 'wsGuestEmailBtn';
+                    emailLoginBtn.addEventListener('click', () => {
+                        if (typeof acc.openAuthModal === 'function') acc.openAuthModal('register');
+                    });
+                    gateActions.append(gateBtn, emailLoginBtn);
+                    gate.append(gateActions);
                     gate.append(createEl('p', 'muted-sub', 'Η ανάγνωση δημόσιου περιεχομένου, το εορτολόγιο, οι χάρτες και ο καιρός είναι ελεύθερα προσβάσιμα χωρίς σύνδεση.'));
                     appEl.prepend(gate);
                 }
@@ -1880,27 +2077,21 @@
             });
 
             if (st.authLoading) {
-                if (authStatusEl) authStatusEl.textContent = 'Έλεγχος συνδεδεμένου λογαριασμού Google…';
+                if (authStatusEl) authStatusEl.textContent = 'Έλεγχος συνδεδεμένου λογαριασμού…';
             } else if (user) {
-                if (authStatusEl) authStatusEl.textContent = `Συνδεδεμένος λογαριασμός Google: ${user.displayName ? `${user.displayName} · ` : ''}${user.email || user.uid} (UID: ${user.uid})`;
+                if (authStatusEl) authStatusEl.textContent = `Συνδεδεμένος λογαριασμός: ${user.displayName ? `${user.displayName} · ` : ''}${user.email || user.uid}`;
                 syncWithFirestore('preview', { uid: user.uid, epoch: st.epoch });
             }
             renderAllWorkspacePanels();
         }
 
         if (appEl) {
-            loginBtn?.addEventListener('click', async () => {
-                if (authStatusEl) authStatusEl.textContent = 'Άνοιγμα σύνδεσης Google…';
-                try {
-                    await acc.signInWithGoogle();
-                } catch (err) {
-                    const code = err?.code || '';
-                    if (authStatusEl) {
-                        authStatusEl.textContent = code === 'auth/popup-blocked'
-                            ? 'Το αναδυόμενο παράθυρο σύνδεσης εμποδίστηκε από τον browser — επιτρέψτε τα popups για αυτόν τον ιστότοπο και δοκιμάστε ξανά.'
-                            : `Σφάλμα σύνδεσης Google: ${code || err?.message}`;
-                    }
+            loginBtn?.addEventListener('click', () => {
+                if (typeof acc.openAuthModal === 'function') {
+                    acc.openAuthModal('login');
+                    return;
                 }
+                acc.signInWithGoogle();
             }, { signal });
 
             logoutBtn?.addEventListener('click', async () => {
@@ -1966,7 +2157,8 @@
                     acc.writeKey(KEYS.syncConsent, '0');
                     if (syncConsentCb) syncConsentCb.checked = false;
                     const { auth, db, authMod, fsMod } = await acc.loadFirebaseSdk();
-                    await authMod.reauthenticateWithPopup(auth.currentUser, new authMod.GoogleAuthProvider());
+                    if (typeof acc.reauthenticateCurrentUser === 'function') await acc.reauthenticateCurrentUser();
+                    else await authMod.reauthenticateWithPopup(auth.currentUser, new authMod.GoogleAuthProvider());
                     if (acc.getUser()?.uid !== uid) throw new Error('account-changed-during-op');
                     const controlRef = fsMod.doc(db, 'users', uid, 'state', 'control');
                     let curCtrl = null;
@@ -2017,7 +2209,8 @@
                 let firestoreDeleted = (delAccFirestoreDeletedUid === uid);
                 const execDeleteAccount = async () => {
                     const { auth, db, authMod, fsMod } = await acc.loadFirebaseSdk();
-                    await authMod.reauthenticateWithPopup(auth.currentUser, new authMod.GoogleAuthProvider());
+                    if (typeof acc.reauthenticateCurrentUser === 'function') await acc.reauthenticateCurrentUser();
+                    else await authMod.reauthenticateWithPopup(auth.currentUser, new authMod.GoogleAuthProvider());
                     if (acc.getUser()?.uid !== uid) throw new Error('account-changed-during-op');
                     if (!firestoreDeleted) {
                         const batch = fsMod.writeBatch(db);

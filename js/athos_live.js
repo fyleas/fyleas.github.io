@@ -1798,6 +1798,13 @@
         const byzStr = formatClockSeconds(byzElapsedSec, true);
         const ivirStr = formatClockSeconds(ivirElapsedSec, true);
 
+        const byzCivilBase = now >= today.sunset ? shiftCivilKey(k, 1) : k;
+        const byzJulKey = civilToJulianKey(byzCivilBase);
+        const byzDateLabel = `${formatGreekDate(byzJulKey, true, byzCivilBase)} (Π.Η.)`;
+        document.querySelectorAll('[data-byz-date]').forEach((el) => {
+            if (el.textContent !== byzDateLabel) el.textContent = byzDateLabel;
+        });
+
         setText('byzClock', byzStr);
         document.querySelectorAll('[data-byz-clock]').forEach((el) => { el.textContent = byzStr; });
         document.querySelectorAll('[data-ivir-clock]').forEach((el) => { el.textContent = ivirStr; });
@@ -2847,87 +2854,113 @@
 
         function renderCycle() {
             const yr = Math.min(2099, Math.max(1925, Number(yearInput?.value) || parseKey(todayCivil).y));
-            const mode = calSelect?.value === 'new' ? 'new' : 'old';
+            const rawSel = calSelect?.value || 'both';
+            const modesToShow = rawSel === 'both' ? ['old', 'new'] : [rawSel === 'new' ? 'new' : 'old'];
             const pascha = orthodoxPaschaCivil(yr);
 
-            const nativity = fixedStartEnd(yr, 11, 15, 12, 24, mode);
-            const dodeka = fixedStartEnd(yr, 12, 25, 1, 4, mode);
-            const dormition = fixedStartEnd(yr, 8, 1, 8, 14, mode);
-            const apEnd = mode === 'old' ? julianToCivilKey(makeKey(yr, 6, 28)) : makeKey(yr, 6, 28);
-            const apStart = shiftCivilKey(pascha, 57);
-            const apOmitted = apStart > apEnd;
-            const apostlesRange = apOmitted
-                ? { start: null, end: null, rangeLabel: 'Δεν τελείται (το Πάσχα έπεσε αργά)' }
-                : { start: apStart, end: apEnd };
+            const periods = [];
+            modesToShow.forEach((mode) => {
+                const nativity = fixedStartEnd(yr, 11, 15, 12, 24, mode);
+                const dodeka = fixedStartEnd(yr, 12, 25, 1, 4, mode);
+                const dormition = fixedStartEnd(yr, 8, 1, 8, 14, mode);
+                const apEnd = mode === 'old' ? julianToCivilKey(makeKey(yr, 6, 28)) : makeKey(yr, 6, 28);
+                const apStart = shiftCivilKey(pascha, 57);
+                const apOmitted = apStart > apEnd;
+                const apostlesRange = apOmitted
+                    ? { start: null, end: null, rangeLabel: 'Δεν τελείται (το Πάσχα έπεσε αργά)' }
+                    : { start: apStart, end: apEnd };
+                const calBadge = mode === 'old' ? 'Παλαιό · Πολιτική ημ/νία' : 'Νέο Ημερολόγιο';
 
-            const periods = [
-                {
-                    title: 'Αγία & Μεγάλη Τεσσαρακοστή',
-                    cls: 'fast-strict',
-                    start: shiftCivilKey(pascha, -48),
-                    end: shiftCivilKey(pascha, -9),
-                    desc: 'Από την Καθαρά Δευτέρα έως την Παρασκευή προ του Λαζάρου (κοινό Ορθόδοξο Πασχάλιο).'
-                },
-                {
-                    title: 'Μεγάλη Εβδομάδα',
-                    cls: 'fast-xero',
-                    start: shiftCivilKey(pascha, -6),
-                    end: shiftCivilKey(pascha, -1),
-                    desc: 'Τα Άγια Πάθη του Κυρίου από τη Μεγάλη Δευτέρα έως το Μεγάλο Σάββατο.'
-                },
-                {
-                    title: 'Διακαινήσιμος Εβδομάδα',
-                    cls: 'fast-free',
-                    start: pascha,
-                    end: shiftCivilKey(pascha, 6),
-                    desc: 'Χαρμόσυνη εβδομάδα μετά το Άγιον Πάσχα με κατάλυση εις πάντα κατά το τυπικό.'
-                },
-                {
-                    title: 'Πεντηκοστάριο (Πάσχα έως Αγ. Πάντων)',
-                    cls: 'fast-wine',
-                    start: pascha,
-                    end: shiftCivilKey(pascha, 56),
-                    desc: 'Η περίοδος από το Άγιον Πάσχα έως την Κυριακή των Αγίων Πάντων.'
-                },
-                {
-                    title: 'Νηστεία Αγίων Αποστόλων',
-                    cls: 'fast-fish',
-                    start: apostlesRange.start,
-                    end: apostlesRange.end,
-                    rangeLabel: apostlesRange.rangeLabel,
-                    linkDate: apOmitted ? makeKey(yr, 6, 29) : apostlesRange.start,
-                    desc: !apOmitted
-                        ? 'Από τη Δευτέρα μετά των Αγίων Πάντων έως την παραμονή Πέτρου & Παύλου.'
-                        : 'Κατά το τρέχον έτος το Πάσχα έπεσε αργά, οπότε η Δευτέρα μετά των Αγίων Πάντων έπεται της 28ης Ιουνίου και η νηστεία δεν τελείται στο Νέο ημερολόγιο.'
-                },
-                {
-                    title: 'Νηστεία Δεκαπενταυγούστου (Κοιμήσεως)',
-                    cls: 'fast-strict',
-                    start: dormition.start,
-                    end: dormition.end,
-                    desc: 'Δεκαπενθήμερη περίοδος Παρακλήσεων έως την Κοίμηση της Θεοτόκου.'
-                },
-                {
-                    title: 'Νηστεία Χριστουγέννων (Σαρανταήμερο)',
-                    cls: 'fast-wine',
-                    start: nativity.start,
-                    end: nativity.end,
-                    desc: 'Σαράντα ημέρες προετοιμασίας (15 Νοεμβρίου–24 Δεκεμβρίου κατά το επιλεγμένο ημερολόγιο).'
-                },
-                {
-                    title: 'Δωδεκαήμερο Χριστουγέννων–Θεοφανείων',
-                    cls: 'fast-free',
-                    start: dodeka.start,
-                    end: dodeka.end,
-                    desc: 'Χριστούγεννα έως παραμονή Θεοφανείων (5 Ιανουαρίου παραμονή: αυστηρή νηστεία).'
+                if (modesToShow.length === 1 || mode === 'old') {
+                    periods.push(
+                        {
+                            title: 'Αγία & Μεγάλη Τεσσαρακοστή',
+                            cls: 'fast-strict',
+                            calMode: mode,
+                            calBadge: 'Κοινό Ορθόδοξο Πασχάλιο',
+                            start: shiftCivilKey(pascha, -48),
+                            end: shiftCivilKey(pascha, -9),
+                            desc: 'Από την Καθαρά Δευτέρα έως την Παρασκευή προ του Λαζάρου (κοινό Ορθόδοξο Πασχάλιο).'
+                        },
+                        {
+                            title: 'Μεγάλη Εβδομάδα',
+                            cls: 'fast-xero',
+                            calMode: mode,
+                            calBadge: 'Κοινό Ορθόδοξο Πασχάλιο',
+                            start: shiftCivilKey(pascha, -6),
+                            end: shiftCivilKey(pascha, -1),
+                            desc: 'Τα Άγια Πάθη του Κυρίου από τη Μεγάλη Δευτέρα έως το Μεγάλο Σάββατο.'
+                        },
+                        {
+                            title: 'Διακαινήσιμος Εβδομάδα',
+                            cls: 'fast-free',
+                            calMode: mode,
+                            calBadge: 'Κοινό Ορθόδοξο Πασχάλιο',
+                            start: pascha,
+                            end: shiftCivilKey(pascha, 6),
+                            desc: 'Χαρμόσυνη εβδομάδα μετά το Άγιον Πάσχα με κατάλυση εις πάντα κατά το τυπικό.'
+                        },
+                        {
+                            title: 'Πεντηκοστάριο (Πάσχα έως Αγ. Πάντων)',
+                            cls: 'fast-wine',
+                            calMode: mode,
+                            calBadge: 'Κοινό Ορθόδοξο Πασχάλιο',
+                            start: pascha,
+                            end: shiftCivilKey(pascha, 56),
+                            desc: 'Η περίοδος από το Άγιον Πάσχα έως την Κυριακή των Αγίων Πάντων.'
+                        }
+                    );
                 }
-            ];
+
+                periods.push(
+                    {
+                        title: `Νηστεία Αγίων Αποστόλων (${mode === 'old' ? 'Π.Η.' : 'Ν.Η.'})`,
+                        cls: 'fast-fish',
+                        calMode: mode,
+                        calBadge,
+                        start: apostlesRange.start,
+                        end: apostlesRange.end,
+                        rangeLabel: apostlesRange.rangeLabel,
+                        linkDate: apOmitted ? makeKey(yr, 6, 29) : apostlesRange.start,
+                        desc: !apOmitted
+                            ? 'Από τη Δευτέρα μετά των Αγίων Πάντων έως την παραμονή Πέτρου & Παύλου.'
+                            : 'Κατά το τρέχον έτος το Πάσχα έπεσε αργά, οπότε η νηστεία δεν τελείται στο Νέο ημερολόγιο.'
+                    },
+                    {
+                        title: `Νηστεία Δεκαπενταυγούστου (${mode === 'old' ? 'Π.Η.' : 'Ν.Η.'})`,
+                        cls: 'fast-strict',
+                        calMode: mode,
+                        calBadge,
+                        start: dormition.start,
+                        end: dormition.end,
+                        desc: 'Δεκαπενθήμερη περίοδος Παρακλήσεων έως την Κοίμηση της Θεοτόκου.'
+                    },
+                    {
+                        title: `Νηστεία Χριστουγέννων (${mode === 'old' ? 'Π.Η.' : 'Ν.Η.'})`,
+                        cls: 'fast-wine',
+                        calMode: mode,
+                        calBadge,
+                        start: nativity.start,
+                        end: nativity.end,
+                        desc: 'Σαράντα ημέρες προετοιμασίας (15 Νοεμβρίου–24 Δεκεμβρίου κατά το επιλεγμένο ημερολόγιο).'
+                    },
+                    {
+                        title: `Δωδεκαήμερο Χριστουγέννων–Θεοφανείων (${mode === 'old' ? 'Π.Η.' : 'Ν.Η.'})`,
+                        cls: 'fast-free',
+                        calMode: mode,
+                        calBadge,
+                        start: dodeka.start,
+                        end: dodeka.end,
+                        desc: 'Χριστούγεννα έως παραμονή Θεοφανείων (5 Ιανουαρίου παραμονή: αυστηρή νηστεία).'
+                    }
+                );
+            });
 
             grid.replaceChildren();
             periods.forEach((p) => {
                 const isNow = Boolean(p.start && p.end && todayCivil >= p.start && todayCivil <= p.end);
                 const card = createEl('article', `hub-card ${p.cls}` + (isNow ? ' is-selected' : ''));
-                card.append(createEl('span', 'hub-card-kicker', isNow ? 'ΤΡΕΧΟΥΣΑ ΠΕΡΙΟΔΟΣ ΣΗΜΕΡΑ' : (mode === 'old' ? 'Παλαιό · Πολιτική ημ/νία' : 'Νέο Ημερολόγιο')));
+                card.append(createEl('span', 'hub-card-kicker', isNow ? `ΤΡΕΧΟΥΣΑ ΠΕΡΙΟΔΟΣ · ${p.calBadge}` : p.calBadge));
                 card.append(createEl('h3', '', p.title));
                 const rangeStr = p.rangeLabel
                     ? p.rangeLabel
@@ -2937,7 +2970,7 @@
                 card.append(createEl('p', 'countdown-date', rangeStr));
                 card.append(createEl('p', '', p.desc));
                 const link = createEl('a', 'hub-card-link', 'Άνοιγμα στο Ημερολόγιο →');
-                link.href = `${calBaseHref}?date=${p.linkDate || p.start || pascha}&calendar=${mode}`;
+                link.href = `${calBaseHref}?date=${p.linkDate || p.start || pascha}&calendar=${p.calMode || 'old'}`;
                 card.append(link);
                 grid.append(card);
             });
@@ -4769,28 +4802,31 @@
             secGN3: 'Αποστολική Διακονία — Παλαιά & Καινή Διαθήκη',
             secGK4: 'Πνευματικό Περιοδικό',
             secGN4: 'Πεμπτουσία',
-            secGK5: 'Χάρτες & Διαδρομές',
-            secGN5: 'Αθωνικά Μονοπάτια (Mount Athos Atlas)',
-            secGK6: 'Πύλη Αγίου Όρους',
-            secGD6: 'Κιβωτός Αγίου Όρους & Ψηφιακά Προσκυνητάρια',
-            secGK7: 'Συναξαριστής',
-            secGD7: 'Ορθόδοξος Συναξαριστής & Εορτολόγιο',
+            secGK5: 'Ορθόδοξο Ραδιόφωνο',
+            secGN5: 'Λυδία (radiolydia.com)',
             secHKicker: 'Η΄ · Μοναστηριακή Τράπεζα',
             secHTitle: 'Αγιορείτικες Συνταγές',
             secHName: 'Αγιορείτικες Συνταγές — π. Νικήτας',
             secHDesc: 'Παραδοσιακή αγιορείτικη μαγειρική και νηστίσιμα εδέσματα από τον μοναχό π. Νικήτα Αγιορείτη.',
             secHBtn: 'agioreitikessintages (YouTube) ↗',
             secHLocalBtn: 'Αγιορείτικες Συνταγές & Νηστεία →',
-            secIKicker: 'Θ΄ · Ψηφιακά Βοηθήματα',
-            secITitle: 'Προτεινόμενες Εφαρμογές',
+            secIKicker: 'Θ΄ · Ψηφιακά Βοηθήματα & Σελίδες',
+            secITitle: 'Προτεινόμενες Εφαρμογές / Σελίδες',
             secIName: 'Λαυριωτικό Εγκόλπιο',
             secIDesc: 'Ψηφιακός λειτουργικός συνοδός με τις ακολουθίες και τις προσευχές της Ιεράς Μονής Μεγίστης Λαύρας του Αγίου Όρους (εφαρμογή Android).',
+            secJKicker: 'Ι΄ · Καθημερινή Ενημέρωση',
+            secJTitle: 'Εκκλησιαστική Επικαιρότητα & Ενημέρωση',
+            secKKicker: 'ΙΑ΄ · Εκκλησιαστικά Εργαλεία & Μελέτη',
+            secKTitle: 'Εκκλησιαστικό Ημερολόγιο, Ευαγγέλιο & Προσομοιώσεις',
+            secTrustKicker: 'Διαφάνεια & Προστασία Δεδομένων',
+            secTrustTitle: 'Πολιτική Απορρήτου & Κέντρο Αξιόπιστων Πηγών',
             closingQuote: '«Ευλογημένη η Στιγμή που ο Πανάγαθος Θεός Οδήγησε τα Βήματά μας στο Περιβόλι της Παναγιάς»',
             footerBrand: 'Αγιορείτικο Προσκύνημα – Προσκυνηματική Συντροφιά',
             footerContact: 'Για πληροφορίες & Επικοινωνία:',
+            footerDisclaimer: 'Ο παρών ιστόχωρος είναι ιδιωτικός, ενημερωτικός, μη κερδοσκοπικός και λειτουργεί αφιλοκερδώς. Οι επισκέπτες επωμίζονται την αποκλειστική ευθύνη για να επιβεβαιώσουν τις παρεχόμενες πληροφορίες. Ενημερώστε μας άμεσα στο ενδεχόμενο να θίγουμε άθελά μας πνευματικά δικαιώματα.',
             chantTitle: 'Ἐξομολογεῖσθε τῷ Κυρίῳ',
             chantSub: 'Ψαλμὸς ρλε΄',
-            navItems: ['Η Συντροφιά', 'Άγιον Όρος', 'Ιερές Μονές', 'Ημερολόγιο', 'Πνευματικός Λόγος', 'Οδοιπορικό', 'Οδηγός', 'Αναζήτηση']
+            navItems: ['Η Συντροφιά', 'Άγιον Όρος', 'Οδηγός', 'Ιερές Μονές', 'Οδοιπορικό', 'Κανάλια & Εφαρμογές', 'Επικαιρότητα (Ι΄)', 'Ευαγγέλιο & Εορτές (ΙΑ΄)', 'Πηγές & Απόρρητο', 'Αναζήτηση']
         },
         en: {
             brandName: 'Agioritiko Proskynima',
@@ -4870,28 +4906,31 @@
             secGN3: 'Apostoliki Diakonia — Old & New Testament',
             secGK4: 'Spiritual Journal',
             secGN4: 'Pemptousia',
-            secGK5: 'Trails & Maps',
-            secGN5: 'Athonite Paths (Mount Athos Atlas)',
-            secGK6: 'Mount Athos Portal',
-            secGD6: 'Mount Athos Ark & Digital Pilgrimages',
-            secGK7: 'Synaxarion',
-            secGD7: 'Orthodox Synaxarion & Feast Calendar',
+            secGK5: 'Orthodox Radio',
+            secGN5: 'Lydia (radiolydia.com)',
             secHKicker: 'VIII · Monastic Cuisine',
             secHTitle: 'Athonite Recipes',
             secHName: 'Athonite Recipes — Fr. Nikitas',
             secHDesc: 'Traditional Mount Athos monastic cooking and fasting dishes by Elder Nikitas the Athonite.',
             secHBtn: 'agioreitikessintages (YouTube) ↗',
             secHLocalBtn: 'Athonite Recipes & Fasting →',
-            secIKicker: 'IX · Digital Companions',
-            secITitle: 'Recommended Applications',
+            secIKicker: 'IX · Digital Companions & Pages',
+            secITitle: 'Recommended Applications / Pages',
             secIName: 'Lavriotiko Egkolpio',
             secIDesc: 'Digital liturgical companion with daily services and prayers of the Holy Monastery of Great Lavra on Mount Athos (Android app).',
+            secJKicker: 'X · Daily Orthodox News',
+            secJTitle: 'Church News & Official Feeds',
+            secKKicker: 'XI · Ecclesiastical Tools & Study',
+            secKTitle: 'Ecclesiastical Calendar, Gospel & Simulations',
+            secTrustKicker: 'Transparency & Data Protection',
+            secTrustTitle: 'Privacy Policy & Reliable Sources Center',
             closingQuote: '“Blessed is the Moment when the All-Good God Guided our Steps to the Garden of the Panagia”',
             footerBrand: 'Agioritiko Proskynima – Mount Athos Pilgrimage Fellowship',
             footerContact: 'For information & Contact:',
+            footerDisclaimer: 'This website is private, informational, non-profit, and operates free of any financial gain. Visitors bear sole responsibility for verifying the information provided. Please notify us immediately if we inadvertently infringe any copyright.',
             chantTitle: 'Exomologisthe to Kyrio',
             chantSub: 'Psalm 135',
-            navItems: ['The Fellowship', 'Mount Athos', 'Monasteries', 'Calendar', 'Spiritual Word', 'Archive', 'Pilgrim Guide', 'Search']
+            navItems: ['The Fellowship', 'Mount Athos', 'Pilgrim Guide', 'Monasteries', 'Archive', 'Channels & Apps', 'News (X)', 'Gospel & Feasts (XI)', 'Privacy & Sources', 'Search']
         }
     };
 

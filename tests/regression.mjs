@@ -870,11 +870,11 @@ function loadSyncRuntime(opts = {}) {
     assert.ok(pf.some((c) => c.id === 'trail-summary'), 'Preflight must include AthosTrails distance & ascent summary');
     assert.ok(pf.some((c) => c.id === 'offline-stale'), 'Preflight must warn when moni-01 is missing from saved offline pack');
 
-    // Verify monastery detail HTML pages include #monasteryLiveDossier and data/trails.js
+    // Verify monastery detail HTML pages use clean layout (phone, email, Google Maps pin & short history)
     const moni1Html = fs.readFileSync(path.join(ROOT, 'mones', 'moni-01', 'index.html'), 'utf8');
-    assert.ok(moni1Html.includes('id="monasteryLiveDossier"'), 'Monastery detail page must include #monasteryLiveDossier');
-    assert.ok(moni1Html.includes('data-place-id="moni-01"'), 'Monastery detail page must specify data-place-id');
-    assert.ok(moni1Html.includes('data/trails.js'), 'Monastery detail page must include data/trails.js');
+    assert.ok(moni1Html.includes('class="monastery-detail-clean"'), 'Monastery detail page must include .monastery-detail-clean');
+    assert.ok(moni1Html.includes('google.com/maps/search/?api=1'), 'Monastery detail page must include Google Maps link');
+    assert.ok(moni1Html.includes('class="monastery-history-box"'), 'Monastery detail page must include short history box');
 }
 
 // 16. Phase 2 Interoperability: Cross-domain search intents, glossary, weekly fasting auto-menu, annual .ics & field UI
@@ -1001,6 +1001,102 @@ function loadSyncRuntime(opts = {}) {
     assert.equal(acc.readKey('athos-pilgrim-office-v1', null), null, 'User B must not see User A pilgrim office');
     assert.deepEqual(acc.readKey('athos-gpx-tracks-v1', []), [], 'User B must not see User A GPX tracks');
     assert.deepEqual(acc.readKey('athos-news-read-v1', []), [], 'User B must not see User A newsRead history');
+}
+
+// 19. Byzantine notebook isolation, email/password validation, full 4 Gospels JSONs, monastery history & static HTML parity
+{
+    const { ctx, signInAs } = loadSyncRuntime({ withLive: true, withWorkspace: true });
+    const { AthosAccount: acc, AthosCore: syncMod } = ctx;
+
+    // 19a. Byzantine notebook policy: account-owned, localOnly, sensitive, UID-isolated
+    assert.equal(
+        acc.writeKey('athos-byzantine-notebook-v1', [{ id: 'n1', title: 'Test', body: 'Private' }], null).ok,
+        false,
+        'Byzantine notebook must reject guest write'
+    );
+    await signInAs('notebook-user-A');
+    const nbRes = acc.writeKey('athos-byzantine-notebook-v1', [{ id: 'n1', category: 'Προσευχή', title: 'Σημείωση Α', body: 'Κείμενο', date: '2026-12-07' }], null);
+    assert.equal(nbRes.ok, true, 'Signed-in user must be able to store Byzantine notebook locally');
+    assert.equal(acc.readKey('athos-byzantine-notebook-v1', []).length, 1);
+    assert.equal(syncMod.KEY_REGISTRY['athos-byzantine-notebook-v1']?.localOnly, true, 'Byzantine notebook must stay localOnly');
+    assert.equal(syncMod.KEY_REGISTRY['athos-byzantine-notebook-v1']?.sensitive, true, 'Byzantine notebook must be marked sensitive');
+
+    await signInAs('notebook-user-B');
+    assert.deepEqual(acc.readKey('athos-byzantine-notebook-v1', []), [], 'User B must not see User A Byzantine notebook');
+
+    // 19b. Email/password input validation guards (reject with structured Firebase-style Error codes)
+    await assert.rejects(() => acc.registerWithEmail('invalid-email', '123456'), (e) => e && e.code === 'auth/invalid-email');
+    await assert.rejects(() => acc.registerWithEmail('pilgrim@example.com', '123'), (e) => e && e.code === 'auth/weak-password');
+    await assert.rejects(() => acc.signInWithEmail('', ''), (e) => e && e.code === 'auth/missing-credentials');
+
+    // 19c. Full 1904 Patriarchal Gospels JSON shards (all 4 Gospels)
+    for (const [slug, expectedChapters] of [['matt', 28], ['mark', 16], ['luke', 24], ['john', 21]]) {
+        const gp = path.join(ROOT, 'data', 'gospel1904', `${slug}.json`);
+        assert.ok(fs.existsSync(gp), `Missing 1904 Gospel file ${slug}.json`);
+        const gData = JSON.parse(fs.readFileSync(gp, 'utf8'));
+        const chKeys = Object.keys(gData.chapters || {});
+        assert.equal(chKeys.length, expectedChapters, `${slug}.json must contain all ${expectedChapters} chapters`);
+        const v1 = gData.chapters?.['1']?.['1'];
+        assert.ok(Array.isArray(v1) && v1.length >= 3 && Array.isArray(v1[0]) && v1[0].length === 3, `${slug}.json chapter 1 verse 1 must contain [word, strong, morph] tokens`);
+    }
+
+    // 19d. Monastery & skete history + 3 feasts coverage
+    const histObj = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'monasteries_history.json'), 'utf8')).items || {};
+    for (let i = 1; i <= 20; i++) {
+        const id = `moni-${String(i).padStart(2, '0')}`;
+        assert.ok(histObj[id]?.founded, `${id} must have founded date`);
+        assert.ok(histObj[id]?.history?.length > 40, `${id} must have short history`);
+        assert.equal(histObj[id]?.feasts?.length, 3, `${id} must list 3 feasts`);
+    }
+    for (let i = 1; i <= 6; i++) {
+        const id = `skiti-${String(i).padStart(2, '0')}`;
+        assert.ok(histObj[id]?.founded, `${id} must have founded date`);
+        assert.ok(histObj[id]?.history?.length > 40, `${id} must have short history`);
+        assert.equal(histObj[id]?.feasts?.length, 3, `${id} must list 3 feasts`);
+    }
+
+    // 19e. Generated static HTML verification
+    const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    for (const needle of [
+        'id="homeSectionD"',
+        'class="feasts-table"',
+        'https://ec-patr.org/',
+        'https://www.radiolydia.com/',
+        'https://agrypnies.blogspot.com/',
+        'https://www.athosfriends.org/',
+        'id="homeSectionJ"',
+        'id="homeSectionK"',
+        'id="homeSectionTrust"',
+        'data-byz-date',
+        'class="yt-facade-thumb"',
+        'class="footer-disclaimer"',
+    ]) {
+        assert.ok(idxHtml.includes(needle), `index.html missing expected marker: ${needle}`);
+    }
+    for (const forbidden of ['Καλημέρα', 'Καλησπέρα', 'Καληνύχτα', 'ελέξτε τις ώρες', 'ελέγξτε τις ώρες', 'Η ΚΑΘΗΜΕΡΙΝΟΤΗΤΑ ΜΟΥ', 'ΓΝΩΡΙΜΙΑ ΜΕ ΤΟΝ ΑΘΩ']) {
+        assert.ok(!idxHtml.includes(forbidden), `index.html still contains removed string: ${forbidden}`);
+    }
+
+    const moniHtml = fs.readFileSync(path.join(ROOT, 'mones', 'moni-01', 'index.html'), 'utf8');
+    assert.ok(moniHtml.includes('monastery-detail-clean'), 'moni-01 must render clean detail block');
+    assert.ok(moniHtml.includes('google.com/maps/search/?api=1'), 'moni-01 must include Google Maps link');
+    assert.ok(moniHtml.includes('footer-disclaimer'), 'moni-01 must include fellowship disclaimer footer');
+    assert.ok(!moniHtml.includes('monasteryLiveDossier'), 'moni-01 must not include live dossier below history');
+    assert.ok(!moniHtml.includes('footer-utility-bar'), 'moni-01 must use clean minimal footer');
+
+    const evgHtml = fs.readFileSync(path.join(ROOT, 'evangelio', 'index.html'), 'utf8');
+    for (const opt of ['book:matt', 'book:mark', 'book:luke', 'book:john', 'id="gospelChapterWrap"']) {
+        assert.ok(evgHtml.includes(opt), `evangelio/index.html missing ${opt}`);
+    }
+
+    const wspHtml = fs.readFileSync(path.join(ROOT, 'proskynitari', 'index.html'), 'utf8');
+    assert.ok(wspHtml.includes('id="byzantineNotebookApp"'), 'proskynitari/index.html must include #byzantineNotebookApp');
+
+    const oraHtml = fs.readFileSync(path.join(ROOT, 'ora-athonos', 'index.html'), 'utf8');
+    assert.ok(oraHtml.includes('data-byz-date'), 'ora-athonos/index.html must include data-byz-date');
+
+    const epikHtml = fs.readFileSync(path.join(ROOT, 'epikairotita', 'index.html'), 'utf8');
+    assert.ok(epikHtml.includes('Ι΄ · Ενημέρωση'), 'epikairotita/index.html must be numbered Ι΄');
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');

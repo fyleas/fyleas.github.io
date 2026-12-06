@@ -1320,17 +1320,28 @@ a {
     content: '';
     position: absolute;
     inset: 0;
-    background: rgba(23, 19, 15, 0.56);
+    z-index: 1;
+    background: linear-gradient(180deg, rgba(23, 19, 15, 0.25) 0%, rgba(23, 19, 15, 0.55) 100%);
+}
+
+.yt-facade-thumb {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    z-index: 0;
 }
 
 .yt-facade-btn:hover::before {
-    background: rgba(23, 19, 15, 0.34);
+    background: rgba(23, 19, 15, 0.2);
 }
 
 .yt-facade-play,
 .yt-facade-label {
     position: relative;
-    z-index: 1;
+    z-index: 2;
 }
 
 .yt-facade-play {
@@ -4044,13 +4055,169 @@ body.home-page .home-minimal-brand {
     }
 
     .mobile-splash-img {
-        width: 100vw;
-        height: 100dvh;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
         max-width: none;
         max-height: none;
-        object-fit: contain;
+        object-fit: cover;
+        object-position: center;
         display: block;
     }
+}
+
+/* ===== Section D Feasts Table, Monastery Detail Map Link, Gospel Verses, Footer Disclaimer & Byzantine Notebook ===== */
+.table-scroll-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: rgba(23, 19, 15, 0.72);
+}
+
+.feasts-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    text-align: left;
+}
+
+.feasts-table th,
+.feasts-table td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid rgba(185, 154, 88, 0.22);
+    vertical-align: top;
+}
+
+.feasts-table th {
+    color: var(--color-gold-light);
+    background: rgba(185, 154, 88, 0.12);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.feasts-table tr:last-child td {
+    border-bottom: 0;
+}
+
+.feasts-table a {
+    color: var(--color-gold-light);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.feasts-table a:hover {
+    text-decoration: underline;
+}
+
+.feast-date-sub {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    margin-top: 0.15rem;
+}
+
+.monastery-detail-clean {
+    border: 2px solid var(--color-border-strong);
+    box-shadow: inset 0 0 0 4px rgba(185, 154, 88, 0.08);
+    padding: 1.5rem;
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+}
+
+.monastery-history-box {
+    margin-top: 1.15rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border);
+    line-height: 1.7;
+}
+
+.monastery-history-box h2 {
+    font-size: 1.15rem;
+    color: var(--color-gold-light);
+    margin-bottom: 0.45rem;
+}
+
+.monastery-history-source {
+    margin-top: 0.65rem;
+    font-size: 0.82rem;
+    color: var(--color-text-muted);
+}
+
+.gospel-verse-num {
+    display: inline-block;
+    font-weight: 700;
+    font-size: 0.78em;
+    color: var(--color-gold);
+    margin: 0 0.25rem 0 0.4rem;
+    vertical-align: super;
+}
+
+.byzantine-notebook-shell {
+    border: 2px solid #b99a58;
+    box-shadow: inset 0 0 0 4px rgba(185, 154, 88, 0.14), 0 10px 28px rgba(0, 0, 0, 0.35);
+    border-radius: 10px;
+    padding: 1.35rem;
+    background: linear-gradient(180deg, rgba(44, 28, 18, 0.94) 0%, rgba(25, 19, 14, 0.96) 100%);
+}
+
+.byzantine-notebook-header {
+    text-align: center;
+    padding-bottom: 0.85rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid rgba(185, 154, 88, 0.38);
+}
+
+.byzantine-notebook-textarea {
+    width: 100%;
+    margin: 0.65rem 0;
+    padding: 0.75rem 0.9rem;
+    border-radius: 6px;
+    border: 1px solid rgba(185, 154, 88, 0.45);
+    background: rgba(19, 14, 10, 0.9);
+    color: var(--color-text);
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    line-height: 1.65;
+    resize: vertical;
+}
+
+.byzantine-notebook-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0.9rem;
+}
+
+.byzantine-notebook-card {
+    border: 1px solid rgba(185, 154, 88, 0.4);
+    border-radius: 8px;
+    padding: 0.95rem 1.05rem;
+    background: rgba(31, 22, 16, 0.88);
+    box-shadow: inset 0 1px 0 rgba(224, 202, 146, 0.15);
+}
+
+.byzantine-notebook-card h3 {
+    color: var(--color-gold-light);
+    margin: 0.25rem 0 0.45rem;
+    font-size: 1.08rem;
+}
+
+.byzantine-notebook-body {
+    white-space: pre-wrap;
+    line-height: 1.6;
+    font-size: 0.95rem;
+    color: var(--color-text);
+}
+
+.footer-disclaimer {
+    margin: 0.9rem auto 0;
+    max-width: 780px;
+    text-align: center;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: var(--color-text-muted);
 }
 
 /* ===== TOP-RIGHT ACTIVE CONTENT SEARCH BAR ===== */

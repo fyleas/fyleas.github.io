@@ -19,6 +19,13 @@ OUT_JS = ROOT / 'data' / 'news.js'
 
 FEEDS = [
     {
+        'id': 'ecpatr',
+        'name': 'Οικουμενικό Πατριαρχείο',
+        'url': 'https://ec-patr.org/feed/',
+        'defaultTopic': 'Επικαιρότητα',
+        'needsReview': False,
+    },
+    {
         'id': 'pemptousia',
         'name': 'Πεμπτουσία',
         'url': 'https://www.pemptousia.gr/feed/',

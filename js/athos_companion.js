@@ -59,11 +59,7 @@
     }
 
     function getGreeting() {
-        const h = new Date().getHours();
-        if (h >= 5 && h < 12) return 'Καλημέρα';
-        if (h >= 12 && h < 17) return 'Καλό μεσημέρι';
-        if (h >= 17 && h < 21) return 'Καλό απόγευμα';
-        return 'Καληνύχτα';
+        return 'Ορθόδοξος Συνοδοιπόρος';
     }
 
     function getViewModel() {
@@ -207,19 +203,10 @@
         if (h >= 5 && h < 10) {
             return {
                 type: 'seasonal',
-                title: 'Καλή ώρα για ξεκίνημα',
-                subtitle: 'Ο ήλιος ανέτειλε πρόσφατα',
+                title: 'Πρωινός Στοχασμός',
+                subtitle: 'Οργάνωση ημέρας και προσευχής',
                 icon: '🌅',
                 priority: 2
-            };
-        }
-        if (h >= 14) {
-            return {
-                type: 'seasonal',
-                title: 'Ελέγξτε τις ώρες μέχρι τη δύση',
-                subtitle: 'Πριν ξεκινήσετε νέα διαδρομή',
-                icon: '🌇',
-                priority: 3
             };
         }
         // Winter months (Nov-Feb -> m 10,11,0,1)
@@ -873,7 +860,7 @@
                     if (times?.sunset instanceof Date && !isNaN(times.sunset.getTime())) {
                         const hh = String(times.sunset.getHours()).padStart(2, '0');
                         const mm = String(times.sunset.getMinutes()).padStart(2, '0');
-                        sunsetMsg = ` · Δύση ηλίου άφιξης: ~${hh}:${mm}.`;
+                        sunsetMsg = '';
                     }
                 }
                 checks.push({

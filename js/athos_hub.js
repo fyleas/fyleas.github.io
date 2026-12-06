@@ -1249,7 +1249,7 @@
                         title: `Ήρεμη Μελέτη ~${mins} λεπτών: Συναξάρι Ημέρας`,
                         desc: 'Σύντομη ανάγνωση του βίου των Αγίων της ημέρας χωρίς διάσπαση.',
                         url: `synaxari/index.html?date=${todayK}`,
-                        cat: 'Πνευματική Μελέτη (Σύντομη Διάρκεια)'
+                        cat: 'Ευαγγελική & Πατερική Ανάγνωση (Σύντομη Διάρκεια)'
                     });
                 } else if (mins <= 20) {
                     intents.push({
@@ -1257,7 +1257,7 @@
                         title: `Πρόγραμμα Μελέτης ~${mins} λεπτών: Συναξάρι + Ευαγγέλιο Ημέρας`,
                         desc: 'Συναξάρι (~4′) · Ευαγγέλιο & Απόστολος (~6′) · Σύντομο πατερικό χωρίο (~5′).',
                         url: `imerologio/anagnosmata/index.html?date=${todayK}`,
-                        cat: 'Πνευματική Μελέτη (10–20 λεπτά)'
+                        cat: 'Ευαγγελική & Πατερική Ανάγνωση (10–20 λεπτά)'
                     });
                 } else {
                     intents.push({
@@ -1265,7 +1265,7 @@
                         title: `Βαθύτερη Μελέτη ~${mins} λεπτών: Αναγνώσματα, Ευαγγέλιο 1904 & Πατέρες`,
                         desc: 'Ολοκληρωμένη ανάγνωση ημέρας, κείμενο Κωνσταντινουπόλεως 1904 και πατερικό αρχείο PTA.',
                         url: `evangelio/index.html`,
-                        cat: 'Πνευματική Μελέτη (30+ λεπτά)'
+                        cat: 'Ευαγγελική & Πατερική Ανάγνωση (30+ λεπτά)'
                     });
                 }
             }
@@ -2332,6 +2332,45 @@
         getUpcomingFamilyFeasts
     };
 
+    // ===== 3b. Homepage Latest Daily News Strip (Section Ι') =====
+    function initHomeNewsPreview() {
+        const host = qs('#homeNewsPreview');
+        if (!host) return;
+        const renderPreview = (payload) => {
+            const items = Array.isArray(payload?.items) ? payload.items.slice(0, 6) : [];
+            host.replaceChildren();
+            if (!items.length) {
+                host.append(createEl('p', 'live-note', 'Φόρτωση εκκλησιαστικών ειδήσεων…'));
+                return;
+            }
+            const grid = createEl('div', 'hub-grid');
+            items.forEach((it) => {
+                const card = createEl('article', 'hub-card');
+                const dt = it.publishedAt ? new Date(it.publishedAt).toLocaleDateString('el-GR') : '';
+                card.append(createEl('span', 'hub-card-kicker', [it.sourceName, it.topic, dt].filter(Boolean).join(' · ')));
+                const h3 = document.createElement('h3');
+                const a = document.createElement('a');
+                a.href = it.url;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.textContent = it.title;
+                h3.append(a);
+                card.append(h3);
+                if (it.excerpt) card.append(createEl('p', '', it.excerpt));
+                grid.append(card);
+            });
+            host.append(grid);
+        };
+        if (window.ATHOS_NEWS) {
+            renderPreview(window.ATHOS_NEWS);
+            return;
+        }
+        fetch(relToRoot('data/news.json'))
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => { if (data) renderPreview(data); })
+            .catch(() => {});
+    }
+
     function mountHub() {
         if (hubAbort) hubAbort.abort();
         hubAbort = new AbortController();
@@ -2342,6 +2381,7 @@
         }
         initFollowMonasteries();
         initNewsReader();
+        initHomeNewsPreview();
         initUnifiedSearch();
         initQuickSaveButtons();
         initProgressTracker();

@@ -1015,12 +1015,187 @@
             hostEl.append(bar);
         }
 
+        const gospelCache = new Map();
+        const BOOK_META = {
+            'book:matt': { slug: 'matt', title: 'Κατὰ Ματθαῖον (Πλήρες · 28 Κεφάλαια)', maxCh: 28 },
+            'book:mark': { slug: 'mark', title: 'Κατὰ Μάρκον (Πλήρες · 16 Κεφάλαια)', maxCh: 16 },
+            'book:luke': { slug: 'luke', title: 'Κατὰ Λουκᾶν (Πλήρες · 24 Κεφάλαια)', maxCh: 24 },
+            'book:john': { slug: 'john', title: 'Κατὰ Ἰωάννην (Πλήρες · 21 Κεφάλαια)', maxCh: 21 },
+            'book-matt': { slug: 'matt', title: 'Κατὰ Ματθαῖον (Πλήρες · 28 Κεφάλαια)', maxCh: 28 },
+            'book-mark': { slug: 'mark', title: 'Κατὰ Μάρκον (Πλήρες · 16 Κεφάλαια)', maxCh: 16 },
+            'book-luke': { slug: 'luke', title: 'Κατὰ Λουκᾶν (Πλήρες · 24 Κεφάλαια)', maxCh: 24 },
+            'book-john': { slug: 'john', title: 'Κατὰ Ἰωάννην (Πλήρες · 21 Κεφάλαια)', maxCh: 21 }
+        };
+
+        function decodeMorphGreek(morphCode) {
+            const raw = String(morphCode || '').trim();
+            if (!raw) return { pos: 'Ελληνική λέξη (ΚΔ 1904)', grammar: 'Ανάλυση μέσω Strong’s & LSJ' };
+            const posMap = {
+                N: 'Ουσιαστικό', V: 'Ρήμα', A: 'Επίθετο', T: 'Οριστικό Άρθρο',
+                P: 'Προσωπική Αντωνυμία', D: 'Δεικτική Αντωνυμία', R: 'Αναφορική Αντωνυμία',
+                I: 'Ερωτηματική Αντωνυμία', X: 'Αόριστη Αντωνυμία', F: 'Αυτοπαθής Αντωνυμία',
+                C: 'Αλληλοπαθής Αντωνυμία', PREP: 'Πρόθεση', CONJ: 'Σύνδεσμος',
+                ADV: 'Επίρρημα', PRT: 'Μόριο', INJ: 'Επιφώνημα', HEB: 'Εβραϊκός όρος',
+                ARAM: 'Αραμαϊκός όρος', COND: 'Υποθετικό'
+            };
+            const caseMap = { N: 'Ονομαστική', G: 'Γενική', D: 'Δοτική', A: 'Αιτιατική', V: 'Κλητική' };
+            const numMap = { S: 'Ενικός', P: 'Πληθυντικός' };
+            const genMap = { M: 'Αρσενικό', F: 'Θηλυκό', N: 'Ουδέτερο' };
+            const tenseMap = { P: 'Ενεστώτας', I: 'Παρατατικός', F: 'Μέλλοντας', A: 'Αόριστος', '2A': 'Αόριστος β΄', R: 'Παρακείμενος', '2R': 'Παρακείμενος β΄', L: 'Υπερσυντέλικος' };
+            const voiceMap = { A: 'Ενεργητική', M: 'Μέση', P: 'Παθητική', E: 'Μέση/Παθητική', O: 'Αποθετικό' };
+            const moodMap = { I: 'Οριστική', S: 'Υποτακτική', O: 'Ευκτική', M: 'Προστακτική', N: 'Απαρέμφατο', P: 'Μετοχή' };
+
+            const parts = raw.split('-');
+            const pos = posMap[parts[0]] || parts[0];
+            if (parts[0] === 'V' && parts[1]) {
+                let code = parts[1];
+                let t = '';
+                if (/^[2]/.test(code)) { t = tenseMap[code.slice(0, 2)] || code.slice(0, 2); code = code.slice(2); }
+                else if (code.length) { t = tenseMap[code[0]] || code[0]; code = code.slice(1); }
+                const v = code.length ? (voiceMap[code[0]] || '') : '';
+                const m = code.length > 1 ? (moodMap[code[1]] || '') : '';
+                const extra = parts[2] ? parts[2].replace(/1S/, 'α΄ ενικό').replace(/2S/, 'β΄ ενικό').replace(/3S/, 'γ΄ ενικό').replace(/1P/, 'α΄ πληθ.').replace(/2P/, 'β΄ πληθ.').replace(/3P/, 'γ΄ πληθ.') : '';
+                return { pos, grammar: [t, m, v, extra].filter(Boolean).join(' · ') || raw };
+            }
+            const tail = parts[parts.length - 1] || '';
+            const c = caseMap[tail[0]] || '';
+            const n = numMap[tail[1]] || '';
+            const g = genMap[tail[2]] || '';
+            const desc = [c, n, g].filter(Boolean).join(' ') || raw;
+            return { pos, grammar: `${desc} [${raw}]` };
+        }
+
+        async function loadGospelBook(slug) {
+            if (gospelCache.has(slug)) return gospelCache.get(slug);
+            const res = await fetch(relToRoot(`data/gospel1904/${slug}.json`));
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const json = await res.json();
+            gospelCache.set(slug, json);
+            return json;
+        }
+
+        let chapWrap = qs('#gospelChapterWrap');
+        if (!chapWrap && passageSel && passageSel.parentElement && passageSel.parentElement.parentElement) {
+            chapWrap = createEl('span', 'cal-controls-group');
+            chapWrap.id = 'gospelChapterWrap';
+            chapWrap.hidden = true;
+            passageSel.parentElement.parentElement.insertBefore(chapWrap, passageSel.parentElement.nextSibling);
+        }
+        if (chapWrap && !qs('#gospelChapterSel')) {
+            const prevC = createEl('button', 'control-btn', '← Κεφ.');
+            prevC.type = 'button';
+            prevC.id = 'gospelPrevChapBtn';
+            const chapSel = document.createElement('select');
+            chapSel.id = 'gospelChapterSel';
+            chapSel.className = 'cal-select';
+            chapSel.setAttribute('aria-label', 'Επιλογή κεφαλαίου Ευαγγελίου');
+            const nextC = createEl('button', 'control-btn', 'Κεφ. →');
+            nextC.type = 'button';
+            nextC.id = 'gospelNextChapBtn';
+            chapWrap.append(prevC, chapSel, nextC);
+
+            prevC.addEventListener('click', () => {
+                const n = Number(chapSel.value) || 1;
+                if (n > 1) { chapSel.value = String(n - 1); renderPassage(); }
+            });
+            nextC.addEventListener('click', () => {
+                const n = Number(chapSel.value) || 1;
+                if (n < chapSel.options.length) { chapSel.value = String(n + 1); renderPassage(); }
+            });
+            chapSel.addEventListener('change', () => renderPassage());
+        }
+
         let qUnmatched = false;
         let qRef = '';
 
-        function renderPassage() {
+        async function renderPassage() {
             if (!textBox) return;
             const key = passageSel?.value || 'john1';
+            const bookMeta = BOOK_META[key];
+
+            if (bookMeta) {
+                if (chapWrap) chapWrap.hidden = false;
+                const chapSel = qs('#gospelChapterSel');
+                if (chapSel && (chapSel.dataset.book !== key || !chapSel.options.length)) {
+                    chapSel.dataset.book = key;
+                    chapSel.replaceChildren();
+                    for (let ch = 1; ch <= bookMeta.maxCh; ch++) {
+                        chapSel.append(new Option(`Κεφάλαιο ${ch}`, String(ch)));
+                    }
+                    chapSel.value = chapSel.dataset.pendingChap || '1';
+                    chapSel.dataset.pendingChap = '';
+                }
+                const chNum = chapSel ? (chapSel.value || '1') : '1';
+                const hdr = qs('#gospelPassageHeader');
+                if (hdr) hdr.textContent = `${bookMeta.title} — Κεφάλαιο ${chNum}`;
+                let scopeEl = qs('#gospelScopeNote');
+                if (!scopeEl && hdr && hdr.parentElement) {
+                    scopeEl = createEl('p', 'live-note');
+                    scopeEl.id = 'gospelScopeNote';
+                    hdr.insertAdjacentElement('afterend', scopeEl);
+                }
+                if (scopeEl) {
+                    scopeEl.replaceChildren(document.createTextNode('Πλήρες Πατριαρχικό Κείμενο Καινής Διαθήκης 1904 (Αντωνιάδη). Κάντε κλικ σε οποιαδήποτε λέξη για μορφολογική & ερμηνευτική ανάλυση.'));
+                }
+                textBox.textContent = 'Φόρτωση κεφαλαίου…';
+                try {
+                    const bookJson = await loadGospelBook(bookMeta.slug);
+                    const chObj = bookJson?.chapters?.[chNum];
+                    textBox.replaceChildren();
+                    if (!chObj) {
+                        textBox.textContent = 'Δεν βρέθηκαν στίχοι για αυτό το κεφάλαιο.';
+                        return;
+                    }
+                    const savedVocab = readVocab();
+                    let firstTok = null;
+                    let flatIdx = 0;
+                    Object.keys(chObj).sort((a, b) => Number(a) - Number(b)).forEach((vNum) => {
+                        const vSpan = createEl('span', 'gospel-verse-num', `${vNum} `);
+                        textBox.append(vSpan);
+                        (chObj[vNum] || []).forEach((tuple) => {
+                            const [surface, strongId, morphCode] = tuple;
+                            const cleanW = String(surface || '').replace(/[.,;·᾽']/g, '');
+                            const parsedM = decodeMorphGreek(morphCode);
+                            const tok = {
+                                w: surface,
+                                l: `${cleanW}${strongId ? ` (${strongId})` : ''}`,
+                                p: parsedM.pos,
+                                g: parsedM.grammar,
+                                m: `${bookMeta.title}, Κεφ. ${chNum}:${vNum} — Κωδικός Strong ${strongId || '—'}. Πατήστε «LSJ / Perseus» για πλήρη λεξικογραφική ερμηνεία.`,
+                                refs: `${bookJson.title || bookMeta.title} ${chNum}:${vNum}`
+                            };
+                            if (!firstTok) firstTok = tok;
+                            const curIdx = flatIdx++;
+                            const b = createEl('button', 'gospel-word-btn', surface);
+                            b.type = 'button';
+                            b.dataset.lemma = tok.l;
+                            b.dataset.word = surface;
+                            b.setAttribute('aria-pressed', 'false');
+                            if (savedVocab.some((x) => x.lemma === tok.l && x.known === true)) {
+                                b.classList.add('is-vocab-known');
+                            }
+                            b.addEventListener('click', () => {
+                                activeTok = curIdx;
+                                textBox.querySelectorAll('.gospel-word-btn').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+                                if (inspector) fillWordPanel(inspector, tok);
+                                if (window.innerWidth <= 768 && window.AthosUI?.openSheet) {
+                                    window.AthosUI.openSheet({
+                                        title: `Λέξη: ${cleanW}`,
+                                        buildBody: (bEl) => fillWordPanel(bEl, tok)
+                                    });
+                                }
+                            });
+                            textBox.append(b, ' ');
+                        });
+                    });
+                    if (inspector && firstTok) fillWordPanel(inspector, firstTok);
+                } catch (err) {
+                    textBox.textContent = 'Αδυναμία φόρτωσης κειμένου κεφαλαίου.';
+                }
+                return;
+            }
+
+            if (chapWrap) chapWrap.hidden = true;
             const data = PASSAGES[key] || PASSAGES.john1;
             const hdr = qs('#gospelPassageHeader');
             if (hdr) {
@@ -1091,14 +1266,32 @@
                 const isLuke18 = qLower === 'luke18'
                     || /^(?=.*(?:λουκ|λκ\.?(?=$|[^a-zα-ω])|luke)).*(?:\b18\s*[:,.]\s*13(?!\d)|(?:^|[^a-zα-ω])ιη[΄'’ʹʹ]?\s*[,.:]?\s*13(?!\d))/i.test(qNorm);
 
+                let matchedFull = false;
                 if (passageSel) {
                     if (isBeatitudes) passageSel.value = 'beatitudes';
                     else if (isMatt11) passageSel.value = 'matt11';
                     else if (isJohn3) passageSel.value = 'john3';
                     else if (isJohn1) passageSel.value = 'john1';
                     else if (isLuke18) passageSel.value = 'luke18';
+                    else {
+                        let bookKey = '';
+                        if (/ματθ|μτ\.|matt/i.test(qNorm)) bookKey = 'book:matt';
+                        else if (/μαρκ|μκ\.|mark/i.test(qNorm)) bookKey = 'book:mark';
+                        else if (/λουκ|λκ\.|luke/i.test(qNorm)) bookKey = 'book:luke';
+                        else if (/ιωαν|ιω\.|john/i.test(qNorm)) bookKey = 'book:john';
+                        if (bookKey && BOOK_META[bookKey]) {
+                            passageSel.value = bookKey;
+                            const mCh = qNorm.match(/\b(\d{1,2})\b/);
+                            const chapSel = qs('#gospelChapterSel');
+                            if (chapSel && mCh) {
+                                const wantedCh = Math.min(BOOK_META[bookKey].maxCh, Math.max(1, Number(mCh[1])));
+                                chapSel.dataset.pendingChap = String(wantedCh);
+                            }
+                            matchedFull = true;
+                        }
+                    }
                 }
-                qUnmatched = !isBeatitudes && !isMatt11 && !isJohn1 && !isJohn3 && !isLuke18;
+                qUnmatched = !isBeatitudes && !isMatt11 && !isJohn1 && !isJohn3 && !isLuke18 && !matchedFull;
 
                 let qBanner = qs('#gospelQueryBanner');
                 if (!qBanner) {
@@ -1117,15 +1310,7 @@
                     if (!qUnmatched) {
                         qBanner.textContent = `Επιλεγμένη περικοπή αναφοράς: ${qRef}`;
                     } else {
-                        const dailyUrl = new URL(relToRoot('imerologio/anagnosmata/index.html'), window.location.href);
-                        if (ctx.getDate) dailyUrl.searchParams.set('date', ctx.getDate());
-                        if (ctx.getCal) dailyUrl.searchParams.set('calendar', ctx.getCal() || 'new');
-                        qBanner.append(
-                            document.createTextNode(`Η διαδραστική ανάλυση λέξη-προς-λέξη δεν είναι διαθέσιμη για «${qRef}». Προς το παρόν αναλύονται μόνο οι 5 περικοπές: Κατὰ Ἰωάννην Α΄, 1, 3α · Κατὰ Ματθαῖον Ε΄, 3–4 · Κατὰ Ἰωάννην Γ΄, 16–17 · Κατὰ Λουκᾶν ΙΗ΄, 13β · Κατὰ Ματθαῖον ΙΑ΄, 28–29. Μπορείτε να μελετήσετε ένα από τα 5 διαθέσιμα αποσπάσματα παρακάτω ή να μεταβείτε στο πλήρες ανάγνωσμα ημέρας: `)
-                        );
-                        const dailyA = createEl('a', '', 'Ημερήσια Αναγνώσματα →');
-                        dailyA.href = dailyUrl.href;
-                        qBanner.append(dailyA);
+                        qBanner.textContent = `Δεν εντοπίστηκε ευαγγελική παραπομπή για «${qRef}» — επιλέξτε Ευαγγέλιο και κεφάλαιο παραπάνω.`;
                     }
                 }
             }
