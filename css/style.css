@@ -2393,7 +2393,7 @@ html[data-theme="parchment-light"] .synaxari-frame {
     }
 
     .hero-engraving {
-        width: 150px;
+        display: none;
     }
 }
 
@@ -2445,11 +2445,6 @@ html[data-theme="parchment-light"] .synaxari-frame {
     .hero {
         min-height: auto;
         padding: 1.1rem 0 0.95rem;
-    }
-
-    .hero-engraving {
-        width: 68px;
-        margin-bottom: 0.35rem;
     }
 
     .hero .ornament-svg {
