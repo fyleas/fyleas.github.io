@@ -56,6 +56,11 @@
         return dirs[Math.round(deg / 45) % 8];
     }
 
+    function fullDirectionLabel(deg) {
+        const dirs = ['Βόρεια', 'Βορειοανατολικά', 'Ανατολικά', 'Νοτιοανατολικά', 'Νότια', 'Νοτιοδυτικά', 'Δυτικά', 'Βορειοδυτικά'];
+        return dirs[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
+    }
+
     function mapsDirUrl(lat, lon) {
         return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${lat},${lon}`)}`;
     }
@@ -173,7 +178,25 @@
         const compassSel = qs('#compassTargetSel');
         const compassOut = qs('#compassOutput');
         const compassNeedle = qs('#compassNeedle');
+        const compassDialRing = qs('#compassDialRing');
+        const compassMoveArrow = qs('#compassMoveArrow');
+        const compassDegreeBadge = qs('#compassDegreeBadge');
+        const compassNorthType = qs('#compassNorthType');
+        const compassAccuracyNote = qs('#compassAccuracyNote');
+        const compassMovementNote = qs('#compassMovementNote');
+        const compassManualRange = qs('#compassManualRange');
         const compassSensorBtn = qs('#compassSensorBtn');
+        const compassPickMapBtn = qs('#compassPickMapBtn');
+        const compassRotateMapBtn = qs('#compassRotateMapBtn');
+        const compassResetNorthBtn = qs('#compassResetNorthBtn');
+        const compassResetNorthMainBtn = qs('#compassResetNorthMainBtn');
+        const mapRotator = qs('#mapRotator');
+        const mapCompassToggleBtn = qs('#mapCompassToggleBtn');
+        const mapCompassMiniCard = qs('#mapCompassMiniCard');
+        const hudCompassRing = qs('#hudCompassRing');
+        const hudCompassDestArrow = qs('#hudCompassDestArrow');
+        const hudCompassHeading = qs('#hudCompassHeading');
+        const hudCompassDest = qs('#hudCompassDest');
         const wakeLockBtn = qs('#wakeLockBtn');
         const walkStartBtn = qs('#walkStartBtn');
         const walkStopBtn = qs('#walkStopBtn');
@@ -230,6 +253,7 @@
         let planLayer = null;
         let churchesLayer = null;
         let gpxLayer = null;
+        let compassLineLayer = null;
         let userMarker = null;
         let userAccCircle = null;
         let followGpsView = false;
@@ -238,6 +262,15 @@
         let wakeLockRef = null;
         let compassHandler = null;
         let compassActive = false;
+        let currentHeading = 0;
+        let headingMode = 'manual'; // 'manual' | 'absolute' | 'magnetic'
+        let sensorAccuracy = null;
+        let gpsMoveHeading = null;
+        let gpsSpeedKmh = null;
+        let prevGpsCoord = null;
+        let autoRotateMap = false;
+        let pickTargetMode = false;
+        let customTarget = null;
         let extAbort = { church: null, weather: null, wiki: null };
         let reqSeq = { church: 0, weather: 0, wiki: 0 };
 
@@ -325,7 +358,17 @@
             aMaps.href = mapsDirUrl(pl.lat, pl.lon);
             aMaps.target = '_blank';
             aMaps.rel = 'noopener noreferrer';
-            links.append(aPage, sep, aMaps);
+            const sep2 = document.createTextNode(' · ');
+            const btnCompass = createEl('button', 'control-btn mini-save-btn', 'Πυξίδα προς εδώ');
+            btnCompass.type = 'button';
+            btnCompass.style.marginTop = '0.35rem';
+            btnCompass.addEventListener('click', () => {
+                customTarget = null;
+                focusedPlaceId = pl.id;
+                if (compassSel) compassSel.value = pl.id;
+                updateCompass();
+            });
+            links.append(aPage, sep, aMaps, sep2, btnCompass);
             wrap.append(links);
             return wrap;
         }
@@ -477,6 +520,33 @@
                 planLayer = window.L.layerGroup().addTo(mapObj);
                 churchesLayer = window.L.layerGroup().addTo(mapObj);
                 gpxLayer = window.L.layerGroup().addTo(mapObj);
+                compassLineLayer = window.L.layerGroup().addTo(mapObj);
+                mapObj.on('click', (ev) => {
+                    if (!pickTargetMode || !ev?.latlng) return;
+                    customTarget = {
+                        id: '__custom_map_point__',
+                        name: `Σημείο χάρτη (${ev.latlng.lat.toFixed(4)}, ${ev.latlng.lng.toFixed(4)})`,
+                        lat: ev.latlng.lat,
+                        lon: ev.latlng.lng
+                    };
+                    pickTargetMode = false;
+                    if (compassPickMapBtn) {
+                        compassPickMapBtn.setAttribute('aria-pressed', 'false');
+                        compassPickMapBtn.classList.remove('is-active');
+                        compassPickMapBtn.textContent = 'Επιλογή σημείου στον χάρτη';
+                    }
+                    if (compassSel) {
+                        let opt = compassSel.querySelector('option[value="__custom_map_point__"]');
+                        if (!opt) {
+                            opt = new Option(customTarget.name, '__custom_map_point__');
+                            compassSel.prepend(opt);
+                        } else {
+                            opt.textContent = customTarget.name;
+                        }
+                        compassSel.value = '__custom_map_point__';
+                    }
+                    updateCompass();
+                });
             }
 
             markersLayer.clearLayers();
@@ -1026,18 +1096,100 @@
             startSunsetBannerUpdates();
         }
 
+        function getCompassTarget() {
+            if (compassSel?.value === '__custom_map_point__' && customTarget) return customTarget;
+            return placesData.find((p) => p.id === compassSel?.value) || customTarget || placesData[0] || null;
+        }
+
+        function drawCompassTargetLine(target) {
+            if (!compassLineLayer || !window.L || !target) return;
+            compassLineLayer.clearLayers();
+            const line = window.L.polyline(
+                [[activePos.lat, activePos.lon], [target.lat, target.lon]],
+                { color: '#d4b36c', weight: 2.5, dashArray: '5, 6', opacity: 0.9 }
+            );
+            line.addTo(compassLineLayer);
+            if (target.id === '__custom_map_point__') {
+                const pin = window.L.circleMarker([target.lat, target.lon], {
+                    radius: 7, color: '#ffffff', weight: 2, fillColor: '#d4b36c', fillOpacity: 0.95
+                });
+                pin.bindPopup(createEl('span', '', target.name));
+                pin.addTo(compassLineLayer);
+            }
+        }
+
+        function applyMapRotation(deg) {
+            if (!mapRotator) return;
+            if (autoRotateMap) {
+                mapRotator.style.transform = `rotate(${-Math.round(deg)}deg)`;
+            } else {
+                mapRotator.style.transform = '';
+            }
+        }
+
         function updateCompass(deviceHeadingDeg, isAbsolute) {
-            if (!compassSel || !compassOut) return;
-            const target = placesData.find((p) => p.id === compassSel.value) || placesData[0];
+            if (typeof deviceHeadingDeg === 'number' && Number.isFinite(deviceHeadingDeg)) {
+                currentHeading = ((Math.round(deviceHeadingDeg) % 360) + 360) % 360;
+                if (compassManualRange) compassManualRange.value = String(currentHeading);
+            }
+            const hDeg = currentHeading;
+            const dirFull = fullDirectionLabel(hDeg);
+            const headingStr = `${hDeg}° ${dirFull}`;
+
+            if (compassDegreeBadge) compassDegreeBadge.textContent = headingStr;
+            if (hudCompassHeading) hudCompassHeading.textContent = headingStr;
+            if (compassDialRing) compassDialRing.style.transform = `rotate(${-hDeg}deg)`;
+            if (hudCompassRing) hudCompassRing.style.transform = `rotate(${-hDeg}deg)`;
+
+            if (compassNorthType) {
+                compassNorthType.textContent = headingMode === 'absolute'
+                    ? 'Γεωγραφικός / Αληθής Βορράς'
+                    : headingMode === 'magnetic'
+                        ? 'Μαγνητικός Βορράς'
+                        : 'Χειροκίνητη προσομοίωση (Υπολογιστής)';
+            }
+
+            if (compassAccuracyNote) {
+                if (headingMode === 'manual') {
+                    const gpsAccTxt = Number.isFinite(activePos.accuracy) ? ` · GPS ±${Math.round(activePos.accuracy)} μ.` : '';
+                    compassAccuracyNote.textContent = `Χειροκίνητος έλεγχος${gpsAccTxt}`;
+                } else if (typeof sensorAccuracy === 'number' && Number.isFinite(sensorAccuracy) && sensorAccuracy > 0) {
+                    const calWarn = sensorAccuracy > 25 ? ' (συνιστάται βαθμονόμηση κίνησης «8»)' : ' (καλή βαθμονόμηση)';
+                    compassAccuracyNote.textContent = `Αισθητήρας ±${Math.round(sensorAccuracy)}°${calWarn}`;
+                } else {
+                    compassAccuracyNote.textContent = headingMode === 'absolute' ? 'Απόλυτος αισθητήρας (καλή)' : 'Σχετικός αισθητήρας (κινήστε σε σχήμα 8)';
+                }
+            }
+
+            if (compassMovementNote) {
+                if (typeof gpsMoveHeading === 'number' && Number.isFinite(gpsMoveHeading)) {
+                    const mvDeg = Math.round(gpsMoveHeading);
+                    const spdTxt = Number.isFinite(gpsSpeedKmh) ? ` · ${gpsSpeedKmh.toFixed(1)} km/h` : '';
+                    compassMovementNote.textContent = `${mvDeg}° ${fullDirectionLabel(mvDeg)}${spdTxt}`;
+                    if (compassMoveArrow) {
+                        compassMoveArrow.hidden = false;
+                        compassMoveArrow.style.transform = `rotate(${Math.round((mvDeg - hDeg + 360) % 360)}deg)`;
+                    }
+                } else {
+                    compassMovementNote.textContent = activePos.source === 'gps' ? 'Σταθερή θέση (κινηθείτε για ένδειξη πορείας)' : 'Αναμονή GPS';
+                    if (compassMoveArrow) compassMoveArrow.hidden = true;
+                }
+            }
+
+            applyMapRotation(hDeg);
+
+            const target = getCompassTarget();
             if (!target) return;
             const dist = haversineKm(activePos.lat, activePos.lon, target.lat, target.lon);
             const brg = bearingDeg(activePos.lat, activePos.lon, target.lat, target.lon);
-            const rot = typeof deviceHeadingDeg === 'number' ? ((brg - deviceHeadingDeg + 360) % 360) : brg;
-            if (compassNeedle) compassNeedle.style.transform = `rotate(${Math.round(rot)}deg)`;
-            const hNote = typeof deviceHeadingDeg === 'number'
-                ? ` · Αισθητήρας ${Math.round(deviceHeadingDeg)}°${isAbsolute === false ? ' (σχετικός μαγνητικός προσανατολισμός)' : ''}`
-                : '';
-            compassOut.textContent = `${target.name}: Αζιμούθιο ${Math.round(brg)}° (${bearingLabel(brg)}) · Ευθεία απόσταση ${dist.toFixed(1)} χλμ${hNote}. (Ενδεικτική κατεύθυνση — δεν αποτελεί μονοπάτι.)`;
+            const targetRelRot = (brg - hDeg + 360) % 360;
+            if (compassNeedle) compassNeedle.style.transform = `rotate(${Math.round(targetRelRot)}deg)`;
+            if (hudCompassDestArrow) hudCompassDestArrow.style.transform = `rotate(${Math.round(targetRelRot)}deg)`;
+            if (hudCompassDest) hudCompassDest.textContent = `${target.name}: ${Math.round(brg)}° ${bearingLabel(brg)} · ${dist.toFixed(1)} χλμ`;
+            if (compassOut) {
+                compassOut.textContent = `Προορισμός «${target.name}»: ${Math.round(brg)}° (${fullDirectionLabel(brg)}) · Ευθεία απόσταση ${dist.toFixed(1)} χλμ${typeof isAbsolute === 'boolean' && !isAbsolute ? ' · Μαγνητικός αισθητήρας' : ''}. (Ενδεικτική κατεύθυνση — δεν αποτελεί μονοπάτι.)`;
+            }
+            drawCompassTargetLine(target);
         }
 
         ensureMapFilterBar();
@@ -1045,10 +1197,57 @@
         if (compassSel && placesData.length) {
             placesData.forEach((p) => compassSel.append(new Option(p.name, p.id)));
             compassSel.value = focusedPlaceId || 'summit';
-            compassSel.addEventListener('change', () => updateCompass());
+            compassSel.addEventListener('change', () => updateCompass(), { signal: locAbort.signal });
         }
         const planUnsub = window.AthosPlan?.subscribe(() => updateLocationView(false)) || null;
         window.addEventListener('athos:account-changed', () => updateLocationView(false), { signal: locAbort.signal });
+
+        mapCompassToggleBtn?.addEventListener('click', () => {
+            if (!mapCompassMiniCard) return;
+            const willOpen = mapCompassMiniCard.hidden;
+            mapCompassMiniCard.hidden = !willOpen;
+            mapCompassToggleBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            mapCompassToggleBtn.classList.toggle('is-active', willOpen);
+            updateCompass();
+        }, { signal: locAbort.signal });
+
+        function resetMapToNorth() {
+            currentHeading = 0;
+            headingMode = compassActive ? headingMode : 'manual';
+            autoRotateMap = false;
+            if (compassManualRange) compassManualRange.value = '0';
+            if (compassRotateMapBtn) {
+                compassRotateMapBtn.setAttribute('aria-pressed', 'false');
+                compassRotateMapBtn.classList.remove('is-active');
+                compassRotateMapBtn.textContent = 'Περιστροφή χάρτη: Ανενεργή';
+            }
+            updateCompass(0);
+        }
+
+        compassResetNorthBtn?.addEventListener('click', resetMapToNorth, { signal: locAbort.signal });
+        compassResetNorthMainBtn?.addEventListener('click', resetMapToNorth, { signal: locAbort.signal });
+
+        compassRotateMapBtn?.addEventListener('click', () => {
+            autoRotateMap = !autoRotateMap;
+            compassRotateMapBtn.setAttribute('aria-pressed', autoRotateMap ? 'true' : 'false');
+            compassRotateMapBtn.classList.toggle('is-active', autoRotateMap);
+            compassRotateMapBtn.textContent = autoRotateMap ? 'Περιστροφή χάρτη: Ενεργή' : 'Περιστροφή χάρτη: Ανενεργή';
+            applyMapRotation(currentHeading);
+        }, { signal: locAbort.signal });
+
+        compassPickMapBtn?.addEventListener('click', () => {
+            pickTargetMode = !pickTargetMode;
+            compassPickMapBtn.setAttribute('aria-pressed', pickTargetMode ? 'true' : 'false');
+            compassPickMapBtn.classList.toggle('is-active', pickTargetMode);
+            compassPickMapBtn.textContent = pickTargetMode ? 'Πατήστε στον χάρτη για προορισμό…' : 'Επιλογή σημείου στον χάρτη';
+        }, { signal: locAbort.signal });
+
+        compassManualRange?.addEventListener('input', () => {
+            if (compassActive) stopCompass();
+            headingMode = 'manual';
+            sensorAccuracy = null;
+            updateCompass(Number(compassManualRange.value));
+        }, { signal: locAbort.signal });
 
         regionSel?.addEventListener('change', () => {
             const hit = PRESETS[regionSel.value];
@@ -1057,7 +1256,20 @@
                 followGpsView = false;
                 updateLocationView(true);
             }
-        });
+        }, { signal: locAbort.signal });
+
+        function captureGpsMotion(coords) {
+            if (!coords) return;
+            if (typeof coords.speed === 'number' && Number.isFinite(coords.speed) && coords.speed >= 0) {
+                gpsSpeedKmh = coords.speed * 3.6;
+            }
+            if (typeof coords.heading === 'number' && Number.isFinite(coords.heading) && !Number.isNaN(coords.heading)) {
+                gpsMoveHeading = coords.heading;
+            } else if (prevGpsCoord && haversineKm(prevGpsCoord.lat, prevGpsCoord.lon, coords.latitude, coords.longitude) >= 0.008) {
+                gpsMoveHeading = bearingDeg(prevGpsCoord.lat, prevGpsCoord.lon, coords.latitude, coords.longitude);
+            }
+            prevGpsCoord = { lat: coords.latitude, lon: coords.longitude };
+        }
 
         gpsBtn?.addEventListener('click', () => {
             if (!('geolocation' in navigator)) {
@@ -1067,6 +1279,7 @@
             if (statusEl) statusEl.textContent = 'Ανάγνωση θέσης GPS (μόνο τοπικά στη συσκευή)…';
             navigator.geolocation.getCurrentPosition(
                 (pos) => {
+                    captureGpsMotion(pos.coords);
                     activePos = {
                         lat: pos.coords.latitude,
                         lon: pos.coords.longitude,
@@ -1081,15 +1294,16 @@
                 (err) => {
                     if (statusEl) statusEl.textContent = `Η θέση GPS δεν αποκτήθηκε (${err.message || 'άρνηση άδειας'}). Χρησιμοποιήστε την επιλογή πόλης/περιοχής.`;
                 },
-                { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
             );
-        });
+        }, { signal: locAbort.signal });
 
         walkStartBtn?.addEventListener('click', async () => {
             if ('geolocation' in navigator && watchId === null) {
                 followGpsView = true;
                 watchId = navigator.geolocation.watchPosition(
                     (pos) => {
+                        captureGpsMotion(pos.coords);
                         activePos = {
                             lat: pos.coords.latitude,
                             lon: pos.coords.longitude,
@@ -1110,7 +1324,7 @@
             if ('wakeLock' in navigator) {
                 try { wakeLockRef = await navigator.wakeLock.request('screen'); } catch (e) {}
             }
-        });
+        }, { signal: locAbort.signal });
 
         function stopCompass() {
             if (compassHandler) {
@@ -1119,7 +1333,7 @@
                 compassHandler = null;
             }
             compassActive = false;
-            if (compassSensorBtn) compassSensorBtn.textContent = 'Ενεργοποίηση Αισθητήρα Πυξίδας';
+            if (compassSensorBtn) compassSensorBtn.textContent = 'Ενεργοποίηση Αισθητήρων';
         }
 
         function stopWalkingSession() {
@@ -1135,7 +1349,7 @@
             if (walkStartBtn) walkStartBtn.disabled = false;
             if (walkStopBtn) walkStopBtn.disabled = true;
         }
-        walkStopBtn?.addEventListener('click', stopWalkingSession);
+        walkStopBtn?.addEventListener('click', stopWalkingSession, { signal: locAbort.signal });
         wakeLockBtn?.addEventListener('click', async () => {
             if (wakeLockRef) {
                 await wakeLockRef.release().catch(() => {});
@@ -1151,38 +1365,56 @@
                     wakeLockBtn.textContent = 'Οθόνη ενεργή ✓ (πατήστε για λήξη)';
                 } catch (e) {}
             }
-        });
+        }, { signal: locAbort.signal });
         window.addEventListener('pagehide', () => {
             stopWalkingSession();
             stopCompass();
             removeSunsetBanner();
         }, { signal: locAbort.signal });
 
-        // Single Named Compass Listener Toggle (no duplicate listeners)
+        // Single Named Compass Listener Toggle (Android absolute, iOS webkitCompassHeading + permission, PC manual fallback)
         compassSensorBtn?.addEventListener('click', async () => {
             if (compassActive) {
                 stopCompass();
+                headingMode = 'manual';
+                updateCompass();
+                return;
+            }
+            if (typeof window.DeviceOrientationEvent === 'undefined') {
+                if (compassAccuracyNote) compassAccuracyNote.textContent = 'Χωρίς αισθητήρα προσανατολισμού — χρησιμοποιήστε τον χειροκίνητο έλεγχο';
                 return;
             }
             try {
-                if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                if (typeof DeviceOrientationEvent.requestPermission === 'function') {
                     const perm = await DeviceOrientationEvent.requestPermission();
-                    if (perm !== 'granted') return;
+                    if (perm !== 'granted') {
+                        if (compassAccuracyNote) compassAccuracyNote.textContent = 'Απορρίφθηκε η άδεια αισθητήρων';
+                        return;
+                    }
                 }
+                let gotAbsolute = false;
                 compassHandler = (ev) => {
-                    const h = typeof ev.webkitCompassHeading === 'number'
+                    const hasWebkit = typeof ev.webkitCompassHeading === 'number' && Number.isFinite(ev.webkitCompassHeading);
+                    const isAbs = ev.type === 'deviceorientationabsolute' || ev.absolute === true;
+                    if (isAbs) gotAbsolute = true;
+                    if (!hasWebkit && !isAbs && gotAbsolute) return;
+                    const h = hasWebkit
                         ? ev.webkitCompassHeading
-                        : (typeof ev.alpha === 'number' ? (360 - ev.alpha) % 360 : null);
+                        : (typeof ev.alpha === 'number' && Number.isFinite(ev.alpha) ? (360 - ev.alpha) % 360 : null);
                     if (h !== null && Number.isFinite(h)) {
-                        updateCompass(h, typeof ev.webkitCompassHeading === 'number' || ev.absolute === true);
+                        headingMode = hasWebkit ? 'magnetic' : (isAbs ? 'absolute' : 'magnetic');
+                        sensorAccuracy = typeof ev.webkitCompassAccuracy === 'number' ? ev.webkitCompassAccuracy : null;
+                        updateCompass(h, hasWebkit || isAbs);
                     }
                 };
                 window.addEventListener('deviceorientationabsolute', compassHandler, { passive: true });
                 window.addEventListener('deviceorientation', compassHandler, { passive: true });
                 compassActive = true;
-                compassSensorBtn.textContent = 'Διακοπή Αισθητήρα Πυξίδας';
-            } catch (e) {}
-        });
+                compassSensorBtn.textContent = 'Διακοπή Αισθητήρων';
+            } catch (e) {
+                if (compassAccuracyNote) compassAccuracyNote.textContent = 'Αδυναμία πρόσβασης στους αισθητήρες (απαιτείται HTTPS)';
+            }
+        }, { signal: locAbort.signal });
 
         // Bounded Overpass Orthodox Church Finder (Safe DOM, Favorites, AbortController)
         churchSearchBtn?.addEventListener('click', async () => {

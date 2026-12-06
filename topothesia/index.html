@@ -95,28 +95,95 @@
         <div class="planner-card" style="margin-top:1.5rem">
             <h2 class="section-title" style="font-size:1.3rem">Διαδραστικός Χάρτης Αγίου Όρους &amp; Προσωπικές Σημάνσεις</h2>
             <p class="live-note">Μονές Άθωνα (Πορφυρό), Θέλω να επισκεφθώ (Χρυσό), Έχω επισκεφθεί (Πράσινο) — απαιτείται σύνδεση με Google· μένουν τοπικά στη συσκευή σας (και οι ιδιωτικές σημειώσεις χάρτη παραμένουν αυστηρά τοπικές ακόμα και με συγχρονισμό cloud). <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">&copy; OpenStreetMap</a>.</p>
-            <div id="athosLeafletMap" class="leaflet-map-box" role="region" aria-label="Διαδραστικός χάρτης Αγίου Όρους" style="margin-top:0.75rem"></div>
+            <div class="map-compass-stage" id="mapCompassStage" style="margin-top:0.75rem">
+                <div class="map-rotator" id="mapRotator">
+                    <div id="athosLeafletMap" class="leaflet-map-box" role="region" aria-label="Διαδραστικός χάρτης Αγίου Όρους"></div>
+                </div>
+                <div class="map-hud-corner" id="mapCompassHud">
+                    <div class="map-hud-buttons">
+                        <button type="button" class="control-btn map-hud-btn" id="mapCompassToggleBtn" aria-expanded="false" aria-controls="mapCompassMiniCard">Πυξίδα</button>
+                        <button type="button" class="control-btn map-hud-btn" id="compassResetNorthBtn" title="Επαναφορά χάρτη στον Βορρά (0°)" aria-label="Επαναφορά χάρτη στον Βορρά">Β ↑ 0°</button>
+                    </div>
+                    <div class="map-compass-mini" id="mapCompassMiniCard" hidden>
+                        <svg viewBox="0 0 100 100" width="76" height="76" aria-hidden="true">
+                            <circle cx="50" cy="50" r="44" fill="#17130f" stroke="#d4b36c" stroke-width="2"/>
+                            <g id="hudCompassRing" style="transform-origin:50px 50px">
+                                <text x="50" y="15" text-anchor="middle" fill="#e56b6f" font-size="11" font-weight="700">Β</text>
+                                <text x="86" y="54" text-anchor="middle" fill="#c6b79c" font-size="9">Α</text>
+                                <text x="50" y="91" text-anchor="middle" fill="#c6b79c" font-size="9">Ν</text>
+                                <text x="14" y="54" text-anchor="middle" fill="#c6b79c" font-size="9">Δ</text>
+                                <polygon points="50,20 54,48 50,43 46,48" fill="#b93842"/>
+                                <polygon points="50,80 54,52 50,57 46,52" fill="#8b7d65"/>
+                            </g>
+                            <g id="hudCompassDestArrow" style="transform-origin:50px 50px">
+                                <polygon points="50,22 55,46 50,41 45,46" fill="#d4b36c"/>
+                            </g>
+                            <circle cx="50" cy="50" r="3.5" fill="#f2e8d4"/>
+                        </svg>
+                        <div class="map-compass-mini-meta">
+                            <strong id="hudCompassHeading">0° Βόρεια</strong>
+                            <span id="hudCompassDest">Επιλέξτε προορισμό</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <div class="content-grid" style="margin-top:1.5rem">
-            <div class="planner-card">
-                <h2 class="section-title" style="font-size:1.25rem">Ψηφιακή Πυξίδα &amp; Κατεύθυνση</h2>
+            <div class="planner-card" id="compassPanelCard">
+                <h2 class="section-title" style="font-size:1.25rem">Ψηφιακή Πυξίδα, GPS &amp; Προσανατολισμός Χάρτη</h2>
                 <div class="bm-form-row" style="margin-top:0.5rem">
                     <label for="compassTargetSel" class="sr-only">Προορισμός πυξίδας</label>
                     <select id="compassTargetSel" class="cal-select"></select>
-                    <button type="button" class="control-btn" id="compassSensorBtn">Ενεργοποίηση Αισθητήρα Πυξίδας</button>
+                    <button type="button" class="control-btn" id="compassSensorBtn">Ενεργοποίηση Αισθητήρων</button>
                 </div>
-                <div class="compass-rose" aria-hidden="true">
-                    <svg viewBox="0 0 100 100" width="96" height="96">
-                        <circle cx="50" cy="50" r="44" fill="#17130f" stroke="#d4b36c" stroke-width="2"/>
-                        <text x="50" y="16" text-anchor="middle" fill="#e0ca92" font-size="10">Β</text>
-                        <g id="compassNeedle" style="transform-origin:50px 50px">
-                            <polygon points="50,18 55,50 50,45 45,50" fill="#b93842"/>
-                            <polygon points="50,82 55,50 50,55 45,50" fill="#c6b79c"/>
-                        </g>
-                    </svg>
+                <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.45rem">
+                    <button type="button" class="control-btn mini-save-btn" id="compassPickMapBtn" aria-pressed="false">Επιλογή σημείου στον χάρτη</button>
+                    <button type="button" class="control-btn mini-save-btn" id="compassRotateMapBtn" aria-pressed="false">Περιστροφή χάρτη: Ανενεργή</button>
+                    <button type="button" class="control-btn mini-save-btn" id="compassResetNorthMainBtn">Επαναφορά στον Βορρά</button>
                 </div>
-                <p class="live-note" id="compassOutput" role="status"></p>
+                <div class="compass-panel-layout">
+                    <div class="compass-rose" aria-hidden="true">
+                        <svg id="compassRoseSvg" viewBox="0 0 120 120" width="136" height="136">
+                            <circle cx="60" cy="60" r="54" fill="#17130f" stroke="#d4b36c" stroke-width="2"/>
+                            <circle cx="60" cy="60" r="42" fill="none" stroke="rgba(212,179,108,0.22)" stroke-width="1"/>
+                            <polygon points="60,3 64,11 56,11" fill="#e0ca92"/>
+                            <g id="compassDialRing" style="transform-origin:60px 60px">
+                                <text x="60" y="21" text-anchor="middle" fill="#e56b6f" font-size="11" font-weight="700">Β</text>
+                                <text x="87" y="32" text-anchor="middle" fill="#c6b79c" font-size="7.5">ΒΑ</text>
+                                <text x="102" y="63" text-anchor="middle" fill="#e0ca92" font-size="10">Α</text>
+                                <text x="87" y="92" text-anchor="middle" fill="#c6b79c" font-size="7.5">ΝΑ</text>
+                                <text x="60" y="105" text-anchor="middle" fill="#e0ca92" font-size="10">Ν</text>
+                                <text x="33" y="92" text-anchor="middle" fill="#c6b79c" font-size="7.5">ΝΔ</text>
+                                <text x="18" y="63" text-anchor="middle" fill="#e0ca92" font-size="10">Δ</text>
+                                <text x="33" y="32" text-anchor="middle" fill="#c6b79c" font-size="7.5">ΒΔ</text>
+                                <polygon points="60,26 64,58 60,52 56,58" fill="#b93842"/>
+                                <polygon points="60,94 64,62 60,68 56,62" fill="#8b7d65"/>
+                            </g>
+                            <g id="compassMoveArrow" style="transform-origin:60px 60px" hidden>
+                                <line x1="60" y1="60" x2="60" y2="27" stroke="#60a5fa" stroke-width="2" stroke-dasharray="3,2"/>
+                                <polygon points="60,22 63.5,30 56.5,30" fill="#60a5fa"/>
+                            </g>
+                            <g id="compassNeedle" style="transform-origin:60px 60px">
+                                <polygon points="60,24 65,60 60,53 55,60" fill="#d4b36c"/>
+                            </g>
+                            <circle cx="60" cy="60" r="4.5" fill="#f2e8d4" stroke="#17130f" stroke-width="1"/>
+                        </svg>
+                    </div>
+                    <div class="compass-readout-col">
+                        <div class="compass-degree-badge" id="compassDegreeBadge" aria-live="polite">0° Βόρεια</div>
+                        <p class="live-note" id="compassOutput" role="status"></p>
+                        <div class="compass-meta-grid">
+                            <div class="compass-meta-item"><span class="compass-meta-k">Αναφορά Βορρά</span><strong id="compassNorthType">Χειροκίνητη / Προεπιλογή</strong></div>
+                            <div class="compass-meta-item"><span class="compass-meta-k">Ακρίβεια &amp; Βαθμονόμηση</span><strong id="compassAccuracyNote">Αναμονή αισθητήρα</strong></div>
+                            <div class="compass-meta-item"><span class="compass-meta-k">Κατεύθυνση Κίνησης (GPS)</span><strong id="compassMovementNote">Αναμονή κίνησης GPS</strong></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="compass-slider-row">
+                    <label for="compassManualRange" class="muted-sub">Χειροκίνητη προσομοίωση προσανατολισμού (Υπολογιστής · 0°–359°):</label>
+                    <input type="range" id="compassManualRange" min="0" max="359" value="0" aria-label="Χειροκίνητος προσανατολισμός σε μοίρες">
+                </div>
             </div>
 
             <div class="planner-card">
