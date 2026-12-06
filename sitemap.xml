@@ -411,12 +411,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://fyleas.github.io/widgets/</loc>
-    <lastmod>2026-12-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://fyleas.github.io/syntages/</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>

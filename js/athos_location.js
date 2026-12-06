@@ -1606,7 +1606,7 @@
             if (extAbort.church) extAbort.church.abort();
             extAbort.church = new AbortController();
 
-            if (churchStatus) churchStatus.textContent = `Αναζήτηση Ορθοδόξων ναών εντός ${radM / 1000} χλμ (OpenStreetMap — αποστολή στρογγυλεμένων συντεταγμένων χωρίς cookies)…`;
+            if (churchStatus) churchStatus.textContent = `Αναζήτηση Ορθοδόξων ναών εντός ${radM / 1000} χλμ…`;
             if (churchList) churchList.replaceChildren();
 
             const query = `[out:json][timeout:18];nwr(around:${radM},${capLat.toFixed(4)},${capLon.toFixed(4)})["amenity"="place_of_worship"]["religion"="christian"]["denomination"~"^(orthodox|greek_orthodox)$"];out center 30;`;
@@ -1646,11 +1646,11 @@
                 const shown = rows.slice(0, 20);
                 if (churchStatus) {
                     if (!rows.length) {
-                        churchStatus.textContent = 'Δεν καταγράφηκαν ορθόδοξοι ναοί (denomination=orthodox / greek_orthodox) σε αυτή την ακτίνα.';
+                        churchStatus.textContent = 'Δεν καταγράφηκαν ορθόδοξοι ναοί σε αυτή την ακτίνα.';
                     } else if (rows.length > shown.length) {
-                        churchStatus.textContent = `Βρέθηκαν ${rows.length} ορθόδοξοι ναοί από OpenStreetMap — εμφάνιση των ${shown.length} πλησιέστερων (ODbL — η κάλυψη ενδέχεται να είναι ελλιπής ανά περιοχή).`;
+                        churchStatus.textContent = `Βρέθηκαν ${rows.length} ορθόδοξοι ναοί — εμφάνιση των ${shown.length} πλησιέστερων.`;
                     } else {
-                        churchStatus.textContent = `Βρέθηκαν ${shown.length} ορθόδοξοι ναοί από OpenStreetMap (ODbL — η κάλυψη ενδέχεται να είναι ελλιπής ανά περιοχή).`;
+                        churchStatus.textContent = `Βρέθηκαν ${shown.length} ορθόδοξοι ναοί.`;
                     }
                 }
                 if (churchesLayer) churchesLayer.clearLayers();
@@ -1663,7 +1663,7 @@
                             .bindPopup(buildChurchPopupEl(r));
                     }
                     const card = createEl('article', 'hub-card');
-                    card.append(createEl('span', 'hub-card-kicker', `${r.dist.toFixed(1)} χλμ · OpenStreetMap`));
+                    card.append(createEl('span', 'hub-card-kicker', `${r.dist.toFixed(1)} χλμ`));
                     card.append(createEl('h3', '', r.name));
                     if (r.addr) card.append(createEl('p', 'muted-sub', r.addr));
                     const cRow = createEl('div', 'icon-toolbar');
@@ -1697,7 +1697,7 @@
                 });
             } catch (err) {
                 if (err?.name === 'AbortError') return;
-                if (churchStatus) churchStatus.textContent = 'Η υπηρεσία Overpass API είναι προσωρινά απασχολημένη — χρησιμοποιήστε τους επίσημους καταλόγους παρακάτω.';
+                if (churchStatus) churchStatus.textContent = 'Η αναζήτηση δεν είναι προσωρινά διαθέσιμη — χρησιμοποιήστε τους επίσημους καταλόγους παρακάτω.';
             }
         });
 
@@ -1800,7 +1800,7 @@
             if (extAbort.weather) extAbort.weather.abort();
             extAbort.weather = new AbortController();
 
-            weatherGeoOut.textContent = 'Ανάκτηση πρόγνωσης Open-Meteo (στρογγυλεμένες συντεταγμένες χωρίς cookies/λογαριασμό)…';
+            weatherGeoOut.textContent = 'Ανάκτηση πρόγνωσης καιρού…';
             try {
                 const url = `https://api.open-meteo.com/v1/forecast?latitude=${rLat}&longitude=${rLon}&current=temperature_2m,wind_speed_10m&daily=temperature_2m_min,temperature_2m_max,precipitation_probability_max&timezone=auto&forecast_days=1`;
                 const res = await fetch(url, { signal: extAbort.weather.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
@@ -1810,7 +1810,7 @@
                 if (!Number.isFinite(d?.current?.temperature_2m)) throw new Error('Invalid forecast');
                 const elevTxt = Number.isFinite(d.elevation) ? ` · υψ. ~${Math.round(d.elevation)} μ.` : '';
                 const rainTxt = d.daily?.precipitation_probability_max?.[0] ?? '—';
-                weatherGeoOut.textContent = `Open-Meteo (${capPos.label}, ${rLat}°/${rLon}°${elevTxt}): ${d.current.temperature_2m} °C, Άνεμος ${d.current.wind_speed_10m ?? '—'} km/h, Πιθ. βροχής ${rainTxt}%.`;
+                weatherGeoOut.textContent = `Τοπικός καιρός (${capPos.label}${elevTxt}): ${d.current.temperature_2m} °C, Άνεμος ${d.current.wind_speed_10m ?? '—'} km/h, Πιθ. βροχής ${rainTxt}%.`;
             } catch (e) {
                 if (e?.name === 'AbortError' || locAbort.signal.aborted) return;
                 weatherGeoOut.textContent = 'Η πρόγνωση καιρού δεν είναι προσωρινά διαθέσιμη.';
@@ -1826,7 +1826,7 @@
             if (extAbort.wiki) extAbort.wiki.abort();
             extAbort.wiki = new AbortController();
 
-            wikiOut.replaceChildren(createEl('p', 'live-note', 'Αναζήτηση τοπικών ιστορικών/γεωγραφικών λημμάτων στη Wikipedia…'));
+            wikiOut.replaceChildren(createEl('p', 'live-note', 'Αναζήτηση ιστορικών/γεωγραφικών στοιχείων περιοχής…'));
             try {
                 const u = `https://el.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${capPos.lat.toFixed(4)}|${capPos.lon.toFixed(4)}&gsradius=10000&gslimit=8&format=json&origin=*`;
                 const r = await fetch(u, { signal: extAbort.wiki.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
@@ -1842,7 +1842,7 @@
                 }
                 list.forEach((it) => {
                     const card = createEl('article', 'hub-card');
-                    card.append(createEl('span', 'hub-card-kicker', `Τοπικό λήμμα Wikipedia · ${(it.dist / 1000).toFixed(1)} χλμ`));
+                    card.append(createEl('span', 'hub-card-kicker', `Σημείο περιοχής · ${(it.dist / 1000).toFixed(1)} χλμ`));
                     const h3 = document.createElement('h3');
                     const a = createEl('a', '', it.title);
                     a.href = `https://el.wikipedia.org/?curid=${it.pageid}`;
@@ -1854,7 +1854,7 @@
                 });
             } catch (e) {
                 if (e?.name === 'AbortError') return;
-                wikiOut.replaceChildren(createEl('p', 'live-note', 'Η αναζήτηση Wikimedia δεν είναι προσωρινά διαθέσιμη.'));
+                wikiOut.replaceChildren(createEl('p', 'live-note', 'Η αναζήτηση περιοχής δεν είναι προσωρινά διαθέσιμη.'));
             }
         });
 
@@ -2133,7 +2133,7 @@
                     return;
                 }
 
-                oppStatus.textContent = `Βρέθηκαν ${display.length} ευκαιρίες στην ακτίνα ${radiusKm} χλμ (ενδεικτικές αποστάσεις σε ευθεία γραμμή).${overpassFailed ? ' (Το Overpass OSM δεν ανταποκρίθηκε — εμφανίζονται τα τοπικά σημεία.)' : ''}`;
+                oppStatus.textContent = `Βρέθηκαν ${display.length} ευκαιρίες στην ακτίνα ${radiusKm} χλμ (ενδεικτικές αποστάσεις σε ευθεία γραμμή).`;
 
                 display.forEach(({ place, hasFeastToday, feastName, saintEdge, fitsBudget, roundTripMin, access, isOverpass }) => {
                     const card = createEl('article', 'hub-card');

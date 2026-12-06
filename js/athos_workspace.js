@@ -2298,7 +2298,7 @@
                 if (cityAbort) cityAbort.abort();
                 cityAbort = new AbortController();
                 wsCityAbort = cityAbort;
-                out.replaceChildren(createEl('p', 'live-note', `Αναζήτηση πόλης «${q}» (Open-Meteo Geocoding)…`));
+                out.replaceChildren(createEl('p', 'live-note', `Αναζήτηση πόλης «${q}»…`));
                 try {
                     const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=el&format=json`;
                     const res = await fetch(url, { signal: cityAbort.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
@@ -2467,14 +2467,14 @@
             if (pwaHost) {
                 const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
                 const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
-                pwaHost.replaceChildren(createEl('h3', 'subsection-heading', 'Εγκατάσταση ως Εφαρμογή Κινητού (PWA)'));
+                pwaHost.replaceChildren(createEl('h3', 'subsection-heading', 'Προσθήκη στην Αρχική Οθόνη Κινητού'));
                 pwaHost.style.marginTop = '0';
                 if (isStandalone) {
-                    pwaHost.append(createEl('p', 'fast-main', 'Η εφαρμογή εκτελείται ήδη ως εγκατεστημένη εφαρμογή (Standalone PWA).'));
+                    pwaHost.append(createEl('p', 'fast-main', 'Χρησιμοποιείτε ήδη την ιστοσελίδα ως εγκατεστημένη εφαρμογή στη συσκευή σας.'));
                 } else if (isIos) {
-                    pwaHost.append(createEl('p', 'live-note', 'Σε iPhone / iPad (Safari): πατήστε το εικονίδιο Κοινοποίησης (Share ↗) στο κάτω μενού και επιλέξτε «Προσθήκη στην Αφετηρία» (Add to Home Screen).'));
+                    pwaHost.append(createEl('p', 'live-note', 'Σε iPhone / iPad (Safari): πατήστε το εικονίδιο Κοινοποίησης (↗) στο κάτω μενού και επιλέξτε «Προσθήκη στην Αφετηρία».'));
                 } else {
-                    const pStatus = createEl('p', 'live-note', 'Σε Android (Chrome / Edge): αν ο browser υποστηρίζει εγκατάσταση PWA, θα εμφανιστεί το κουμπί εγκατάστασης ή επιλέξτε «Εγκατάσταση εφαρμογής» από το μενού ⋮ του browser.');
+                    const pStatus = createEl('p', 'live-note', 'Σε Android: αν η συσκευή υποστηρίζει άμεση εγκατάσταση, θα εμφανιστεί το κουμπί παρακάτω· διαφορετικά επιλέξτε «Προσθήκη στην αρχική οθόνη» από το μενού ⋮.');
                     const instBtn = createEl('button', 'btn-ecclesiastical', 'Εγκατάσταση Εφαρμογής Κινητού');
                     instBtn.type = 'button';
                     instBtn.hidden = true;
@@ -2633,7 +2633,7 @@
             const litCard = createEl('article', 'hub-card');
             litCard.append(createEl('span', 'hub-card-kicker', `Δημόσια Έκδοση · ${cal === 'old' ? 'Παλαιό (Αγιορείτικο)' : 'Νέο (Ελλάδος)'}`));
             litCard.append(createEl('h3', '', saints.length ? saints.slice(0, 2).join(', ') : 'Εορτολόγιο & Συναξάρι Ημέρας'));
-            const fastP = createEl('p', 'muted-sub', 'Ανάκτηση νηστείας ημέρας (OCMA / Orthocal)…');
+            const fastP = createEl('p', 'muted-sub', 'Ανάκτηση νηστείας ημέρας…');
             litCard.append(fastP);
             const litGo = createEl('a', 'hub-card-link', 'Ημερολόγιο & Συνταγές ημέρας →');
             litGo.href = relToRoot(`syntages/index.html?date=${todayK}&calendar=${cal}`);

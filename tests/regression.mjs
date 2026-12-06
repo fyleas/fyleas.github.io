@@ -1097,6 +1097,25 @@ function loadSyncRuntime(opts = {}) {
 
     const epikHtml = fs.readFileSync(path.join(ROOT, 'epikairotita', 'index.html'), 'utf8');
     assert.ok(epikHtml.includes('Ι΄ · Ενημέρωση'), 'epikairotita/index.html must be numbered Ι΄');
+
+    // 19f. Ensure developer-only features & verbose non-ecclesiastical technical source details are absent
+    assert.ok(!fs.existsSync(path.join(ROOT, 'widgets', 'index.html')), 'Developer widgets/index.html page must not exist');
+    const pigesHtml = fs.readFileSync(path.join(ROOT, 'piges', 'index.html'), 'utf8');
+    const aporritoHtml = fs.readFileSync(path.join(ROOT, 'aporrito', 'index.html'), 'utf8');
+    const kairosHtml = fs.readFileSync(path.join(ROOT, 'kairos', 'index.html'), 'utf8');
+    for (const bad of ['data/monasteries.json', 'CC BY 4.0', 'Open-Meteo', 'Orthocal', 'OCMA', 'Crossref', 'pigesHealthBox']) {
+        assert.ok(!pigesHtml.includes(bad), `piges/index.html must not expose ${bad}`);
+    }
+    for (const [label, htmlTxt, banList] of [
+        ['ora-athonos', oraHtml, ['github.com/mourner/suncalc', 'SunCalc 1.9.0']],
+        ['kairos', kairosHtml, ['Open-Meteo', 'CC BY 4.0']],
+        ['evangelio', evgHtml, ['Ancient Greek WordNet', 'Perseids/Perseus']],
+        ['aporrito', aporritoHtml, ['GitHub Pages', 'IndexedDB', 'Open-Meteo', 'Overpass OSM', 'fyleas4']]
+    ]) {
+        for (const bad of banList) {
+            assert.ok(!htmlTxt.includes(bad), `${label}/index.html must not expose ${bad}`);
+        }
+    }
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');

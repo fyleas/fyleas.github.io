@@ -929,7 +929,7 @@
             const todayKey = ctx.athensDateKey(new Date());
             const diff = ctx.diffCivilDays(todayKey, arrival);
             if (diff > 14 || diff < -1) {
-                liveWeatherResult = { ok: false, message: 'Η πρόγνωση Open-Meteo καλύπτει έως 14 ημέρες από σήμερα.' };
+                liveWeatherResult = { ok: false, message: 'Η πρόγνωση καλύπτει έως 14 ημέρες από σήμερα.' };
                 render();
                 return;
             }
@@ -966,7 +966,7 @@
                 };
             } catch (err) {
                 if (!signal.aborted) {
-                    liveWeatherResult = { ok: false, message: 'Αδυναμία ανάκτησης πρόγνωσης Open-Meteo (ελέγξτε τη σύνδεση).' };
+                    liveWeatherResult = { ok: false, message: 'Αδυναμία ανάκτησης πρόγνωσης καιρού (ελέγξτε τη σύνδεση).' };
                 }
             } finally {
                 weatherLoading = false;
@@ -1073,7 +1073,7 @@
             // --- Optional Live Weather Check for Trip ---
             const wxBar = createEl('div', 'hero-cta-row');
             wxBar.style.cssText = 'justify-content:flex-start;margin-top:0.65rem';
-            const wxBtn = createEl('button', 'control-btn', weatherLoading ? 'Έλεγχος Open-Meteo…' : 'Έλεγχος Καιρού & Ανέμων Ταξιδιού');
+            const wxBtn = createEl('button', 'control-btn', weatherLoading ? 'Έλεγχος καιρού…' : 'Έλεγχος Καιρού & Ανέμων Ταξιδιού');
             wxBtn.type = 'button';
             wxBtn.disabled = weatherLoading;
             wxBtn.addEventListener('click', fetchTripWeather);
@@ -1083,7 +1083,7 @@
                 const wxBox = createEl('div', 'hub-card');
                 wxBox.style.cssText = 'margin-top:0.45rem;padding:0.65rem 0.8rem';
                 if (liveWeatherResult.ok) {
-                    const hdr = createEl('strong', '', `Πρόγνωση Open-Meteo (${liveWeatherResult.fetchedAt}): ${liveWeatherResult.summaries.join(' · ') || '—'}`);
+                    const hdr = createEl('strong', '', `Πρόγνωση καιρού (${liveWeatherResult.fetchedAt}): ${liveWeatherResult.summaries.join(' · ') || '—'}`);
                     wxBox.append(hdr);
                     if (liveWeatherResult.warnings.length) {
                         liveWeatherResult.warnings.forEach((w) => {

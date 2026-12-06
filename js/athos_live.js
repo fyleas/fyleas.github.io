@@ -1549,7 +1549,7 @@
                             const det = createEl('details', 'reading-detail');
                             det.style.marginTop = '0.5rem';
                             const sum = document.createElement('summary');
-                            sum.textContent = `Στοιχεία πηγής Orthocal (στα αγγλικά · ${rawEn.length})`;
+                            sum.textContent = `Αναλυτικά λειτουργικά στοιχεία (στα αγγλικά · ${rawEn.length})`;
                             det.append(sum);
                             const enUl = createEl('ul', 'saints-list');
                             enUl.lang = 'en';
@@ -1578,7 +1578,7 @@
                     ? 'παλαιότερο αποθηκευμένο αντίγραφο'
                     : result.entry.cached ? 'αποθηκευμένα δεδομένα' : 'ζωντανή ανάκτηση';
                 const stamp = new Date(result.entry.at).toLocaleString('el-GR', { timeZone: TZ });
-                sourceBox.textContent = `Πηγές: Ελληνικό Εορτολόγιο & Orthocal (όχι επίσημο αγιορείτικο τυπικό) · ${statusTxt} · ${stamp}`;
+                sourceBox.textContent = `Ενδεικτική προβολή (όχι επίσημο αγιορείτικο τυπικό) · ${statusTxt} · ${stamp}`;
             }
 
             const firstGrSaint = saintsList?.querySelector('li')?.textContent || `Εορτολόγιο (${calendarKind === 'old' ? 'Παλαιό' : 'Νέο'})`;
@@ -1650,12 +1650,12 @@
                 fastBox.append(createEl('p', 'fast-abstain', `Μοναχοί (πηγή): ${fastings.levels[row.fasting_monks_index] || 'Δεν παρέχεται'}`));
             }
             if (saintsList) {
-                const noteLi = createEl('li', '', 'Η εφεδρική πηγή OCMA δεν παρέχει πλήρη ελληνικό κατάλογο Αγίων για αυτή την ημέρα.');
+                const noteLi = createEl('li', '', 'Για αυτή την ημέρα προβάλλεται μόνο ο κανόνας νηστείας.');
                 noteLi.lang = 'el';
                 saintsList.append(noteLi);
             }
             if (sourceBox) {
-                sourceBox.textContent = `Εφεδρική πηγή: OCMA (όχι επίσημο αγιορείτικο τυπικό)${result.entry.stale ? ' · παλαιότερο αποθηκευμένο αρχείο' : ''}`;
+                sourceBox.textContent = `Ενδεικτική προβολή νηστείας (όχι επίσημο αγιορείτικο τυπικό)${result.entry.stale ? ' · παλαιότερο αρχείο' : ''}`;
             }
         }
     }
@@ -1902,7 +1902,7 @@
                 const res = await fetchPointWeather(WEATHER_POINTS[0], false);
                 const d = res.value;
                 const rain = d.daily?.precipitation_probability_max?.[0];
-                homeStrip.textContent = `Καρυές: ${d.current.temperature_2m} °C · Άνεμος ${d.current.wind_speed_10m} km/h · Πιθανότητα βροχής ${rain ?? '—'}% (πρόγνωση Open-Meteo, ενημέρωση ${d.current.time.replace('T', ' ')})`;
+                homeStrip.textContent = `Καρυές: ${d.current.temperature_2m} °C · Άνεμος ${d.current.wind_speed_10m} km/h · Πιθανότητα βροχής ${rain ?? '—'}% (ενημέρωση ${d.current.time.replace('T', ' ')})`;
             } catch (e) {
                 homeStrip.textContent = 'Η πρόγνωση καιρού δεν είναι προσωρινά διαθέσιμη.';
             }
@@ -1966,7 +1966,7 @@
                         placeOut.append(createEl('p', 'live-note', 'Παλαιότερη πρόγνωση — ελέγξτε ξανά όταν είστε online.'));
                         return;
                     }
-                    placeOut.append(createEl('p', 'fast-main', `${pl.name}: ${d.current.temperature_2m} °C · Άνεμος ${d.current.wind_speed_10m} km/h (μοντέλο Open-Meteo ${d.current.time.replace('T', ' ')})`));
+                    placeOut.append(createEl('p', 'fast-main', `${pl.name}: ${d.current.temperature_2m} °C · Άνεμος ${d.current.wind_speed_10m} km/h (ενημέρωση ${d.current.time.replace('T', ' ')})`));
                     if (Array.isArray(d.daily?.time)) {
                         const ul = createEl('ul', 'chronicle-list');
                         d.daily.time.forEach((dk, idx) => {
@@ -2196,7 +2196,7 @@
 
             if (diffStatsEl) {
                 diffStatsEl.textContent = orthoByCivil
-                    ? `Σύγκριση μήνα (Orthocal): ${daysInMonth} ημέρες · διαφορετική ένδειξη νηστείας: ${fastDiffCount} ημέρες · διαφορετική κύρια εορτή: ${feastDiffCount} ημέρες.`
+                    ? `Σύγκριση μήνα: ${daysInMonth} ημέρες · διαφορετική ένδειξη νηστείας: ${fastDiffCount} ημέρες · διαφορετική κύρια εορτή: ${feastDiffCount} ημέρες.`
                     : 'Σύγκριση διαφοράς ημερολογίων προσωρινά μη διαθέσιμη.';
             }
 
@@ -2598,7 +2598,7 @@
                     } else {
                         card.append(createEl('p', 'muted-sub', 'Δεν διατίθενται περικοπές από την πηγή για αυτή την ημερομηνία.'));
                     }
-                    card.append(createEl('p', 'source-line', 'Πηγές: Ελληνικά αναγνώσματα & Patristic Text Archive (CC BY 4.0) · πρωτότυπα αγγλικά κείμενα Orthocal προς έλεγχο.'));
+                    card.append(createEl('p', 'source-line', 'Ενδεικτικά αναγνώσματα & πατερικές παραπομπές ημέρας (βλ. Αποστολική Διακονία).'));
                 } catch (err) {
                     if (!readAbort.signal.aborted) {
                         card.append(createEl('p', 'muted-sub', 'Τα αναγνώσματα δεν είναι διαθέσιμα αυτή τη στιγμή.'));
@@ -3341,7 +3341,7 @@
                         const tMin = weatherDaily.temperature_2m_min[wIdx];
                         const tMax = weatherDaily.temperature_2m_max[wIdx];
                         const pRain = weatherDaily.precipitation_probability_max[wIdx];
-                        card.append(createEl('p', 'muted-sub', `Καιρός (${wxPt.name}): ${tMin}°/${tMax}°C · ${pRain ?? '—'}% βροχή (Open-Meteo)`));
+                        card.append(createEl('p', 'muted-sub', `Καιρός (${wxPt.name}): ${tMin}°/${tMax}°C · ${pRain ?? '—'}% βροχή`));
                     } else {
                         card.append(createEl('p', 'muted-sub', '7ήμερη πρόγνωση καιρού προσωρινά μη διαθέσιμη.'));
                     }
@@ -3911,7 +3911,7 @@
             const sec = createEl('div', 'marine-coast-block');
             sec.style.marginBottom = '0.9rem';
             sec.append(createEl('h3', '', coast.label));
-            sec.append(createEl('p', 'muted-sub', `Μοντέλο υπεράκτιου σημείου Open-Meteo Marine (${Number(d.latitude).toFixed(2)}° Β, ${Number(d.longitude).toFixed(2)}° Α) · δεν αποτελεί μέτρηση λιμένα.`));
+            sec.append(createEl('p', 'muted-sub', `Ενδεικτική πρόγνωση κυματισμού (${Number(d.latitude).toFixed(2)}° Β, ${Number(d.longitude).toFixed(2)}° Α) · δεν αποτελεί μέτρηση λιμένα.`));
             const list = createEl('ul', 'chronicle-list');
             for (let i = 0; i < Math.min(36, d.hourly.time.length); i += 6) {
                 const li = document.createElement('li');
@@ -4096,12 +4096,12 @@
                 card.append(createEl('p', 'live-note', formatPortLine('Ουρανούπολη', u)));
                 card.append(createEl('p', 'live-note', formatPortLine('Δάφνη', df)));
                 if (westWaveMax !== null && westWaveMax !== undefined) {
-                    card.append(createEl('p', 'muted-sub', `Κύμα δυτικής ακτής (Open-Meteo): έως ${westWaveMax} μ.`));
+                    card.append(createEl('p', 'muted-sub', `Κύμα δυτικής ακτής: έως ${westWaveMax} μ.`));
                 }
                 card.append(createEl('p', 'muted-sub', 'Ανατολική ακτή (Ιερισσός–Ανατ. ακτή):'));
                 card.append(createEl('p', 'live-note', formatPortLine('Ιερισσός', ier)));
                 if (eastWaveMax !== null && eastWaveMax !== undefined) {
-                    card.append(createEl('p', 'muted-sub', `Κύμα ανατολικής ακτής (Open-Meteo): έως ${eastWaveMax} μ.`));
+                    card.append(createEl('p', 'muted-sub', `Κύμα ανατολικής ακτής: έως ${eastWaveMax} μ.`));
                 }
                 if (severe) {
                     const coastNote = severeWest && severeEast
@@ -4232,7 +4232,7 @@
             }
             if (bibAbort) bibAbort.abort();
             bibAbort = new AbortController();
-            setText(statusEl, `Αναζήτηση σε Crossref & OpenAlex («${label}»)…`);
+            setText(statusEl, `Αναζήτηση βιβλιογραφίας («${label}»)…`);
             out.replaceChildren();
 
             const crUrl = `https://api.crossref.org/works?query=${encodeURIComponent(cleanQ)}&rows=6&select=DOI,title,author,published,URL,publisher,type`;
@@ -4295,10 +4295,10 @@
                 setText(statusEl, 'Δεν βρέθηκαν καταχωρίσεις για αυτόν τον όρο.');
                 return;
             }
-            setText(statusEl, `Βρέθηκαν ${deduped.length} μοναδικές δημοσιεύσεις (Crossref: ${crCount}, OpenAlex: ${oaCount}).`);
+            setText(statusEl, `Βρέθηκαν ${deduped.length} σχετικές δημοσιεύσεις.`);
             deduped.forEach((it) => {
                 const card = createEl('article', 'hub-card');
-                card.append(createEl('span', 'hub-card-kicker', `${it.src}${it.yr ? ' · ' + it.yr : ''}${it.pub ? ' · ' + it.pub : ''}`));
+                card.append(createEl('span', 'hub-card-kicker', [it.yr, it.pub].filter(Boolean).join(' · ') || 'Βιβλιογραφία'));
                 const h3 = document.createElement('h3');
                 const a = document.createElement('a');
                 a.href = it.url;
@@ -4466,9 +4466,9 @@
             card.append(createEl('span', 'hub-card-kicker', `Ιστορικός Υπολογισμός (1925–2099) · Χωρίς αποθήκευση · ${seasonTxt}`));
             card.append(createEl('h3', '', `${formatGreekDate(civilKey, true)}`));
             card.append(createEl('p', 'countdown-date', `Παλαιό Ιουλιανό (Αγιορείτικο): ${formatGreekDate(oldKey, false)} (η Εκκλησία της Ελλάδος υιοθέτησε το Νέο το 1924)`));
-            card.append(createEl('p', 'muted-sub', `Μνήμες (Νέο): ${eoNew.length ? eoNew.join(', ') : 'Δείτε το πλήρες Συναξάρι/Orthocal'} · (Παλαιό): ${eoOld.length ? eoOld.join(', ') : '—'}`));
+            card.append(createEl('p', 'muted-sub', `Μνήμες (Νέο): ${eoNew.length ? eoNew.join(', ') : 'Δείτε το πλήρες Συναξάρι'} · (Παλαιό): ${eoOld.length ? eoOld.join(', ') : '—'}`));
 
-            const statusLine = createEl('p', 'live-note', 'Έλεγχος νηστείας ημέρας (OCMA / Orthocal)…');
+            const statusLine = createEl('p', 'live-note', 'Έλεγχος νηστείας ημέρας…');
             card.append(statusLine);
 
             const row = createEl('div', 'hero-cta-row');

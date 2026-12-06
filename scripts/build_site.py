@@ -229,7 +229,6 @@ LAZY_SCRIPTS_FOR_PAGE = {
     'syntages/': ['js/athos_growth.js', 'js/athos_calendar.js', 'js/athos_companion.js'],
     'topothesia/': ['js/athos_qr.js', 'js/athos_location.js', 'js/athos_calendar.js', 'js/athos_companion.js'],
     'kartes/': ['js/athos_growth.js', 'js/athos_companion.js'],
-    'widgets/': ['js/athos_growth.js', 'js/athos_companion.js'],
     'en/calendar/': ['js/athos_hub.js', 'js/athos_growth.js', 'js/athos_companion.js'],
     'evangelio/': ['js/athos_parish_gospel.js', 'js/athos_companion.js'],
     'proskynima/': ['js/athos_companion.js', 'js/athos_hub.js', 'js/athos_qr.js'],
@@ -581,8 +580,6 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
                 <a class="footer-util-link" href="{esc(rel(route, 'piges/index.html'))}">{ico_svg('check', 16)}<span>{sources_lbl}</span></a>
                 <a class="footer-util-link" href="{esc(privacy_target)}">{ico_svg('shield', 16)}<span>{privacy_lbl}</span></a>
                 <a class="footer-util-link" href="mailto:fyleas@yahoo.com">{ico_svg('mail', 16)}<span>{contact_lbl}</span></a>
-                <a class="footer-util-link" href="{esc(rel(route, 'feed.xml'))}">{ico_svg('rss', 16)}<span>RSS</span></a>
-                <a class="footer-util-link" href="{esc(rel(route, 'sitemap.xml'))}">{ico_svg('list', 16)}<span>Sitemap</span></a>
                 <a class="footer-util-link" href="{esc(lang_switch_target)}" lang="{lang_switch_attr}">{ico_svg('globe', 16)}<span>{lang_switch_label}</span></a>
             </div>
         </div>
@@ -1988,7 +1985,7 @@ def build():
                 <p class="source-line" data-day-source>Ανάκτηση δεδομένων…</p>
             </article>
         </div>
-        <p class="live-note centered">Το μηνιαίο πλέγμα νηστειών αντλείται από το OCMA API και τα ημερήσια στοιχεία από Orthocal / OCMA. Οι ονομασίες πηγών που δίνονται στα αγγλικά προβάλλονται αυτούσιες με σήμανση και δεν αντικαθιστούν το επίσημο αγιορείτικο τυπικό.</p>
+        <p class="live-note centered">Οι ενδείξεις νηστείας και εορτών προβάλλονται ενδεικτικά για τη διευκόλυνση των προσκυνητών και δεν αντικαθιστούν το επίσημο αγιορείτικο τυπικό κάθε Ιεράς Μονής.</p>
 
         <div class="planner-card" id="namedaySearchBox" style="margin-top:1.75rem">
             <h2 class="section-title" style="font-size:1.35rem">Πότε Γιορτάζει; — Αναζήτηση Ελληνικού Εορτολογίου</h2>
@@ -2063,7 +2060,7 @@ def build():
         </div>
         <div class="content-grid" style="margin-top:1.75rem">
             <div class="content-text">
-                <p>Οι ενδείξεις νηστείας παρουσιάζονται ενημερωτικά με βάση τα γενικά δεδομένα των πηγών (Orthocal &amp; OCMA), διακρίνοντας όπου διατίθεται τον γενικό κανόνα από το μοναχικό τυπικό.</p>
+                <p>Οι ενδείξεις νηστείας παρουσιάζονται ενημερωτικά, διακρίνοντας όπου διατίθεται τον γενικό κανόνα από το μοναχικό τυπικό.</p>
                 <p>Στο Άγιον Όρος, οι επιμέρους καταλύσεις σε εορτές Αγίων, πανηγύρεις Μονών ή ασθενείς ορίζονται πάντοτε κατά το Τυπικό κάθε Ιεράς Μονής. Για κάθε προσωπικό κανόνα νηστείας απευθυνθείτε στον πνευματικό σας.</p>
             </div>
             <aside class="info-card">
@@ -2085,7 +2082,7 @@ def build():
     anagn_route = 'imerologio/anagnosmata/index.html'
     anagn_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Εκκλησιαστικό Ημερολόγιο', 'Ημερήσια Αναγνώσματα & Πατερικές Παραπομπές', 'Αποστολικές και Ευαγγελικές περικοπές ημέρας για Παλαιό και Νέο ημερολόγιο με σύνδεση σε 13.550+ πατερικές παραπομπές PTA.')}
+        {page_intro('Εκκλησιαστικό Ημερολόγιο', 'Ημερήσια Αναγνώσματα & Πατερικές Παραπομπές', 'Αποστολικές και Ευαγγελικές περικοπές ημέρας για Παλαιό και Νέο ημερολόγιο με επιλεγμένες πατερικές παραπομπές.')}
         {shared_date_bar_html(anagn_route)}
         <div class="cal-toolbar" style="justify-content:center">
             <button type="button" class="control-btn" id="readPrevBtn">← Προηγούμενη</button>
@@ -2097,7 +2094,7 @@ def build():
         </div>
         <p class="live-banner-sub" id="readDayHeader"></p>
         <div class="dual-cal-grid" id="readingsContainer" data-pta-base="{esc(rel(anagn_route, 'data/pta/'))}"></div>
-        <p class="live-note centered">Αυτόματη διασύνδεση βιβλικών παραπομπών με το <a href="https://pta.bbaw.de/en/project/data" target="_blank" rel="noopener noreferrer">Πατερικό Αρχείο Κειμένων (PTA, CC BY 4.0)</a>. Επίσημες ελληνικές πηγές αναγνωσμάτων και πρωτότυπου κειμένου: <a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία</a> · <a href="https://onlinechapel.goarch.org/biblegreek/" target="_blank" rel="noopener noreferrer">Πατριαρχικό Κείμενο ΚΔ (GOARCH)</a> · <a href="https://www.ebible.org/find/details.php?id=grcbyz" target="_blank" rel="noopener noreferrer">Πατριαρχική Καινή Διαθήκη 1904 (eBible)</a> · <a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></p>
+        <p class="live-note centered">Επίσημες ελληνικές πηγές αναγνωσμάτων και πρωτότυπου κειμένου: <a href="https://apostoliki-diakonia.gr/eortologio-agion/alfavitiko-eortologio/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία</a> · <a href="https://onlinechapel.goarch.org/biblegreek/" target="_blank" rel="noopener noreferrer">Πατριαρχικό Κείμενο ΚΔ 1904 (GOARCH)</a> · <a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">Ορθόδοξος Συναξαριστής</a></p>
 
         <div class="planner-card" id="reverseReadingsBox" style="margin-top:1.75rem">
             <h2 class="section-title" style="font-size:1.35rem">Πότε Διαβάζεται μια Περικοπή ή Παραβολή; (Αντίστροφη Αναζήτηση)</h2>
@@ -2230,7 +2227,7 @@ def build():
         <div class="editorial-prose" style="margin-top:1.75rem">
             <p>Στις περισσότερες αγιορείτικες Μονές ισχύει η <strong>βυζαντινή ώρα</strong>: η δύση του ηλίου ορίζεται ως <strong>12:00</strong> και η νέα νυχθημερινή μέτρηση αρχίζει από εκεί. Επειδή η ώρα της δύσης μεταβάλλεται εποχικά, η διαφορά από την κοσμική ώρα δεν είναι σταθερή.</p>
             <p>Η <strong>Ιερά Μονή Ιβήρων</strong> ακολουθεί ιδιαίτερο ωρολογιακό σύστημα, όπου ως αφετηρία (12:00 / 00:00) λαμβάνεται η <strong>ανατολή του ηλίου</strong>.</p>
-            <p class="live-note">Ο παρών υπολογισμός εκτελείται τοπικά στον browser μέσω της αστρονομικής βιβλιοθήκης SunCalc 1.9.0 (<a href="https://github.com/mourner/suncalc" target="_blank" rel="noopener noreferrer">github.com/mourner/suncalc</a>). Οι πραγματικές ενδείξεις κάθε Μονής ενδέχεται να διαφέρουν λόγω ορεινού ορίζοντα ή ρύθμισης του πύργου του ρολογιού.</p>
+            <p class="live-note">Οι ενδείξεις υπολογίζονται ενδεικτικά βάσει της αστρονομικής ανατολής και δύσης στον Άθωνα. Οι πραγματικές ώρες κάθε Ιεράς Μονής ενδέχεται να διαφέρουν λόγω ορεινού ορίζοντα ή ιδιαίτερου ωρολογίου.</p>
         </div>
 
         <div class="sim-box" id="byz-simulator">
@@ -2266,7 +2263,7 @@ def build():
         {page_intro('Καιρός Αγίου Όρους', 'Πρόγνωση Καιρού: Καρυές, Δάφνη, Κορυφή Άθωνα', 'Ζωντανή πρόγνωση 7 ημερών για τρία χαρακτηριστικά υψομετρικά σημεία της Αθωνικής Χερσονήσου.')}
         <div class="weather-grid" id="weatherGrid" data-full="true"></div>
         <div class="planner-card" id="kairosPlaceBox" style="margin-top:1.75rem">
-            <h2 class="section-title" style="font-size:1.35rem">Πρόγνωση 7 Ημερών ανά Ιερά Μονή, Σκήτη ή Λιμένα (Open-Meteo)</h2>
+            <h2 class="section-title" style="font-size:1.35rem">Πρόγνωση 7 Ημερών ανά Ιερά Μονή, Σκήτη ή Λιμένα</h2>
             <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.55rem">
                 <label for="kairosPlaceSelect" class="sr-only">Επιλογή Μονής ή Σημείου</label>
                 <select id="kairosPlaceSelect" class="cal-select"></select>
@@ -2275,7 +2272,7 @@ def build():
             <div id="kairosPlaceOut" style="margin-top:0.75rem"></div>
         </div>
         <div class="planner-card" style="margin-top:1.75rem">
-            <h2 class="section-title" style="font-size:1.35rem">Θαλάσσια Πρόγνωση Άθωνα (Open-Meteo Marine)</h2>
+            <h2 class="section-title" style="font-size:1.35rem">Θαλάσσια Πρόγνωση Άθωνα</h2>
             <div id="marineWeatherBox" style="margin-top:0.65rem">Ανάκτηση θαλάσσιας πρόγνωσης…</div>
             <p class="live-note" style="margin-top:0.65rem">Η απόφαση εκτέλεσης δρομολογίων ανήκει αποκλειστικά στις λιμενικές αρχές και τις <a href="https://www.agioreitikes-grammes.com/" target="_blank" rel="noopener noreferrer">Αγιορείτικες Γραμμές</a>.</p>
         </div>
@@ -2284,12 +2281,12 @@ def build():
             <p class="live-note" id="kairosBridgeStatus">Έλεγχος προγραμματισμένων επισκέψεων επόμενων 7 ημερών…</p>
             <div class="hub-grid" id="kairosBridgeGrid" style="margin-top:0.75rem"></div>
         </div>
-        <p class="live-note centered" style="margin-top:1.5rem">Πρόγνωση καιρού από το <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (CC BY 4.0, μη εμπορική χρήση). Δεν αποτελεί επίσημο δελτίο θαλασσίων πλόων Ουρανούπολης–Δάφνης ούτε μετεωρολογικό σταθμό Μονής.</p>
+        <p class="live-note centered" style="margin-top:1.5rem">Ενδεικτική μετεωρολογική πρόγνωση. Δεν αποτελεί επίσημο δελτίο θαλασσίων πλόων Ουρανούπολης–Δάφνης ούτε μετεωρολογικό σταθμό Μονής.</p>
     </div></section>'''
     write_page(
         kairos_route,
         'Καιρός στο Άγιον Όρος',
-        'Πρόγνωση καιρού 7 ημερών για Καρυές, Δάφνη και Κορυφή του Άθωνα μέσω Open-Meteo.',
+        'Πρόγνωση καιρού 7 ημερών για Καρυές, Δάφνη και Κορυφή του Άθωνα.',
         kairos_body,
         group=kairos_route,
         extra_scripts=live_scripts(kairos_route),
@@ -2566,7 +2563,7 @@ def build():
 
         <div class="planner-card">
             <h2 class="section-title" style="font-size:1.3rem">Η Ημέρα που θα Επισκεφθώ τον Άθωνα</h2>
-            <p class="live-note centered">Αυτόματη αντιστοίχιση πολιτικής–παλαιάς ημερομηνίας, ωρών ανατολής/δύσης, νηστείας και εορτών (Orthocal Παλαιό · σελιδοποίηση ανά 14 ημέρες).</p>
+            <p class="live-note centered">Αυτόματη αντιστοίχιση πολιτικής–παλαιάς ημερομηνίας, ωρών ανατολής/δύσης, νηστείας και εορτών (Παλαιό ημερολόγιο · σελιδοποίηση ανά 14 ημέρες).</p>
             <div class="cal-toolbar" id="planPager" style="justify-content:center;margin-top:0.5rem"></div>
             <div class="hub-grid" id="planDailyPreview" style="margin-top:0.85rem"></div>
         </div>
@@ -2759,11 +2756,11 @@ def build():
     viv_route = 'vivliothiki/index.html'
     viv_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Ψηφιακή Βιβλιοθήκη', 'Ελληνικά & Διεθνή Αθωνικά Αρχεία, Χειρόγραφα & Βιβλιογραφία', 'Αξιόπιστοι ψηφιακοί κατάλογοι πολιτιστικής τεκμηρίωσης για το Άγιον Όρος και ζωντανή επιστημονική αναζήτηση Crossref.')}
+        {page_intro('Ψηφιακή Βιβλιοθήκη', 'Ελληνικά & Διεθνή Αθωνικά Αρχεία, Χειρόγραφα & Βιβλιογραφία', 'Αξιόπιστοι ψηφιακοί κατάλογοι πολιτιστικής τεκμηρίωσης για το Άγιον Όρος και αναζήτηση δημοσιεύσεων.')}
 
         <div class="bm-form" id="bibSearchBox" style="margin-bottom:1.5rem">
             <h2 class="section-title" style="font-size:1.3rem">Ζωντανή Αναζήτηση Βιβλιογραφίας</h2>
-            <p class="live-note centered">Ανάκτηση ανοικτών βιβλιογραφικών μεταδεδομένων (τίτλος, συγγραφείς, έτος, DOI) — δεν συνιστά θεολογική έγκριση περιεχομένου.</p>
+            <p class="live-note centered">Αναζήτηση βιβλιογραφικών αναφορών (τίτλος, συγγραφείς, έτος) — δεν συνιστά θεολογική έγκριση περιεχομένου.</p>
             <div class="bm-form-row">
                 <input type="search" id="bibQuery" value="Άγιον Όρος" placeholder="Όρος αναζήτησης (π.χ. Άγιον Όρος, Μεγίστη Λαύρα, Βατοπέδι)...">
                 <button type="button" class="btn-ecclesiastical" id="bibSearchBtn">Αναζήτηση Βιβλιογραφίας</button>
@@ -2824,7 +2821,7 @@ def build():
     write_page(
         viv_route,
         'Ψηφιακή Βιβλιοθήκη & Πολιτιστικά Αρχεία',
-        'Σύνδεση με SearchCulture Η Αθέατη Πολιτεία, Crossref βιβλιογραφία, Library of Congress χειρόγραφα, OpenArchives, Princeton Legacy και Εθνική Βιβλιοθήκη.',
+        'Σύνδεση με SearchCulture Η Αθέατη Πολιτεία, Βιβλιοθήκη του Κογκρέσου (χειρόγραφα Άθωνα), Ανοικτά Ελληνικά Αρχεία, Πρίνστον και Εθνική Βιβλιοθήκη της Ελλάδος.',
         viv_body,
         group=viv_route,
         extra_scripts=live_scripts(viv_route),
@@ -2833,49 +2830,43 @@ def build():
     pig_route = 'piges/index.html'
     pig_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Διαφάνεια & Ακρίβεια', 'Κέντρο Αξιοπιστίας Πηγών & Δεδομένων', 'Κάθε εξωτερικό δεδομένο συνοδεύεται από την πηγή του, το ημερολόγιο που ακολουθεί και τους πραγματικούς περιορισμούς του.')}
+        {page_intro('Εκκλησιαστική Παράδοση', 'Κέντρο Αξιόπιστων Πηγών', 'Οι εκκλησιαστικές, αγιορείτικες και επιστημονικές παραδόσεις στις οποίες βασίζεται το περιεχόμενο της ιστοσελίδας.')}
         <div class="reading-card" style="max-width:900px;text-align:left">
             <ul class="chronicle-list">
-                <li><span>Εορτολόγιο, Αναγνώσματα &amp; Νηστεία</span><span class="chronicle-value">Τοπικό Ελληνικό Εορτολόγιο (ODbL-1.0), Orthocal &amp; OCMA (Παλαιό/Νέο)</span></li>
-                <li><span>Πατερικές Παραπομπές (Καινή Διαθήκη)</span><span class="chronicle-value">Πατερικό Αρχείο Κειμένων (BBAW, CC BY 4.0 · 13.550+ παραπομπές)</span></li>
-                <li><span>Ελληνικός Συναξαριστής Ημέρας</span><span class="chronicle-value">Μέγας Συναξαριστής (synaxarion.gr · απομονωμένο πλαίσιο)</span></li>
-                <li><span>Βυζαντινή &amp; Αγιορείτικη Ώρα</span><span class="chronicle-value">Αστρονομικοί υπολογισμοί SunCalc (40.1583°Β, 24.3267°Α)</span></li>
-                <li><span>Καιρός &amp; Θάλασσα Άθωνα</span><span class="chronicle-value">Μετεωρολογική &amp; Θαλάσσια Πρόγνωση Open-Meteo (CC BY 4.0)</span></li>
-                <li><span>Ακαδημαϊκή Βιβλιογραφία</span><span class="chronicle-value">Βιβλιογραφικό Αρχείο Crossref (ανοικτά μεταδεδομένα DOI)</span></li>
+                <li><span>Διοικητικά &amp; Ιστορικά Στοιχεία Μονών</span><span class="chronicle-value">Ιερά Κοινότης &amp; Ιερά Επιστασία Αγίου Όρους</span></li>
                 <li><span>Αγιορείτικα Τεκμήρια &amp; Προσκυνητάρια</span><span class="chronicle-value">Αθωνική Ψηφιακή Κιβωτός &amp; Αθωνικός Λειμών</span></li>
-                <li><span>Λειτουργικά &amp; Πατριαρχικό Κείμενο</span><span class="chronicle-value">Ψηφιακό Αναλόγιο (Αρχιεπισκοπή Αμερικής) &amp; Πατριαρχική Έκδοση 1904</span></li>
+                <li><span>Αγία Γραφή (Καινή Διαθήκη)</span><span class="chronicle-value">Πατριαρχική Έκδοση Κωνσταντινουπόλεως 1904 (Οικουμενικό Πατριαρχείο / GOARCH)</span></li>
+                <li><span>Εορτολόγιο, Συναξάρι &amp; Αναγνώσματα</span><span class="chronicle-value">Αποστολική Διακονία της Εκκλησίας της Ελλάδος &amp; Μέγας Συναξαριστής</span></li>
+                <li><span>Εκκλησιαστική Επικαιρότητα</span><span class="chronicle-value">Οικουμενικό Πατριαρχείο, Ι.Μ. Βατοπαιδίου, Πεμπτουσία, Πρακτορείο Ορθοδοξία, Διακόνημα</span></li>
+                <li><span>Καιρός, Θάλασσα &amp; Χρόνος</span><span class="chronicle-value">Ενδεικτικοί μετεωρολογικοί και αστρονομικοί υπολογισμοί για την εξυπηρέτηση των προσκυνητών</span></li>
             </ul>
             <p class="fast-main" style="margin-top:1.1rem">Κανόνας Ελληνορθόδοξης Παράδοσης:</p>
-            <p class="live-note">Η ιστοσελίδα ακολουθεί πιστά την Ελληνορθόδοξη και Αγιορείτικη εκκλησιαστική παράδοση (Οικουμενικό Πατριαρχείο, Εκκλησία της Ελλάδος, Ιερά Κοινότης Αγίου Όρους), χρησιμοποιώντας το Πατριαρχικό Κείμενο Καινής Διαθήκης του 1904 και έγκριτες ελληνικές πηγές (Αποστολική Διακονία, Μέγας Συναξαριστής, Ψηφιακό Αναλόγιο GOARCH, Αθωνική Κιβωτός). Αποκλείονται κριτικές/ετερόδοξες εκδόσεις Γραφής και σχισματικές ομάδες.</p>
-            <p class="fast-main" style="margin-top:1.1rem">Ανοικτά αρχεία δεδομένων (Read-Only):</p>
-            <p class="live-note"><a href="{esc(rel(pig_route, 'data/monasteries.json'))}">data/monasteries.json</a> · <a href="{esc(rel(pig_route, 'data/sources.json'))}">data/sources.json</a> · <a href="{esc(rel(pig_route, 'data/relationships.json'))}">data/relationships.json</a> · <a href="{esc(rel(pig_route, 'aporrito/index.html'))}">Πολιτική Απορρήτου</a></p>
-            <p class="live-note" style="margin-top:0.75rem">Τα δυναμικά δεδομένα δεν αντικαθιστούν το ιδιαίτερο Τυπικό κάθε Ιεράς Μονής ούτε την πνευματική καθοδήγηση. Εάν εντοπίσετε απόκλιση ή πρόβλημα φόρτωσης, ειδοποιήστε μας στο <a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a>.</p>
-        </div>
-        <div class="planner-card" id="pigesHealthBox" style="max-width:900px;margin:1.5rem auto 0">
-            <h2 class="section-title" style="font-size:1.3rem">Ζωντανή Κατάσταση Πηγών &amp; Ενημέρωσης (Read-Only)</h2>
-            <p class="live-note" id="pigesFreshnessSummary" role="status">Έλεγχος τοπικών snapshot &amp; διεπαφών…</p>
-            <div class="hub-grid" id="pigesHealthGrid" style="margin-top:0.75rem"></div>
+            <p class="live-note">Η ιστοσελίδα ακολουθεί πιστά την Ελληνορθόδοξη και Αγιορείτικη εκκλησιαστική παράδοση (Οικουμενικό Πατριαρχείο, Εκκλησία της Ελλάδος, Ιερά Κοινότης Αγίου Όρους), χρησιμοποιώντας το Πατριαρχικό Κείμενο Καινής Διαθήκης του 1904 και έγκριτες ελληνικές εκκλησιαστικές πηγές. Αποκλείονται ετερόδοξες εκδόσεις Γραφής και σχισματικές ομάδες.</p>
+            <div class="hero-cta-row" style="justify-content:flex-start;margin-top:1rem">
+                <a href="{esc(rel(pig_route, 'aporrito/index.html'))}" class="btn-ecclesiastical secondary">Πολιτική Απορρήτου &amp; Δεδομένων →</a>
+            </div>
+            <p class="live-note" style="margin-top:0.85rem">Τα στοιχεία δεν αντικαθιστούν το ιδιαίτερο Τυπικό κάθε Ιεράς Μονής ούτε την πνευματική καθοδήγηση. Εάν εντοπίσετε κάποια ανακρίβεια, ενημερώστε μας στο <a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a>.</p>
         </div>
     </div></section>'''
     write_page(
         pig_route,
-        'Κέντρο Αξιοπιστίας Πηγών',
-        'Κατάλογος πηγών, ημερολογιακών παραδόσεων, αδειών, ανοικτών αρχείων δεδομένων και περιορισμών όλων των ζωντανών λειτουργιών.',
+        'Κέντρο Αξιόπιστων Πηγών',
+        'Οι εκκλησιαστικές και αγιορείτικες πηγές της ιστοσελίδας.',
         pig_body,
         group=pig_route,
-        extra_scripts=live_scripts(pig_route, with_news=True),
+        extra_scripts=live_scripts(pig_route),
     )
 
     # 11. ΕΝΙΑΙΑ ΑΝΑΖΗΤΗΣΗ & ΠΕΡΙΕΧΟΜΕΝΑ (anazitisi/index.html)
     an_route = 'anazitisi/index.html'
     an_body = f'''
     <section class="page-section"><div class="wrap" id="unifiedSearchApp">
-        {page_intro('Ενιαία Αναζήτηση', 'Αναζήτηση σε Όλο το Άγιον Όρος', 'Αναζητήστε Ιερές Μονές, Σκήτες, Άγιους & Εορτές, 577 τεκμήρια αρχείου (φωτογραφίες, αγιογραφίες & χάρτες), πνευματικούς λόγους, ειδήσεις και — προαιρετικά — επιστημονικούς καταλόγους.')}
+        {page_intro('Ενιαία Αναζήτηση', 'Αναζήτηση σε Όλο το Άγιον Όρος', 'Αναζητήστε Ιερές Μονές, Σκήτες, Άγιους & Εορτές, 577 τεκμήρια αρχείου (φωτογραφίες, αγιογραφίες & χάρτες), πνευματικούς λόγους και εκκλησιαστικές ειδήσεις.')}
         <div class="bm-form" style="max-width:920px;margin:0 auto 1.25rem">
             <div class="bm-form-row">
                 <label for="unifiedSearchInput" class="sr-only">Ενιαία αναζήτηση</label>
                 <input id="unifiedSearchInput" class="search-input" type="search" placeholder="π.χ. Άγιος Αθανάσιος, Μεγίστη Λαύρα, Βατοπέδι, χάρτες, βίντεο...">
-                <button type="button" class="control-btn" id="unifiedExtBtn">Επέκταση σε Crossref &amp; OpenAlex</button>
+                <button type="button" class="control-btn" id="unifiedExtBtn">Ευρύτερη Βιβλιογραφική Αναζήτηση</button>
             </div>
             <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.65rem">
                 <button type="button" class="control-btn" data-search-cat="all" aria-pressed="true">Όλα</button>
@@ -2941,48 +2932,6 @@ def build():
     </div></section>'''
     write_page(kart_route, 'Κάρτες Ευχών & Εορτών', 'Δημιουργία αγιορείτικων καρτών ευχών και ονομαστικών εορτών σε PNG για Facebook, Viber και WhatsApp.', kart_body, group=kart_route, extra_scripts=live_scripts(kart_route))
 
-    # 11C. ΔΩΡΕΑΝ WIDGETS ΓΙΑ ΙΣΤΟΣΕΛΙΔΕΣ & ΕΝΟΡΙΕΣ (widgets/index.html)
-    wid_route = 'widgets/index.html'
-    wid_body = f'''
-    <section class="page-section"><div class="wrap" id="widgetGenApp">
-        {page_intro('Εργαλεία Διάδοσης', 'Δωρεάν Αγιορείτικα Widgets για Ιστοσελίδες', 'Ενορίες, εκκλησιαστικοί σύλλογοι και ορθόδοξα ιστολόγια μπορούν να ενσωματώσουν δωρεάν το ζωντανό Βυζαντινό Ρολόι και το Διπλό Εορτολόγιο χωρίς διαφημίσεις ή παρακολούθηση χρηστών.')}
-        <div class="content-grid">
-            <div class="bm-form">
-                <h2 class="section-title" style="font-size:1.25rem">Παραμετροποίηση Widget</h2>
-                <div class="bm-form-row">
-                    <label for="wgKind" class="sr-only">Είδος widget</label>
-                    <select id="wgKind" class="cal-select">
-                        <option value="clock">Βυζαντινή &amp; Αγιορείτικη Ώρα (SunCalc)</option>
-                        <option value="day">Διπλό Ημερολόγιο &amp; Εορτολόγιο Ημέρας</option>
-                    </select>
-                    <label for="wgTheme" class="sr-only">Εμφάνιση</label>
-                    <select id="wgTheme" class="cal-select">
-                        <option value="dark">Κατανυκτικό (Σκούρο &amp; Χρυσό)</option>
-                        <option value="light">Περγαμηνή (Ανοικτόχρωμο)</option>
-                    </select>
-                    <label for="wgCal" class="sr-only">Ημερολόγιο</label>
-                    <select id="wgCal" class="cal-select">
-                        <option value="both">Παλαιό &amp; Νέο μαζί</option>
-                        <option value="old">Μόνο Παλαιό (Αγιορείτικο)</option>
-                        <option value="new">Μόνο Νέο (Ελλάδος)</option>
-                    </select>
-                </div>
-                <label for="wgCodeOut" class="muted-sub" style="display:block;margin-top:0.85rem">Κώδικας HTML (iframe):</label>
-                <textarea id="wgCodeOut" rows="4" readonly class="search-input" style="width:100%;font-family:monospace;font-size:0.84rem;margin-top:0.35rem"></textarea>
-                <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.65rem">
-                    <button type="button" class="btn-ecclesiastical" id="wgCopyBtn">Αντιγραφή Κώδικα iframe</button>
-                </div>
-                <p class="live-note" id="wgStatus" role="status" style="margin-top:0.45rem"></p>
-                <p class="muted-sub" style="margin-top:0.65rem">Δωρεάν χρήση με τη διακριτική παραπομπή στο Αγιορείτικο Προσκύνημα (fyleas.github.io). Μηδενικά cookies, χωρίς αυτόματη αναπαραγωγή ήχου.</p>
-            </div>
-            <div class="info-card">
-                <h3>Ζωντανή Προεπισκόπηση</h3>
-                <iframe id="wgPreviewFrame" title="Προεπισκόπηση Widget" width="100%" height="190" loading="lazy" style="border:1px solid #d4b36c;border-radius:8px;margin-top:0.65rem"></iframe>
-            </div>
-        </div>
-    </div></section>'''
-    write_page(wid_route, 'Δωρεάν Αγιορείτικα Widgets', 'Ενσωματώστε δωρεάν το Βυζαντινό Ρολόι και το Διπλό Ορθόδοξο Εορτολόγιο στην ιστοσελίδα ή την ενορία σας.', wid_body, group=wid_route, extra_scripts=live_scripts(wid_route))
-
     # 11D. ΑΓΙΟΡΕΙΤΙΚΕΣ ΝΗΣΤΗΣΙΜΕΣ ΣΥΝΤΑΓΕΣ & ΕΒΔΟΜΑΔΙΑΙΟΣ ΣΧΕΔΙΑΣΤΗΣ (syntages/index.html)
     syn_rec_route = 'syntages/index.html'
     recipes_data = [
@@ -3012,7 +2961,7 @@ def build():
     )
     syn_rec_body = f'''
     <section class="page-section"><div class="wrap" id="recipesApp">
-        {page_intro('Μοναστηριακή Τράπεζα', 'Αγιορείτικες Νηστίσιμες Συνταγές & Σχεδιαστής Γευμάτων', 'Πραγματική σύνδεση με το ημερήσιο νηστειολόγιο (Orthocal / OCMA), φίλτρα υλικών/χρόνου/μερίδων, εβδομαδιαίο πρόγραμμα & αυτόματη λίστα αγορών.')}
+        {page_intro('Μοναστηριακή Τράπεζα', 'Αγιορείτικες Νηστίσιμες Συνταγές & Σχεδιαστής Γευμάτων', 'Σύνδεση με το ημερήσιο νηστειολόγιο, φίλτρα υλικών/χρόνου/μερίδων, εβδομαδιαίο πρόγραμμα & αυτόματη λίστα αγορών.')}
         {shared_date_bar_html(syn_rec_route)}
         <p class="live-note centered" id="recipeTodayStatus" role="status"></p>
         <div class="cal-toolbar" style="justify-content:center;margin:0.85rem 0 1.25rem">
@@ -3031,7 +2980,7 @@ def build():
             <p class="live-note">Δείτε περισσότερες παραδοσιακές συνταγές στο προτεινόμενο κανάλι YouTube <a href="https://www.youtube.com/channel/UCY6oQxh7578n48t-5lR2e1w" target="_blank" rel="noopener noreferrer">Αγιορείτικες Συνταγές →</a> (εξωτερικός σύνδεσμος).</p>
         </div>
     </div></section>'''
-    write_page(syn_rec_route, 'Αγιορείτικες Νηστίσιμες Συνταγές & Σχεδιαστής Γευμάτων', 'Έξυπνος σχεδιαστής νηστίσιμων γευμάτων συνδεδεμένος με το Ορθόδοξο νηστειολόγιο (Orthocal/OCMA), φίλτρα υλικών και λίστα αγορών.', syn_rec_body, group=syn_rec_route, extra_scripts=live_scripts(syn_rec_route))
+    write_page(syn_rec_route, 'Αγιορείτικες Νηστίσιμες Συνταγές & Σχεδιαστής Γευμάτων', 'Έξυπνος σχεδιαστής νηστίσιμων γευμάτων συνδεδεμένος με το Ορθόδοξο νηστειολόγιο, φίλτρα υλικών και λίστα αγορών.', syn_rec_body, group=syn_rec_route, extra_scripts=live_scripts(syn_rec_route))
 
     # 11E. ENGLISH COMPANION PAGES (/en/, /en/monasteries/, /en/pilgrim-guide/, /en/byzantine-time/)
     en_home_route = 'en/index.html'
@@ -3066,7 +3015,7 @@ def build():
             <article class="hub-card">
                 <span class="hub-card-kicker">Privacy &amp; Data</span>
                 <h2><a href="{esc(rel(en_home_route, 'en/privacy/index.html'))}">Privacy Policy &amp; Optional Sync</a></h2>
-                <p>No tracking analytics, local-first storage by default, explicit consent for optional Firebase Spark sync, and full deletion.</p>
+                <p>No tracking analytics, device-first storage by default, explicit consent for optional account sync, and full deletion.</p>
                 <a class="hub-card-link" href="{esc(rel(en_home_route, 'en/privacy/index.html'))}">Read Policy →</a>
             </article>
             <article class="hub-card">
@@ -3128,7 +3077,7 @@ def build():
     en_time_route = 'en/byzantine-time/index.html'
     en_time_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Athonite Timekeeping', 'Live Byzantine Time on Mount Athos', 'Local solar sunset calculation at Mount Athos (40.1583°N, 24.3267°E) via SunCalc.')}
+        {page_intro('Athonite Timekeeping', 'Live Byzantine Time on Mount Athos', 'Astronomical sunset and sunrise calculation at Mount Athos.')}
         <div class="clocks-grid">
             <article class="clock-card">
                 <p class="hero-kicker">Civil Time</p>
@@ -3177,15 +3126,15 @@ def build():
     en_priv_route = 'en/privacy/index.html'
     en_priv_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Data Protection & Transparency', 'Privacy Policy — Agioritiko Proskynima', 'Local-first static website with optional Google/Firebase Spark sync, zero advertising, and zero behavioral analytics.')}
+        {page_intro('Data Protection & Transparency', 'Privacy Policy — Agioritiko Proskynima', 'Private, ad-free pilgrimage companion where personal notes remain on your own device.')}
         <div class="reading-card" style="max-width:900px;text-align:left">
             <ul class="chronicle-list">
                 <li><span>Data Controller</span><span class="chronicle-value">Agioritiko Proskynima (<a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a>)</span></li>
-                <li><span>Analytics &amp; Ad Trackers</span><span class="chronicle-value">None (0 analytics scripts, 0 ad networks, 0 third-party ad cookies)</span></li>
-                <li><span>Default Guest Mode</span><span class="chronicle-value">Everything stays locally in your browser storage; public content works without registration</span></li>
-                <li><span>Strictly Local-Only Data</span><span class="chronicle-value">Family feasts, private map &amp; calendar event notes, bookmark notes, raw GPS coordinates &amp; GPX tracks, study planner, pantry ingredients, feast preparation checklists, pilgrimage readiness notes, parish <code>.ics</code> schedules, and offline pack metadata never upload</span></li>
-                <li><span>Optional Cloud Sync</span><span class="chronicle-value">Only signed-in Google users who explicitly enable sync consent (GDPR Art. 6(1)(a) &amp; 9(2)(a)) sync the 7 fixed documents (<code>preferences</code>, <code>bookmarks</code>, <code>follows</code>, <code>collections</code>, <code>reading</code>, <code>trips</code>, <code>calendar</code>) in Cloud Firestore (<code>fyleas4</code>), without private notes or GPS history</span></li>
-                <li><span>Your Rights</span><span class="chronicle-value">Selective category sync, instant local &amp; cloud wipe, and instant account deletion</span></li>
+                <li><span>Analytics &amp; Ads</span><span class="chronicle-value">None — no advertisements and no visitor tracking</span></li>
+                <li><span>Guest Mode</span><span class="chronicle-value">All public pages, calendars, maps, and weather work freely without registration</span></li>
+                <li><span>Strictly On Your Device</span><span class="chronicle-value">Byzantine Notebook, personal notes, family feast reminders, saved routes, and pilgrimage readiness checklists always stay exclusively on your device</span></li>
+                <li><span>Optional Account Sync</span><span class="chronicle-value">Signed-in users (Google or Email) may optionally choose to sync bookmarks, followed monasteries, reading position, and pilgrimage dates across devices</span></li>
+                <li><span>Your Rights</span><span class="chronicle-value">Full control to edit, clear synced data, or permanently delete your account at any time</span></li>
             </ul>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:1.15rem">
                 <a href="{esc(rel(en_priv_route, 'proskynitari/index.html#privacy'))}" class="btn-ecclesiastical">Manage Data &amp; Privacy →</a>
@@ -3193,28 +3142,25 @@ def build():
             </div>
         </div>
     </div></section>'''
-    write_page(en_priv_route, 'Privacy Policy & Data Controls', 'Privacy policy detailing local-first browser storage, zero tracking analytics, and optional opt-in Firebase Spark sync.', en_priv_body, group=en_home_route, parent=(en_home_route, 'English Overview'), lang='en')
+    write_page(en_priv_route, 'Privacy Policy & Data Controls', 'Privacy policy detailing device-first storage, zero tracking, and optional account synchronization.', en_priv_body, group=en_home_route, parent=(en_home_route, 'English Overview'), lang='en')
 
     priv_route = 'aporrito/index.html'
     priv_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Διαφάνεια & Προστασία Δεδομένων', 'Πολιτική Απορρήτου & Όροι Χρήσης Δεδομένων', 'Πλήρης ανάλυση τοπικής αποθήκευσης, προαιρετικού συγχρονισμού Google Firebase Spark, νομικών βάσεων GDPR (Άρθρα 6 & 9) και δικαιωμάτων ελέγχου & διαγραφής.')}
+        {page_intro('Διαφάνεια & Προστασία Δεδομένων', 'Πολιτική Απορρήτου & Προσωπικών Δεδομένων', 'Πώς προστατεύονται τα προσωπικά σας στοιχεία, οι σημειώσεις σας και οι επιλογές λογαριασμού.')}
         <div class="reading-card" style="max-width:920px;text-align:left">
-            <h2 class="section-title" style="font-size:1.3rem">1. Υπεύθυνος Επεξεργασίας &amp; Αρχή Ελαχιστοποίησης</h2>
-            <p class="live-note">Υπεύθυνος επεξεργασίας είναι η προσκυνηματική συντροφιά <strong>«Αγιορείτικο Προσκύνημα»</strong> (<a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a>). Ο ιστότοπος λειτουργεί πρωτίστως ως στατική εφαρμογή (GitHub Pages) χωρίς διαφημίσεις, χωρίς εμπορικά trackers και χωρίς υποχρεωτική εγγραφή. Όλο το δημόσιο εκκλησιαστικό και αγιορείτικο υλικό είναι προσβάσιμο χωρίς λογαριασμό.</p>
-            <h2 class="section-title" style="font-size:1.3rem;margin-top:1.25rem">2. Τι παραμένει ΑΥΣΤΗΡΑ τοπικά στον browser σας</h2>
+            <h2 class="section-title" style="font-size:1.3rem">1. Σεβασμός στην Ιδιωτικότητα του Προσκυνητή</h2>
+            <p class="live-note">Υπεύθυνος επεξεργασίας είναι η προσκυνηματική συντροφιά <strong>«Αγιορείτικο Προσκύνημα»</strong> (<a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a>). Ο ιστότοπος λειτουργεί χωρίς διαφημίσεις, χωρίς εμπορική παρακολούθηση και χωρίς υποχρεωτική εγγραφή. Όλο το δημόσιο εκκλησιαστικό και αγιορείτικο περιεχόμενο είναι ελεύθερα προσβάσιμο σε όλους.</p>
+            <h2 class="section-title" style="font-size:1.3rem;margin-top:1.25rem">2. Τι παραμένει ΑΥΣΤΗΡΑ στη συσκευή σας</h2>
             <ul class="chronicle-list" style="margin-top:0.5rem">
-                <li><span>Εορτές οικείων &amp; Ιδιωτικές σημειώσεις</span><span class="chronicle-value">Οι εορτές οικείων, οι ιδιωτικές σημειώσεις χάρτη, ημερολογίου/εκδηλώσεων και σελιδοδεικτών αποθηκεύονται μόνο στο browser storage σας — ΔΕΝ αποστέλλονται ποτέ στο Firebase</span></li>
-                <li><span>Συντεταγμένες GPS &amp; Διαδρομές GPX</span><span class="chronicle-value">Χρησιμοποιούνται τοπικά για απόσταση/πυξίδα και οι διαδρομές GPX παραμένουν στη συσκευή σας χωρίς αποστολή σε διακομιστή</span></li>
-                <li><span>Μελέτη, Τροφοθήκη &amp; Λίστες Προετοιμασίας</span><span class="chronicle-value">Το πρόγραμμα μελέτης, τα υλικά τροφοθήκης, οι λίστες προετοιμασίας εορτών και οι σημειώσεις ετοιμότητας προσκυνήματος τηρούνται αυστηρά τοπικά</span></li>
-                <li><span>Ενοριακά <code>.ics</code> &amp; Πακέτο Offline</span><span class="chronicle-value">Τα τοπικά προγράμματα ενοριών (<code>.ics</code>), τα μεταδεδομένα πακέτου Offline (IndexedDB &amp; Service Worker) και ο έλεγχος ημερομηνιών (1925–2099) παραμένουν τοπικά με άμεση εκκαθάριση</span></li>
+                <li><span>Βυζαντινό Σημειωματάριο &amp; Ιδιωτικές Σημειώσεις</span><span class="chronicle-value">Το Βυζαντινό Σημειωματάριο, οι εορτές οικείων και οι προσωπικές σημειώσεις σας αποθηκεύονται μόνο στη δική σας συσκευή</span></li>
+                <li><span>Τοποθεσία &amp; Προσωπικές Διαδρομές</span><span class="chronicle-value">Οι συντεταγμένες GPS χρησιμοποιούνται τοπικά μόνο κατόπιν επιλογής σας για αποστάσεις και πυξίδα, χωρίς αποθήκευση ιστορικού</span></li>
+                <li><span>Μελέτη, Τροφοθήκη &amp; Προετοιμασία</span><span class="chronicle-value">Οι λίστες προετοιμασίας, τα υλικά νηστείας και οι ημερομηνίες προσκυνήματος φυλάσσονται τοπικά</span></li>
             </ul>
-            <h2 class="section-title" style="font-size:1.3rem;margin-top:1.25rem">3. Προαιρετικός Συγχρονισμός &amp; Νομική Βάση (GDPR Άρθρα 6 &amp; 9)</h2>
-            <p class="live-note">Δεδομένου ότι οι επιλογές εορτολογίου, μονών, ημερολογιακών υπενθυμίσεων ή πνευματικής ανάγνωσης δύνανται να αποκαλύπτουν θρησκευτικές πεποιθήσεις (ειδική κατηγορία δεδομένων κατά το Άρθρο 9 παρ. 1 GDPR), ο συγχρονισμός στο cloud <strong>δεν ενεργοποιείται ποτέ από προεπιλογή</strong>. Πραγματοποιείται <strong>αποκλειστικά</strong> για συνδεδεμένους χρήστες Google που ενεργοποιούν ρητά τη συγκατάθεση συγχρονισμού (Άρθρο 6 παρ. 1 στοιχ. α΄ και Άρθρο 9 παρ. 2 στοιχ. α΄ GDPR) και αφορά μόνο τα 7 σταθερά έγγραφα (<code>preferences</code>, <code>bookmarks</code>, <code>follows</code>, <code>collections</code>, <code>reading</code>, <code>trips</code>, <code>calendar</code>) στο Cloud Firestore (<code>fyleas4</code>), χωρίς ιδιωτικές σημειώσεις ή ιστορικό GPS, στο <a href="{esc(rel(priv_route, 'proskynitari/index.html#privacy'))}">Προσκυνητάρι μου</a>.</p>
-            <h2 class="section-title" style="font-size:1.3rem;margin-top:1.25rem">4. Εκτελούντες Επεξεργασία, Διαβιβάσεις &amp; Εξωτερικά Αιτήματα</h2>
-            <p class="live-note">Κατά τη σύνδεση/συγχρονισμό χρησιμοποιούνται οι υπηρεσίες <strong>Google Firebase Authentication &amp; Cloud Firestore (Spark, project fyleas4)</strong> υπό τους όρους τυποποιημένων συμβατικών ρητρών (SCCs) της Google. Τα προαιρετικά δημόσια αιτήματα πρόγνωσης/βιβλιογραφίας/ναών (Open-Meteo, Overpass OSM, Orthocal, OCMA, Crossref, OpenAlex) εκτελούνται απευθείας από τον browser χωρίς αναγνωριστικά χρήστη ή προσωπικές σημειώσεις.</p>
-            <h2 class="section-title" style="font-size:1.3rem;margin-top:1.25rem">5. Χρόνος Διατήρησης &amp; Δικαιώματά σας</h2>
-            <p class="live-note">Τα τοπικά δεδομένα παραμένουν μέχρι να τα διαγράψετε από τον browser ή το Προσκυνητάρι. Τα δεδομένα cloud (εφόσον συγχρονίστηκαν) διατηρούνται έως ότου χρησιμοποιήσετε το κουμπί <strong>«Διαγραφή Cloud Δεδομένων»</strong> ή <strong>«Οριστική Διαγραφή Λογαριασμού»</strong> (με επαναπιστοποίηση Google και επαλήθευση διαγραφής από το Firestore).</p>
+            <h2 class="section-title" style="font-size:1.3rem;margin-top:1.25rem">3. Λογαριασμός &amp; Προαιρετικός Συγχρονισμός</h2>
+            <p class="live-note">Η σύνδεση (μέσω Google ή προσωπικού Email &amp; κωδικού) προσφέρει προσωπικό χώρο προσκυνήματος ανά χρήστη. Ο συγχρονισμός επιλεγμένων κατηγοριών (όπως αγαπημένες Μονές, εορτές, σελιδοδείκτες και σχέδιο επίσκεψης) σε άλλες συσκευές σας γίνεται <strong>μόνο εφόσον δώσετε ρητή συγκατάθεση</strong> στο <a href="{esc(rel(priv_route, 'proskynitari/index.html#privacy'))}">Προσκυνητάρι μου</a>.</p>
+            <h2 class="section-title" style="font-size:1.3rem;margin-top:1.25rem">4. Δικαιώματα &amp; Οριστική Διαγραφή</h2>
+            <p class="live-note">Μπορείτε ανά πάσα στιγμή να απενεργοποιήσετε τον συγχρονισμό, να διαγράψετε τα συγχρονισμένα δεδομένα ή να ζητήσετε <strong>«Οριστική Διαγραφή Λογαριασμού»</strong> μέσα από το Προσκυνητάρι σας, καθώς και να επικοινωνήσετε μαζί μας στο <a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a>.</p>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:1.25rem">
                 <a href="{esc(rel(priv_route, 'proskynitari/index.html#privacy'))}" class="btn-ecclesiastical">Διαχείριση Δεδομένων &amp; Διαγραφή →</a>
                 <a href="{esc(rel(priv_route, 'piges/index.html'))}" class="btn-ecclesiastical secondary">Πηγές Αξιοπιστίας</a>
@@ -3222,7 +3168,7 @@ def build():
             </div>
         </div>
     </div></section>'''
-    write_page(priv_route, 'Πολιτική Απορρήτου & Δεδομένων', 'Πολιτική απορρήτου GDPR, τοπική αποθήκευση, προαιρετικός συγχρονισμός Google Firebase Spark, ιδιωτικότητα και οριστική διαγραφή.', priv_body, group=priv_route)
+    write_page(priv_route, 'Πολιτική Απορρήτου & Δεδομένων', 'Πολιτική προστασίας προσωπικών δεδομένων, τοπικής αποθήκευσης, προαιρετικού συγχρονισμού και δικαιωμάτων διαγραφής.', priv_body, group=priv_route)
 
     # 11F. ΤΟ ΠΡΟΣΚΥΝΗΤΑΡΙ ΜΟΥ — ΠΡΟΣΩΠΙΚΟΣ ΧΩΡΟΣ & ΠΡΟΑΙΡΕΤΙΚΟΣ ΣΥΓΧΡΟΝΙΣΜΟΣ FIREBASE (proskynitari/index.html)
     wsp_route = 'proskynitari/index.html'
@@ -3240,7 +3186,7 @@ def build():
                 <button type="button" class="btn-ecclesiastical" id="wsLoginBtn">Σύνδεση / Εγγραφή (Google ή Email)</button>
                 <button type="button" class="control-btn" id="wsLogoutBtn" hidden>Αποσύνδεση</button>
                 <button type="button" class="control-btn" id="wsSyncNowBtn">Συγχρονισμός Τώρα</button>
-                <label class="news-source-chk"><input type="checkbox" id="wsSyncConsent"><span>Επιτρέπω αυτόματο συγχρονισμό των επιλεγμένων κατηγοριών μου στο Cloud Firestore (ανά λογαριασμό)</span></label>
+                <label class="news-source-chk"><input type="checkbox" id="wsSyncConsent"><span>Επιτρέπω αυτόματο συγχρονισμό των επιλεγμένων κατηγοριών μου μεταξύ συσκευών (ανά λογαριασμό)</span></label>
                 <label class="news-source-chk"><input type="checkbox" id="wsSharedDevice"><span>Κοινόχρηστη συσκευή (αποσύνδεση &amp; εκκαθάριση συνεδρίας κατά την έξοδο)</span></label>
             </div>
             <p class="live-note" style="margin-top:0.45rem"><a href="{esc(rel(wsp_route, 'aporrito/index.html'))}">Διαβάστε αναλυτικά την Πολιτική Απορρήτου &amp; Δεδομένων (GDPR) →</a></p>
@@ -3272,7 +3218,7 @@ def build():
             </div>
             <p class="live-note" id="wsProfCityStatus" style="margin-top:0.45rem"></p>
             <div class="bm-form-row" style="margin-top:0.5rem">
-                <input type="search" id="wsCityQuery" class="search-input" placeholder="Αναζήτηση άλλης πόλης (Open-Meteo Geocoding, π.χ. Πάτρα, Paris)..." style="max-width:340px">
+                <input type="search" id="wsCityQuery" class="search-input" placeholder="Αναζήτηση άλλης πόλης (π.χ. Πάτρα, Καβάλα)..." style="max-width:340px">
                 <button type="button" class="control-btn" id="wsCitySearchBtn">Αναζήτηση Πόλης</button>
             </div>
             <div class="hero-cta-row" id="wsCityResults" style="justify-content:flex-start;margin-top:0.4rem"></div>
@@ -3289,7 +3235,7 @@ def build():
             <p class="fast-main" id="wsProfVisitSummary" style="margin-top:0.85rem"></p>
             <hr style="border:none;border-top:1px solid var(--color-border);margin:0.85rem 0">
             <h3 class="subsection-heading" style="margin-top:0">Εορτές Οικείων &amp; Φίλων (Αυστηρά Τοπικά στον Browser)</h3>
-            <p class="live-note">Δεν αποστέλλονται ποτέ στο Firebase cloud — τηρούνται μόνο τοπικά με δυνατότητα προσθήκης στο ημερολόγιο κινητού.</p>
+            <p class="live-note">Τηρούνται αποκλειστικά στη συσκευή σας με δυνατότητα προσθήκης στο ημερολόγιο κινητού.</p>
             <div class="bm-form-row" style="margin-top:0.5rem">
                 <input type="text" id="wsFamFeastLabel" placeholder="Ονομασία / Υπενθύμιση (π.χ. Εορτή πατέρα)" maxlength="60">
                 <input type="text" id="wsFamFeastMmdd" placeholder="ΜΜ-ΗΗ (π.χ. 10-26)" maxlength="5">
@@ -3305,7 +3251,7 @@ def build():
 
         <div class="planner-card" id="wsDailyEditionCard" style="margin-top:1.5rem">
             <h2 class="section-title" style="font-size:1.35rem">Η Ημέρα μου (Ενοποιημένη Καθημερινή Έκδοση)</h2>
-            <p class="live-note">Συγκεντρώνει τη σημερινή (ή επιλεγμένη) ημερομηνία, Αγίους, νηστεία, συνταγές ημέρας, προσωπικές εορτές/καταχωρίσεις, ενοριακές ακολουθίες `.ics` και ουρά ανάγνωσης χωρίς μεταφορά ιδιωτικών σημειώσεων εκτός συσκευής.</p>
+            <p class="live-note">Συγκεντρώνει τη σημερινή (ή επιλεγμένη) ημερομηνία, Αγίους, νηστεία, συνταγές ημέρας, προσωπικές εορτές/καταχωρίσεις, ενοριακές ακολουθίες και ουρά ανάγνωσης χωρίς μεταφορά ιδιωτικών σημειώσεων εκτός συσκευής.</p>
             <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.65rem">
                 <span class="muted-sub">Ουρά μελέτης:</span>
                 <button type="button" class="control-btn" data-daily-queue="5" aria-pressed="true">5 λεπτά (ενδ.)</button>
@@ -3535,20 +3481,20 @@ def build():
 
         <div class="planner-card" id="privacy" style="margin-top:1.5rem">
             <h2 class="section-title" style="font-size:1.3rem">Ιδιωτικότητα &amp; Διαχείριση Λογαριασμού</h2>
-            <p class="live-note">Οι προσωπικές σας σημειώσεις τηρούνται μόνο τοπικά στον browser σας. Όλο το περιεχόμενο του ιστοτόπου παραμένει δημόσιο χωρίς εγγραφή. Υπεύθυνος επεξεργασίας: Προσκυνηματική Συντροφιά «Αγιορείτικο Προσκύνημα» (<a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a>) · Εκτελών (προαιρετικά μόνο κατόπιν σύνδεσης): Google Firebase Auth &amp; Cloud Firestore Spark (`fyleas4`). Δείτε την <a href="{esc(rel(wsp_route, 'aporrito/index.html'))}">Πολιτική Απορρήτου</a>. Έχετε δικαίωμα διόρθωσης και οριστικής διαγραφής ανά πάσα στιγμή.</p>
+            <p class="live-note">Οι προσωπικές σας σημειώσεις και το Βυζαντινό Σημειωματάριο τηρούνται αποκλειστικά στη συσκευή σας. Όλο το περιεχόμενο του ιστοτόπου παραμένει δημόσιο χωρίς εγγραφή. Δείτε την <a href="{esc(rel(wsp_route, 'aporrito/index.html'))}">Πολιτική Απορρήτου</a>. Έχετε δικαίωμα διόρθωσης και οριστικής διαγραφής ανά πάσα στιγμή.</p>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.85rem">
                 <button type="button" class="control-btn" id="wsDeleteCloudBtn" hidden>Διαγραφή Cloud Δεδομένων</button>
                 <button type="button" class="control-btn" id="wsDeleteAccountBtn" hidden>Οριστική Διαγραφή Λογαριασμού</button>
             </div>
         </div>
     </div></section>'''
-    write_page(wsp_route, 'Το Προσκυνητάρι μου (Προσωπικός Χώρος)', 'Προσωπικό ψηφιακό προσκυνητάρι: αγαπημένες εορτές, συλλογές, παρακολούθηση Μονών, προτιμήσεις και προαιρετικός συγχρονισμός Firebase.', wsp_body, group=wsp_route, extra_scripts=live_scripts(wsp_route, with_news=True, with_search=True))
+    write_page(wsp_route, 'Το Προσκυνητάρι μου (Προσωπικός Χώρος)', 'Προσωπικό ψηφιακό προσκυνητάρι: Βυζαντινό Σημειωματάριο, αγαπημένες εορτές, συλλογές, παρακολούθηση Μονών και προαιρετικός συγχρονισμός λογαριασμού.', wsp_body, group=wsp_route, extra_scripts=live_scripts(wsp_route, with_news=True, with_search=True))
 
-    # 11G. ΤΟΠΟΘΕΣΙΑ, ΧΑΡΤΗΣ, ΝΑΟΙ ΚΟΝΤΑ ΜΟΥ, ΠΥΞΙΔΑ & GPX (topothesia/index.html)
+    # 11G. ΤΟΠΟΘΕΣΙΑ, ΧΑΡΤΗΣ, ΝΑΟΙ ΚΟΝΤΑ ΜΟΥ, ΠΥΞΙΔΑ & ΔΙΑΔΡΟΜΕΣ (topothesia/index.html)
     top_route = 'topothesia/index.html'
     top_body = f'''
     <section class="page-section"><div class="wrap" id="locationApp">
-        {page_intro('Γεωγραφία & Περιήγηση', 'Τοποθεσία, Διαδραστικός Χάρτης & Ναοί Κοντά μου', 'Προαιρετική αναγνώριση περιοχής (χωρίς αποστολή GPS στον server), διαδραστικός χάρτης Άθωνα, αναζήτηση Ορθοδόξων Ναών (Overpass OSM), ψηφιακή πυξίδα & GPX.')}
+        {page_intro('Γεωγραφία & Περιήγηση', 'Τοποθεσία, Διαδραστικός Χάρτης & Ναοί Κοντά μου', 'Προαιρετική αναγνώριση περιοχής, διαδραστικός χάρτης Άθωνα, αναζήτηση Ορθοδόξων Ναών κοντά σας, ψηφιακή πυξίδα & διαδρομές πεζοπορίας.')}
 
         <div class="planner-card">
             <h2 class="section-title" style="font-size:1.3rem">Επιλογή Περιοχής ή Προαιρετικό GPS Συσκευής</h2>
@@ -3563,7 +3509,7 @@ def build():
                     <option value="athens">Αθήνα</option>
                 </select>
                 <button type="button" class="btn-ecclesiastical" id="locGpsBtn">Χρήση της τοποθεσίας μου (GPS)</button>
-                <button type="button" class="control-btn" id="locWeatherBtn">Τοπικός Καιρός (Open-Meteo)</button>
+                <button type="button" class="control-btn" id="locWeatherBtn">Τοπικός Καιρός</button>
                 <button type="button" class="control-btn" id="wakeLockBtn">Διατήρηση οθόνης ενεργής</button>
             </div>
             <p class="live-note" id="locWeatherOut" role="status" style="margin-top:0.45rem"></p>
@@ -3573,7 +3519,7 @@ def build():
 
         <div class="planner-card" style="margin-top:1.5rem">
             <h2 class="section-title" style="font-size:1.3rem">Διαδραστικός Χάρτης Αγίου Όρους &amp; Προσωπικές Σημάνσεις</h2>
-            <p class="live-note">Μονές Άθωνα (Πορφυρό), Θέλω να επισκεφθώ (Χρυσό), Έχω επισκεφθεί (Πράσινο) — απαιτείται σύνδεση με Google· μένουν τοπικά στη συσκευή σας (και οι ιδιωτικές σημειώσεις χάρτη παραμένουν αυστηρά τοπικές ακόμα και με συγχρονισμό cloud). <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">&copy; OpenStreetMap</a>.</p>
+            <p class="live-note">Μονές Άθωνα (Πορφυρό), Θέλω να επισκεφθώ (Χρυσό), Έχω επισκεφθεί (Πράσινο) — απαιτείται σύνδεση· μένουν τοπικά στη συσκευή σας (και οι ιδιωτικές σημειώσεις χάρτη παραμένουν αυστηρά τοπικές).</p>
             <div class="map-compass-stage" id="mapCompassStage" style="margin-top:0.75rem">
                 <div class="map-rotator" id="mapRotator">
                     <div id="athosLeafletMap" class="leaflet-map-box" role="region" aria-label="Διαδραστικός χάρτης Αγίου Όρους"></div>
@@ -3666,8 +3612,8 @@ def build():
             </div>
 
             <div class="planner-card">
-                <h2 class="section-title" style="font-size:1.25rem">Επιτόπια Πεζοπορία &amp; Αρχείο GPX (Τοπικά)</h2>
-                <p class="live-note">Ανοίξτε τοπικό αρχείο `.gpx` (π.χ. από τους Φίλους του Αγίου Όρους) χωρίς αποστολή σε server.</p>
+                <h2 class="section-title" style="font-size:1.25rem">Επιτόπια Πεζοπορία &amp; Διαδρομές</h2>
+                <p class="live-note">Ανοίξτε αρχείο διαδρομής πεζοπορίας (π.χ. από τους Φίλους του Αγίου Όρους) τοπικά στη συσκευή σας.</p>
                 <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.5rem">
                     <button type="button" class="control-btn" id="walkStartBtn">Έναρξη Περιήγησης GPS</button>
                     <button type="button" class="control-btn" id="walkStopBtn" disabled>Διακοπή Περιήγησης</button>
@@ -3688,7 +3634,7 @@ def build():
         </div>
 
         <div class="planner-card" style="margin-top:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">«Ορθόδοξοι Ναοί Κοντά μου» (Overpass OSM &amp; Κατάλογοι)</h2>
+            <h2 class="section-title" style="font-size:1.3rem">«Ορθόδοξοι Ναοί Κοντά μου»</h2>
             <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.55rem">
                 <label for="churchRadius" class="muted-sub">Ακτίνα:</label>
                 <select id="churchRadius" class="cal-select">
@@ -3721,8 +3667,8 @@ def build():
         </div>
 
         <div class="planner-card" style="margin-top:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Ιστορικά Λήμματα Γύρω από την Περιοχή (Wikipedia Geosearch)</h2>
-            <button type="button" class="control-btn" id="wikiGeoBtn" style="margin-top:0.5rem">Αναζήτηση Λημμάτων στην Wikipedia (10 χλμ)</button>
+            <h2 class="section-title" style="font-size:1.3rem">Πληροφορίες &amp; Ιστορικά Στοιχεία Περιοχής</h2>
+            <button type="button" class="control-btn" id="wikiGeoBtn" style="margin-top:0.5rem">Αναζήτηση Στοιχείων Περιοχής (10 χλμ)</button>
             <div class="hub-grid" id="wikiGeoResults" style="margin-top:0.75rem"></div>
         </div>
 
@@ -3730,16 +3676,16 @@ def build():
             <h2 class="section-title" style="font-size:1.25rem">Εκτυπώσιμος Κωδικός QR Σελίδας</h2>
         </div>
     </div></section>'''
-    write_page(top_route, 'Τοποθεσία, Χάρτης & Ορθόδοξοι Ναοί', 'Προαιρετική τοποθεσία GPS, διαδραστικός χάρτης Άθωνα, αναζήτηση Ορθοδόξων Ναών κοντά σας, ψηφιακή πυξίδα, GPX και QR.', top_body, group=top_route, extra_scripts=live_scripts(top_route))
+    write_page(top_route, 'Τοποθεσία, Χάρτης & Ορθόδοξοι Ναοί', 'Προαιρετική τοποθεσία GPS, διαδραστικός χάρτης Άθωνα, αναζήτηση Ορθοδόξων Ναών κοντά σας, ψηφιακή πυξίδα και διαδρομές πεζοπορίας.', top_body, group=top_route, extra_scripts=live_scripts(top_route))
 
     # 11H. ΠΟΥ ΕΧΕΙ ΑΚΟΛΟΥΘΙΑ ΣΗΜΕΡΑ, ΕΝΟΡΙΑΚΑ ΠΡΟΓΡΑΜΜΑΤΑ & ΖΩΝΤΑΝΕΣ ΜΕΤΑΔΟΣΕΙΣ (akolouthies/index.html)
     par_route = 'akolouthies/index.html'
     par_body = f'''
     <section class="page-section"><div class="wrap" id="parishApp">
-        {page_intro('Καθημερινή Λειτουργική Ζωή', 'Πού έχει Θεία Λειτουργία & Ακολουθίες Σήμερα', 'Δημόσια προγράμματα ενοριών (.ics / RRULE), κοντινοί Ορθόδοξοι ναοί, δωρεάν εργαλείο ενορίας με QR & επίσημος οδηγός ραδιοφωνικών/τηλεοπτικών μεταδόσεων.')}
+        {page_intro('Καθημερινή Λειτουργική Ζωή', 'Πού έχει Θεία Λειτουργία & Ακολουθίες Σήμερα', 'Προγράμματα ενοριών, κοντινοί Ορθόδοξοι ναοί, εργαλείο ενορίας & επίσημος οδηγός ραδιοφωνικών/τηλεοπτικών μεταδόσεων.')}
         {shared_date_bar_html(par_route)}
         <div class="planner-card" style="margin-bottom:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Εκκλησιαστικές Ακολουθίες &amp; Εισαγωγή Δημόσιου Προγράμματος (.ics)</h2>
+            <h2 class="section-title" style="font-size:1.3rem">Εκκλησιαστικές Ακολουθίες &amp; Πρόγραμμα Ενορίας</h2>
             <p class="live-note" id="parishScheduleCount" role="status"></p>
             <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.65rem">
                 <label class="muted-sub">Περιοχή:
@@ -3764,7 +3710,7 @@ def build():
             <div class="bm-form-row" style="margin-top:0.75rem">
                 <input type="text" id="parishIcsName" placeholder="Όνομα ενορίας (προαιρετικό, π.χ. Ι.Ν. Ευαγγελιστρίας)">
                 <input type="file" id="parishIcsFile" accept=".ics,text/calendar">
-                <button type="button" class="control-btn" id="parishClearFeedsBtn">Καθαρισμός τοπικών .ics</button>
+                <button type="button" class="control-btn" id="parishClearFeedsBtn">Καθαρισμός τοπικών προγραμμάτων</button>
             </div>
             <p class="live-note" id="parishIcsStatus" role="status" style="margin-top:0.4rem"></p>
             <div class="hub-grid" id="parishScheduleList" style="margin-top:0.85rem"></div>
@@ -3789,8 +3735,8 @@ def build():
         </div>
 
         <div class="planner-card" style="margin-bottom:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Δωρεάν Ψηφιακές Υπηρεσίες για Ενορίες (Εκτυπώσιμο Πρόγραμμα, .ics &amp; QR)</h2>
-            <p class="live-note">Δημιουργήστε εκτυπώσιμο εβδομαδιαίο πρόγραμμα, αρχείο `.ics` και κωδικό QR για τον πίνακα ανακοινώσεων του ναού. Οι επίσημες συνεργαζόμενες ενορίες εγκρίνονται μόνο με διαχειριστική επιβεβαίωση.</p>
+            <h2 class="section-title" style="font-size:1.3rem">Δωρεάν Υπηρεσίες για Ενορίες (Εκτυπώσιμο Πρόγραμμα &amp; Κωδικός QR)</h2>
+            <p class="live-note">Δημιουργήστε εκτυπώσιμο εβδομαδιαίο πρόγραμμα, αρχείο ημερολογίου και κωδικό QR για τον πίνακα ανακοινώσεων του ναού. Οι επίσημες συνεργαζόμενες ενορίες εγκρίνονται μόνο με διαχειριστική επιβεβαίωση.</p>
             <form id="parishCreatorForm" class="bm-form-row" style="margin-top:0.65rem">
                 <input type="text" id="pfParishName" placeholder="Ονομασία Ιερού Ναού / Ενορίας *" required maxlength="80">
                 <input type="text" id="pfServiceTitle" placeholder="Ακολουθία (π.χ. Όρθρος &amp; Θεία Λειτουργία)" maxlength="80">
@@ -3802,7 +3748,7 @@ def build():
                 </select>
                 <input type="time" id="pfStartTime" value="07:30" aria-label="Ώρα έναρξης">
                 <input type="time" id="pfEndTime" value="10:15" aria-label="Ώρα λήξης">
-                <button type="submit" class="btn-ecclesiastical">Δημιουργία .ics &amp; QR</button>
+                <button type="submit" class="btn-ecclesiastical">Δημιουργία Προγράμματος &amp; QR</button>
                 <button type="button" class="control-btn" onclick="window.print()">Εκτύπωση</button>
             </form>
             <p class="live-note" id="parishBuilderStatus" role="status" style="margin-top:0.45rem"></p>
@@ -3811,7 +3757,7 @@ def build():
 
         <div class="planner-card" id="broadcastGuideHost">
             <h2 class="section-title" style="font-size:1.3rem">Οδηγός Επίσημων Ορθόδοξων Μεταδόσεων (Ραδιόφωνο &amp; Τηλεόραση)</h2>
-            <p class="live-note">Άμεση μετάβαση στους επίσημους σταθμούς. Χωρίς αυθαίρετη αναμετάδοση, χωρίς YouTube API και χωρίς ψεύτικες ενδείξεις «LIVE».</p>
+            <p class="live-note">Άμεση μετάβαση στους επίσημους εκκλησιαστικούς σταθμούς.</p>
             <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.6rem">
                 <button type="button" class="control-btn" data-broadcast-cat="all" aria-pressed="true">Όλα</button>
                 <button type="button" class="control-btn" data-broadcast-cat="radio" aria-pressed="false">Ραδιόφωνο</button>
@@ -3825,7 +3771,7 @@ def build():
             </div>
         </div>
     </div></section>'''
-    write_page(par_route, 'Ακολουθίες Σήμερα, Ενορίες & Ορθόδοξες Μεταδόσεις', 'Αναζήτηση εκκλησιαστικών ακολουθιών (.ics), κοντινοί Ορθόδοξοι ναοί, δωρεάν εργαλείο ενορίας με QR και επίσημος οδηγός ραδιοτηλεοπτικών μεταδόσεων.', par_body, group=par_route, extra_scripts=live_scripts(par_route, with_growth_next=True))
+    write_page(par_route, 'Ακολουθίες Σήμερα, Ενορίες & Ορθόδοξες Μεταδόσεις', 'Αναζήτηση εκκλησιαστικών ακολουθιών, κοντινοί Ορθόδοξοι ναοί, δωρεάν εργαλείο ενορίας με QR και επίσημος οδηγός ραδιοτηλεοπτικών μεταδόσεων.', par_body, group=par_route, extra_scripts=live_scripts(par_route, with_growth_next=True))
 
     # 11I. ΔΙΑΔΡΑΣΤΙΚΟ ΕΥΑΓΓΕΛΙΟ — ΚΛΙΚ ΣΕ ΚΑΘΕ ΛΕΞΗ (evangelio/index.html)
     evg_route = 'evangelio/index.html'
@@ -3860,10 +3806,10 @@ def build():
 
         <div class="planner-card" style="margin-top:1.35rem">
             <h2 class="section-title" style="font-size:1.25rem">Το Προσωπικό μου Λεξιλόγιο Ευαγγελίου</h2>
-            <p class="live-note">Απαιτείται σύνδεση με Google· αποθηκεύεται τοπικά στη συσκευή σας (με προαιρετικό συγχρονισμό cloud μέσω Βιβλιοθήκης, ενώ οι προσωπικές σημειώσεις μένουν αυστηρά τοπικές).</p>
+            <p class="live-note">Απαιτείται σύνδεση· οι αποθηκευμένες λέξεις τηρούνται στον λογαριασμό σας, ενώ οι προσωπικές σημειώσεις μένουν αυστηρά στη συσκευή σας.</p>
             <div id="gospelVocabList" style="margin-top:0.65rem"></div>
             <hr style="border:none;border-top:1px solid var(--color-border);margin:0.85rem 0">
-            <p class="muted-sub">Επίσημες Ελληνορθόδοξες &amp; φιλολογικές πηγές: <a href="https://onlinechapel.goarch.org/biblegreek/" target="_blank" rel="noopener noreferrer">Πατριαρχικό Κείμενο 1904 (GOARCH / Οικ. Πατριαρχείο) ↗</a> · <a href="https://apostoliki-diakonia.gr/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία ↗</a> · <a href="https://pta.bbaw.de/en/project/data" target="_blank" rel="noopener noreferrer">Πατερικό Αρχείο (PTA) ↗</a> · <a href="https://greekwordnet.chs.harvard.edu/api" target="_blank" rel="noopener noreferrer">Ancient Greek WordNet ↗</a> · <a href="https://scaife.perseus.org/" target="_blank" rel="noopener noreferrer">Λεξικό LSJ (Perseids/Perseus) ↗</a>.</p>
+            <p class="muted-sub">Επίσημες Εκκλησιαστικές Πηγές: <a href="https://onlinechapel.goarch.org/biblegreek/" target="_blank" rel="noopener noreferrer">Πατριαρχικό Κείμενο 1904 (GOARCH / Οικ. Πατριαρχείο) ↗</a> · <a href="https://apostoliki-diakonia.gr/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία της Εκκλησίας της Ελλάδος ↗</a>.</p>
         </div>
     </div></section>'''
     write_page(evg_route, 'Διαδραστικό Ευαγγέλιο (Γραμματική & Λεξικό)', 'Διαδραστική μελέτη του Πατριαρχικού Κειμένου 1904 ανά λέξη: λήμμα, γραμματική μορφή, λεξικογραφικές σημασίες και προσωπικό λεξιλόγιο.', evg_body, group=evg_route, extra_scripts=live_scripts(evg_route, with_growth_next=True))
@@ -3929,7 +3875,7 @@ def build():
         'mones/index.html', 'odigos/index.html', 'proskynima/index.html',
         'topothesia/index.html', 'akolouthies/index.html', 'evangelio/index.html',
         'kairos/index.html', 'ora-athonos/index.html',
-        'kartes/index.html', 'syntages/index.html', 'widgets/index.html', 'proskynitari/index.html', 'aporrito/index.html'
+        'kartes/index.html', 'syntages/index.html', 'proskynitari/index.html', 'aporrito/index.html'
     ]
     feed_path = ROOT / 'feed.xml'
     existing_feed_dates = {}

@@ -1008,10 +1008,7 @@
                 }
                 fillWordPanel(hostEl, tok);
             });
-            const lsj = Ico
-                ? Ico.makeControl({ href: `https://scaife.perseus.org/search/?q=${encodeURIComponent(tok.l.split(/[ ,]/)[0])}`, external: true, icon: 'external-link', label: `Αναζήτηση στο Perseus/Perseids: ${tok.l}`, tooltip: 'Λεξικό LSJ (Perseids/Perseus)', labeled: true, shortLabel: 'LSJ / Perseus' })
-                : createEl('a', 'control-btn', 'LSJ');
-            bar.append(saveV, lsj);
+            bar.append(saveV);
             hostEl.append(bar);
         }
 
@@ -1029,7 +1026,7 @@
 
         function decodeMorphGreek(morphCode) {
             const raw = String(morphCode || '').trim();
-            if (!raw) return { pos: 'Ελληνική λέξη (ΚΔ 1904)', grammar: 'Ανάλυση μέσω Strong’s & LSJ' };
+            if (!raw) return { pos: 'Ελληνική λέξη (ΚΔ 1904)', grammar: 'Πατριαρχικό Κείμενο Κωνσταντινουπόλεως 1904' };
             const posMap = {
                 N: 'Ουσιαστικό', V: 'Ρήμα', A: 'Επίθετο', T: 'Οριστικό Άρθρο',
                 P: 'Προσωπική Αντωνυμία', D: 'Δεικτική Αντωνυμία', R: 'Αναφορική Αντωνυμία',
@@ -1061,8 +1058,8 @@
             const c = caseMap[tail[0]] || '';
             const n = numMap[tail[1]] || '';
             const g = genMap[tail[2]] || '';
-            const desc = [c, n, g].filter(Boolean).join(' ') || raw;
-            return { pos, grammar: `${desc} [${raw}]` };
+            const desc = [c, n, g].filter(Boolean).join(' ') || 'Πατριαρχικό Κείμενο 1904';
+            return { pos, grammar: desc };
         }
 
         async function loadGospelBook(slug) {
@@ -1158,10 +1155,10 @@
                             const parsedM = decodeMorphGreek(morphCode);
                             const tok = {
                                 w: surface,
-                                l: `${cleanW}${strongId ? ` (${strongId})` : ''}`,
+                                l: cleanW || surface,
                                 p: parsedM.pos,
                                 g: parsedM.grammar,
-                                m: `${bookMeta.title}, Κεφ. ${chNum}:${vNum} — Κωδικός Strong ${strongId || '—'}. Πατήστε «LSJ / Perseus» για πλήρη λεξικογραφική ερμηνεία.`,
+                                m: `${bookMeta.title}, Κεφ. ${chNum}:${vNum} — Πατριαρχικό Κείμενο Κωνσταντινουπόλεως 1904.`,
                                 refs: `${bookJson.title || bookMeta.title} ${chNum}:${vNum}`
                             };
                             if (!firstTok) firstTok = tok;

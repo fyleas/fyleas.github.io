@@ -1009,7 +1009,7 @@
                 feastStatusMsg = res?.error || 'Απαιτείται σύνδεση Google για αποθήκευση.';
                 return res || { ok: false };
             }
-            feastStatusMsg = 'Αποθηκεύτηκε τοπικά στον browser του λογαριασμού σας.';
+            feastStatusMsg = 'Αποθηκεύτηκε τοπικά στον λογαριασμό σας.';
             return res;
         }
 
@@ -1042,7 +1042,7 @@
             const localScopeNote = createEl(
                 'p',
                 'muted-sub',
-                feastStatusMsg || 'Οι λίστες προετοιμασίας εορτών αποθηκεύονται τοπικά στον browser του συνδεδεμένου λογαριασμού σας (δεν συγχρονίζονται στο cloud).'
+                feastStatusMsg || 'Οι λίστες προετοιμασίας εορτών αποθηκεύονται τοπικά στη συσκευή του λογαριασμού σας.'
             );
             localScopeNote.style.marginBottom = '0.85rem';
             app.append(localScopeNote);

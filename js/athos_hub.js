@@ -1118,7 +1118,7 @@
                 intents.push({
                     id: `int-fast-${targetK}`,
                     title: `Έλεγχος Νηστείας (${ctx.formatGreekDate(targetK, true)})`,
-                    desc: 'Προβολή βαθμίδας νηστείας Παλαιού (Αγιορείτικου) & Νέου ημερολογίου από OCMA / Orthocal.',
+                    desc: 'Προβολή βαθμίδας νηστείας Παλαιού (Αγιορείτικου) & Νέου ημερολογίου.',
                     url: `imerologio/index.html?date=${targetK}`,
                     cat: 'Άμεση Απάντηση · Νηστειολόγιο',
                     _liveFastDate: targetK
@@ -1263,7 +1263,7 @@
                     intents.push({
                         id: 'int-study-30',
                         title: `Βαθύτερη Μελέτη ~${mins} λεπτών: Αναγνώσματα, Ευαγγέλιο 1904 & Πατέρες`,
-                        desc: 'Ολοκληρωμένη ανάγνωση ημέρας, κείμενο Κωνσταντινουπόλεως 1904 και πατερικό αρχείο PTA.',
+                        desc: 'Ολοκληρωμένη ανάγνωση ημέρας και Πατριαρχικό Κείμενο Κωνσταντινουπόλεως 1904.',
                         url: `evangelio/index.html`,
                         cat: 'Ευαγγελική & Πατερική Ανάγνωση (30+ λεπτά)'
                     });
@@ -1338,7 +1338,7 @@
             const intentGroups = detectSearchIntents(raw);
             const groups = [...intentGroups, ...collectLocalMatches(qNorm)];
             if (extResults.length) {
-                groups.push({ key: 'external', title: 'Εξωτερικοί Επιστημονικοί Κατάλογοι (Crossref & OpenAlex)', items: extResults });
+                groups.push({ key: 'external', title: 'Εξωτερικοί Βιβλιογραφικοί Κατάλογοι', items: extResults });
             }
 
             const filtered = activeCat === 'all' ? groups : groups.filter((g) => g.key === activeCat);
@@ -1444,7 +1444,7 @@
             const capAbort = extAbort;
             extResults = [];
             extErrorNote = '';
-            if (statusEl) statusEl.textContent = `Ερώτημα σε Crossref & OpenAlex για «${raw}»…`;
+            if (statusEl) statusEl.textContent = `Αναζήτηση βιβλιογραφίας για «${raw}»…`;
             try {
                 const fetchJsonWithErr = async (url, label) => {
                     try {
@@ -1478,11 +1478,11 @@
                     extResults.push({
                         id: `cr-${key}`,
                         title: Array.isArray(it.title) ? it.title[0] : (it.title || it.DOI),
-                        desc: `Crossref · ${it.published?.['date-parts']?.[0]?.[0] || ''}`,
+                        desc: `Δημοσίευση · ${it.published?.['date-parts']?.[0]?.[0] || ''}`,
                         url: extHref,
                         external: true,
                         libType: 'Βιβλιογραφία',
-                        cat: 'Crossref'
+                        cat: 'Βιβλιογραφία'
                     });
                 });
                 (oaRes?.data?.results || []).forEach((it) => {
@@ -1494,11 +1494,11 @@
                     extResults.push({
                         id: `oa-${key}`,
                         title: it.title || it.id,
-                        desc: `OpenAlex · ${it.publication_year || ''}`,
+                        desc: `Δημοσίευση · ${it.publication_year || ''}`,
                         url: extHref,
                         external: true,
                         libType: 'Βιβλιογραφία',
-                        cat: 'OpenAlex'
+                        cat: 'Βιβλιογραφία'
                     });
                 });
             } catch (e) {
