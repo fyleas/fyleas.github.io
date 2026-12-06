@@ -1177,9 +1177,6 @@
         const guestBox = qs('#wsGuestMigrationBox');
         const delCloudBtn = qs('#wsDeleteCloudBtn');
         const delAccBtn = qs('#wsDeleteAccountBtn');
-        const exportAllBtn = qs('#wsExportAllBtn');
-        const importAllBtn = qs('#wsImportAllBtn');
-        const importAllFile = qs('#wsImportAllFile');
 
         const core = window.AthosCore;
 
@@ -2362,92 +2359,6 @@
                 ctx.setState({ calendar: def.calendar });
                 renderPrefsUI();
                 setSyncBadge('Επαναφέρθηκαν οι προεπιλογές εμφάνισης (τα δεδομένα σας δεν διαγράφηκαν).');
-            }, { signal });
-
-            // Account-Scoped Full JSON Export / Import (includes mapMarks, tripsHistory, profile, local notes with size/schema check)
-            exportAllBtn?.addEventListener('click', () => {
-                const payload = {
-                    schemaVersion: '3.1',
-                    accountScope: acc.getUid() ? 'google-account' : 'guest',
-                    exportedAt: new Date().toISOString(),
-                    privacyNotice: 'Πλήρες αντίγραφο ασφαλείας — περιέχει ιδιωτικές σημειώσεις, οικογενειακές εορτές & τοπικές προτιμήσεις.',
-                    profile: readProfile(),
-                    library: lib ? lib.read() : [],
-                    followedMonasteries: readScopedJSON('athos-followed-monasteries-v1', []),
-                    mapMarks: readScopedJSON(KEYS.myMap, { visited: [], want: [] }),
-                    mapNotes: readScopedJSON(KEYS.myMapNotes, {}),
-                    favoriteChurches: readScopedJSON(KEYS.favChurches, []),
-                    favoriteRecipes: readScopedJSON(KEYS.favRecipes, []),
-                    mealPlan: readScopedJSON('athos-meal-plan-v1', null),
-                    parishFeeds: readScopedJSON('athos-parish-feeds-v1', []),
-                    readingPaths: readScopedJSON('athos-reading-paths-v1', {}),
-                    gospelVocab: readScopedJSON('athos-gospel-vocab-v1', []),
-                    personalFeasts: readPersonalFeasts(),
-                    familyFeasts: readScopedJSON(KEYS.familyFeasts, []),
-                    personalEvents: readScopedJSON(KEYS.events, []),
-                    personalEventNotes: readScopedJSON(KEYS.eventNotes, {}),
-                    collections: readCollections(),
-                    preferences: readPrefs(),
-                    checkpoints: readCheckpoints(),
-                    tripPlan: window.AthosPlan ? window.AthosPlan.getPlan() : readScopedJSON('athos-pilgrimage-plan-v1', null),
-                    tripsHistory: readScopedJSON(KEYS.tripsHistory, []),
-                    studyPlanner: readScopedJSON('athos-study-planner-v1', null),
-                    pantry: readScopedJSON('athos-pantry-v1', null),
-                    feastChecklists: readScopedJSON('athos-feast-checklists-v1', {}),
-                    pilgrimageReadiness: readScopedJSON('athos-pilgrimage-readiness-v1', null),
-                    analogionPrefs: readScopedJSON('athos-analogion-prefs-v1', null),
-                    pilgrimOffice: readScopedJSON('athos-pilgrim-office-v1', null),
-                    gpxTracks: readScopedJSON('athos-gpx-tracks-v1', []),
-                    newsRead: readScopedJSON('athos-news-read-v1', [])
-                };
-                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = 'proskynitari-backup.json';
-                document.body.append(a);
-                a.click();
-                a.remove();
-                setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-            }, { signal });
-
-            importAllBtn?.addEventListener('click', () => importAllFile?.click(), { signal });
-            importAllFile?.addEventListener('change', async (e) => {
-                const f = e.target.files?.[0];
-                if (!f) return;
-                if (f.size > 2 * 1024 * 1024) {
-                    setSyncBadge('Το αρχείο αντιγράφου υπερβαίνει τα 2 MB.');
-                    importAllFile.value = '';
-                    return;
-                }
-                if (!acc.requireAuth('import-backup')) {
-                    setSyncBadge('Απαιτείται σύνδεση Google για εισαγωγή αντιγράφου.');
-                    importAllFile.value = '';
-                    return;
-                }
-                const capUid = acc.getUid();
-                const capEpoch = acc.getEpoch();
-                try {
-                    const txt = await f.text();
-                    if (signal.aborted || acc.isStale(capUid, capEpoch)) {
-                        importAllFile.value = '';
-                        return;
-                    }
-                    const data = JSON.parse(txt);
-                    const res = applyValidatedBackup(data, capUid, capEpoch);
-                    if (!res.ok) {
-                        setSyncBadge(res.error || 'Μη έγκυρο αρχείο αντιγράφου JSON.');
-                        importAllFile.value = '';
-                        return;
-                    }
-                    renderAllWorkspacePanels();
-                    window.dispatchEvent(new CustomEvent('athos:study-updated'));
-                    setSyncBadge(res.skippedCount > 0
-                        ? `Εισήχθησαν ${res.importedCount} στοιχεία · Παραλείφθηκαν ${res.skippedCount} (${res.skippedReasons.slice(0, 2).join(', ')}).`
-                        : `Εισήχθησαν επιτυχώς ${res.importedCount} στοιχεία/ενότητες από το αντίγραφο JSON ✓`);
-                } catch (err) {
-                    setSyncBadge('Μη έγκυρο αρχείο αντιγράφου JSON.');
-                }
-                importAllFile.value = '';
             }, { signal });
 
             wsUnsubs.push(acc.subscribe(handleAccountState));

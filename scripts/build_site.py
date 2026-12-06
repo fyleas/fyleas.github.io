@@ -1802,7 +1802,7 @@ def build():
                 </select>
                 <button type="button" class="control-btn" id="calShareBtn">Κοινοποίηση</button>
                 <button type="button" class="control-btn" id="calPrintBtn">Εκτύπωση</button>
-                <button type="button" class="control-btn" id="calIcsBtn">Εξαγωγή .ics</button>
+                <button type="button" class="control-btn" id="calIcsBtn">Προσθήκη στο Ημερολόγιο</button>
             </div>
         </div>
         {fast_legend_html()}
@@ -1872,7 +1872,7 @@ def build():
     write_page(
         cal_route,
         'Εκκλησιαστικό Ημερολόγιο (Παλαιό & Νέο)',
-        'Διαδραστικό μηνιαίο και ημερήσιο ορθόδοξο ημερολόγιο με Παλαιό Ιουλιανό (Αγιορείτικο) και Νέο ημερολόγιο, χρωματικό νηστειολόγιο, αναγνώσματα και εξαγωγή .ics.',
+        'Διαδραστικό μηνιαίο και ημερήσιο ορθόδοξο ημερολόγιο με Παλαιό Ιουλιανό (Αγιορείτικο) και Νέο ημερολόγιο, χρωματικό νηστειολόγιο, αναγνώσματα και προσθήκη στο ημερολόγιο κινητού.',
         cal_body,
         group=cal_route,
         extra_scripts=live_scripts(cal_route),
@@ -2390,20 +2390,17 @@ def build():
             <p class="fast-main" id="planSummary" style="margin-top:0.85rem" role="status"></p>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.85rem">
                 <button type="button" class="control-btn" id="planPrintBtn">Εκτύπωση σχεδίου</button>
-                <button type="button" class="control-btn" id="planIcsBtn">Εξαγωγή .ics (όλη η διαμονή)</button>
+                <button type="button" class="control-btn" id="planIcsBtn">Προσθήκη στο Ημερολόγιο Κινητού</button>
                 <button type="button" class="control-btn" id="planResetBtn">Επαναφορά προεπιλογών</button>
                 <button type="button" class="control-btn" id="planClearBtn">Καθαρισμός τοπικών στοιχείων</button>
             </div>
             <div style="margin-top:1rem;padding-top:0.85rem;border-top:1px solid var(--color-border)">
-                <h3 class="subsection-heading" style="margin-top:0">Κοινή Χρήση Σχεδίου με Συντροφιά (Φορητή Εξαγωγή / Εισαγωγή)</h3>
+                <h3 class="subsection-heading" style="margin-top:0">Μοιραστείτε το Πρόγραμμα με τη Συντροφιά σας</h3>
                 <p class="live-note">Μοιράζεται μόνο τις δημόσιες Μονές και τις ημερομηνίες — ποτέ ονόματα, προσωπικές σημειώσεις, κρατήσεις ή GPS.</p>
                 <label class="news-source-chk" style="margin-top:0.4rem"><input type="checkbox" id="planShareExcludeChecks"><span>Εξαίρεση λίστας προετοιμασίας (μόνο Μονές &amp; ημερομηνίες)</span></label>
                 <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.55rem">
-                    <button type="button" class="icon-btn icon-btn-labeled" id="planShareExportBtn">{ico_svg('download', 18)}<span>Εξαγωγή Κοινού Σχεδίου (.json)</span></button>
                     <button type="button" class="icon-btn icon-btn-labeled" id="planShareCopyBtn">{ico_svg('copy', 18)}<span>Αντιγραφή Περίληψης</span></button>
                     <button type="button" class="icon-btn icon-btn-labeled" id="planShareQrBtn">{ico_svg('share-2', 18)}<span>Σύνδεσμος &amp; QR Συντροφιάς</span></button>
-                    <button type="button" class="icon-btn icon-btn-labeled" id="planShareImportBtn">{ico_svg('upload', 18)}<span>Εισαγωγή Σχεδίου Φίλου</span></button>
-                    <input type="file" id="planShareFile" accept="application/json" hidden>
                 </div>
                 <p class="live-note" id="planShareStatus" role="status" style="margin-top:0.45rem"></p>
                 <div id="planSharePreview" style="margin-top:0.6rem"></div>
@@ -2575,9 +2572,6 @@ def build():
                     <option value="Βιβλιογραφία">Βιβλιογραφία</option>
                     <option value="Σημείωση">Σημειώσεις</option>
                 </select>
-                <button type="button" class="control-btn" id="bmExportBtn">Εξαγωγή JSON</button>
-                <button type="button" class="control-btn" id="bmImportBtn">Εισαγωγή JSON</button>
-                <input type="file" id="bmImportFile" accept="application/json" hidden>
                 <button type="button" class="control-btn" id="bmClearBtn">Καθαρισμός τοπικών στοιχείων</button>
             </div>
             <p class="live-note" id="bmStatus" role="status" style="margin-top:0.55rem"></p>
@@ -2599,7 +2593,7 @@ def build():
     write_page(
         agn_route,
         'Προσωπικό Πνευματικό Αναγνωστήριο',
-        'Προσωπικό αναγνωστήριο (με σύνδεση Google, τοπική αποθήκευση & προαιρετικό συγχρονισμό cloud, αυστηρά τοπικές σημειώσεις) και εξαγωγή JSON.',
+        'Προσωπικό αναγνωστήριο (με σύνδεση Google, τοπική αποθήκευση & προαιρετικό συγχρονισμό ανάμεσα στις συσκευές σας, αυστηρά τοπικές σημειώσεις).',
         agn_body,
         group=agn_route,
         extra_scripts=live_scripts(agn_route),
@@ -2682,7 +2676,7 @@ def build():
     pig_route = 'piges/index.html'
     pig_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Διαφάνεια & Ακρίβεια', 'Κέντρο Αξιοπιστίας Πηγών & Ανοικτά Δεδομένα JSON', 'Κάθε εξωτερικό δεδομένο συνοδεύεται από την πηγή του, το ημερολόγιο που ακολουθεί και τους πραγματικούς περιορισμούς του.')}
+        {page_intro('Διαφάνεια & Ακρίβεια', 'Κέντρο Αξιοπιστίας Πηγών & Δεδομένων', 'Κάθε εξωτερικό δεδομένο συνοδεύεται από την πηγή του, το ημερολόγιο που ακολουθεί και τους πραγματικούς περιορισμούς του.')}
         <div class="reading-card" style="max-width:900px;text-align:left">
             <ul class="chronicle-list">
                 <li><span>Εορτολόγιο, Αναγνώσματα &amp; Νηστεία</span><span class="chronicle-value">Τοπικό Ελληνικό Εορτολόγιο (ODbL-1.0), Orthocal &amp; OCMA (Παλαιό/Νέο)</span></li>
@@ -2696,7 +2690,7 @@ def build():
             </ul>
             <p class="fast-main" style="margin-top:1.1rem">Κανόνας Ελληνορθόδοξης Παράδοσης:</p>
             <p class="live-note">Η ιστοσελίδα ακολουθεί πιστά την Ελληνορθόδοξη και Αγιορείτικη εκκλησιαστική παράδοση (Οικουμενικό Πατριαρχείο, Εκκλησία της Ελλάδος, Ιερά Κοινότης Αγίου Όρους), χρησιμοποιώντας το Πατριαρχικό Κείμενο Καινής Διαθήκης του 1904 και έγκριτες ελληνικές πηγές (Αποστολική Διακονία, Μέγας Συναξαριστής, Ψηφιακό Αναλόγιο GOARCH, Αθωνική Κιβωτός). Αποκλείονται κριτικές/ετερόδοξες εκδόσεις Γραφής και σχισματικές ομάδες.</p>
-            <p class="fast-main" style="margin-top:1.1rem">Ανοικτά endpoints διαλειτουργικότητας (Read-Only JSON):</p>
+            <p class="fast-main" style="margin-top:1.1rem">Ανοικτά αρχεία δεδομένων (Read-Only):</p>
             <p class="live-note"><a href="{esc(rel(pig_route, 'data/monasteries.json'))}">data/monasteries.json</a> · <a href="{esc(rel(pig_route, 'data/sources.json'))}">data/sources.json</a> · <a href="{esc(rel(pig_route, 'data/relationships.json'))}">data/relationships.json</a> · <a href="{esc(rel(pig_route, 'aporrito/index.html'))}">Πολιτική Απορρήτου</a></p>
             <p class="live-note" style="margin-top:0.75rem">Τα δυναμικά δεδομένα δεν αντικαθιστούν το ιδιαίτερο Τυπικό κάθε Ιεράς Μονής ούτε την πνευματική καθοδήγηση. Εάν εντοπίσετε απόκλιση ή πρόβλημα φόρτωσης, ειδοποιήστε μας στο <a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a>.</p>
         </div>
@@ -2709,7 +2703,7 @@ def build():
     write_page(
         pig_route,
         'Κέντρο Αξιοπιστίας Πηγών',
-        'Κατάλογος πηγών, ημερολογιακών παραδόσεων, αδειών, ανοικτών endpoints JSON και περιορισμών όλων των ζωντανών λειτουργιών.',
+        'Κατάλογος πηγών, ημερολογιακών παραδόσεων, αδειών, ανοικτών αρχείων δεδομένων και περιορισμών όλων των ζωντανών λειτουργιών.',
         pig_body,
         group=pig_route,
         extra_scripts=live_scripts(pig_route, with_news=True),
@@ -3034,10 +3028,10 @@ def build():
                 <li><span>Default Guest Mode</span><span class="chronicle-value">Everything stays locally in your browser storage; public content works without registration</span></li>
                 <li><span>Strictly Local-Only Data</span><span class="chronicle-value">Family feasts, private map &amp; calendar event notes, bookmark notes, raw GPS coordinates &amp; GPX tracks, study planner, pantry ingredients, feast preparation checklists, pilgrimage readiness notes, parish <code>.ics</code> schedules, and offline pack metadata never upload</span></li>
                 <li><span>Optional Cloud Sync</span><span class="chronicle-value">Only signed-in Google users who explicitly enable sync consent (GDPR Art. 6(1)(a) &amp; 9(2)(a)) sync the 7 fixed documents (<code>preferences</code>, <code>bookmarks</code>, <code>follows</code>, <code>collections</code>, <code>reading</code>, <code>trips</code>, <code>calendar</code>) in Cloud Firestore (<code>fyleas4</code>), without private notes or GPS history</span></li>
-                <li><span>Your Rights</span><span class="chronicle-value">Full JSON export, selective category sync, cloud wipe, and instant account deletion</span></li>
+                <li><span>Your Rights</span><span class="chronicle-value">Selective category sync, instant local &amp; cloud wipe, and instant account deletion</span></li>
             </ul>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:1.15rem">
-                <a href="{esc(rel(en_priv_route, 'proskynitari/index.html#privacy'))}" class="btn-ecclesiastical">Manage Data &amp; Export JSON →</a>
+                <a href="{esc(rel(en_priv_route, 'proskynitari/index.html#privacy'))}" class="btn-ecclesiastical">Manage Data &amp; Privacy →</a>
                 <a href="{esc(rel(en_priv_route, 'aporrito/index.html'))}" class="btn-ecclesiastical secondary">Πολιτική Απορρήτου (Ελληνικά)</a>
             </div>
         </div>
@@ -3047,7 +3041,7 @@ def build():
     priv_route = 'aporrito/index.html'
     priv_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Διαφάνεια & Προστασία Δεδομένων', 'Πολιτική Απορρήτου & Όροι Χρήσης Δεδομένων', 'Πλήρης ανάλυση τοπικής αποθήκευσης, προαιρετικού συγχρονισμού Google Firebase Spark, νομικών βάσεων GDPR (Άρθρα 6 & 9) και δικαιωμάτων εξαγωγής/διαγραφής.')}
+        {page_intro('Διαφάνεια & Προστασία Δεδομένων', 'Πολιτική Απορρήτου & Όροι Χρήσης Δεδομένων', 'Πλήρης ανάλυση τοπικής αποθήκευσης, προαιρετικού συγχρονισμού Google Firebase Spark, νομικών βάσεων GDPR (Άρθρα 6 & 9) και δικαιωμάτων ελέγχου & διαγραφής.')}
         <div class="reading-card" style="max-width:920px;text-align:left">
             <h2 class="section-title" style="font-size:1.3rem">1. Υπεύθυνος Επεξεργασίας &amp; Αρχή Ελαχιστοποίησης</h2>
             <p class="live-note">Υπεύθυνος επεξεργασίας είναι η προσκυνηματική συντροφιά <strong>«Αγιορείτικο Προσκύνημα»</strong> (<a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a>). Ο ιστότοπος λειτουργεί πρωτίστως ως στατική εφαρμογή (GitHub Pages) χωρίς διαφημίσεις, χωρίς εμπορικά trackers και χωρίς υποχρεωτική εγγραφή. Όλο το δημόσιο εκκλησιαστικό και αγιορείτικο υλικό είναι προσβάσιμο χωρίς λογαριασμό.</p>
@@ -3063,15 +3057,15 @@ def build():
             <h2 class="section-title" style="font-size:1.3rem;margin-top:1.25rem">4. Εκτελούντες Επεξεργασία, Διαβιβάσεις &amp; Εξωτερικά Αιτήματα</h2>
             <p class="live-note">Κατά τη σύνδεση/συγχρονισμό χρησιμοποιούνται οι υπηρεσίες <strong>Google Firebase Authentication &amp; Cloud Firestore (Spark, project fyleas4)</strong> υπό τους όρους τυποποιημένων συμβατικών ρητρών (SCCs) της Google. Τα προαιρετικά δημόσια αιτήματα πρόγνωσης/βιβλιογραφίας/ναών (Open-Meteo, Overpass OSM, Orthocal, OCMA, Crossref, OpenAlex) εκτελούνται απευθείας από τον browser χωρίς αναγνωριστικά χρήστη ή προσωπικές σημειώσεις.</p>
             <h2 class="section-title" style="font-size:1.3rem;margin-top:1.25rem">5. Χρόνος Διατήρησης &amp; Δικαιώματά σας</h2>
-            <p class="live-note">Τα τοπικά δεδομένα παραμένουν μέχρι να τα διαγράψετε από τον browser ή το Προσκυνητάρι. Τα δεδομένα cloud (εφόσον συγχρονίστηκαν) διατηρούνται έως ότου χρησιμοποιήσετε το κουμπί <strong>«Διαγραφή Cloud Δεδομένων»</strong> ή <strong>«Οριστική Διαγραφή Λογαριασμού»</strong> (με επαναπιστοποίηση Google και επαλήθευση διαγραφής από το Firestore). Μπορείτε επίσης να εξάγετε ανά πάσα στιγμή πλήρες αντίγραφο JSON.</p>
+            <p class="live-note">Τα τοπικά δεδομένα παραμένουν μέχρι να τα διαγράψετε από τον browser ή το Προσκυνητάρι. Τα δεδομένα cloud (εφόσον συγχρονίστηκαν) διατηρούνται έως ότου χρησιμοποιήσετε το κουμπί <strong>«Διαγραφή Cloud Δεδομένων»</strong> ή <strong>«Οριστική Διαγραφή Λογαριασμού»</strong> (με επαναπιστοποίηση Google και επαλήθευση διαγραφής από το Firestore).</p>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:1.25rem">
-                <a href="{esc(rel(priv_route, 'proskynitari/index.html#privacy'))}" class="btn-ecclesiastical">Διαχείριση Δεδομένων, Εξαγωγή &amp; Διαγραφή →</a>
+                <a href="{esc(rel(priv_route, 'proskynitari/index.html#privacy'))}" class="btn-ecclesiastical">Διαχείριση Δεδομένων &amp; Διαγραφή →</a>
                 <a href="{esc(rel(priv_route, 'piges/index.html'))}" class="btn-ecclesiastical secondary">Πηγές Αξιοπιστίας</a>
                 <a href="{esc(rel(priv_route, 'en/privacy/index.html'))}" class="btn-ecclesiastical secondary" lang="en">English Privacy Summary</a>
             </div>
         </div>
     </div></section>'''
-    write_page(priv_route, 'Πολιτική Απορρήτου & Δεδομένων', 'Πολιτική απορρήτου GDPR, τοπική αποθήκευση, προαιρετικός συγχρονισμός Google Firebase Spark, εξαγωγή και οριστική διαγραφή.', priv_body, group=priv_route)
+    write_page(priv_route, 'Πολιτική Απορρήτου & Δεδομένων', 'Πολιτική απορρήτου GDPR, τοπική αποθήκευση, προαιρετικός συγχρονισμός Google Firebase Spark, ιδιωτικότητα και οριστική διαγραφή.', priv_body, group=priv_route)
 
     # 11F. ΤΟ ΠΡΟΣΚΥΝΗΤΑΡΙ ΜΟΥ — ΠΡΟΣΩΠΙΚΟΣ ΧΩΡΟΣ & ΠΡΟΑΙΡΕΤΙΚΟΣ ΣΥΓΧΡΟΝΙΣΜΟΣ FIREBASE (proskynitari/index.html)
     wsp_route = 'proskynitari/index.html'
@@ -3136,7 +3130,7 @@ def build():
             <p class="fast-main" id="wsProfVisitSummary" style="margin-top:0.85rem"></p>
             <hr style="border:none;border-top:1px solid var(--color-border);margin:0.85rem 0">
             <h3 class="subsection-heading" style="margin-top:0">Εορτές Οικείων &amp; Φίλων (Αυστηρά Τοπικά στον Browser)</h3>
-            <p class="live-note">Δεν αποστέλλονται ποτέ στο Firebase cloud — τηρούνται μόνο τοπικά με δυνατότητα εξαγωγής `.ics`.</p>
+            <p class="live-note">Δεν αποστέλλονται ποτέ στο Firebase cloud — τηρούνται μόνο τοπικά με δυνατότητα προσθήκης στο ημερολόγιο κινητού.</p>
             <div class="bm-form-row" style="margin-top:0.5rem">
                 <input type="text" id="wsFamFeastLabel" placeholder="Ονομασία / Υπενθύμιση (π.χ. Εορτή πατέρα)" maxlength="60">
                 <input type="text" id="wsFamFeastMmdd" placeholder="ΜΜ-ΗΗ (π.χ. 10-26)" maxlength="5">
@@ -3145,7 +3139,7 @@ def build():
                     <option value="old">Παλαιό</option>
                 </select>
                 <button type="button" class="control-btn" id="wsAddFamilyFeastBtn">Προσθήκη (Τοπικά)</button>
-                <button type="button" class="control-btn" id="wsFamilyFeastsIcsBtn">Εξαγωγή .ics</button>
+                <button type="button" class="control-btn" id="wsFamilyFeastsIcsBtn">Προσθήκη στο Ημερολόγιο Κινητού</button>
             </div>
             <div class="hub-grid" id="wsFamilyFeastsList" style="margin-top:0.65rem"></div>
         </div>
@@ -3205,7 +3199,7 @@ def build():
                         <option value="custom">Άλλη καταχώριση</option>
                     </select>
                     <input type="search" id="wsCalSearch" class="search-input" placeholder="Αναζήτηση γεγονότος…" style="max-width:210px">
-                    <button type="button" class="control-btn" id="wsCalIcsBtn">Εξαγωγή .ics</button>
+                    <button type="button" class="control-btn" id="wsCalIcsBtn">Προσθήκη στο Ημερολόγιο Κινητού</button>
                     <button type="button" class="control-btn" id="wsCalPrintBtn">Εκτύπωση</button>
                 </div>
             </div>
@@ -3262,7 +3256,7 @@ def build():
         </div>
 
         <div class="planner-card" style="margin-top:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Οι Προσωπικές μου Εορτές &amp; Υπενθυμίσεις .ics</h2>
+            <h2 class="section-title" style="font-size:1.3rem">Οι Προσωπικές μου Εορτές &amp; Υπενθυμίσεις</h2>
             <p class="live-note" id="wsFeastsSummary" role="status"></p>
             <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.55rem">
                 <button type="button" class="control-btn" data-feast-preset="Άγιος Νικόλαος" data-feast-mmdd="12-06" data-feast-cal="new">+ Άγ. Νικόλαος (6 Δεκ.)</button>
@@ -3281,8 +3275,8 @@ def build():
                 <button type="button" class="btn-ecclesiastical" id="wsAddFeastBtn">Προσθήκη Εορτής</button>
             </div>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.65rem">
-                <button type="button" class="control-btn" id="wsFeastsIcsBtn">Εξαγωγή στο Ημερολόγιο Κινητού (.ics)</button>
-                <button type="button" class="control-btn" id="wsAnnualIcsBtn">Ετήσιο Εκκλησιαστικό .ics (Εορτές + Μονές)</button>
+                <button type="button" class="control-btn" id="wsFeastsIcsBtn">Προσθήκη Εορτών στο Ημερολόγιο</button>
+                <button type="button" class="control-btn" id="wsAnnualIcsBtn">Ετήσιο Εορτολόγιο για Κινητό</button>
                 <button type="button" class="control-btn" id="wsFeastsCopyBtn">Αντιγραφή προσωπικής λίστας</button>
             </div>
             <div class="hub-grid" id="wsFeastsList" style="margin-top:0.85rem"></div>
@@ -3381,12 +3375,9 @@ def build():
         </div>
 
         <div class="planner-card" id="privacy" style="margin-top:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Ιδιωτικότητα, Αντίγραφο Ασφαλείας (JSON) &amp; Διαγραφή (GDPR)</h2>
-            <p class="live-note">Οι προσωπικές σας σημειώσεις τηρούνται τοπικά στον browser σας. Όλο το περιεχόμενο του ιστοτόπου παραμένει δημόσιο χωρίς εγγραφή. Υπεύθυνος επεξεργασίας: Προσκυνηματική Συντροφιά «Αγιορείτικο Προσκύνημα» (<a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a>) · Εκτελών (προαιρετικά μόνο κατόπιν σύνδεσης): Google Firebase Auth &amp; Cloud Firestore Spark (`fyleas4`). Δείτε την <a href="{esc(rel(wsp_route, 'aporrito/index.html'))}">Πολιτική Απορρήτου</a>. Έχετε δικαίωμα πλήρους εξαγωγής, διόρθωσης και οριστικής διαγραφής ανά πάσα στιγμή.</p>
+            <h2 class="section-title" style="font-size:1.3rem">Ιδιωτικότητα &amp; Διαχείριση Λογαριασμού</h2>
+            <p class="live-note">Οι προσωπικές σας σημειώσεις τηρούνται μόνο τοπικά στον browser σας. Όλο το περιεχόμενο του ιστοτόπου παραμένει δημόσιο χωρίς εγγραφή. Υπεύθυνος επεξεργασίας: Προσκυνηματική Συντροφιά «Αγιορείτικο Προσκύνημα» (<a href="mailto:fyleas@yahoo.com">fyleas@yahoo.com</a>) · Εκτελών (προαιρετικά μόνο κατόπιν σύνδεσης): Google Firebase Auth &amp; Cloud Firestore Spark (`fyleas4`). Δείτε την <a href="{esc(rel(wsp_route, 'aporrito/index.html'))}">Πολιτική Απορρήτου</a>. Έχετε δικαίωμα διόρθωσης και οριστικής διαγραφής ανά πάσα στιγμή.</p>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.85rem">
-                <button type="button" class="control-btn" id="wsExportAllBtn">Πλήρης Εξαγωγή Δεδομένων (.json)</button>
-                <button type="button" class="control-btn" id="wsImportAllBtn">Εισαγωγή Αντιγράφου (.json)</button>
-                <input type="file" id="wsImportAllFile" accept="application/json" hidden>
                 <button type="button" class="control-btn" id="wsDeleteCloudBtn" hidden>Διαγραφή Cloud Δεδομένων</button>
                 <button type="button" class="control-btn" id="wsDeleteAccountBtn" hidden>Οριστική Διαγραφή Λογαριασμού</button>
             </div>

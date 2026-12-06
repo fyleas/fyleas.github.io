@@ -3519,19 +3519,6 @@
             };
         };
 
-        qs('#planShareExportBtn')?.addEventListener('click', () => {
-            const payload = buildPortableSharePayload();
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = `athos-koinos-program-${payload.arrival || 'plan'}.json`;
-            document.body.append(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-            if (shareStatusEl) shareStatusEl.textContent = `Εξήχθη φορητό σχέδιο (${payload.placeIds.length} Μονές, ${payload.arrival || '—'} έως ${payload.departure || '—'}) χωρίς προσωπικά δεδομένα.`;
-        });
-
         qs('#planShareCopyBtn')?.addEventListener('click', async () => {
             const payload = buildPortableSharePayload();
             const names = payload.places.map((p, idx) => `${idx + 1}. ${p.name}${p.tel ? ` (Τηλ. ${p.tel})` : ''}`).join('\n');
@@ -3541,8 +3528,6 @@
                 if (shareStatusEl) shareStatusEl.textContent = 'Η περίληψη προγράμματος (χωρίς προσωπικές σημειώσεις) αντιγράφηκε στο πρόχειρο.';
             } catch (e) {}
         });
-
-        qs('#planShareImportBtn')?.addEventListener('click', () => qs('#planShareFile')?.click());
 
         const encodeFellowshipRendezvous = (payload) => {
             const slim = { a: payload.arrival || '', d: payload.departure || '', p: Array.isArray(payload.placeIds) ? payload.placeIds : [] };
@@ -3642,23 +3627,6 @@
             }
         } catch (e) {}
 
-        qs('#planShareFile')?.addEventListener('change', async (e) => {
-            const f = e.target.files?.[0];
-            if (!f || !sharePreviewHost) return;
-            if (f.size > 512 * 1024) {
-                if (shareStatusEl) shareStatusEl.textContent = 'Το αρχείο υπερβαίνει τα 512 KB.';
-                return;
-            }
-            try {
-                const raw = JSON.parse(await f.text());
-                if (!raw || raw.schema !== 'athos-shared-plan-v1') throw new Error('bad-schema');
-                showSharedPreviewBox(raw, 'Προεπισκόπηση Εισαγωγής Σχεδίου Συντροφιάς');
-            } catch (err) {
-                if (shareStatusEl) shareStatusEl.textContent = 'Μη έγκυρο αρχείο σχεδίου προσκυνήματος (athos-shared-plan-v1).';
-            }
-            e.target.value = '';
-        });
-
         updateSummary(buildState());
     }
 
@@ -3672,8 +3640,6 @@
         const urlIn = qs('#bmUrl');
         const filterCat = qs('#bmFilterCat');
         const statusEl = qs('#bmStatus');
-        const importBtn = qs('#bmImportBtn');
-        const importFile = qs('#bmImportFile');
         if (!listEl) return;
 
         function renderList() {
@@ -3687,7 +3653,7 @@
                 const storageMode = isSigned
                     ? `Συνδεδεμένος (${syncState?.text || 'Συγχρονισμένο'})`
                     : 'Τοπικά στον browser';
-                statusEl.textContent = `Συνολικά αποθηκευμένα: ${all.length} (${storageMode} · Schema v2).`;
+                statusEl.textContent = `Συνολικά αποθηκευμένα: ${all.length} (${storageMode}).`;
             }
             if (!items.length) {
                 listEl.append(createEl('p', 'live-note', all.length
@@ -3769,35 +3735,6 @@
 
         filterCat?.addEventListener('change', renderList);
         window.addEventListener('athos:library-updated', renderList, liveAbort ? { signal: liveAbort.signal } : undefined);
-
-        qs('#bmExportBtn')?.addEventListener('click', () => {
-            const payload = { schemaVersion: '2.0', exportedAt: new Date().toISOString(), items: window.AthosLibrary.read() };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = 'agioritiki-vivliothiki.json';
-            document.body.append(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-        });
-
-        importBtn?.addEventListener('click', () => importFile?.click());
-        importFile?.addEventListener('change', async (e) => {
-            const f = e.target.files?.[0];
-            if (!f) return;
-            try {
-                const parsed = JSON.parse(await f.text());
-                const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : []);
-                let count = 0;
-                arr.forEach((it) => { if (it && it.title && window.AthosLibrary.save(it).ok) count++; });
-                if (statusEl) statusEl.textContent = `Εισήχθησαν ${count} καταχωρίσεις στην προσωπική βιβλιοθήκη.`;
-                renderList();
-            } catch (err) {
-                if (statusEl) statusEl.textContent = 'Μη έγκυρο αρχείο JSON.';
-            }
-            importFile.value = '';
-        });
 
         qs('#bmClearBtn')?.addEventListener('click', () => {
             const res = window.AthosLibrary.clear();

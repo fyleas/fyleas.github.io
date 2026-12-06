@@ -78,20 +78,17 @@
             <p class="fast-main" id="planSummary" style="margin-top:0.85rem" role="status"></p>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.85rem">
                 <button type="button" class="control-btn" id="planPrintBtn">Εκτύπωση σχεδίου</button>
-                <button type="button" class="control-btn" id="planIcsBtn">Εξαγωγή .ics (όλη η διαμονή)</button>
+                <button type="button" class="control-btn" id="planIcsBtn">Προσθήκη στο Ημερολόγιο Κινητού</button>
                 <button type="button" class="control-btn" id="planResetBtn">Επαναφορά προεπιλογών</button>
                 <button type="button" class="control-btn" id="planClearBtn">Καθαρισμός τοπικών στοιχείων</button>
             </div>
             <div style="margin-top:1rem;padding-top:0.85rem;border-top:1px solid var(--color-border)">
-                <h3 class="subsection-heading" style="margin-top:0">Κοινή Χρήση Σχεδίου με Συντροφιά (Φορητή Εξαγωγή / Εισαγωγή)</h3>
+                <h3 class="subsection-heading" style="margin-top:0">Μοιραστείτε το Πρόγραμμα με τη Συντροφιά σας</h3>
                 <p class="live-note">Μοιράζεται μόνο τις δημόσιες Μονές και τις ημερομηνίες — ποτέ ονόματα, προσωπικές σημειώσεις, κρατήσεις ή GPS.</p>
                 <label class="news-source-chk" style="margin-top:0.4rem"><input type="checkbox" id="planShareExcludeChecks"><span>Εξαίρεση λίστας προετοιμασίας (μόνο Μονές &amp; ημερομηνίες)</span></label>
                 <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.55rem">
-                    <button type="button" class="icon-btn icon-btn-labeled" id="planShareExportBtn"><svg class="athos-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ico-download"/></svg><span>Εξαγωγή Κοινού Σχεδίου (.json)</span></button>
                     <button type="button" class="icon-btn icon-btn-labeled" id="planShareCopyBtn"><svg class="athos-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ico-copy"/></svg><span>Αντιγραφή Περίληψης</span></button>
                     <button type="button" class="icon-btn icon-btn-labeled" id="planShareQrBtn"><svg class="athos-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ico-share-2"/></svg><span>Σύνδεσμος &amp; QR Συντροφιάς</span></button>
-                    <button type="button" class="icon-btn icon-btn-labeled" id="planShareImportBtn"><svg class="athos-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ico-upload"/></svg><span>Εισαγωγή Σχεδίου Φίλου</span></button>
-                    <input type="file" id="planShareFile" accept="application/json" hidden>
                 </div>
                 <p class="live-note" id="planShareStatus" role="status" style="margin-top:0.45rem"></p>
                 <div id="planSharePreview" style="margin-top:0.6rem"></div>

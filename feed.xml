@@ -5,7 +5,7 @@
   <link>https://fyleas.github.io/</link>
   <description>Διπλό αγιορείτικο εορτολόγιο, ημερήσια αναγνώσματα, 20 Ιερές Μονές, βυζαντινή ώρα, καιρός, χάρτης, συνταγές και οδηγός προσκυνητή.</description>
   <language>el</language>
-  <lastBuildDate>Sun, 06 Dec 2026 22:26:17 +0000</lastBuildDate>
+  <lastBuildDate>Sun, 06 Dec 2026 22:38:12 +0000</lastBuildDate>
   <atom:link href="https://fyleas.github.io/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
     <title>Αρχική</title>
@@ -18,8 +18,8 @@
     <title>Εκκλησιαστικό Ημερολόγιο (Παλαιό &amp; Νέο)</title>
     <link>https://fyleas.github.io/imerologio/</link>
     <guid isPermaLink="true">https://fyleas.github.io/imerologio/</guid>
-    <pubDate>Sun, 06 Dec 2026 22:14:38 +0000</pubDate>
-    <description>Διαδραστικό μηνιαίο και ημερήσιο ορθόδοξο ημερολόγιο με Παλαιό Ιουλιανό (Αγιορείτικο) και Νέο ημερολόγιο, χρωματικό νηστειολόγιο, αναγνώσματα και εξαγωγή .ics.</description>
+    <pubDate>Sun, 06 Dec 2026 22:38:12 +0000</pubDate>
+    <description>Διαδραστικό μηνιαίο και ημερήσιο ορθόδοξο ημερολόγιο με Παλαιό Ιουλιανό (Αγιορείτικο) και Νέο ημερολόγιο, χρωματικό νηστειολόγιο, αναγνώσματα και προσθήκη στο ημερολόγιο κινητού.</description>
   </item>
   <item>
     <title>Μεγάλες Εορτές &amp; Πανηγύρεις</title>
@@ -60,7 +60,7 @@
     <title>Προσωπικός Σχεδιαστής Προσκυνήματος</title>
     <link>https://fyleas.github.io/proskynima/</link>
     <guid isPermaLink="true">https://fyleas.github.io/proskynima/</guid>
-    <pubDate>Sun, 06 Dec 2026 22:26:17 +0000</pubDate>
+    <pubDate>Sun, 06 Dec 2026 22:38:12 +0000</pubDate>
     <description>Προσωπικός σχεδιαστής επίσκεψης στο Άγιον Όρος (με σύνδεση Google, τοπική αποθήκευση &amp; προαιρετικό συγχρονισμό cloud): ημερομηνίες, Μονές, checklist Διαμονητηρίου, ακτοπλοΐα και μονοπάτια.</description>
   </item>
   <item>
@@ -123,15 +123,15 @@
     <title>Το Προσκυνητάρι μου (Προσωπικός Χώρος)</title>
     <link>https://fyleas.github.io/proskynitari/</link>
     <guid isPermaLink="true">https://fyleas.github.io/proskynitari/</guid>
-    <pubDate>Sun, 06 Dec 2026 22:23:10 +0000</pubDate>
+    <pubDate>Sun, 06 Dec 2026 22:38:12 +0000</pubDate>
     <description>Προσωπικό ψηφιακό προσκυνητάρι: αγαπημένες εορτές, συλλογές, παρακολούθηση Μονών, προτιμήσεις και προαιρετικός συγχρονισμός Firebase.</description>
   </item>
   <item>
     <title>Πολιτική Απορρήτου &amp; Δεδομένων</title>
     <link>https://fyleas.github.io/aporrito/</link>
     <guid isPermaLink="true">https://fyleas.github.io/aporrito/</guid>
-    <pubDate>Sun, 06 Dec 2026 21:20:21 +0000</pubDate>
-    <description>Πολιτική απορρήτου GDPR, τοπική αποθήκευση, προαιρετικός συγχρονισμός Google Firebase Spark, εξαγωγή και οριστική διαγραφή.</description>
+    <pubDate>Sun, 06 Dec 2026 22:38:12 +0000</pubDate>
+    <description>Πολιτική απορρήτου GDPR, τοπική αποθήκευση, προαιρετικός συγχρονισμός Google Firebase Spark, ιδιωτικότητα και οριστική διαγραφή.</description>
   </item>
 </channel>
 </rss>
