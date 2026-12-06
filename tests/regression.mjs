@@ -889,9 +889,7 @@ function loadSyncRuntime(opts = {}) {
     assert.ok(tripFeastRes.some((it) => it.url.includes('moni-03')), 'Trip feast search must detect Iviron Dormition overlap');
 
     const study10 = se.detectSearchIntents('τι να διαβάσω σε 10 λεπτά')[0]?.items || [];
-    assert.ok(study10.some((it) => it.id === 'int-study-15'), '10-min study query must recommend calm 15m Synaxari+Gospel plan');
-    const study5 = se.detectSearchIntents('5 λεπτά μελέτη')[0]?.items || [];
-    assert.ok(study5.some((it) => it.id === 'int-study-5'), '5-min study query must recommend Synaxari');
+    assert.ok(!study10.some((it) => it.id && it.id.startsWith('int-study-')), 'Artificial 5/10/15-min study suggestions must be removed');
 
     const lentRecs = se.detectSearchIntents('συνταγές με φακές')[0]?.items || [];
     assert.ok(lentRecs.some((it) => it.id === 'int-rec-rec-7'), 'Lentils query must surface oil-free lentils recipe');
@@ -1151,9 +1149,14 @@ function loadSyncRuntime(opts = {}) {
         assert.ok(!subHtml.includes('contextualNextStrip') && !subHtml.includes('Σχετικά επόμενα βήματα'), `${subName} must not contain contextualNextStrip`);
     }
     const compJs = fs.readFileSync(path.join(ROOT, 'js', 'athos_companion.js'), 'utf8');
-    for (const badTxt of ['Χειμερινή περίοδος', 'Μικρότερη μέρα', 'Πρωινός Στοχασμός', 'Σχετικά Επόμενα Βήματα']) {
+    for (const badTxt of ['Χειμερινή περίοδος', 'Μικρότερη μέρα', 'Πρωινός Στοχασμός', 'Σχετικά Επόμενα Βήματα', 'buildSeasonalCard', 'buildPilgrimageReminderCard', 'Ορθόδοξος Συνοδοιπόρος', 'Προετοιμαστείτε για τη γιορτή', 'Πότε θα τις επισκεφθείτε']) {
         assert.ok(!compJs.includes(badTxt), `athos_companion.js must not contain ${badTxt}`);
     }
+    const wspJs = fs.readFileSync(path.join(ROOT, 'js', 'athos_workspace.js'), 'utf8');
+    for (const badWsp of ['Η Πνευματική μου Πορεία', 'PATRISTIC_REFLECTIONS', 'readingPathReflection', 'data-daily-queue', 'Αντίστροφη Μέτρηση Προσκυνήματος']) {
+        assert.ok(!wspJs.includes(badWsp), `athos_workspace.js must not contain ${badWsp}`);
+    }
+    assert.ok(!wspHtml.includes('data-daily-queue'), 'proskynitari/index.html must not expose 5/10/15-min queue selector');
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');

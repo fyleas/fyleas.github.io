@@ -994,16 +994,6 @@
                 curSearchForm.setAttribute('action', nextSearchForm.getAttribute('action') || curSearchForm.getAttribute('action') || '');
             }
 
-            const curStrip = qs('#contextualNextStrip');
-            const nextStrip = nextDoc.querySelector('#contextualNextStrip');
-            if (curStrip && nextStrip) {
-                curStrip.replaceWith(document.importNode(nextStrip, true));
-            } else if (curStrip && !nextStrip) {
-                curStrip.remove();
-            } else if (!curStrip && nextStrip) {
-                qs('main#main')?.insertAdjacentElement('afterend', document.importNode(nextStrip, true));
-            }
-
             const curFooter = qs('footer.main-footer');
             const nextFooter = nextDoc.querySelector('footer.main-footer');
             if (curFooter && nextFooter) {

@@ -236,19 +236,33 @@
 
         if (hasTrip) {
             const c = createEl('article', 'hub-card');
-            let stageLbl = 'Ενεργό Προσκύνημα';
-            let stageSub = `${trip.placeIds?.length || 0} επιλεγμένες Μονές`;
+            let stageLbl = 'Προσκύνημα';
+            const monCount = trip.placeIds?.length || 0;
+            let stageSub = `${monCount} επιλεγμένες Ιερές Μονές`;
             if (trip.arrival) {
                 const daysToTrip = ctx.diffCivilDays(todayK, trip.arrival);
-                if (daysToTrip > 6) stageLbl = `Προετοιμασία Προσκυνήματος (σε ${daysToTrip} ημέρες)`;
-                else if (daysToTrip >= 0) { stageLbl = 'Άμεσο Προσκύνημα (εντός πρόγνωσης 7 ημ.)'; stageSub += ` · Έτοιμο για καιρό & offline πακέτο`; }
-                else if (trip.departure && todayK <= trip.departure) stageLbl = 'Κατά τη διάρκεια Προσκυνήματος';
+                const datesTxt = trip.departure ? `${trip.arrival} – ${trip.departure}` : trip.arrival;
+                if (daysToTrip > 6) {
+                    stageLbl = `Προσκύνημα (${daysToTrip} ημέρες απομένουν)`;
+                    stageSub = `${datesTxt} · ${monCount} επιλεγμένες Ιερές Μονές`;
+                } else if (daysToTrip > 0) {
+                    stageLbl = `Προσκύνημα (${daysToTrip} ημέρες απομένουν)`;
+                    stageSub = `${datesTxt} · ${monCount} επιλεγμένες Ιερές Μονές · Πρόγνωση 7 ημ.`;
+                } else if (daysToTrip === 0 || (trip.departure && todayK <= trip.departure)) {
+                    stageLbl = 'Κατά τη διάρκεια Προσκυνήματος';
+                    stageSub = `${datesTxt} · ${monCount} επιλεγμένες Ιερές Μονές`;
+                }
             }
             c.append(createEl('span', 'hub-card-kicker', stageLbl));
             c.append(createEl('h3', '', stageSub));
+            const rowTrip = createEl('div', 'hero-cta-row');
+            rowTrip.style.justifyContent = 'flex-start';
             const aT = createEl('a', 'hub-card-link', 'Ιερές Μονές →');
             aT.href = relToRoot('mones/index.html');
-            c.append(aT);
+            const aW = createEl('a', 'hub-card-link', 'Πρόγνωση Καιρού →');
+            aW.href = relToRoot('kairos/index.html');
+            rowTrip.append(aT, aW);
+            c.append(rowTrip);
             grid.append(c);
         }
 
@@ -428,7 +442,7 @@
             }
 
             var morningCard = createEl('article', 'hub-card');
-            morningCard.append(createEl('span', 'hub-card-kicker', 'Πρωινός Κανόνας · ' + seasonLabel));
+            morningCard.append(createEl('span', 'hub-card-kicker', 'Εκκλησιαστική Περίοδος · ' + seasonLabel));
             morningCard.append(createEl('h3', '', seasonContent));
             var morningLink = createEl('a', 'hub-card-link', 'Αναγνώσματα Ημέρας →');
             morningLink.href = relToRoot('imerologio/anagnosmata/index.html?date=' + todayK + '&calendar=' + (prefs.calendar === 'new' ? 'new' : 'old'));
@@ -464,49 +478,6 @@
                     famCard.append(famLink);
                     grid.append(famCard);
                 }
-            }
-        }
-
-        // Feature 3: «Pilgrimage Countdown» — Days remaining, monasteries selected, planner link
-        if (hasTrip && trip.arrival) {
-            var daysToTrip = ctx.diffCivilDays(todayK, trip.arrival);
-            var tripStage = 'none';
-            if (daysToTrip > 0) tripStage = 'preparing';
-            else if (daysToTrip === 0 || (trip.departure && todayK <= trip.departure)) tripStage = 'active';
-
-            if (tripStage !== 'none' && daysToTrip > 0) {
-                var countdownCard = createEl('article', 'hub-card');
-                var monCount = trip.placeIds ? trip.placeIds.length : 0;
-                countdownCard.append(createEl('span', 'hub-card-kicker', 'Αντίστροφη Μέτρηση Προσκυνήματος'));
-                countdownCard.append(createEl('h3', '', daysToTrip + ' ημέρες απομένουν'));
-                countdownCard.append(createEl('p', 'muted-sub', monCount + ' επιλεγμένες Ιερές Μονές'));
-                var countdownLink = createEl('a', 'hub-card-link', 'Πρόγνωση Καιρού →');
-                countdownLink.href = relToRoot('kairos/index.html');
-                countdownCard.append(countdownLink);
-                grid.append(countdownCard);
-            }
-        }
-
-        // Feature 4: «Πνευματικό Ημερολόγιο» (Journey Breadcrumbs)
-        {
-            const libList = window.AthosLibrary?.list?.() || readScopedJSON('athos-library-v2', []);
-            const bookmarksCount = Array.isArray(libList) ? libList.length : 0;
-            const pathsObj = readScopedJSON('athos-reading-paths-v1', {});
-            const pathsDone = pathsObj && typeof pathsObj === 'object' ? Object.keys(pathsObj).length : 0;
-            const vocabList = readScopedJSON('athos-gospel-vocab-v1', []);
-            const vocabCount = Array.isArray(vocabList) ? vocabList.length : 0;
-            const visitedList = readScopedJSON(KEYS.myMap, { visited: [] })?.visited || [];
-            const visitedCount = Array.isArray(visitedList) ? visitedList.length : 0;
-
-            if (bookmarksCount > 0 || pathsDone > 0 || vocabCount > 0 || visitedCount > 0) {
-                const journeyCard = createEl('article', 'hub-card');
-                journeyCard.id = 'homeJourneyCard';
-                journeyCard.append(createEl('span', 'hub-card-kicker', 'Η Πνευματική μου Πορεία'));
-                journeyCard.append(createEl('p', 'muted-sub', `${bookmarksCount} αποθηκευμένα · ${pathsDone} ενότητες μελέτης · ${vocabCount} λέξεις Ευαγγελίου · ${visitedCount}/20 Μονές`));
-                const journeyLink = createEl('a', 'hub-card-link', 'Το Προσκυνητάρι μου →');
-                journeyLink.href = relToRoot('proskynitari/index.html');
-                journeyCard.append(journeyLink);
-                grid.append(journeyCard);
             }
         }
 
@@ -2603,14 +2574,6 @@
         const printPrivBtn = qs('#dailyPrintPrivateBtn');
         if (!cardBox || !grid) return;
 
-        let queueMinutes = 5;
-
-        const STUDY_SUGGESTIONS = [
-            { title: 'Αποστολικό & Ευαγγελικό Ανάγνωσμα Ημέρας', est: '4 λεπτά (ενδ.)', url: 'imerologio/anagnosmata/index.html' },
-            { title: 'Πατριαρχικό Ευαγγέλιο 1904 — Παραβολή Ασώτου (Λουκ. 15)', est: '5 λεπτά (ενδ.)', url: 'evangelio/index.html?q=%CE%9B%CE%BF%CF%85%CE%BA.%2015%3A11' },
-            { title: 'Ψαλμός ρλε΄ (Εξομολογείσθε τω Κυρίω) & Ψηφιακό Αναλόγιο', est: '6 λεπτά (ενδ.)', url: 'analogio/index.html' }
-        ];
-
         async function renderDaily() {
             const todayK = ctx.getDate ? ctx.getDate() : ctx.athensDateKey(new Date());
             const cal = (readPrefs().calendar === 'new' || ctx.getCal() === 'new') ? 'new' : 'old';
@@ -2639,24 +2602,30 @@
             litCard.append(litGo);
             grid.append(litCard);
 
-            // 2. Public Study Queue Card (5 / 10 / 15 min)
-            const qCount = queueMinutes >= 15 ? 3 : (queueMinutes >= 10 ? 2 : 1);
+            // 2. Daily Reading & Continue Previous Study
             const studyCard = createEl('article', 'hub-card');
-            studyCard.append(createEl('span', 'hub-card-kicker', `Πρόταση Μελέτης (${queueMinutes} λεπτά ενδ.)`));
-            studyCard.append(createEl('h3', '', `Ουρά ${qCount} Δημόσιων Αναγνωσμάτων`));
+            studyCard.append(createEl('span', 'hub-card-kicker', 'Ανάγνωσμα Ημέρας & Συνέχιση'));
+            studyCard.append(createEl('h3', '', 'Αποστολικό & Ευαγγελικό Ανάγνωσμα'));
             const sUl = createEl('ul', 'saints-list');
-            STUDY_SUGGESTIONS.slice(0, qCount).forEach((s) => {
+            [
+                { title: 'Αναγνώσματα & Πατέρες Ημέρας', url: `imerologio/anagnosmata/index.html?date=${todayK}&calendar=${cal}` },
+                { title: 'Πατριαρχικό Ευαγγέλιο 1904', url: 'evangelio/index.html' },
+                { title: 'Ψηφιακό Αναλόγιο', url: 'analogio/index.html' }
+            ].forEach((s) => {
                 const li = document.createElement('li');
-                const a = createEl('a', '', `${s.title} (${s.est})`);
+                const a = createEl('a', '', s.title);
                 a.href = relToRoot(s.url);
                 li.append(a);
                 sUl.append(li);
             });
             studyCard.append(sUl);
             const cp = readCheckpoints();
-            if (cp.lastReading) {
-                const cpP = createEl('p', 'live-note', `Συνέχιση από: ${cp.lastReading.title}`);
+            if (cp.lastReading?.title && cp.lastReading?.url) {
+                const cpP = createEl('p', 'live-note', 'Συνέχιση: ');
                 cpP.style.marginTop = '0.45rem';
+                const cpA = createEl('a', 'hub-card-link', cp.lastReading.title);
+                cpA.href = relToRoot(cp.lastReading.url);
+                cpP.append(cpA);
                 studyCard.append(cpP);
             }
             grid.append(studyCard);
@@ -2734,14 +2703,6 @@
             }
         }
 
-        document.querySelectorAll('[data-daily-queue]').forEach((b) => {
-            b.addEventListener('click', () => {
-                queueMinutes = Number(b.dataset.dailyQueue) || 5;
-                document.querySelectorAll('[data-daily-queue]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-                renderDaily();
-            });
-        });
-
         function triggerDailyPrint(includePrivate) {
             document.body.classList.add('athos-daily-printing');
             document.body.classList.toggle('athos-daily-print-public', !includePrivate);
@@ -2770,34 +2731,6 @@
 
         const PATH_KEY = 'athos-reading-paths-v1';
         let activePath = '7d';
-        let showReflection = false;
-
-        const PATRISTIC_REFLECTIONS = [
-            {
-                father: 'Άγιος Ιωάννης ο Χρυσόστομος',
-                quote: 'Η ανάγνωσις των θείων Γραφών κήπος εστί πνευματικός, φέρων καρπόν ησυχίας και παρακλήσεως.'
-            },
-            {
-                father: 'Άγιος Γρηγόριος ο Παλαμάς',
-                quote: 'Νους καθαρός εν προσευχή φωτίζεται υπό της θείας χάριτος και γίνεται δοχείον ειρήνης.'
-            },
-            {
-                father: 'Όσιος Παΐσιος ο Αγιορείτης',
-                quote: 'Η ταπείνωση και η αγάπη φέρνουν στον άνθρωπο την εσωτερική ανάπαυση, όποιος κι αν είναι ο κόπος της ημέρας.'
-            },
-            {
-                father: 'Όσιος Σιλουανός ο Αθωνίτης',
-                quote: 'Η ψυχή που γνώρισε την ειρήνη του Κυρίου προσεύχεται αβίαστα για όλον τον κόσμο με πραότητα.'
-            },
-            {
-                father: 'Όσιος Νικόδημος ο Αγιορείτης',
-                quote: 'Μη βιάζεσαι στην ανάγνωση· στάσου με προσοχή σε ό,τι αγγίζει την καρδιά σου, γιατί εκεί μιλά η χάρις.'
-            },
-            {
-                father: 'Όσιος Εφραίμ ο Κατουνακιώτης',
-                quote: 'Με υπομονή, υπακοή και λίγη σιωπή, η καρδιά μαλακώνει και δέχεται την ευλογία του Θεού.'
-            }
-        ];
 
         const mons = window.ATHOS_PLACES?.places?.filter((p) => p.type === 'Μονή') || [];
         const PATHS = {
@@ -2851,7 +2784,6 @@
                 return;
             }
             const map = readDoneMap();
-            const isMarkingDone = !map[id];
             if (map[id]) delete map[id];
             else map[id] = new Date().toISOString().slice(0, 10);
             const res = acc.writeKey(PATH_KEY, map, 'reading');
@@ -2859,7 +2791,6 @@
                 if (statusEl) statusEl.textContent = res?.error || 'Αποτυχία αποθήκευσης προόδου.';
                 return;
             }
-            showReflection = isMarkingDone;
             render();
         }
 
@@ -2875,24 +2806,6 @@
                     nextA.href = relToRoot(nextStep.url);
                     statusEl.append(nextA);
                 }
-            }
-            let reflEl = qs('#readingPathReflection');
-            if (showReflection && doneCount > 0) {
-                const refl = PATRISTIC_REFLECTIONS[doneCount % PATRISTIC_REFLECTIONS.length];
-                if (!reflEl) {
-                    reflEl = createEl('div', 'feast-alert');
-                    reflEl.id = 'readingPathReflection';
-                    reflEl.setAttribute('role', 'status');
-                    host.parentNode?.insertBefore(reflEl, host);
-                }
-                reflEl.hidden = false;
-                reflEl.replaceChildren(
-                    createEl('div', 'feast-alert-title', `Εμπνευσμένος στοχασμός κατά την παράδοση — ${refl.father}`),
-                    createEl('div', 'feast-alert-sub', refl.quote)
-                );
-            } else if (reflEl) {
-                reflEl.hidden = true;
-                reflEl.replaceChildren();
             }
             host.replaceChildren();
             steps.forEach((st) => {

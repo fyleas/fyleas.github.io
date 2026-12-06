@@ -45,21 +45,30 @@
         });
     }
 
-    function getPaschaDistance(civilKey) {
-        if (!ctx.orthodoxPaschaCivil || !ctx.diffCivilDays) return undefined;
-        var yr = Number(String(civilKey).slice(0, 4));
-        if (!yr) return undefined;
-        var candidates = [ctx.orthodoxPaschaCivil(yr - 1), ctx.orthodoxPaschaCivil(yr), ctx.orthodoxPaschaCivil(yr + 1)];
-        var best = null;
-        candidates.forEach(function (pk) {
-            var d = ctx.diffCivilDays(pk, civilKey);
-            if (best === null || Math.abs(d) < Math.abs(best)) best = d;
-        });
-        return best;
-    }
+    /* ===== Helper: days until a given MM-DD (respects Athens TZ and optional 'old'/'new' calendar) ===== */
+    function daysUntilMmdd(mmdd, cal) {
+        const parts = String(mmdd || '').trim().split('-');
+        if (parts.length !== 2) return Infinity;
+        const mm = parts[0].padStart(2, '0');
+        const dd = parts[1].padStart(2, '0');
+        const todayKey = ctx.athensDateKey(new Date());
+        const yr = Number(todayKey.slice(0, 4));
+        if (!yr) return Infinity;
 
-    function getGreeting() {
-        return '';
+        if (cal === 'old' && ctx.julianToCivilKey) {
+            let bestCivil = '';
+            for (const y of [yr - 1, yr, yr + 1]) {
+                const cand = ctx.julianToCivilKey(`${y}-${mm}-${dd}`);
+                if (cand && (!ctx.isValidDateKey || ctx.isValidDateKey(cand)) && cand >= todayKey) {
+                    if (!bestCivil || cand < bestCivil) bestCivil = cand;
+                }
+            }
+            return bestCivil ? ctx.diffCivilDays(todayKey, bestCivil) : Infinity;
+        }
+
+        let targetCivil = `${yr}-${mm}-${dd}`;
+        if (targetCivil < todayKey) targetCivil = `${yr + 1}-${mm}-${dd}`;
+        return ctx.diffCivilDays(todayKey, targetCivil);
     }
 
     function getViewModel() {
@@ -99,36 +108,8 @@
             daysToTrip,
             nextEvent: calEvents[0] || null,
             checkpoint: cp,
-            followedCount: Array.isArray(followed) ? followed.length : 0,
-            greeting: getGreeting(),
-            paschaDistance: getPaschaDistance(browseDate)
+            followedCount: Array.isArray(followed) ? followed.length : 0
         };
-    }
-
-    /* ===== Helper: days until a given MM-DD (respects Athens TZ and optional 'old'/'new' calendar) ===== */
-    function daysUntilMmdd(mmdd, cal) {
-        const parts = String(mmdd || '').trim().split('-');
-        if (parts.length !== 2) return Infinity;
-        const mm = parts[0].padStart(2, '0');
-        const dd = parts[1].padStart(2, '0');
-        const todayKey = ctx.athensDateKey(new Date());
-        const yr = Number(todayKey.slice(0, 4));
-        if (!yr) return Infinity;
-
-        if (cal === 'old' && ctx.julianToCivilKey) {
-            let bestCivil = '';
-            for (const y of [yr - 1, yr, yr + 1]) {
-                const cand = ctx.julianToCivilKey(`${y}-${mm}-${dd}`);
-                if (cand && (!ctx.isValidDateKey || ctx.isValidDateKey(cand)) && cand >= todayKey) {
-                    if (!bestCivil || cand < bestCivil) bestCivil = cand;
-                }
-            }
-            return bestCivil ? ctx.diffCivilDays(todayKey, bestCivil) : Infinity;
-        }
-
-        let targetCivil = `${yr}-${mm}-${dd}`;
-        if (targetCivil < todayKey) targetCivil = `${yr + 1}-${mm}-${dd}`;
-        return ctx.diffCivilDays(todayKey, targetCivil);
     }
 
     /* ===== Feast-aware cards for today ===== */
@@ -155,7 +136,7 @@
                             subtitle: edge.relation === 'founded' ? 'Ιδρυτής: ' + place.name
                                     : edge.relation === 'patronOf' ? 'Προστάτης: ' + place.name
                                     : 'Σχετίζεται: ' + place.name,
-                            icon: '🎉',
+                            icon: 'Πανήγυρις',
                             url: place.url,
                             placeId: place.id,
                             priority: 10
@@ -174,17 +155,17 @@
                 if (dAway <= 7 && dAway > 0) {
                     cards.push({
                         type: 'personal-feast-countdown',
-                        title: (f.title || 'Η εορτή σας') + ' σε ' + dAway + ' ημέρες',
-                        subtitle: 'Προετοιμαστείτε για τη γιορτή σας!',
-                        icon: '📅',
+                        title: f.title || 'Ονομαστική εορτή',
+                        subtitle: 'Σε ' + dAway + ' ημέρες',
+                        icon: 'Ονομαστική εορτή',
                         priority: 8
                     });
                 } else if (dAway === 0) {
                     cards.push({
                         type: 'personal-feast-today',
-                        title: 'Χρόνια Πολλά! ' + (f.title || ''),
-                        subtitle: 'Σήμερα είναι η εορτή σας!',
-                        icon: '🎊',
+                        title: f.title || 'Ονομαστική εορτή',
+                        subtitle: 'Εορτάζει σήμερα',
+                        icon: 'Ονομαστική εορτή',
                         priority: 15
                     });
                 }
@@ -192,42 +173,6 @@
         }
 
         return cards.sort(function (a, b) { return b.priority - a.priority; });
-    }
-
-    /* ===== Seasonal card removed by user request ===== */
-    function buildSeasonalCard() {
-        return null;
-    }
-
-    /* ===== Pilgrimage reminder card ===== */
-    function buildPilgrimageReminderCard() {
-        const trip = window.AthosPlan ? window.AthosPlan.getPlan() : null;
-        if (!trip || !Array.isArray(trip.placeIds) || !trip.placeIds.length) return null;
-
-        // Check if user has recent pilgrimage calendar events
-        const todayKey = ctx.athensDateKey(new Date());
-        const futureKey = ctx.shiftCivilKey ? ctx.shiftCivilKey(todayKey, 60) : null;
-        if (futureKey && window.AthosPersonalCalendar) {
-            const events = window.AthosPersonalCalendar.getOccurrencesInRange(todayKey, futureKey);
-            const hasPilgrimage = events.some(function (ev) { return ev.category === 'pilgrimage'; });
-            if (hasPilgrimage) return null;
-        }
-
-        return {
-            type: 'pilgrimage-reminder',
-            title: 'Έχετε Μονές στο πρόγραμμά σας',
-            subtitle: 'Πότε θα τις επισκεφθείτε;',
-            icon: '🏔️',
-            url: 'proskynitari/index.html',
-            priority: 5
-        };
-    }
-
-    function renderContextualNextStrip() {
-        const host = qs('#contextualNextStrip');
-        if (!host) return;
-        host.hidden = true;
-        host.replaceChildren();
     }
 
     let lastDateCheck = ctx.athensDateKey(new Date());
@@ -267,7 +212,6 @@
                 }
             }
 
-            renderContextualNextStrip();
             try {
                 window.dispatchEvent(new CustomEvent('athos:date-rollover', { detail: { date: nowAthens } }));
             } catch (e) { /* CustomEvent not supported */ }
@@ -1559,19 +1503,11 @@
 
     /* ===== Mount ===== */
     function mountCompanionModule() {
-        renderContextualNextStrip();
         initPilgrimageReadiness();
         initMonasteryLiveDossier();
         initOfflineFieldMode();
         initThematicPilgrimages();
     }
-
-    window.addEventListener('athos:account-changed', renderContextualNextStrip);
-    window.addEventListener('athos:plan-updated', renderContextualNextStrip);
-    window.addEventListener('athos:profile-updated', renderContextualNextStrip);
-    window.addEventListener('online', renderContextualNextStrip);
-    window.addEventListener('offline', renderContextualNextStrip);
-    ctx.subscribe?.(renderContextualNextStrip);
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', mountCompanionModule, { once: true });
@@ -1591,11 +1527,8 @@
         getRelatedForPlace,
         getRelatedForFeast,
         buildTodayFeastCards,
-        buildSeasonalCard,
-        buildPilgrimageReminderCard,
         evaluatePreflight: evaluatePilgrimagePreflight,
         findFeastsInRange,
-        thematicPilgrimages: THEMATIC_PILGRIMAGES,
-        refresh: renderContextualNextStrip
+        thematicPilgrimages: THEMATIC_PILGRIMAGES
     };
 })();

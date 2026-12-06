@@ -3337,29 +3337,12 @@ html.pref-simple-mode .icon-btn {
     line-height: 1.55;
 }
 
-.contextual-companion-strip {
-    border-top: 1px solid var(--color-border);
-    padding: 0.95rem 0;
-    background: rgba(23, 19, 15, 0.35);
-}
-
-.contextual-strip-inner {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-}
-
-.contextual-strip-inner .icon-toolbar {
-    margin-top: 0.15rem;
-}
-
 /* Fullscreen Public Kiosk Mode (/ora-athonos/?display=kiosk) */
 body.athos-kiosk-mode .main-nav,
 body.athos-kiosk-mode .breadcrumb,
 body.athos-kiosk-mode .main-footer,
 body.athos-kiosk-mode .mobile-bottom-nav,
 body.athos-kiosk-mode .chant-player,
-body.athos-kiosk-mode #contextualNextStrip,
 body.athos-kiosk-mode #byz-simulator,
 body.athos-kiosk-mode .editorial-prose {
     display: none !important;
