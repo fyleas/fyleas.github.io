@@ -90,49 +90,31 @@
     <section class="page-section home-clean-section" id="today-athos">
         <div class="wrap">
             <div class="home-dual-layout">
-                <div class="home-cal-col">
-                    <article class="live-cal-card priority-old" id="oldDayCard" data-concise-home="true">
-                        <h2 class="cal-col-title" data-home-i18n="julianCalTitle">Ιουλιανό ημερολόγιο (παλαιό)</h2>
-                        <p class="cal-date-head" data-day-date>Φόρτωση…</p>
-                        <div class="fast-box" data-day-fast></div>
-                        <ul class="saints-list" data-day-saints></ul>
-                    </article>
-                    
-                    <div class="home-cal-clocks home-concise-clocks">
-                        <div class="home-clock-card">
-                            <span class="clock-label" data-home-i18n="byzLabel">Βυζαντινή Ώρα</span>
-                            <div class="clock-value" id="byzClock" data-byz-clock>--:--:--</div>
-                            <span class="clock-sub-label" data-home-i18n="ivirLabel">Τάξη Ι.Μ. Ιβήρων</span>
-                            <div class="clock-sub-value" id="ivirClock" data-ivir-clock>--:--:--</div>
-                        </div>
-                        <div class="home-clock-card">
-                            <span class="clock-label" data-home-i18n="civilLabel">Κοσμικό Ημερολόγιο</span>
-                            <div class="clock-sub-date" data-civil-date>—</div>
-                            <div class="clock-value" id="civilClock" data-civil-clock>--:--:--</div>
-                        </div>
-                    </div>
+                <article class="live-cal-card priority-old" id="oldDayCard" data-concise-home="true">
+                    <h2 class="cal-col-title" data-home-i18n="julianCalTitle">Ιουλιανό ημερολόγιο (παλαιό)</h2>
+                    <p class="cal-date-head" data-day-date>Φόρτωση…</p>
+                    <div class="fast-box" data-day-fast></div>
+                    <ul class="saints-list" data-day-saints></ul>
+                </article>
+                <article class="live-cal-card" id="newDayCard" data-concise-home="true">
+                    <h2 class="cal-col-title" data-home-i18n="gregorianCalTitle">Γρηγοριανό Ημερολόγιο (νέο)</h2>
+                    <p class="cal-date-head" data-day-date>Φόρτωση…</p>
+                    <div class="fast-box" data-day-fast></div>
+                    <ul class="saints-list" data-day-saints></ul>
+                </article>
+            </div>
+            
+            <div class="home-cal-clocks home-concise-clocks">
+                <div class="home-clock-card">
+                    <span class="clock-label" data-home-i18n="byzLabel">Βυζαντινή Ώρα</span>
+                    <div class="clock-value" id="byzClock" data-byz-clock>--:--:--</div>
+                    <span class="clock-sub-label" data-home-i18n="ivirLabel">Τάξη Ι.Μ. Ιβήρων</span>
+                    <div class="clock-sub-value" id="ivirClock" data-ivir-clock>--:--:--</div>
                 </div>
-                <div class="home-cal-col">
-                    <article class="live-cal-card" id="newDayCard" data-concise-home="true">
-                        <h2 class="cal-col-title" data-home-i18n="gregorianCalTitle">Γρηγοριανό Ημερολόγιο (νέο)</h2>
-                        <p class="cal-date-head" data-day-date>Φόρτωση…</p>
-                        <div class="fast-box" data-day-fast></div>
-                        <ul class="saints-list" data-day-saints></ul>
-                    </article>
-                    
-                    <div class="home-cal-clocks home-concise-clocks">
-                        <div class="home-clock-card">
-                            <span class="clock-label" data-home-i18n="byzLabel">Βυζαντινή Ώρα</span>
-                            <div class="clock-value" data-byz-clock>--:--:--</div>
-                            <span class="clock-sub-label" data-home-i18n="ivirLabel">Τάξη Ι.Μ. Ιβήρων</span>
-                            <div class="clock-sub-value" data-ivir-clock>--:--:--</div>
-                        </div>
-                        <div class="home-clock-card">
-                            <span class="clock-label" data-home-i18n="civilLabel">Κοσμικό Ημερολόγιο</span>
-                            <div class="clock-sub-date" data-civil-date>—</div>
-                            <div class="clock-value" data-civil-clock>--:--:--</div>
-                        </div>
-                    </div>
+                <div class="home-clock-card">
+                    <span class="clock-label" data-home-i18n="civilLabel">Κοσμική Ώρα</span>
+                    <div class="clock-sub-date" data-civil-date>—</div>
+                    <div class="clock-value" id="civilClock" data-civil-clock>--:--:--</div>
                 </div>
             </div>
 
@@ -146,6 +128,33 @@
                     <div id="homeMarineWeatherBox" class="home-weather-body">Φόρτωση…</div>
                 </article>
             </div>
+
+            <article class="home-editorial-card" id="homeSectionA">
+                <header class="page-intro">
+                    <p class="hero-kicker" data-home-i18n="secAKicker">Α΄ · Η Συντροφιά μας</p>
+                    <h2 class="home-section-heading" data-home-i18n="secATitle">Η Προσκυνηματική μας Συντροφιά</h2>
+                    <svg class="ornament-diamond" aria-hidden="true"><use href="#ornament-diamond"/></svg>
+                </header>
+                <div class="editorial-prose">
+                    <p data-home-i18n="secAP1">Το «ΑΓΙΟΡΕΙΤΙΚΟ ΠΡΟΣΚΥΝΗΜΑ» αποτελεί μία προσκυνηματική συντροφιά θρησκευόμενων Ορθοδόξων Χριστιανών, που μοιραζόμαστε τη κοινή μας αγάπη για το ‘Περιβόλι της Παναγιάς’.</p>
+                    <p data-home-i18n="secAP2">Πραγματοποιούμε συχνές επισκέψεις στο Άγιον Όρος προκειμένου να ασκήσουμε τα θρησκευτικά μας καθήκοντα σε περιβάλλον απόλυτης κατάνυξης επιδιώκοντας περισυλλογή και πνευματική ανάταση.</p>
+                    <blockquote class="editorial-quote">
+                        <span data-home-i18n="secAQuoteLead">Απώτερος σκοπός η...</span><br>
+                        <span class="editorial-quote-verse" data-home-i18n="secAQuoteVerse">«καλήν απολογίαν την επί του φοβερού βήματος του Χριστού αιτησώμεθα»</span>
+                    </blockquote>
+                </div>
+            </article>
+
+            <article class="home-editorial-card" id="homeSectionB">
+                <header class="page-intro">
+                    <p class="hero-kicker" data-home-i18n="secBKicker">Β΄ · Ιστορία &amp; Παράδοση</p>
+                    <h2 class="home-section-heading" data-home-i18n="secBTitle">Στο Περιβόλι της Παναγίας</h2>
+                    <svg class="ornament-diamond" aria-hidden="true"><use href="#ornament-diamond"/></svg>
+                </header>
+                <div class="editorial-prose">
+                    <p data-home-i18n="secBP1">Το Άγιον Όρος ή Αθωνική Πολιτεία είναι αυτοδιοίκητο τμήμα του Ελληνικού Κράτους στη χερσόνησο του Άθω, το οποίο υπάγεται πνευματικά στο Οικουμενικό Πατριαρχείο Κωνσταντινουπόλεως. Αποτελεί το κορυφαίο παγκόσμιο πνευματικό κέντρο του Ορθόδοξου μοναχισμού και είναι γνωστό στην εκκλησιαστική παράδοση ως «Περιβόλι της Παναγίας»</p>
+                </div>
+            </article>
         </div>
     </section>
     <section class="quote-section home-closing-quote">
@@ -197,7 +206,7 @@
     <script defer src="js/athos_icons.js"></script>
     <script defer src="js/athos_account.js"></script>
     <script defer src="js/athos_core_sync.js"></script>
-    <script defer src="data/eortologio-gr.js"></script><script defer src="data/athos_places.js"></script><script defer src="js/vendor/suncalc.js"></script><script defer src="js/athos_live.js"></script>
+    <script defer src="data/eortologio-gr.js"></script><script defer src="data/synaxari-full.js"></script><script defer src="data/athos_places.js"></script><script defer src="js/vendor/suncalc.js"></script><script defer src="js/athos_live.js"></script>
     <script defer src="js/site.js"></script>
 </body>
 </html>

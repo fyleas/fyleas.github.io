@@ -215,12 +215,18 @@
         if (stGeorgeShifted && civilKey === brightMonday) {
             list.push('Αγίου Γεωργίου του Μεγαλομάρτυρος και Τροπαιοφόρου (μετάθεση λόγω Πάσχα)');
         }
+        const synFull = window.ATHOS_SYNAXARI_FULL?.days?.[mmdd];
+        const hasSynFull = Array.isArray(synFull) && synFull.length > 0;
+        if (hasSynFull) {
+            list.push(...synFull);
+        }
         if (eo.fixed && Array.isArray(eo.fixed[mmdd])) {
             const fixedEntries = eo.fixed[mmdd].filter((entry) => {
                 if (mmdd === '04-23' && stGeorgeShifted && /Γεωργίου/.test(entry)) return false;
                 if (mmdd === '12-13' && entry === 'Κυριακή των Προπατόρων') return false;
+                if (hasSynFull && !/^Εορτή:\s*/i.test(entry)) return false;
                 return true;
-            });
+            }).map((entry) => (hasSynFull ? entry.replace(/^Εορτή:\s*/i, 'Ονομαστικές εορτές: ') : entry));
             list.push(...fixedEntries);
         }
         const isSunday = utcMidday(civilKey).getUTCDay() === 0;
@@ -384,11 +390,11 @@
         return julianToCivilKey(makeKey(y, month, day));
     }
 
-    function formatGreekDate(k, withWeekday) {
+    function formatGreekDate(k, withWeekday, weekdayKey) {
         const { y, m, d } = parseKey(k);
         const base = `${d} ${MONTHS_GEN[m - 1]} ${y}`;
         if (!withWeekday) return base;
-        const wd = utcWeekdayFmt.format(utcMidday(k));
+        const wd = utcWeekdayFmt.format(utcMidday(weekdayKey || k));
         return `${wd.charAt(0).toUpperCase()}${wd.slice(1)}, ${base}`;
     }
 
@@ -1141,13 +1147,30 @@
         );
     }
 
+    const OCMA_LEVELS_EN = {
+        '1': 'Fast Free (all permitted)',
+        '2': 'Dairy & Eggs Allowed',
+        '3': 'Fish, Wine & Oil Allowed',
+        '4': 'Wine & Oil Allowed',
+        '5': 'Xerophagy (strict, no oil)',
+        '6': 'Strict Fast'
+    };
+
     async function fetchDayWithFallback(civilKey, calendarKind, signal) {
+        const lookupYear = parseKey(calendarKind === 'old' ? civilToJulianKey(civilKey) : civilKey).y;
+        const ocmaFastPromise = Promise.race([
+            fetchOcmaYear(lookupYear, calendarKind, civilKey, signal).catch(() => null),
+            new Promise((resolve) => setTimeout(() => resolve(null), 2500))
+        ]);
         try {
-            const entry = await fetchOrthocalDay(civilKey, calendarKind, signal);
-            return { provider: 'orthocal', entry };
+            const [entry, ocmaEntry] = await Promise.all([
+                fetchOrthocalDay(civilKey, calendarKind, signal),
+                ocmaFastPromise
+            ]);
+            const ocmaRow = ocmaEntry?.value ? rowForOcma(ocmaEntry.value, civilKey, calendarKind) : null;
+            return { provider: 'orthocal', entry, ocmaRow };
         } catch (err) {
             if (signal && signal.aborted) throw err;
-            const lookupYear = parseKey(calendarKind === 'old' ? civilToJulianKey(civilKey) : civilKey).y;
             const [yearEntry, i18nEntry] = await Promise.all([
                 fetchOcmaYear(lookupYear, calendarKind, civilKey, signal),
                 fetchOcmaI18n(signal).catch(() => ({ value: { fastings: { levels: OCMA_FALLBACK_LEVELS, seasons: OCMA_FALLBACK_SEASONS } }, at: Date.now() }))
@@ -1164,12 +1187,13 @@
         if (localStorage.getItem('athos-home-lang-v1') === 'en') homeLang = 'en';
     } catch (e) {}
 
-    function formatHomeDateLocale(civilKey, isEn) {
-        if (!isEn) return formatGreekDate(civilKey, true);
-        const d = utcMidday(civilKey);
-        return new Intl.DateTimeFormat('en-GB', {
-            timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-        }).format(d);
+    function formatHomeDateLocale(k, isEn, weekdayKey) {
+        if (!isEn) return formatGreekDate(k, true, weekdayKey);
+        const wd = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long' }).format(utcMidday(weekdayKey || k));
+        const dPart = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric'
+        }).format(utcMidday(k));
+        return `${wd}, ${dPart}`;
     }
 
     function windSpeedToBeaufort(kmh) {
@@ -1205,7 +1229,7 @@
         if (dayTitle) {
             if (isConciseHome) {
                 dayTitle.textContent = calendarKind === 'old'
-                    ? formatHomeDateLocale(oldK, isEn)
+                    ? formatHomeDateLocale(oldK, isEn, civilKey)
                     : formatHomeDateLocale(civilKey, isEn);
             } else {
                 dayTitle.textContent = calendarKind === 'old'
@@ -1244,6 +1268,21 @@
                         ? d.fast_abstentions.join(', ')
                         : d.fast_abstentions.map((f) => FOODS_EL[f] || f).join(', ');
                     fastBox.append(createEl('p', 'fast-abstain', isEn ? `Abstention: ${items}` : `Αποχή: ${items}`));
+                } else if (/no fast|fast free/i.test(String(d.fast_level_desc || ''))) {
+                    fastBox.append(createEl('p', 'fast-abstain', isEn ? 'Allowed: meat, dairy, eggs, fish, wine, oil' : 'Επιτρέπονται: κρέας, γαλακτοκομικά, αυγά, ιχθύς, οίνος, έλαιον'));
+                }
+                if (result.ocmaRow) {
+                    const mIdx = String(result.ocmaRow.fasting_monks_index || '');
+                    const lIdx = String(result.ocmaRow.fasting_laymen_index || '');
+                    const levelMap = isEn ? OCMA_LEVELS_EN : OCMA_FALLBACK_LEVELS;
+                    const monTxt = levelMap[mIdx];
+                    const layTxt = levelMap[lIdx];
+                    if (monTxt && layTxt) {
+                        const typTxt = monTxt === layTxt
+                            ? (isEn ? `Monastic & Lay Typikon: ${monTxt}` : `Τυπικό Μονών & Λαϊκών: ${monTxt}`)
+                            : (isEn ? `Monastic: ${monTxt} · Lay: ${layTxt}` : `Μονές (Άθως): ${monTxt} · Λαϊκοί: ${layTxt}`);
+                        fastBox.append(createEl('p', 'fast-abstain', typTxt));
+                    }
                 }
                 if (!isConciseHome && typeof d.tone === 'number' && d.tone >= 1 && d.tone <= 8) {
                     fastBox.append(createEl('p', 'day-tone', `Ήχος: ${TONES[d.tone - 1]}`));
@@ -1252,7 +1291,8 @@
 
             if (saintsList) {
                 if (isEn) {
-                    const rawEn = [...new Set([d.summary_title, ...(d.feasts || []), ...(d.saints || [])].filter((x) => typeof x === 'string' && x.trim()))];
+                    const storyTitles = Array.isArray(d.stories) ? d.stories.map((s) => s && s.title).filter(Boolean) : [];
+                    const rawEn = [...new Set([d.summary_title, ...(d.feasts || []), ...(d.saints || []), ...storyTitles].filter((x) => typeof x === 'string' && x.trim()))];
                     if (rawEn.length) {
                         rawEn.forEach((n) => saintsList.append(createEl('li', '', n)));
                     } else {
@@ -4414,9 +4454,18 @@
             gregorianCalTitle: 'Γρηγοριανό Ημερολόγιο (νέο)',
             byzLabel: 'Βυζαντινή Ώρα',
             ivirLabel: 'Τάξη Ι.Μ. Ιβήρων',
-            civilLabel: 'Κοσμικό Ημερολόγιο',
+            civilLabel: 'Κοσμική Ώρα',
             athosWeatherTitle: 'Πρόγνωση Καιρού Άθωνα',
             marineWeatherTitle: 'Θαλάσσια Πρόγνωση (Μποφόρ)',
+            secAKicker: 'Α΄ · Η Συντροφιά μας',
+            secATitle: 'Η Προσκυνηματική μας Συντροφιά',
+            secAP1: 'Το «ΑΓΙΟΡΕΙΤΙΚΟ ΠΡΟΣΚΥΝΗΜΑ» αποτελεί μία προσκυνηματική συντροφιά θρησκευόμενων Ορθοδόξων Χριστιανών, που μοιραζόμαστε τη κοινή μας αγάπη για το ‘Περιβόλι της Παναγιάς’.',
+            secAP2: 'Πραγματοποιούμε συχνές επισκέψεις στο Άγιον Όρος προκειμένου να ασκήσουμε τα θρησκευτικά μας καθήκοντα σε περιβάλλον απόλυτης κατάνυξης επιδιώκοντας περισυλλογή και πνευματική ανάταση.',
+            secAQuoteLead: 'Απώτερος σκοπός η...',
+            secAQuoteVerse: '«καλήν απολογίαν την επί του φοβερού βήματος του Χριστού αιτησώμεθα»',
+            secBKicker: 'Β΄ · Ιστορία & Παράδοση',
+            secBTitle: 'Στο Περιβόλι της Παναγίας',
+            secBP1: 'Το Άγιον Όρος ή Αθωνική Πολιτεία είναι αυτοδιοίκητο τμήμα του Ελληνικού Κράτους στη χερσόνησο του Άθω, το οποίο υπάγεται πνευματικά στο Οικουμενικό Πατριαρχείο Κωνσταντινουπόλεως. Αποτελεί το κορυφαίο παγκόσμιο πνευματικό κέντρο του Ορθόδοξου μοναχισμού και είναι γνωστό στην εκκλησιαστική παράδοση ως «Περιβόλι της Παναγίας»',
             closingQuote: '«Ευλογημένη η Στιγμή που ο Πανάγαθος Θεός Οδήγησε τα Βήματά μας στο Περιβόλι της Παναγιάς»',
             footerBrand: 'Αγιορείτικο Προσκύνημα – Προσκυνηματική Συντροφιά',
             footerContact: 'Για πληροφορίες & Επικοινωνία:',
@@ -4437,9 +4486,18 @@
             gregorianCalTitle: 'Gregorian Calendar (New)',
             byzLabel: 'Byzantine Time',
             ivirLabel: 'Iviron Monastery Order',
-            civilLabel: 'Secular Calendar',
+            civilLabel: 'Secular Time',
             athosWeatherTitle: 'Mount Athos Weather Forecast',
             marineWeatherTitle: 'Marine Forecast (Beaufort)',
+            secAKicker: 'I · Our Fellowship',
+            secATitle: 'Our Pilgrimage Fellowship',
+            secAP1: '“AGIORITIKO PROSKYNIMA” is a pilgrimage fellowship of devout Orthodox Christians who share a common love for the “Garden of the Panagia”.',
+            secAP2: 'We make frequent pilgrimages to Mount Athos to fulfill our religious duties in an atmosphere of deep compunction, seeking stillness and spiritual renewal.',
+            secAQuoteLead: 'Our ultimate prayer is...',
+            secAQuoteVerse: '“a good defense before the fearful judgment seat of Christ”',
+            secBKicker: 'II · History & Tradition',
+            secBTitle: 'In the Garden of the Panagia',
+            secBP1: 'Mount Athos, or the Athonite State, is an autonomous self-governing part of the Greek State on the Athos peninsula, under the spiritual jurisdiction of the Ecumenical Patriarchate of Constantinople. It is the foremost global spiritual center of Orthodox monasticism and is known in ecclesiastical tradition as the “Garden of the Panagia”.',
             closingQuote: '“Blessed is the Moment when the All-Good God Guided our Steps to the Garden of the Panagia”',
             footerBrand: 'Agioritiko Proskynima – Mount Athos Pilgrimage Fellowship',
             footerContact: 'For information & Contact:',
