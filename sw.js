@@ -70,6 +70,8 @@ const PRECACHE_URLS = [
     './data/monasteries.json',
     './data/relationships.js',
     './data/relationships.json',
+    './data/trails.js',
+    './data/trails.json',
     './data/sources.json',
     './data/search-index.js',
     './data/news.js',

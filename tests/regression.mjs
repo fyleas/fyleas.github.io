@@ -42,8 +42,13 @@ function loadSyncRuntime(opts = {}) {
         }
         throw new Error(`Unexpected mock import: ${modName}`);
     };
+    const unrefTimeout = (fn, ms, ...args) => {
+        const t = setTimeout(fn, ms, ...args);
+        if (t && typeof t.unref === 'function') t.unref();
+        return t;
+    };
     const ctx = {
-        console, setTimeout, clearTimeout, setInterval, clearInterval, Promise, JSON, Math, Date, Array, Object, Set, Map, RegExp, URL, Number, Boolean, String, Error, Intl, Symbol, AbortController,
+        console, setTimeout: unrefTimeout, clearTimeout, setInterval, clearInterval, Promise, JSON, Math, Date, Array, Object, Set, Map, RegExp, URL, Number, Boolean, String, Error, Intl, Symbol, AbortController,
         __mockImport: mockImport,
         Blob: class Blob { constructor(parts = []) { this.parts = parts; } },
         requestAnimationFrame: (fn) => setTimeout(fn, 0),
@@ -87,11 +92,22 @@ function loadSyncRuntime(opts = {}) {
         }
         vm.runInContext(code, ctx);
     };
+    const runDataFile = (rel) => {
+        const code = fs.readFileSync(path.join(ROOT, 'data', rel), 'utf8');
+        vm.runInContext(code, ctx);
+    };
+    if (opts.withData) {
+        runDataFile('eortologio-gr.js');
+        runDataFile('athos_places.js');
+        runDataFile('relationships.js');
+        runDataFile('trails.js');
+    }
     runFile('athos_account.js');
     runFile('athos_core_sync.js');
     if (opts.withLive) runFile('athos_live.js');
     if (opts.withCalendar) runFile('athos_calendar.js');
     if (opts.withWorkspace) runFile('athos_workspace.js');
+    if (opts.withCompanion) runFile('athos_companion.js');
     const signInAs = async (uid) => {
         const p = ctx.AthosAccount.bootAuthObserver();
         for (let i = 0; i < 30 && !authCb; i++) await new Promise((r) => setTimeout(r, 1));
@@ -787,6 +803,75 @@ function loadSyncRuntime(opts = {}) {
     win.addEventListener('athos:follows-updated', () => { wrongTabEvents++; });
     win.dispatchEvent({ type: 'storage', key: 'athos-u-OTHER_USER:athos-followed-monasteries-v1', newValue: '[]' });
     assert.equal(wrongTabEvents, 0, 'Cross-tab storage events for another UID MUST be ignored');
+}
+
+// 15. Phase 1 Interoperability: Trail graph (Naismith + Dijkstra), Live Preflight Check, and Monastery Relationships coverage
+{
+    const trailsRaw = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'trails.json'), 'utf8'));
+    const relRaw = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'relationships.json'), 'utf8'));
+    const swText = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+
+    // Verify trails graph consistency and sw.js precache listing
+    assert.ok(swText.includes("'./data/trails.js'") && swText.includes("'./data/trails.json'"), 'trails feeds must be listed in sw.js PRECACHE_URLS');
+    for (const e of trailsRaw.edges) {
+        assert.ok(e.from in trailsRaw.nodes, `Missing trail node for from=${e.from}`);
+        assert.ok(e.to in trailsRaw.nodes, `Missing trail node for to=${e.to}`);
+        assert.ok(e.km > 0, `Trail edge ${e.from}->${e.to} must have positive distance`);
+    }
+    // Verify all 20 sovereign monasteries have verified edges in relationships.json
+    for (let i = 1; i <= 20; i++) {
+        const mid = `moni-${String(i).padStart(2, '0')}`;
+        assert.ok(
+            relRaw.edges.some((e) => e.targetId === mid || e.containerMonastery === mid),
+            `Sovereign monastery ${mid} must have at least one relationship edge`
+        );
+    }
+
+    const { ctx, signInAs } = loadSyncRuntime({ withData: true, withLive: true, withCompanion: true });
+    await signInAs('u-phase1');
+    const { AthosTrails: trails, AthosCompanion: comp, AthosPlan: plan, AthosAccount: acc } = ctx;
+
+    // Multi-hop footpath Dijkstra from Dafni to Iviron (dafni -> moni-08 -> karyes -> moni-06 -> moni-03)
+    const seg = trails.estimateSegment('dafni', 'moni-03', { pace: 'normal' });
+    assert.equal(seg.ok, true);
+    assert.equal(seg.isGraphRoute, true, 'Must resolve graph footpath route from Dafni to Iviron');
+    assert.equal(seg.hasBoat, false, 'Footpath default must not take boat legs');
+    assert.ok(seg.km > 10 && seg.km < 25);
+    assert.ok(seg.ascentM > 300);
+    assert.ok(seg.safeMin > seg.walkingMin, '25% safety buffer must exceed raw walking time');
+
+    // Reversible edge preserves trail length while swapping ascent & descent
+    const revSeg = trails.estimateSegment('moni-03', 'dafni', { pace: 'normal' });
+    assert.equal(revSeg.km, seg.km);
+    assert.equal(revSeg.ascentM, seg.descentM);
+    assert.equal(revSeg.descentM, seg.ascentM);
+
+    // Nearest stops around Karyes (Koutloumousiou & Skete of St Andrew are closest)
+    const nearestK = trails.nearestStops('karyes', 3);
+    assert.equal(nearestK.length, 3);
+    assert.ok(['moni-06', 'skiti-06'].includes(nearestK[0].place.id));
+
+    // Preflight Check detects >4-day Diamonitirio, feast overlap (Aug 28 = Julian Aug 15 Panagia Portaitissa @ Iviron), and stale offline coverage
+    plan.setPlan({
+        arrival: '2027-08-26',
+        departure: '2027-08-31', // 5 nights -> exceeds 3-night General Diamonitirio!
+        checks: [],
+        placeIds: ['moni-03', 'moni-01'],
+        monis: ['Ιβήρων', 'Μεγίστη Λαύρα']
+    });
+    acc.writeKey('athos-offline-pack-v1', { count: 40, total: 40, planMoniIds: ['moni-03'], at: 'test' });
+    const pf = comp.evaluatePreflight(plan.getPlan(), { todayKey: '2027-08-01' });
+    assert.ok(pf.some((c) => c.id === 'diamonitirio-duration'), 'Preflight must warn when trip exceeds 3 nights');
+    assert.ok(pf.some((c) => c.id === 'hosts-pending'), 'Preflight must warn when hostel confirmation is pending');
+    assert.ok(pf.some((c) => c.id === 'selected-feast-overlap'), 'Preflight must detect Aug 15 Julian Dormition feast at Iviron during Aug 26-31 civil dates');
+    assert.ok(pf.some((c) => c.id === 'trail-summary'), 'Preflight must include AthosTrails distance & ascent summary');
+    assert.ok(pf.some((c) => c.id === 'offline-stale'), 'Preflight must warn when moni-01 is missing from saved offline pack');
+
+    // Verify monastery detail HTML pages include #monasteryLiveDossier and data/trails.js
+    const moni1Html = fs.readFileSync(path.join(ROOT, 'mones', 'moni-01', 'index.html'), 'utf8');
+    assert.ok(moni1Html.includes('id="monasteryLiveDossier"'), 'Monastery detail page must include #monasteryLiveDossier');
+    assert.ok(moni1Html.includes('data-place-id="moni-01"'), 'Monastery detail page must specify data-place-id');
+    assert.ok(moni1Html.includes('data/trails.js'), 'Monastery detail page must include data/trails.js');
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');

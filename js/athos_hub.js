@@ -1984,6 +1984,8 @@
                         'anagnostirio/index.html',
                         'data/monasteries.json',
                         'data/relationships.json',
+                        'data/trails.js',
+                        'data/trails.json',
                         'data/athos_places.js',
                         'data/eortologio-gr.js'
                     ].map((p) => new URL(p, rootUrl).href);
@@ -2067,10 +2069,13 @@
                             partial: Boolean(result.partial),
                             idb: idbOk,
                             planMoniCount: planMonis.length,
+                            planMoniIds: [...planMonis],
+                            followedIds: readFollowedIds(),
                             at: stamp
                         };
                         if (window.AthosAccount) window.AthosAccount.writeKey(PACK_META_KEY, metaVal, null, capScope);
                         else ctx.safeStorageSet(PACK_META_KEY, JSON.stringify(metaVal));
+                        window.dispatchEvent(new CustomEvent('athos:offline-pack-updated'));
                         if (!hubAbort?.signal?.aborted) await renderMeta();
                     }
                 } catch (e) {

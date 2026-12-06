@@ -625,11 +625,16 @@
     }
 
     let companionPrAbort = null;
+    let companionDossierAbort = null;
 
     function cleanupCompanionModule() {
         if (companionPrAbort) {
             companionPrAbort.abort();
             companionPrAbort = null;
+        }
+        if (companionDossierAbort) {
+            companionDossierAbort.abort();
+            companionDossierAbort = null;
         }
     }
 
@@ -647,6 +652,14 @@
 
     function prAutoSync(data) {
         const trip = window.AthosPlan ? window.AthosPlan.getPlan() : null;
+        if (trip) {
+            if (trip.arrival && (!data.departureDate || data.departureDate !== trip.arrival)) {
+                data.departureDate = trip.arrival;
+            }
+            if (trip.departure && (!data.returnDate || data.returnDate !== trip.departure)) {
+                data.returnDate = trip.departure;
+            }
+        }
         // Auto-check dates if departure+return set
         const datesTask = data.tasks.find((t) => t.id === 'dates');
         if (datesTask) datesTask.done = !!(data.departureDate && data.returnDate);
@@ -655,7 +668,249 @@
         if (monTask && trip && Array.isArray(trip.placeIds) && trip.placeIds.length > 0) {
             monTask.done = true;
         }
+        // Sync readiness offline task with saved offline pack metadata
+        const offTask = data.tasks.find((t) => t.id === 'offline');
+        if (offTask && acc) {
+            const packMeta = acc.readKey('athos-offline-pack-v1', null);
+            if (packMeta && Number(packMeta.count) > 0) {
+                const covered = !Array.isArray(packMeta.planMoniIds) || !trip?.placeIds?.length
+                    || trip.placeIds.every((id) => packMeta.planMoniIds.includes(id));
+                if (covered) offTask.done = true;
+            }
+        }
+        // Sync AthosPlan checks (e.g. hosts confirmation / diamonitirio)
+        if (trip && Array.isArray(trip.checks)) {
+            const cTask = data.tasks.find((t) => t.id === 'confirm');
+            if (cTask && trip.checks.includes('hosts')) cTask.done = true;
+            const dTask = data.tasks.find((t) => t.id === 'diamonitirio');
+            if (dTask && trip.checks.includes('diamonitirio')) dTask.done = true;
+        }
         return data;
+    }
+
+    function nextJulianCivilDate(mmddJulian, refCivilKey) {
+        const parts = String(mmddJulian || '').trim().split('-');
+        if (parts.length !== 2 || !ctx.julianToCivilKey) return '';
+        const mm = parts[0].padStart(2, '0');
+        const dd = parts[1].padStart(2, '0');
+        const base = refCivilKey && ctx.isValidDateKey?.(refCivilKey) ? refCivilKey : ctx.athensDateKey(new Date());
+        const yr = Number(base.slice(0, 4)) || new Date().getFullYear();
+        let best = '';
+        for (const y of [yr - 1, yr, yr + 1]) {
+            const civ = ctx.julianToCivilKey(`${y}-${mm}-${dd}`);
+            if (civ && ctx.isValidDateKey?.(civ) && civ >= base) {
+                if (!best || civ < best) best = civ;
+            }
+        }
+        return best;
+    }
+
+    function findFeastsInRange(startCivil, endCivil, placeFilterIds) {
+        if (!startCivil || !endCivil || startCivil > endCivil) return [];
+        const edges = getEdges();
+        if (!edges.length) return [];
+        const filterSet = Array.isArray(placeFilterIds) && placeFilterIds.length ? new Set(placeFilterIds) : null;
+        const hits = [];
+        const seen = new Set();
+        const span = Math.min(30, Math.max(0, ctx.diffCivilDays(startCivil, endCivil)));
+        for (let i = 0; i <= span; i++) {
+            const dCiv = ctx.shiftCivilKey(startCivil, i);
+            const dJulMmdd = ctx.civilToJulianKey ? ctx.civilToJulianKey(dCiv).slice(5, 10) : '';
+            const dNewMmdd = dCiv.slice(5, 10);
+            edges.forEach((edge) => {
+                const matchJul = dJulMmdd && String(edge.feastJulian || '').trim() === dJulMmdd;
+                const matchNew = dNewMmdd && String(edge.feastNew || '').trim() === dNewMmdd;
+                if (!matchJul && !matchNew) return;
+                if (filterSet && !filterSet.has(edge.targetId) && !filterSet.has(edge.containerMonastery)) return;
+                const sig = `${dCiv}|${edge.id}`;
+                if (seen.has(sig)) return;
+                seen.add(sig);
+                hits.push({
+                    civilDate: dCiv,
+                    placeId: edge.targetId,
+                    placeName: edge.targetName || edge.targetId,
+                    saintName: edge.saintName || '',
+                    relation: edge.relation || ''
+                });
+            });
+        }
+        return hits;
+    }
+
+    function evaluatePilgrimagePreflight(planArg, opts) {
+        const plan = planArg || (window.AthosPlan ? window.AthosPlan.getPlan() : {});
+        const readiness = opts?.readiness || prRead();
+        const packMeta = opts?.packMeta !== undefined
+            ? opts.packMeta
+            : (acc ? acc.readKey('athos-offline-pack-v1', null) : null);
+        const places = window.ATHOS_PLACES?.places || [];
+        const todayKey = opts?.todayKey || ctx.athensDateKey(new Date());
+        const checks = [];
+
+        const arrival = plan.arrival || readiness?.departureDate || '';
+        const departure = plan.departure || readiness?.returnDate || '';
+        const placeIds = Array.isArray(plan.placeIds) ? plan.placeIds : [];
+        const tasks = Array.isArray(readiness?.tasks) ? readiness.tasks : [];
+
+        // 1. Dates & Diamonitirio validity
+        if (!arrival || !departure) {
+            checks.push({
+                id: 'dates',
+                level: 'warn',
+                title: 'Ημερομηνίες Προσκυνήματος',
+                detail: 'Ορίστε άφιξη και αναχώρηση ώστε να ελεγχθούν διάρκεια Διαμονητηρίου, πανηγύρεις και καιρός.'
+            });
+        } else {
+            const nights = ctx.diffCivilDays(arrival, departure);
+            const daysAway = ctx.diffCivilDays(todayKey, arrival);
+            if (nights < 0) {
+                checks.push({
+                    id: 'dates-invalid',
+                    level: 'alert',
+                    title: 'Ασυμφωνία Ημερομηνιών',
+                    detail: 'Η ημερομηνία αναχώρησης προηγείται της άφιξης.'
+                });
+            } else if (nights > 3) {
+                checks.push({
+                    id: 'diamonitirio-duration',
+                    level: 'warn',
+                    title: `Διάρκεια ${nights + 1} ημερών (${nights} διανυκτερεύσεις)`,
+                    detail: 'Το Γενικό Διαμονητήριο καλύπτει 4 ημέρες (3 διανυκτερεύσεις) — απαιτείται παράταση στις Καρυές ή Ειδικό Διαμονητήριο.'
+                });
+            } else {
+                const winNote = daysAway > 35
+                    ? `Το ταξίδι απέχει ${daysAway} ημ. — οι αιτήσεις Διαμονητηρίου ανοίγουν ~1 μήνα πριν.`
+                    : (daysAway >= 0 ? `Ενεργό παράθυρο επιβεβαίωσης (σε ${daysAway} ημ.).` : 'Παρελθούσα ημερομηνία.');
+                checks.push({
+                    id: 'diamonitirio-ok',
+                    level: 'ok',
+                    title: `Διαμονητήριο (${nights + 1} ημ. / ${nights} νύχτες)`,
+                    detail: winNote
+                });
+            }
+        }
+
+        // 2. Hostels / Arhontariki confirmation & phone quick-links
+        const confirmDone = Boolean(tasks.find((t) => t.id === 'confirm')?.done || plan.checks?.includes('hosts'));
+        if (!placeIds.length) {
+            checks.push({
+                id: 'monasteries-empty',
+                level: 'warn',
+                title: 'Καμία επιλεγμένη Μονή / Σκήτη',
+                detail: 'Επιλέξτε τουλάχιστον μία στάση για υπολογισμό μονοπατιών, φιλοξενίας και πανηγύρεων.'
+            });
+        } else if (!confirmDone) {
+            const phones = placeIds.slice(0, 4).map((pid) => {
+                const pl = places.find((p) => p.id === pid);
+                return pl ? `${pl.name}${pl.tel ? ` (${pl.tel})` : ''}` : pid;
+            }).join(' · ');
+            checks.push({
+                id: 'hosts-pending',
+                level: 'warn',
+                title: `Εκκρεμεί επιβεβαίωση φιλοξενίας (${placeIds.length} στάσεις)`,
+                detail: `Τηλεφωνήστε έγκαιρα στα αρχονταρίκια: ${phones}`
+            });
+        } else {
+            checks.push({
+                id: 'hosts-ok',
+                level: 'ok',
+                title: `Φιλοξενία (${placeIds.length} επιλεγμένες στάσεις)`,
+                detail: 'Έχετε σημειώσει επιβεβαίωση φιλοξενίας — κρατήστε τα τηλέφωνα των αρχονταρικιών μαζί σας.'
+            });
+        }
+
+        // 3. Monastic feasts overlapping trip dates
+        if (arrival && departure && departure >= arrival) {
+            const selectedFeasts = findFeastsInRange(arrival, departure, placeIds);
+            const allAthosFeasts = findFeastsInRange(arrival, departure, null);
+            if (selectedFeasts.length) {
+                const summary = selectedFeasts.slice(0, 3).map((f) => `${f.placeName} (${ctx.formatGreekDate(f.civilDate, false)}: ${f.saintName})`).join(' · ');
+                checks.push({
+                    id: 'selected-feast-overlap',
+                    level: 'warn',
+                    title: `Πανήγυρη σε επιλεγμένη Μονή (${selectedFeasts.length})`,
+                    detail: `${summary}. Σε πανηγύρεις η προσέλευση είναι αυξημένη και τελείται ολονύκτια αγρυπνία — κλείστε εγκαίρως.`
+                });
+            } else if (allAthosFeasts.length) {
+                const otherSummary = allAthosFeasts.slice(0, 3).map((f) => `${f.placeName} (${ctx.formatGreekDate(f.civilDate, false)})`).join(' · ');
+                checks.push({
+                    id: 'other-feasts-overlap',
+                    level: 'info',
+                    title: 'Πανηγύρεις στο Άγιον Όρος κατά το ταξίδι σας',
+                    detail: `Στις ημερομηνίες σας πανηγυρίζουν: ${otherSummary}.`
+                });
+            }
+        }
+
+        // 4. Trail distances, elevation & sunset warning via AthosTrails
+        if (placeIds.length && window.AthosTrails) {
+            const hopsOrder = ['dafni', ...placeIds.filter((id) => id !== 'dafni')];
+            let totalKm = 0;
+            let totalAsc = 0;
+            let totalWalk = 0;
+            let totalSafe = 0;
+            let graphLegs = 0;
+            for (let i = 0; i < hopsOrder.length - 1; i++) {
+                const seg = window.AthosTrails.estimateSegment(hopsOrder[i], hopsOrder[i + 1], { pace: 'normal' });
+                if (seg && seg.ok) {
+                    totalKm += seg.km;
+                    if (Number.isFinite(seg.ascentM)) totalAsc += seg.ascentM;
+                    totalWalk += seg.walkingMin;
+                    totalSafe += seg.safeMin;
+                    if (seg.isGraphRoute) graphLegs++;
+                }
+            }
+            if (totalKm > 0) {
+                const fmt = window.AthosTrails.formatDuration;
+                let sunsetMsg = '';
+                if (arrival && window.SunCalc?.getTimes) {
+                    const firstStop = places.find((p) => p.id === placeIds[0]);
+                    const times = window.SunCalc.getTimes(new Date(arrival + 'T12:00:00'), firstStop?.lat || 40.2572, firstStop?.lon || 24.2450);
+                    if (times?.sunset instanceof Date && !isNaN(times.sunset.getTime())) {
+                        const hh = String(times.sunset.getHours()).padStart(2, '0');
+                        const mm = String(times.sunset.getMinutes()).padStart(2, '0');
+                        sunsetMsg = ` · Δύση ηλίου άφιξης: ~${hh}:${mm}.`;
+                    }
+                }
+                checks.push({
+                    id: 'trail-summary',
+                    level: totalSafe > 300 ? 'warn' : 'info',
+                    title: `Εκτίμηση Διαδρομής (από Δάφνη: ~${Math.round(totalKm * 10) / 10} χλμ., +${totalAsc} μ.)`,
+                    detail: `Πεζοπορία ~${fmt(totalWalk)} (με περιθώριο 25%: ~${fmt(totalSafe)})${sunsetMsg}${graphLegs ? '' : ' (ευθεία εκτίμηση)'}`
+                });
+            }
+        }
+
+        // 5. Offline pack coverage check
+        if (!packMeta || !Number(packMeta.count)) {
+            checks.push({
+                id: 'offline-missing',
+                level: 'warn',
+                title: 'Offline Πακέτο: Δεν έχει αποθηκευτεί',
+                detail: 'Συνιστάται αποθήκευση για πρόσβαση σε τηλέφωνα, χάρτη και εορτολόγιο χωρίς σήμα.'
+            });
+        } else {
+            const cachedSet = new Set(Array.isArray(packMeta.planMoniIds) ? packMeta.planMoniIds : []);
+            const uncovered = cachedSet.size ? placeIds.filter((id) => !cachedSet.has(id)) : [];
+            if (uncovered.length) {
+                const names = uncovered.map((id) => places.find((p) => p.id === id)?.name || id).join(', ');
+                checks.push({
+                    id: 'offline-stale',
+                    level: 'warn',
+                    title: 'Το Offline Πακέτο θέλει ανανέωση',
+                    detail: `Προσθέσατε νέα σημεία (${names}) μετά την τελευταία λήψη (${packMeta.at || '—'}).`
+                });
+            } else {
+                checks.push({
+                    id: 'offline-ok',
+                    level: 'ok',
+                    title: 'Ετοιμότητα Εκτός Σύνδεσης ✓',
+                    detail: `Αποθηκεύτηκαν ${packMeta.count} πόροι (${packMeta.at || 'OK'}). Οι μονές σας καλύπτονται offline.`
+                });
+            }
+        }
+
+        return checks;
     }
 
     function initPilgrimageReadiness() {
@@ -668,8 +923,67 @@
 
         let data = prAutoSync(prRead());
         let lastFeedback = '';
+        let liveWeatherResult = null;
+        let weatherLoading = false;
 
-        function save() {
+        async function fetchTripWeather() {
+            const plan = window.AthosPlan ? window.AthosPlan.getPlan() : {};
+            const arrival = plan.arrival || data.departureDate;
+            const departure = plan.departure || data.returnDate || arrival;
+            if (!arrival || navigator.onLine === false) {
+                liveWeatherResult = { ok: false, message: navigator.onLine === false ? 'Εκτός σύνδεσης — ο έλεγχος καιρού απαιτεί δίκτυο.' : 'Ορίστε πρώτα ημερομηνία άφιξης.' };
+                render();
+                return;
+            }
+            const todayKey = ctx.athensDateKey(new Date());
+            const diff = ctx.diffCivilDays(todayKey, arrival);
+            if (diff > 14 || diff < -1) {
+                liveWeatherResult = { ok: false, message: 'Η πρόγνωση Open-Meteo καλύπτει έως 14 ημέρες από σήμερα.' };
+                render();
+                return;
+            }
+            weatherLoading = true;
+            render();
+            try {
+                const url = 'https://api.open-meteo.com/v1/forecast?latitude=40.2572&longitude=24.2450&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max&timezone=Europe%2FAthens&forecast_days=16';
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), 8000);
+                const onAbs = () => ctrl.abort();
+                signal.addEventListener('abort', onAbs, { once: true });
+                const resp = await fetch(url, { signal: ctrl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+                clearTimeout(timer);
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const wx = await resp.json();
+                const times = wx?.daily?.time || [];
+                const warnings = [];
+                const summaries = [];
+                times.forEach((dk, idx) => {
+                    if (dk < arrival || dk > departure) return;
+                    const tMax = wx.daily.temperature_2m_max?.[idx];
+                    const tMin = wx.daily.temperature_2m_min?.[idx];
+                    const rain = Number(wx.daily.precipitation_sum?.[idx]) || 0;
+                    const gust = Number(wx.daily.wind_gusts_10m_max?.[idx]) || 0;
+                    summaries.push(`${dk.slice(8, 10)}/${dk.slice(5, 7)}: ${Math.round(tMin)}–${Math.round(tMax)}°C`);
+                    if (gust >= 50) warnings.push(`${dk.slice(8, 10)}/${dk.slice(5, 7)}: Ισχυροί άνεμοι (~${Math.round(gust)} km/h) — πιθανό απαγορευτικό/δυσκολία πλοίων.`);
+                    if (rain >= 5) warnings.push(`${dk.slice(8, 10)}/${dk.slice(5, 7)}: Βροχόπτωση (~${rain.toFixed(1)} mm) — προσοχή σε ολισθηρά καλντερίμια.`);
+                });
+                liveWeatherResult = {
+                    ok: true,
+                    summaries,
+                    warnings,
+                    fetchedAt: new Date().toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' })
+                };
+            } catch (err) {
+                if (!signal.aborted) {
+                    liveWeatherResult = { ok: false, message: 'Αδυναμία ανάκτησης πρόγνωσης Open-Meteo (ελέγξτε τη σύνδεση).' };
+                }
+            } finally {
+                weatherLoading = false;
+                if (!signal.aborted) render();
+            }
+        }
+
+        function save(syncDatesToPlan) {
             const next = prAutoSync({ ...data, tasks: (data.tasks || []).map((t) => ({ ...t })) });
             const res = prWrite(next);
             if (!res || !res.ok) {
@@ -677,6 +991,14 @@
                 lastFeedback = res?.error || 'Απαιτείται σύνδεση Google για αποθήκευση.';
                 render();
                 return false;
+            }
+            if (syncDatesToPlan && window.AthosPlan) {
+                const curPlan = window.AthosPlan.getPlan();
+                const nextArr = next.departureDate || '';
+                const nextDep = next.returnDate || '';
+                if (curPlan.arrival !== nextArr || curPlan.departure !== nextDep) {
+                    window.AthosPlan.setPlan({ ...curPlan, arrival: nextArr, departure: nextDep });
+                }
             }
             data = next;
             lastFeedback = 'Αποθηκεύτηκε τοπικά στον browser.';
@@ -692,18 +1014,18 @@
             // --- Title ---
             const title = createEl('h2', 'section-title');
             title.style.fontSize = '1.3rem';
-            title.textContent = 'Έλεγχος Ετοιμότητας Προσκυνήματος';
+            title.textContent = 'Έξυπνος Έλεγχος Ετοιμότητας Προσκυνήματος';
             card.append(title);
             const scopeNote = createEl('p', 'muted-sub', acc && acc.isSignedIn()
-                ? 'Οι λίστες ετοιμότητας αποθηκεύονται τοπικά στον browser του συνδεδεμένου λογαριασμού σας.'
-                : 'Συνδεθείτε με Google για να αποθηκεύετε τη λίστα ετοιμότητας προσκυνήματος.');
+                ? 'Συνδέει αυτόματα ημερομηνίες, Διαμονητήριο, πανηγύρεις μονών, μονοπάτια, καιρό & offline ετοιμότητα (ιδιωτικές σημειώσεις μόνο τοπικά).'
+                : 'Προβολή ελέγχου ετοιμότητας · συνδεθείτε με Google για αποθήκευση προσωπικών εκκρεμοτήτων.');
             card.append(scopeNote);
 
             // --- Date inputs ---
             const dateRow = createEl('div', 'bm-form-row');
 
             const depWrap = createEl('div');
-            const depLabel = createEl('label', 'muted-sub', 'Αναχώρηση');
+            const depLabel = createEl('label', 'muted-sub', 'Άφιξη / Αναχώρηση');
             depLabel.htmlFor = 'prDeparture';
             const depInput = document.createElement('input');
             depInput.type = 'date';
@@ -713,7 +1035,8 @@
             depInput.value = data.departureDate || '';
             depInput.addEventListener('change', () => {
                 data.departureDate = depInput.value || null;
-                save();
+                liveWeatherResult = null;
+                save(true);
             });
             depWrap.append(depLabel, document.createElement('br'), depInput);
 
@@ -728,12 +1051,63 @@
             retInput.value = data.returnDate || '';
             retInput.addEventListener('change', () => {
                 data.returnDate = retInput.value || null;
-                save();
+                liveWeatherResult = null;
+                save(true);
             });
             retWrap.append(retLabel, document.createElement('br'), retInput);
 
             dateRow.append(depWrap, retWrap);
             card.append(dateRow);
+
+            // --- Live Preflight Diagnostics ---
+            const preflightChecks = evaluatePilgrimagePreflight(window.AthosPlan?.getPlan?.(), { readiness: data });
+            const pfBox = createEl('div');
+            pfBox.id = 'prPreflightDiagnostics';
+            pfBox.style.cssText = 'margin-top:0.85rem;display:grid;gap:0.45rem';
+            preflightChecks.forEach((chk) => {
+                const row = createEl('div', 'hub-card');
+                row.style.padding = '0.65rem 0.8rem';
+                const badgeIcon = chk.level === 'ok' ? '✓ ' : chk.level === 'alert' ? '⚠ ' : chk.level === 'warn' ? '• ' : 'ℹ ';
+                const h = createEl('strong', '', badgeIcon + chk.title);
+                if (chk.level === 'ok') h.style.color = '#6cb86c';
+                else if (chk.level === 'alert') h.style.color = '#e06c75';
+                else if (chk.level === 'warn') h.style.color = '#d9a441';
+                const p = createEl('p', 'muted-sub', chk.detail);
+                p.style.margin = '0.2rem 0 0';
+                row.append(h, p);
+                pfBox.append(row);
+            });
+            card.append(pfBox);
+
+            // --- Optional Live Weather Check for Trip ---
+            const wxBar = createEl('div', 'hero-cta-row');
+            wxBar.style.cssText = 'justify-content:flex-start;margin-top:0.65rem';
+            const wxBtn = createEl('button', 'control-btn', weatherLoading ? 'Έλεγχος Open-Meteo…' : 'Έλεγχος Καιρού & Ανέμων Ταξιδιού');
+            wxBtn.type = 'button';
+            wxBtn.disabled = weatherLoading;
+            wxBtn.addEventListener('click', fetchTripWeather);
+            wxBar.append(wxBtn);
+            card.append(wxBar);
+            if (liveWeatherResult) {
+                const wxBox = createEl('div', 'hub-card');
+                wxBox.style.cssText = 'margin-top:0.45rem;padding:0.65rem 0.8rem';
+                if (liveWeatherResult.ok) {
+                    const hdr = createEl('strong', '', `Πρόγνωση Open-Meteo (${liveWeatherResult.fetchedAt}): ${liveWeatherResult.summaries.join(' · ') || '—'}`);
+                    wxBox.append(hdr);
+                    if (liveWeatherResult.warnings.length) {
+                        liveWeatherResult.warnings.forEach((w) => {
+                            const wp = createEl('p', 'live-note', `⚠ ${w}`);
+                            wp.style.color = '#d9a441';
+                            wxBox.append(wp);
+                        });
+                    } else {
+                        wxBox.append(createEl('p', 'muted-sub', 'Δεν εντοπίστηκαν έντονα φαινόμενα ή ισχυροί άνεμοι πλοίου για τις ημερομηνίες σας.'));
+                    }
+                } else {
+                    wxBox.append(createEl('p', 'muted-sub', liveWeatherResult.message));
+                }
+                card.append(wxBox);
+            }
 
             // --- Status / Countdown ---
             const statusP = createEl('p', 'fast-main');
@@ -944,22 +1318,315 @@
         render();
 
         // Re-render on external changes
+        window.addEventListener('athos:follows-updated', () => {
+            data = prAutoSync(prRead());
+            render();
+        }, { signal });
+        window.addEventListener('athos:offline-pack-updated', () => {
+            data = prAutoSync(prRead());
+            render();
+        }, { signal });
         window.addEventListener('athos:plan-updated', () => {
             data = prAutoSync(prRead());
             render();
         }, { signal });
         window.addEventListener('athos:account-changed', () => {
             lastFeedback = '';
+            liveWeatherResult = null;
             host.replaceChildren();
             data = prAutoSync(prRead());
             render();
         }, { signal });
     }
 
+    /* ===== Smart Live Monastery / Skete Dossier ===== */
+    const dossierWxCache = new Map();
+
+    function initMonasteryLiveDossier() {
+        const host = qs('#monasteryLiveDossier');
+        if (!host) return;
+        if (companionDossierAbort) {
+            companionDossierAbort.abort();
+            companionDossierAbort = null;
+        }
+        companionDossierAbort = new AbortController();
+        const dossierSig = companionDossierAbort.signal;
+        const placeId = host.dataset.placeId || '';
+        const places = window.ATHOS_PLACES?.places || [];
+        const place = places.find((p) => p.id === placeId);
+        if (!place) return;
+
+        let dossierStatus = '';
+        let wxState = dossierWxCache.get(placeId) || null;
+        let wxLoading = false;
+
+        async function loadMonasteryWeather() {
+            if (navigator.onLine === false) {
+                wxState = { ok: false, note: 'Εκτός σύνδεσης (χωρίς ζωντανό καιρό).' };
+                renderDossier();
+                return;
+            }
+            wxLoading = true;
+            renderDossier();
+            try {
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&current=temperature_2m,wind_speed_10m,weather_code&timezone=Europe%2FAthens`;
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), 7000);
+                if (companionDossierAbort?.signal) {
+                    companionDossierAbort.signal.addEventListener('abort', () => ctrl.abort(), { once: true });
+                }
+                const r = await fetch(url, { signal: ctrl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+                clearTimeout(timer);
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                const j = await r.json();
+                const cur = j?.current || {};
+                wxState = {
+                    ok: true,
+                    temp: cur.temperature_2m,
+                    wind: cur.wind_speed_10m,
+                    at: new Date().toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' })
+                };
+                dossierWxCache.set(placeId, wxState);
+            } catch (e) {
+                wxState = { ok: false, note: 'Μη διαθέσιμη live πρόγνωση.' };
+            } finally {
+                wxLoading = false;
+                renderDossier();
+            }
+        }
+
+        function toggleFollowed() {
+            if (acc && !acc.requireAuth('follow-monastery')) {
+                dossierStatus = 'Απαιτείται σύνδεση Google για παρακολούθηση μονής.';
+                renderDossier();
+                return;
+            }
+            const cur = acc ? acc.readKey('athos-followed-monasteries-v1', []) : [];
+            const next = Array.isArray(cur) ? [...cur] : [];
+            const idx = next.indexOf(placeId);
+            if (idx >= 0) next.splice(idx, 1);
+            else next.unshift(placeId);
+            const res = acc ? acc.writeKey('athos-followed-monasteries-v1', next.slice(0, 26), 'follows') : { ok: false };
+            if (!res?.ok) {
+                dossierStatus = res?.error || 'Αποτυχία αποθήκευσης.';
+            } else {
+                dossierStatus = idx >= 0 ? 'Αφαιρέθηκε από τις αγαπημένες.' : 'Προστέθηκε στις αγαπημένες μονές.';
+                window.dispatchEvent(new CustomEvent('athos:follows-updated'));
+            }
+            renderDossier();
+        }
+
+        function toggleMapMark(bucket) {
+            if (acc && !acc.requireAuth('mark-monastery-visited')) {
+                dossierStatus = 'Απαιτείται σύνδεση Google για καταγραφή επισκέψεων.';
+                renderDossier();
+                return;
+            }
+            const cur = acc ? acc.readKey('athos-my-map-v1', { visited: [], want: [] }) : { visited: [], want: [] };
+            const visited = new Set(Array.isArray(cur?.visited) ? cur.visited : []);
+            const want = new Set(Array.isArray(cur?.want) ? cur.want : []);
+            const targetSet = bucket === 'visited' ? visited : want;
+            const removing = targetSet.has(placeId);
+            if (removing) targetSet.delete(placeId);
+            else {
+                targetSet.add(placeId);
+                if (bucket === 'visited') want.delete(placeId);
+            }
+            const res = acc.writeKey('athos-my-map-v1', {
+                visited: Array.from(visited).slice(0, 35),
+                want: Array.from(want).slice(0, 35)
+            }, 'follows');
+            if (!res?.ok) {
+                dossierStatus = res?.error || 'Αποτυχία αποθήκευσης.';
+            } else {
+                dossierStatus = bucket === 'visited'
+                    ? (removing ? 'Αφαιρέθηκε από τις επισκέψεις.' : 'Σημειώθηκε ως επισκεφθείσα μονή.')
+                    : (removing ? 'Αφαιρέθηκε από τα «Θέλω να πάω».' : 'Προστέθηκε στα «Θέλω να πάω».');
+                window.dispatchEvent(new CustomEvent('athos:follows-updated'));
+            }
+            renderDossier();
+        }
+
+        function renderDossier() {
+            host.replaceChildren();
+            const heading = createEl('h2', 'section-title', 'Ζωντανός Φάκελος & Διασυνδέσεις');
+            heading.style.fontSize = '1.25rem';
+            host.append(heading);
+
+            const signedIn = Boolean(acc && acc.isSignedIn());
+            const inTrip = Boolean(window.AthosPlan?.hasPlace?.(placeId));
+            const followedList = signedIn ? acc.readKey('athos-followed-monasteries-v1', []) : [];
+            const isFollowed = Array.isArray(followedList) && followedList.includes(placeId);
+            const mapMarks = signedIn ? acc.readKey('athos-my-map-v1', { visited: [], want: [] }) : { visited: [], want: [] };
+            const isVisited = Array.isArray(mapMarks?.visited) && mapMarks.visited.includes(placeId);
+            const isWant = Array.isArray(mapMarks?.want) && mapMarks.want.includes(placeId);
+            const packMeta = acc ? acc.readKey('athos-offline-pack-v1', null) : null;
+            const inOfflinePack = Boolean(packMeta && Number(packMeta.count) > 0 && Array.isArray(packMeta.planMoniIds) && packMeta.planMoniIds.includes(placeId));
+
+            // 1. Personal Actions Bar
+            const bar = createEl('div', 'hero-cta-row');
+            bar.style.cssText = 'justify-content:flex-start;margin-top:0.5rem';
+
+            const tripBtn = createEl('button', 'control-btn', inTrip ? '✓ Στο Προσκύνημά μου' : '+ Στο Προσκύνημά μου');
+            tripBtn.type = 'button';
+            tripBtn.setAttribute('aria-pressed', String(inTrip));
+            tripBtn.addEventListener('click', () => {
+                if (!window.AthosPlan) return;
+                const r = window.AthosPlan.togglePlace(placeId, { name: place.name });
+                dossierStatus = r?.ok
+                    ? (r.active ? 'Προστέθηκε στο πρόγραμμα προσκυνήματος.' : 'Αφαιρέθηκε από το πρόγραμμα προσκυνήματος.')
+                    : 'Απαιτείται σύνδεση Google για αποθήκευση προσκυνήματος.';
+                renderDossier();
+            });
+
+            const folBtn = createEl('button', 'control-btn', isFollowed ? '♥ Ακολουθώ' : '♡ Ακολουθώ');
+            folBtn.type = 'button';
+            folBtn.setAttribute('aria-pressed', String(isFollowed));
+            folBtn.addEventListener('click', toggleFollowed);
+
+            const visBtn = createEl('button', 'control-btn', isVisited ? '✓ Έχω επισκεφθεί' : 'Έχω επισκεφθεί');
+            visBtn.type = 'button';
+            visBtn.setAttribute('aria-pressed', String(isVisited));
+            visBtn.addEventListener('click', () => toggleMapMark('visited'));
+
+            const wantBtn = createEl('button', 'control-btn', isWant ? '★ Θέλω να πάω' : '☆ Θέλω να πάω');
+            wantBtn.type = 'button';
+            wantBtn.setAttribute('aria-pressed', String(isWant));
+            wantBtn.addEventListener('click', () => toggleMapMark('want'));
+
+            bar.append(tripBtn, folBtn, visBtn, wantBtn);
+            host.append(bar);
+
+            const statusNote = createEl('p', 'live-note', dossierStatus || (inOfflinePack ? 'Διαθέσιμη στο offline πακέτο σας ✓' : ''));
+            if (statusNote.textContent) {
+                statusNote.style.marginTop = '0.4rem';
+                host.append(statusNote);
+            }
+
+            const grid = createEl('div', 'hub-grid');
+            grid.style.marginTop = '0.85rem';
+
+            // 2. Feasts, Saints & Relics/Icons (from verified ATHOS_RELATIONSHIPS)
+            const rels = getRelatedForPlace(placeId);
+            const relCard = createEl('article', 'hub-card');
+            relCard.append(createEl('span', 'hub-card-kicker', 'Εορτές, Άγιοι & Κειμήλια'));
+            if (rels.length) {
+                const ul = createEl('ul', 'saints-list');
+                rels.forEach((edge) => {
+                    const li = document.createElement('li');
+                    const civ = edge.feastJulian ? nextJulianCivilDate(edge.feastJulian) : '';
+                    const calTxt = civ ? ` · Επόμενη: ${ctx.formatGreekDate(civ, false)} (Παλ. ${edge.feastJulian})` : (edge.feastJulian ? ` · Παλαιό ${edge.feastJulian}` : '');
+                    const label = document.createElement('span');
+                    label.textContent = `${edge.saintName}${calTxt}`;
+                    li.append(label);
+                    if (edge.feastJulian) {
+                        const addFeastBtn = createEl('button', 'control-btn', '+ Εορτή');
+                        addFeastBtn.type = 'button';
+                        addFeastBtn.style.cssText = 'margin-left:0.45rem;padding:0.12rem 0.45rem;font-size:0.8rem';
+                        addFeastBtn.addEventListener('click', () => {
+                            if (acc && !acc.requireAuth('add-personal-feast')) {
+                                dossierStatus = 'Απαιτείται σύνδεση Google για αποθήκευση εορτής.';
+                                renderDossier();
+                                return;
+                            }
+                            const curF = acc.readKey('athos-personal-feasts-v1', []);
+                            const list = Array.isArray(curF) ? [...curF] : [];
+                            const fid = `rel-${edge.id || edge.saintId}`;
+                            if (!list.some((x) => x.id === fid)) {
+                                list.push({ id: fid, title: `${edge.saintName} (${place.name})`, mmdd: edge.feastJulian, cal: 'old' });
+                                const wr = acc.writeKey('athos-personal-feasts-v1', list.slice(0, 40), 'follows');
+                                dossierStatus = wr?.ok ? `Προστέθηκε η εορτή «${edge.saintName}» στις εορτές σας.` : (wr?.error || 'Αποτυχία.');
+                                if (wr?.ok) window.dispatchEvent(new CustomEvent('athos:feasts-updated'));
+                            } else {
+                                dossierStatus = 'Η εορτή υπάρχει ήδη στις αποθηκευμένες σας.';
+                            }
+                            renderDossier();
+                        });
+                        li.append(addFeastBtn);
+                    }
+                    ul.append(li);
+                });
+                const verifiedDates = rels.map((r) => r.verifiedAt).filter(Boolean).sort().reverse()[0];
+                relCard.append(ul);
+                if (verifiedDates) {
+                    relCard.append(createEl('p', 'muted-sub', `Τεκμηρίωση: Αγιορείτικη παράδοση (επαλήθευση ${verifiedDates})`));
+                }
+            } else {
+                relCard.append(createEl('p', 'muted-sub', 'Συνδεδεμένη με το διπλό εορτολόγιο του Αγίου Όρους (Παλαιό ημερολόγιο).'));
+            }
+            grid.append(relCard);
+
+            // 3. Daylight, Elevation & Local Weather
+            const envCard = createEl('article', 'hub-card');
+            envCard.append(createEl('span', 'hub-card-kicker', 'Τοπικές Συνθήκες & Καιρός'));
+            const elev = window.AthosTrails?.getElevation?.(placeId);
+            if (elev !== null && elev !== undefined) {
+                envCard.append(createEl('p', 'muted-sub', `Εκτιμώμενο υψόμετρο: ~${elev} μ.`));
+            }
+            if (window.SunCalc?.getTimes) {
+                const now = new Date();
+                const sun = window.SunCalc.getTimes(now, place.lat, place.lon);
+                if (sun?.sunrise instanceof Date && sun?.sunset instanceof Date && !isNaN(sun.sunset.getTime())) {
+                    const fT = (d) => d.toLocaleTimeString('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit' });
+                    envCard.append(createEl('p', 'muted-sub', `Ανατολή: ${fT(sun.sunrise)} · Δύση ηλίου (πύλες): ${fT(sun.sunset)}`));
+                }
+            }
+            if (wxState?.ok) {
+                envCard.append(createEl('p', 'fast-main', `Τώρα: ${Math.round(wxState.temp)}°C · Άνεμος ${Math.round(wxState.wind)} km/h (Open-Meteo ${wxState.at})`));
+            } else if (wxState?.note) {
+                envCard.append(createEl('p', 'muted-sub', wxState.note));
+            }
+            const wxFetchBtn = createEl('button', 'control-btn', wxLoading ? 'Φόρτωση…' : (wxState?.ok ? 'Ανανέωση καιρού' : 'Προβολή ζωντανού καιρού'));
+            wxFetchBtn.type = 'button';
+            wxFetchBtn.disabled = wxLoading;
+            wxFetchBtn.style.marginTop = '0.45rem';
+            wxFetchBtn.addEventListener('click', loadMonasteryWeather);
+            envCard.append(wxFetchBtn);
+            grid.append(envCard);
+
+            // 4. Footpath Access & Nearby Monasteries
+            if (window.AthosTrails) {
+                const trailCard = createEl('article', 'hub-card');
+                trailCard.append(createEl('span', 'hub-card-kicker', 'Πεζοπορική Πρόσβαση (Μοντέλο Naismith)'));
+                const fromDafni = window.AthosTrails.estimateSegment('dafni', placeId, { pace: 'normal' });
+                if (fromDafni.ok && placeId !== 'dafni') {
+                    trailCard.append(createEl('p', 'muted-sub',
+                        `Από Δάφνη: ~${fromDafni.km} χλμ.`
+                        + (Number.isFinite(fromDafni.ascentM) ? ` (+${fromDafni.ascentM} μ. ανάβαση)` : '')
+                        + ` · ${window.AthosTrails.formatDuration(fromDafni.walkingMin)} (με περιθώριο 25%: ${window.AthosTrails.formatDuration(fromDafni.safeMin)})`));
+                }
+                const nearby = window.AthosTrails.nearestStops(placeId, 4, { pace: 'normal' });
+                if (nearby.length) {
+                    const ulN = createEl('ul', 'saints-list');
+                    nearby.forEach(({ place: np, segment: seg }) => {
+                        const li = document.createElement('li');
+                        const a = document.createElement('a');
+                        a.href = relToRoot(np.url || 'mones/index.html');
+                        a.textContent = np.name;
+                        const txt = document.createTextNode(` — ${seg.km} χλμ.${Number.isFinite(seg.ascentM) ? ` (+${seg.ascentM}μ)` : ''}, ~${window.AthosTrails.formatDuration(seg.safeMin)}`);
+                        li.append(a, txt);
+                        ulN.append(li);
+                    });
+                    trailCard.append(ulN);
+                }
+                grid.append(trailCard);
+            }
+
+            host.append(grid);
+        }
+
+        renderDossier();
+        const syncEvts = ['athos:plan-updated', 'athos:follows-updated', 'athos:account-changed', 'athos:offline-pack-updated'];
+        syncEvts.forEach((evName) => {
+            window.addEventListener(evName, renderDossier, { signal: dossierSig });
+        });
+    }
+
     /* ===== Mount ===== */
     function mountCompanionModule() {
         renderContextualNextStrip();
         initPilgrimageReadiness();
+        initMonasteryLiveDossier();
     }
 
     window.addEventListener('athos:account-changed', renderContextualNextStrip);
@@ -989,6 +1656,8 @@
         buildTodayFeastCards,
         buildSeasonalCard,
         buildPilgrimageReminderCard,
+        evaluatePreflight: evaluatePilgrimagePreflight,
+        findFeastsInRange,
         refresh: renderContextualNextStrip
     };
 })();

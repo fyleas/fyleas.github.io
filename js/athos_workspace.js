@@ -3178,19 +3178,46 @@
         srcSelect.append(new Option('Πρόγραμμα Προσκυνήματος', 'plan'));
         srcSelect.append(new Option('Όλες οι Μονές Άθωνα', 'all'));
 
+        var paceLabel = createEl('span', 'muted-sub', 'Ρυθμός:');
+        var paceSelect = document.createElement('select');
+        paceSelect.className = 'cal-select';
+        paceSelect.id = 'dayPaceSel';
+        paceSelect.append(new Option('Χαλαρός (2.6 χλμ/ώ)', 'relaxed'));
+        paceSelect.append(new Option('Κανονικός (3.2 χλμ/ώ)', 'normal', true, true));
+        paceSelect.append(new Option('Γρήγορος (3.8 χλμ/ώ)', 'fast'));
+
         var buildBtn = createEl('button', 'btn-ecclesiastical', 'Δημιουργία Ενδεικτικής Διαδρομής');
         buildBtn.type = 'button';
 
-        toolbar.append(dateLabel, dateIn, startLabel, startTime, endLabel, endTime, srcLabel, srcSelect, buildBtn);
+        toolbar.append(dateLabel, dateIn, startLabel, startTime, endLabel, endTime, srcLabel, srcSelect, paceLabel, paceSelect, buildBtn);
 
         var currentStops = [];
 
         function getUserLocation() {
             var prof = readProfile();
             if (prof && prof.locality && Number.isFinite(prof.locality.lat) && Number.isFinite(prof.locality.lon)) {
-                return { lat: prof.locality.lat, lon: prof.locality.lon, name: prof.locality.name || 'Τοποθεσία χρήστη' };
+                return { id: null, lat: prof.locality.lat, lon: prof.locality.lon, name: prof.locality.name || 'Τοποθεσία χρήστη' };
             }
-            return { lat: 40.2572, lon: 24.2450, name: 'Καρυές (Άγιον Όρος)' };
+            return { id: 'karyes', lat: 40.2572, lon: 24.2450, name: 'Καρυές (Άγιον Όρος)' };
+        }
+
+        function computeLegEstimate(fromId, fromLat, fromLon, toPlace, paceKey) {
+            if (fromId && toPlace?.id && window.AthosTrails) {
+                var seg = window.AthosTrails.estimateSegment(fromId, toPlace.id, { pace: paceKey });
+                if (seg && seg.ok) {
+                    return {
+                        km: seg.km,
+                        ascentM: seg.ascentM,
+                        walkingMin: seg.walkingMin,
+                        safeMin: seg.safeMin,
+                        isGraphRoute: seg.isGraphRoute,
+                        difficultyLabel: seg.difficultyLabel || ''
+                    };
+                }
+            }
+            var d = haversineKm(fromLat, fromLon, toPlace.lat, toPlace.lon);
+            var walk = Math.max(10, Math.round((d / 3.2) * 1.45 * 60));
+            return { km: Math.round(d * 10) / 10, ascentM: null, walkingMin: walk, safeMin: Math.round(walk * 1.25), isGraphRoute: false, difficultyLabel: '' };
         }
 
         function getSourcePlaces(src) {
@@ -3291,40 +3318,45 @@
             }
 
             // Sort by distance from user location
+            var paceKey = paceSelect?.value || 'normal';
             var sorted = places.map(function (p) {
-                return { place: p, dist: haversineKm(userLoc.lat, userLoc.lon, p.lat, p.lon) };
+                var leg0 = computeLegEstimate(userLoc.id, userLoc.lat, userLoc.lon, p, paceKey);
+                return { place: p, dist: leg0.km, leg: leg0 };
             }).sort(function (a, b) { return a.dist - b.dist; });
 
-            // Build the itinerary greedily (nearest-neighbor from previous stop)
+            // Build the itinerary greedily (nearest-neighbor by trail estimate from previous stop)
             var stops = [];
+            var curId = userLoc.id;
             var curLat = userLoc.lat, curLon = userLoc.lon;
             var curMin = startMin;
             var visitDuration = 45; // minutes per visit
             var used = new Set();
 
             for (var i = 0; i < sorted.length; i++) {
-                // Find nearest unvisited from current position
-                var bestIdx = -1, bestDist = Infinity;
+                var bestIdx = -1, bestLeg = null, bestScore = Infinity;
                 for (var j = 0; j < sorted.length; j++) {
                     if (used.has(j)) continue;
-                    var d = haversineKm(curLat, curLon, sorted[j].place.lat, sorted[j].place.lon);
-                    if (d < bestDist) { bestDist = d; bestIdx = j; }
+                    var candLeg = computeLegEstimate(curId, curLat, curLon, sorted[j].place, paceKey);
+                    var score = candLeg.safeMin || candLeg.walkingMin;
+                    if (score < bestScore) { bestScore = score; bestIdx = j; bestLeg = candLeg; }
                 }
-                if (bestIdx < 0) break;
+                if (bestIdx < 0 || !bestLeg) break;
 
-                var travelMin = Math.max(10, Math.round((bestDist / 4) * 1.5 * 60)); // 4km/h walking × 1.5 safety factor
-
+                var travelMin = Math.max(10, bestLeg.safeMin || bestLeg.walkingMin);
                 var arriveMin = curMin + travelMin;
                 var departMin = arriveMin + visitDuration;
 
-                // Check if we exceed available time
                 if (departMin > endMin) break;
 
                 var nextPlace = sorted[bestIdx].place;
                 stops.push({
                     place: nextPlace,
                     travelMin: travelMin,
-                    travelDist: bestDist,
+                    walkingMin: bestLeg.walkingMin,
+                    travelDist: bestLeg.km,
+                    ascentM: bestLeg.ascentM,
+                    isGraphRoute: bestLeg.isGraphRoute,
+                    difficultyLabel: bestLeg.difficultyLabel,
                     arriveTime: minutesToTimeStr(arriveMin),
                     departTime: minutesToTimeStr(departMin),
                     arriveMin: arriveMin,
@@ -3332,6 +3364,7 @@
                 });
 
                 used.add(bestIdx);
+                curId = nextPlace.id;
                 curLat = nextPlace.lat;
                 curLon = nextPlace.lon;
                 curMin = departMin;
@@ -3362,18 +3395,27 @@
             grid.append(startCard);
 
             // Each stop
+            var lastId = userLoc.id;
             var lastLat = userLoc.lat, lastLon = userLoc.lon;
             var sunsetStr = null;
             var afterSunset = false;
+            var fmtDur = window.AthosTrails?.formatDuration || function (m) { return '~' + m + ' λεπτά'; };
 
             stops.forEach(function (stop, idx) {
                 var card = createEl('article', 'hub-card');
+                var elev = window.AthosTrails?.getElevation?.(stop.place.id);
 
-                card.append(createEl('span', 'hub-card-kicker', 'Στάση ' + (idx + 1)));
+                card.append(createEl('span', 'hub-card-kicker', 'Στάση ' + (idx + 1) + (elev !== null && elev !== undefined ? ' · ~' + elev + ' μ.' : '')));
                 card.append(createEl('h3', '', stop.place.name));
 
                 card.append(createEl('p', 'muted-sub', 'Ώρα: ' + stop.arriveTime + ' – ' + stop.departTime + ' (ενδεικτικά)'));
-                card.append(createEl('p', 'muted-sub', 'Μετάβαση: ~' + stop.travelMin + ' λεπτά · ' + stop.travelDist.toFixed(1) + ' χλμ. (ενδεικτικά, ευθεία γραμμή)'));
+                var routeDesc = stop.isGraphRoute
+                    ? ('Μονοπάτι: ~' + stop.travelDist.toFixed(1) + ' χλμ.'
+                        + (Number.isFinite(stop.ascentM) ? ' · +' + stop.ascentM + ' μ. ανάβαση' : '')
+                        + ' · εκτ. ' + fmtDur(stop.walkingMin)
+                        + ' (με περιθώριο 25%: ' + fmtDur(stop.travelMin) + ')')
+                    : ('Μετάβαση: ~' + stop.travelMin + ' λεπτά · ' + stop.travelDist.toFixed(1) + ' χλμ. (ενδεικτική ευθεία εκτίμηση)');
+                card.append(createEl('p', 'muted-sub', routeDesc));
                 card.append(createEl('p', 'muted-sub', 'Επίσκεψη: ~45 λεπτά (ενδεικτικά)'));
 
                 if (stop.place.desc) {
@@ -3426,21 +3468,25 @@
                 card.append(btnRow);
 
                 grid.append(card);
+                lastId = stop.place.id;
                 lastLat = stop.place.lat;
                 lastLon = stop.place.lon;
             });
 
             // Return estimate
             var lastStop = stops[stops.length - 1];
-            var returnDist = haversineKm(lastLat, lastLon, userLoc.lat, userLoc.lon);
-            var returnMin = Math.max(10, Math.round((returnDist / 4) * 1.5 * 60));
+            var paceKeyRet = paceSelect?.value || 'normal';
+            var retLeg = computeLegEstimate(lastId, lastLat, lastLon, userLoc, paceKeyRet);
+            var returnMin = Math.max(10, retLeg.safeMin || retLeg.walkingMin);
             var returnTime = minutesToTimeStr(lastStop.departMin + returnMin);
 
             var retCard = createEl('article', 'hub-card');
             retCard.append(createEl('span', 'hub-card-kicker', 'Εκτιμώμενη Επιστροφή'));
             retCard.append(createEl('h3', '', userLoc.name));
             retCard.append(createEl('p', 'muted-sub', 'Ώρα άφιξης: ~' + returnTime + ' (ενδεικτικά)'));
-            retCard.append(createEl('p', 'muted-sub', 'Επιστροφή: ~' + returnMin + ' λεπτά · ' + returnDist.toFixed(1) + ' χλμ. (ενδεικτικά, ευθεία γραμμή)'));
+            retCard.append(createEl('p', 'muted-sub', retLeg.isGraphRoute
+                ? ('Επιστροφή (μονοπάτι): ~' + retLeg.km.toFixed(1) + ' χλμ. · +' + retLeg.ascentM + ' μ. · ' + fmtDur(returnMin))
+                : ('Επιστροφή: ~' + returnMin + ' λεπτά · ' + retLeg.km.toFixed(1) + ' χλμ. (ενδεικτικά)')));
             grid.append(retCard);
 
             timeline.append(grid);
@@ -3511,20 +3557,27 @@
 
         function recalculate(stops, userLoc, startMin, endMin, dateStr) {
             // Recalculate travel times after removal or reordering
+            var paceKey = paceSelect?.value || 'normal';
+            var curId = userLoc.id;
             var curLat = userLoc.lat, curLon = userLoc.lon;
             var curMin = startMin;
             var visitDuration = 45;
 
             stops.forEach(function (stop) {
-                var dist = haversineKm(curLat, curLon, stop.place.lat, stop.place.lon);
-                var travelMin = Math.max(10, Math.round((dist / 4) * 1.5 * 60));
+                var leg = computeLegEstimate(curId, curLat, curLon, stop.place, paceKey);
+                var travelMin = Math.max(10, leg.safeMin || leg.walkingMin);
                 stop.travelMin = travelMin;
-                stop.travelDist = dist;
+                stop.walkingMin = leg.walkingMin;
+                stop.travelDist = leg.km;
+                stop.ascentM = leg.ascentM;
+                stop.isGraphRoute = leg.isGraphRoute;
+                stop.difficultyLabel = leg.difficultyLabel;
                 stop.arriveMin = curMin + travelMin;
                 stop.departMin = stop.arriveMin + visitDuration;
                 stop.arriveTime = minutesToTimeStr(stop.arriveMin);
                 stop.departTime = minutesToTimeStr(stop.departMin);
 
+                curId = stop.place.id;
                 curLat = stop.place.lat;
                 curLon = stop.place.lon;
                 curMin = stop.departMin;

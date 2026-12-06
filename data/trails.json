@@ -1,0 +1,485 @@
+{
+  "schemaVersion": "1.0",
+  "generatedAt": "2026-12-07",
+  "note": "Προσεγγιστικά μήκη μονοπατιών, υψομετρικές διαφορές και εκτιμήσεις χρόνου (μοντέλο Naismith με προαιρετικό περιθώριο ασφαλείας 25%). Δεν υποκαθιστούν επίσημη τοπογραφική σήμανση ή επιτόπιο έλεγχο βατότητας.",
+  "nodes": {
+    "ouranoupoli": {
+      "elevM": 5
+    },
+    "ierissos": {
+      "elevM": 10
+    },
+    "dafni": {
+      "elevM": 5
+    },
+    "karyes": {
+      "elevM": 370
+    },
+    "summit": {
+      "elevM": 2033
+    },
+    "moni-01": {
+      "elevM": 160
+    },
+    "moni-02": {
+      "elevM": 20
+    },
+    "moni-03": {
+      "elevM": 15
+    },
+    "moni-04": {
+      "elevM": 50
+    },
+    "moni-05": {
+      "elevM": 80
+    },
+    "moni-06": {
+      "elevM": 325
+    },
+    "moni-07": {
+      "elevM": 40
+    },
+    "moni-08": {
+      "elevM": 195
+    },
+    "moni-09": {
+      "elevM": 140
+    },
+    "moni-10": {
+      "elevM": 25
+    },
+    "moni-11": {
+      "elevM": 230
+    },
+    "moni-12": {
+      "elevM": 340
+    },
+    "moni-13": {
+      "elevM": 300
+    },
+    "moni-14": {
+      "elevM": 140
+    },
+    "moni-15": {
+      "elevM": 50
+    },
+    "moni-16": {
+      "elevM": 15
+    },
+    "moni-17": {
+      "elevM": 20
+    },
+    "moni-18": {
+      "elevM": 10
+    },
+    "moni-19": {
+      "elevM": 15
+    },
+    "moni-20": {
+      "elevM": 220
+    },
+    "skiti-01": {
+      "elevM": 320
+    },
+    "skiti-02": {
+      "elevM": 140
+    },
+    "skiti-03": {
+      "elevM": 120
+    },
+    "skiti-04": {
+      "elevM": 350
+    },
+    "skiti-05": {
+      "elevM": 240
+    },
+    "skiti-06": {
+      "elevM": 385
+    }
+  },
+  "edges": [
+    {
+      "from": "ouranoupoli",
+      "to": "dafni",
+      "km": 22.0,
+      "ascentM": 0,
+      "descentM": 0,
+      "boatMin": 120,
+      "mode": "boat",
+      "difficulty": "easy",
+      "notes": "Τακτικό πλοίο / ταχύπλοο (ανάλογα με καιρό)"
+    },
+    {
+      "from": "ouranoupoli",
+      "to": "moni-10",
+      "km": 11.5,
+      "ascentM": 20,
+      "descentM": 0,
+      "boatMin": 50,
+      "mode": "boat",
+      "difficulty": "easy",
+      "notes": "Ενδιάμεση στάση πλοίου δυτικής ακτής"
+    },
+    {
+      "from": "ierissos",
+      "to": "moni-03",
+      "km": 28.0,
+      "ascentM": 10,
+      "descentM": 0,
+      "boatMin": 110,
+      "mode": "boat",
+      "difficulty": "easy",
+      "notes": "Ανατολικό πλοίο (μόνο με κατάλληλο καιρό)"
+    },
+    {
+      "from": "dafni",
+      "to": "moni-08",
+      "km": 3.4,
+      "ascentM": 210,
+      "descentM": 20,
+      "mode": "footpath",
+      "difficulty": "moderate",
+      "notes": "Ανηφορικό καλντερίμι από Δάφνη προς Ξηροποτάμου"
+    },
+    {
+      "from": "moni-08",
+      "to": "karyes",
+      "km": 5.8,
+      "ascentM": 240,
+      "descentM": 65,
+      "mode": "footpath",
+      "difficulty": "moderate",
+      "notes": "Δασική διαδρομή Δάφνης–Καρυών"
+    },
+    {
+      "from": "dafni",
+      "to": "karyes",
+      "km": 9.0,
+      "ascentM": 395,
+      "descentM": 30,
+      "mode": "road",
+      "difficulty": "moderate",
+      "notes": "Κεντρικός άξονας Δάφνης–Καρυών (λεωφορείο ~25λ ή πεζοπορία)"
+    },
+    {
+      "from": "dafni",
+      "to": "moni-19",
+      "km": 4.2,
+      "ascentM": 140,
+      "descentM": 130,
+      "mode": "footpath",
+      "difficulty": "easy",
+      "notes": "Παραλιακή διαδρομή δυτικής ακτής"
+    },
+    {
+      "from": "moni-19",
+      "to": "moni-16",
+      "km": 4.8,
+      "ascentM": 185,
+      "descentM": 185,
+      "mode": "footpath",
+      "difficulty": "easy",
+      "notes": "Ήπιο παραλιακό μονοπάτι"
+    },
+    {
+      "from": "moni-16",
+      "to": "moni-10",
+      "km": 2.4,
+      "ascentM": 110,
+      "descentM": 100,
+      "mode": "footpath",
+      "difficulty": "easy",
+      "notes": "Σύντομη παραλιακή πορεία Ξενοφώντος–Δοχειαρίου"
+    },
+    {
+      "from": "moni-10",
+      "to": "moni-09",
+      "km": 7.6,
+      "ascentM": 290,
+      "descentM": 175,
+      "mode": "footpath",
+      "difficulty": "moderate",
+      "notes": "Ανάβαση στην κοιλάδα της Μ. Ζωγράφου"
+    },
+    {
+      "from": "moni-09",
+      "to": "moni-04",
+      "km": 8.4,
+      "ascentM": 320,
+      "descentM": 410,
+      "mode": "footpath",
+      "difficulty": "moderate",
+      "notes": "Κλασική διαδρομή Ζωγράφου–Χιλανδαρίου"
+    },
+    {
+      "from": "moni-09",
+      "to": "moni-20",
+      "km": 4.6,
+      "ascentM": 240,
+      "descentM": 160,
+      "mode": "footpath",
+      "difficulty": "moderate",
+      "notes": "Δασικό μονοπάτι προς Κωνσταμονίτου"
+    },
+    {
+      "from": "moni-20",
+      "to": "karyes",
+      "km": 9.8,
+      "ascentM": 390,
+      "descentM": 240,
+      "mode": "footpath",
+      "difficulty": "moderate",
+      "notes": "Ορεινή διάσχιση Κωνσταμονίτου–Καρυών"
+    },
+    {
+      "from": "moni-04",
+      "to": "moni-18",
+      "km": 4.2,
+      "ascentM": 145,
+      "descentM": 185,
+      "mode": "footpath",
+      "difficulty": "easy",
+      "notes": "Εύκολο μονοπάτι Χιλανδαρίου–Εσφιγμένου"
+    },
+    {
+      "from": "moni-18",
+      "to": "moni-02",
+      "km": 8.5,
+      "ascentM": 310,
+      "descentM": 300,
+      "mode": "footpath",
+      "difficulty": "moderate",
+      "notes": "Κλασική πορεία Εσφιγμένου–Βατοπεδίου"
+    },
+    {
+      "from": "moni-02",
+      "to": "moni-07",
+      "km": 8.8,
+      "ascentM": 390,
+      "descentM": 370,
+      "mode": "footpath",
+      "difficulty": "moderate",
+      "notes": "Διαδρομή Βατοπεδίου–Παντοκράτορος"
+    },
+    {
+      "from": "moni-02",
+      "to": "karyes",
+      "km": 11.2,
+      "ascentM": 520,
+      "descentM": 170,
+      "mode": "footpath",
+      "difficulty": "moderate",
+      "notes": "Κεντρική διαδρομή Βατοπεδίου–Καρυών"
+    },
+    {
+      "from": "moni-07",
+      "to": "skiti-04",
+      "km": 3.8,
+      "ascentM": 340,
+      "descentM": 30,
+      "mode": "footpath",
+      "difficulty": "moderate",
+      "notes": "Καλντερίμι προς Σκήτη Προφήτη Ηλία"
+    },
+    {
+      "from": "skiti-04",
+      "to": "karyes",
+      "km": 4.2,
+      "ascentM": 180,
+      "descentM": 160,
+      "mode": "footpath",
+      "difficulty": "easy",
+      "notes": "Σύνδεση Σκήτης Προφ. Ηλία–Καρυών"
+    },
+    {
+      "from": "moni-07",
+      "to": "moni-15",
+      "km": 3.2,
+      "ascentM": 140,
+      "descentM": 130,
+      "mode": "footpath",
+      "difficulty": "easy",
+      "notes": "Παραλιακό καλντερίμι Παντοκράτορος–Σταυρονικήτα"
+    },
+    {
+      "from": "moni-15",
+      "to": "moni-03",
+      "km": 4.1,
+      "ascentM": 160,
+      "descentM": 195,
+      "mode": "footpath",
+      "difficulty": "easy",
+      "notes": "Κλασικό καλντερίμι Σταυρονικήτα–Ιβήρων"
+    },
+    {
+      "from": "karyes",
+      "to": "skiti-06",
+      "km": 0.9,
+      "ascentM": 30,
+      "descentM": 15,
+      "mode": "footpath",
+      "difficulty": "easy",
+      "notes": "Σύντομος περίπατος μέσα στις Καρυές"
+    },
+    {
+      "from": "karyes",
+      "to": "moni-06",
+      "km": 1.1,
+      "ascentM": 20,
+      "descentM": 65,
+      "mode": "footpath",
+      "difficulty": "easy",
+      "notes": "Ήπια διαδρομή Καρυών–Κουτλουμουσίου"
+    },
+    {
+      "from": "moni-06",
+      "to": "moni-03",
+      "km": 5.4,
+      "ascentM": 90,
+      "descentM": 400,
+      "mode": "footpath",
+      "difficulty": "moderate",
+      "notes": "Κλασική κατάβαση Καρυών/Κουτλουμουσίου προς Ιβήρων"
+    },
+    {
+      "from": "moni-03",
+      "to": "moni-12",
+      "km": 5.2,
+      "ascentM": 380,
+      "descentM": 55,
+      "mode": "footpath",
+      "difficulty": "moderate",
+      "notes": "Ανηφορικό καλντερίμι Ιβήρων–Φιλοθέου"
+    },
+    {
+      "from": "moni-12",
+      "to": "moni-11",
+      "km": 2.8,
+      "ascentM": 110,
+      "descentM": 220,
+      "mode": "footpath",
+      "difficulty": "easy",
+      "notes": "Σκιερό δασικό μονοπάτι Φιλοθέου–Καρακάλλου"
+    },
+    {
+      "from": "moni-11",
+      "to": "moni-01",
+      "km": 13.5,
+      "ascentM": 520,
+      "descentM": 590,
+      "mode": "footpath",
+      "difficulty": "hard",
+      "notes": "Μεγάλη κλασική διαδρομή ανατολικής πλευράς προς Μ. Λαύρα"
+    },
+    {
+      "from": "moni-01",
+      "to": "skiti-05",
+      "km": 3.9,
+      "ascentM": 195,
+      "descentM": 115,
+      "mode": "footpath",
+      "difficulty": "moderate",
+      "notes": "Πορεία από Μεγίστη Λαύρα προς Τίμιο Πρόδρομο"
+    },
+    {
+      "from": "skiti-05",
+      "to": "skiti-03",
+      "km": 8.6,
+      "ascentM": 490,
+      "descentM": 610,
+      "mode": "footpath",
+      "difficulty": "hard",
+      "notes": "Τραχύ μονοπάτι Άθωνα (Καυσοκαλύβια)"
+    },
+    {
+      "from": "skiti-03",
+      "to": "skiti-01",
+      "km": 7.4,
+      "ascentM": 560,
+      "descentM": 360,
+      "mode": "footpath",
+      "difficulty": "hard",
+      "notes": "Απόκρημνη παραθαλάσσια τραβέρσα της ερήμου"
+    },
+    {
+      "from": "skiti-01",
+      "to": "skiti-02",
+      "km": 2.4,
+      "ascentM": 70,
+      "descentM": 250,
+      "mode": "footpath",
+      "difficulty": "easy",
+      "notes": "Σύντομη σύνδεση Αγίας Άννας–Νέας Σκήτης"
+    },
+    {
+      "from": "skiti-02",
+      "to": "moni-14",
+      "km": 2.5,
+      "ascentM": 115,
+      "descentM": 115,
+      "mode": "footpath",
+      "difficulty": "easy",
+      "notes": "Καλντερίμι Νέας Σκήτης–Αγίου Παύλου"
+    },
+    {
+      "from": "moni-14",
+      "to": "moni-05",
+      "km": 3.4,
+      "ascentM": 195,
+      "descentM": 255,
+      "mode": "footpath",
+      "difficulty": "moderate",
+      "notes": "Παραθαλάσσιο καλντερίμι Αγίου Παύλου–Διονυσίου"
+    },
+    {
+      "from": "moni-05",
+      "to": "moni-17",
+      "km": 4.2,
+      "ascentM": 230,
+      "descentM": 290,
+      "mode": "footpath",
+      "difficulty": "moderate",
+      "notes": "Κλασική διαδρομή Διονυσίου–Γρηγορίου"
+    },
+    {
+      "from": "moni-17",
+      "to": "moni-13",
+      "km": 4.4,
+      "ascentM": 370,
+      "descentM": 90,
+      "mode": "footpath",
+      "difficulty": "moderate",
+      "notes": "Έντονη ανάβαση από Γρηγορίου προς Σίμωνος Πέτρα"
+    },
+    {
+      "from": "moni-13",
+      "to": "dafni",
+      "km": 4.8,
+      "ascentM": 85,
+      "descentM": 380,
+      "mode": "footpath",
+      "difficulty": "moderate",
+      "notes": "Κατάβαση από Σίμωνος Πέτρα προς Δάφνη"
+    },
+    {
+      "from": "skiti-01",
+      "to": "summit",
+      "km": 7.8,
+      "ascentM": 1730,
+      "descentM": 20,
+      "mode": "footpath",
+      "difficulty": "hard",
+      "notes": "Ανάβαση κορυφής Άθωνα (μέσω Παναγίας 1.500μ. — μόνο σε καλό καιρό & κατάλληλη εποχή)"
+    },
+    {
+      "from": "moni-01",
+      "to": "summit",
+      "km": 11.2,
+      "ascentM": 1890,
+      "descentM": 20,
+      "mode": "footpath",
+      "difficulty": "hard",
+      "notes": "Μεγάλη ανάβαση από Μεγίστη Λαύρα μέσω Κερασιάς"
+    }
+  ]
+}

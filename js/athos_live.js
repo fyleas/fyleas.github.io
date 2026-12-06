@@ -1096,6 +1096,192 @@
         }
     };
 
+    // ===== Athonite Trail Graph & Elevation/Naismith Estimator (AthosTrails) =====
+    const TRAIL_PACE_KMH = { relaxed: 2.6, normal: 3.2, fast: 3.8 };
+    const DIFF_RANK = { easy: 1, moderate: 2, hard: 3 };
+    const DIFF_LABEL_EL = { easy: 'Εύκολη', moderate: 'Μέτρια', hard: 'Απαιτητική' };
+
+    function haversineKmCore(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+            + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180)
+            * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatTrailDuration(mins) {
+        const m = Math.max(0, Math.round(Number(mins) || 0));
+        const hrs = Math.floor(m / 60);
+        const rem = m % 60;
+        if (hrs > 0 && rem > 0) return `${hrs}ώ ${rem}λ`;
+        if (hrs > 0) return `${hrs}ώ`;
+        return `${rem}λ`;
+    }
+
+    function buildTrailAdjacency(allowBoat) {
+        const edges = Array.isArray(window.ATHOS_TRAILS?.edges) ? window.ATHOS_TRAILS.edges : [];
+        const adj = new Map();
+        const pushAdj = (u, entry) => {
+            if (!adj.has(u)) adj.set(u, []);
+            adj.get(u).push(entry);
+        };
+        edges.forEach((e) => {
+            if (!e || !e.from || !e.to) return;
+            if (e.mode === 'boat' && !allowBoat) return;
+            const km = Number(e.km) || 0;
+            const asc = Number(e.ascentM) || 0;
+            const desc = Number(e.descentM) || 0;
+            pushAdj(e.from, { to: e.to, km, ascentM: asc, descentM: desc, boatMin: Number(e.boatMin) || 0, mode: e.mode || 'footpath', difficulty: e.difficulty || 'moderate', notes: e.notes || '' });
+            pushAdj(e.to, { to: e.from, km, ascentM: desc, descentM: asc, boatMin: Number(e.boatMin) || 0, mode: e.mode || 'footpath', difficulty: e.difficulty || 'moderate', notes: e.notes || '' });
+        });
+        return adj;
+    }
+
+    function edgeNaismithMin(edge, paceKmH) {
+        if (edge.mode === 'boat') return Math.max(15, edge.boatMin || Math.round((edge.km / 18) * 60));
+        // Naismith formula: walking time + 1 min per 10m ascent (+ slight downhill caution)
+        return Math.max(5, (edge.km / paceKmH) * 60 + (edge.ascentM / 10));
+    }
+
+    function estimateTrailSegment(fromId, toId, opts) {
+        const paceKey = opts?.pace && TRAIL_PACE_KMH[opts.pace] ? opts.pace : 'normal';
+        const paceKmH = Number(opts?.paceKmH) || TRAIL_PACE_KMH[paceKey];
+        const allowBoat = Boolean(opts?.allowBoat);
+        if (!fromId || !toId) return { ok: false, isGraphRoute: false, km: 0, ascentM: 0, descentM: 0, walkingMin: 0, safeMin: 0, difficulty: 'easy', pathIds: [], hops: [] };
+        if (fromId === toId) {
+            return { ok: true, fromId, toId, isGraphRoute: true, hasBoat: false, km: 0, ascentM: 0, descentM: 0, walkingMin: 0, safeMin: 0, difficulty: 'easy', difficultyLabel: DIFF_LABEL_EL.easy, pathIds: [fromId], hops: [] };
+        }
+
+        const adj = buildTrailAdjacency(allowBoat);
+        if (adj.has(fromId) && adj.has(toId)) {
+            const dist = new Map([[fromId, 0]]);
+            const prev = new Map();
+            const prevEdge = new Map();
+            const visited = new Set();
+            const queue = [fromId];
+            while (queue.length) {
+                queue.sort((a, b) => (dist.get(a) ?? Infinity) - (dist.get(b) ?? Infinity));
+                const u = queue.shift();
+                if (!u || visited.has(u)) continue;
+                visited.add(u);
+                if (u === toId) break;
+                const dU = dist.get(u) ?? Infinity;
+                (adj.get(u) || []).forEach((edge) => {
+                    if (visited.has(edge.to)) return;
+                    const alt = dU + edgeNaismithMin(edge, paceKmH);
+                    if (alt < (dist.get(edge.to) ?? Infinity)) {
+                        dist.set(edge.to, alt);
+                        prev.set(edge.to, u);
+                        prevEdge.set(edge.to, edge);
+                        queue.push(edge.to);
+                    }
+                });
+            }
+            if (prev.has(toId)) {
+                const hops = [];
+                const pathIds = [];
+                let cur = toId;
+                while (cur) {
+                    pathIds.unshift(cur);
+                    const e = prevEdge.get(cur);
+                    const p = prev.get(cur);
+                    if (e && p) hops.unshift({ from: p, to: cur, ...e, mins: Math.round(edgeNaismithMin(e, paceKmH)) });
+                    cur = p || null;
+                }
+                let km = 0;
+                let asc = 0;
+                let desc = 0;
+                let mins = 0;
+                let maxDiffRank = 1;
+                let hasBoat = false;
+                hops.forEach((h) => {
+                    km += h.km;
+                    asc += h.ascentM;
+                    desc += h.descentM;
+                    mins += edgeNaismithMin(h, paceKmH);
+                    if (h.mode === 'boat') hasBoat = true;
+                    const dr = DIFF_RANK[h.difficulty] || 2;
+                    if (dr > maxDiffRank) maxDiffRank = dr;
+                });
+                const walkM = Math.max(5, Math.round(mins));
+                const diffKey = maxDiffRank === 3 ? 'hard' : maxDiffRank === 2 ? 'moderate' : 'easy';
+                return {
+                    ok: true,
+                    fromId,
+                    toId,
+                    isGraphRoute: true,
+                    hasBoat,
+                    km: Math.round(km * 10) / 10,
+                    ascentM: Math.round(asc),
+                    descentM: Math.round(desc),
+                    walkingMin: walkM,
+                    safeMin: hasBoat ? walkM : Math.round(walkM * 1.25),
+                    difficulty: diffKey,
+                    difficultyLabel: DIFF_LABEL_EL[diffKey],
+                    pathIds,
+                    hops
+                };
+            }
+        }
+
+        // Honest geometric fallback if outside trail graph
+        const places = window.ATHOS_PLACES?.places || [];
+        const p1 = places.find((p) => p.id === fromId);
+        const p2 = places.find((p) => p.id === toId);
+        if (p1 && p2 && Number.isFinite(p1.lat) && Number.isFinite(p2.lat)) {
+            const straight = haversineKmCore(p1.lat, p1.lon, p2.lat, p2.lon);
+            const estKm = Math.round(straight * 1.45 * 10) / 10;
+            const walkM = Math.max(10, Math.round((estKm / paceKmH) * 60));
+            return {
+                ok: true,
+                fromId,
+                toId,
+                isGraphRoute: false,
+                hasBoat: false,
+                km: estKm,
+                ascentM: null,
+                descentM: null,
+                walkingMin: walkM,
+                safeMin: Math.round(walkM * 1.25),
+                difficulty: 'moderate',
+                difficultyLabel: DIFF_LABEL_EL.moderate,
+                pathIds: [fromId, toId],
+                hops: []
+            };
+        }
+        return { ok: false, isGraphRoute: false, km: 0, ascentM: null, descentM: null, walkingMin: 0, safeMin: 0, difficulty: 'moderate', pathIds: [], hops: [] };
+    }
+
+    function nearestTrailStops(placeId, limit, opts) {
+        const maxN = Math.max(1, Number(limit) || 4);
+        const places = window.ATHOS_PLACES?.places || [];
+        const includePorts = Boolean(opts?.includePorts);
+        const out = [];
+        places.forEach((p) => {
+            if (!p || p.id === placeId) return;
+            if (!includePorts && (p.id === 'ouranoupoli' || p.id === 'ierissos')) return;
+            if (p.kind !== 'monastery' && p.kind !== 'skete' && p.id !== 'karyes' && p.id !== 'dafni') return;
+            const seg = estimateTrailSegment(placeId, p.id, opts);
+            if (seg.ok) out.push({ place: p, segment: seg });
+        });
+        out.sort((a, b) => a.segment.walkingMin - b.segment.walkingMin);
+        return out.slice(0, maxN);
+    }
+
+    window.AthosTrails = {
+        PACE_KMH: TRAIL_PACE_KMH,
+        DIFF_LABEL_EL,
+        getElevation: (id) => {
+            const v = window.ATHOS_TRAILS?.nodes?.[id]?.elevM;
+            return Number.isFinite(v) ? v : null;
+        },
+        estimateSegment: estimateTrailSegment,
+        nearestStops: nearestTrailStops,
+        formatDuration: formatTrailDuration
+    };
+
     async function fetchJSONWithTimeout(url, signal, timeoutMs) {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), timeoutMs || 9000);

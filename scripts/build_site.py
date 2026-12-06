@@ -249,6 +249,7 @@ def live_scripts(route, with_news=False, with_search=False, with_growth_next=Fal
         f'<script defer src="{esc(rel(route, "data/eortologio-gr.js"))}"></script>',
         f'<script defer src="{esc(rel(route, "data/synaxari-full.js"))}"></script>',
         f'<script defer src="{esc(rel(route, "data/athos_places.js"))}"></script>',
+        f'<script defer src="{esc(rel(route, "data/trails.js"))}"></script>',
         f'<script defer src="{esc(rel(route, "js/vendor/suncalc.js"))}"></script>',
     ]
     if with_news:
@@ -1477,6 +1478,7 @@ def build():
             {page_intro(f'Ιερά Μονή · {m["rank"]} στην Ιερά Τάξη', full_name)}
             <div class="detail-wrap">
                 {monastery_card_html(r, m, detail_route=r, show_detail_link=False, inst_id=f'moni-{i:02d}')}
+                <section id="monasteryLiveDossier" class="planner-card" data-place-id="moni-{i:02d}" aria-label="Ζωντανός Φάκελος Μονής" style="margin-top:1rem"></section>
                 <div class="planner-card qr-box" data-qr-host data-qr-url="{esc(canonical_url(r))}" data-qr-slug="moni-{i:02d}" style="margin-top:1rem"></div>
                 <p class="detail-note">Τα στοιχεία επικοινωνίας προέρχονται από τον κατάλογο της ιστοσελίδας. Επιβεβαιώστε έγκαιρα τηλεφωνικά ή με email τη δυνατότητα φιλοξενίας πριν από την άφιξή σας (και πριν από την αίτηση σε περίπτωση Ειδικού Διαμονητηρίου).</p>
                 <div class="hero-cta-row" style="margin-top:1.5rem">
@@ -1496,6 +1498,7 @@ def build():
             {page_intro('Ιερά Σκήτη', s['name'])}
             <div class="detail-wrap">
                 {monastery_card_html(r, s, detail_route=r, show_detail_link=False, inst_id=f'skiti-{i:02d}')}
+                <section id="monasteryLiveDossier" class="planner-card" data-place-id="skiti-{i:02d}" aria-label="Ζωντανός Φάκελος Σκήτης" style="margin-top:1rem"></section>
                 <p class="detail-note">Τα στοιχεία επικοινωνίας προέρχονται από τον κατάλογο της ιστοσελίδας. Επιβεβαιώστε έγκαιρα τη δυνατότητα φιλοξενίας πριν από το προσκύνημα.</p>
                 <div class="hero-cta-row" style="margin-top:1.5rem">
                     <a href="{esc(rel(r, mones_route))}" class="btn-ecclesiastical secondary">Πλήρης κατάλογος</a>
@@ -3966,6 +3969,13 @@ Sitemap: https://fyleas.github.io/sitemap.xml
     (ROOT / 'data' / 'relationships.json').write_text(json.dumps(rel_export, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (ROOT / 'data' / 'relationships.js').write_text(
         f'window.ATHOS_RELATIONSHIPS = {json.dumps(rel_export, ensure_ascii=False, separators=(",", ":"))};\n',
+        encoding='utf-8',
+    )
+
+    trails_export = json.loads((ROOT / 'data' / 'trails.json').read_text(encoding='utf-8'))
+    (ROOT / 'data' / 'trails.json').write_text(json.dumps(trails_export, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    (ROOT / 'data' / 'trails.js').write_text(
+        f'window.ATHOS_TRAILS = {json.dumps(trails_export, ensure_ascii=False, separators=(",", ":"))};\n',
         encoding='utf-8',
     )
 
