@@ -501,6 +501,66 @@
         updateSnippet();
     }
 
+    const GLOBAL_RECIPE_META = {
+        'rec-1': { mins: 55, serv: 4, allergens: [], ings: [{ k: 'fasolia', n: 'Φασόλια μέτρια', q: 500, u: 'γρ.' }, { k: 'kremmydi', n: 'Κρεμμύδι ξερό', q: 2, u: 'τεμ.' }, { k: 'ntomata', n: 'Ντομάτα τριμμένη', q: 250, u: 'γρ.' }, { k: 'selino', n: 'Σέλινο & καρότο', q: 1, u: 'ματσάκι' }] },
+        'rec-2': { mins: 90, serv: 4, allergens: [], ings: [{ k: 'revithia', n: 'Ρεβίθια', q: 500, u: 'γρ.' }, { k: 'kremmydi', n: 'Κρεμμύδι ξερό', q: 2, u: 'τεμ.' }, { k: 'elaiolado', n: 'Ελαιόλαδο', q: 80, u: 'ml' }, { k: 'lemoni', n: 'Λεμόνι (χυμός)', q: 1, u: 'τεμ.' }] },
+        'rec-3': { mins: 25, serv: 4, allergens: ['gluten', 'sesame'], ings: [{ k: 'tachini', n: 'Ταχίνι', q: 140, u: 'γρ.' }, { k: 'ryzi', n: 'Κριθαράκι ή ρύζι', q: 160, u: 'γρ.' }, { k: 'lemoni', n: 'Λεμόνι', q: 2, u: 'τεμ.' }] },
+        'rec-4': { mins: 60, serv: 4, allergens: ['fish', 'garlic'], ings: [{ k: 'psari', n: 'Μπακαλιάρος', q: 800, u: 'γρ.' }, { k: 'patates', n: 'Πατάτες', q: 700, u: 'γρ.' }, { k: 'ntomata', n: 'Ντομάτες', q: 350, u: 'γρ.' }, { k: 'skordo', n: 'Σκόρδο', q: 3, u: 'σκελίδες' }, { k: 'elaiolado', n: 'Ελαιόλαδο', q: 90, u: 'ml' }] },
+        'rec-5': { mins: 50, serv: 4, allergens: ['fish'], ings: [{ k: 'psari', n: 'Ψάρι (πετρόψαρα/σκορπίνα)', q: 850, u: 'γρ.' }, { k: 'patates', n: 'Πατάτες', q: 500, u: 'γρ.' }, { k: 'lemoni', n: 'Λεμόνι', q: 2, u: 'τεμ.' }, { k: 'elaiolado', n: 'Ελαιόλαδο', q: 75, u: 'ml' }] },
+        'rec-6': { mins: 30, serv: 6, allergens: ['gluten', 'nuts', 'sesame'], ings: [{ k: 'simigdali', n: 'Χοντρό σιμιγδάλι', q: 250, u: 'γρ.' }, { k: 'tachini', n: 'Ταχίνι', q: 100, u: 'γρ.' }, { k: 'meli', n: 'Μέλι ή πετιμέζι', q: 200, u: 'ml' }, { k: 'karydia', n: 'Καρύδια', q: 80, u: 'γρ.' }] },
+        'rec-7': { mins: 40, serv: 4, allergens: [], ings: [{ k: 'fakes', n: 'Φακές', q: 400, u: 'γρ.' }, { k: 'kremmydi', n: 'Κρεμμύδι ξερό', q: 1, u: 'τεμ.' }, { k: 'ntomata', n: 'Ντομάτα τριμμένη', q: 180, u: 'γρ.' }, { k: 'skordo', n: 'Δάφνη & ρίγανη (σούπα αλάδωτη)', q: 1, u: 'πρέζα' }] },
+        'rec-8': { mins: 30, serv: 4, allergens: [], ings: [{ k: 'ryzi', n: 'Ρύζι καρολίνα/νυχάκι', q: 300, u: 'γρ.' }, { k: 'manitaria', n: 'Μανιτάρια φρέσκα', q: 400, u: 'γρ.' }, { k: 'kremmydi', n: 'Κρεμμύδι', q: 1, u: 'τεμ.' }, { k: 'elaiolado', n: 'Ελαιόλαδο', q: 60, u: 'ml' }] },
+        'rec-9': { mins: 50, serv: 4, allergens: [], ings: [{ k: 'patates', n: 'Πατάτες φούρνου', q: 900, u: 'γρ.' }, { k: 'lemoni', n: 'Λεμόνι (χυμός)', q: 2, u: 'τεμ.' }, { k: 'elaiolado', n: 'Ελαιόλαδο', q: 80, u: 'ml' }] },
+        'rec-10': { mins: 35, serv: 4, allergens: [], ings: [{ k: 'spanaki', n: 'Σπανάκι φρέσκο', q: 600, u: 'γρ.' }, { k: 'ryzi', n: 'Ρύζι', q: 220, u: 'γρ.' }, { k: 'kremmydi', n: 'Κρεμμύδι', q: 1, u: 'τεμ.' }, { k: 'elaiolado', n: 'Ελαιόλαδο', q: 70, u: 'ml' }] },
+        'rec-11': { mins: 45, serv: 4, allergens: ['shellfish'], ings: [{ k: 'kalamari', n: 'Καλαμάρια ή χταπόδι', q: 750, u: 'γρ.' }, { k: 'ryzi', n: 'Ρύζι', q: 250, u: 'γρ.' }, { k: 'ntomata', n: 'Ντομάτα', q: 250, u: 'γρ.' }] },
+        'rec-12': { mins: 20, serv: 4, allergens: [], ings: [{ k: 'kremmydi', n: 'Πράσινα λαχανικά εποχής / ντομάτα', q: 500, u: 'γρ.' }, { k: 'ntomata', n: 'Ελιές & κρίθινο παξιμάδι / ρεβίθια', q: 180, u: 'γρ.' }] }
+    };
+
+    function suggestWeeklyFastingMenuGlobal(fastGuideDays, opts) {
+        const guides = Array.isArray(fastGuideDays) ? fastGuideDays : [];
+        const selIngs = opts?.selectedIngs instanceof Set ? opts.selectedIngs : new Set(Array.isArray(opts?.selectedIngs) ? opts.selectedIngs : []);
+        const exclAllergens = opts?.excludedAllergens instanceof Set ? opts.excludedAllergens : new Set(Array.isArray(opts?.excludedAllergens) ? opts.excludedAllergens : []);
+        const onlyAthos = Boolean(opts?.athosMode);
+        const usedCounts = new Map();
+        let lastId = '';
+
+        return guides.slice(0, 7).map((day) => {
+            const lvl = day.fastingLevel || 'free';
+            const strictOilFree = lvl === 'strict' || lvl === 'xerophagia';
+            const allowsFish = lvl === 'fish' || lvl === 'free';
+            const pool = RECIPES.filter((r) => {
+                const meta = GLOBAL_RECIPE_META[r.id] || { allergens: [], ings: [] };
+                const tags = Array.isArray(r.tags) ? r.tags : [];
+                if (exclAllergens.size && meta.allergens.some((al) => exclAllergens.has(al))) return false;
+                if (onlyAthos && /(κρεασ|meat)/i.test(`${r.title} ${r.ingredientsSummary || ''}`)) return false;
+                if (strictOilFree && (!tags.includes('aladora') || tags.includes('shellfish'))) return false;
+                if (!allowsFish && tags.includes('fish')) return false;
+                return true;
+            });
+            const ranked = (pool.length ? pool : RECIPES).map((r) => {
+                const meta = GLOBAL_RECIPE_META[r.id] || { ings: [] };
+                const tags = Array.isArray(r.tags) ? r.tags : [];
+                let score = 0;
+                if (lvl === 'fish' && tags.includes('fish')) score += 6;
+                if (selIngs.size && meta.ings.some((ing) => selIngs.has(ing.k))) score += 4;
+                if (r.id === lastId) score -= 5;
+                score -= (usedCounts.get(r.id) || 0) * 3;
+                return { r, score };
+            }).sort((a, b) => b.score - a.score);
+            const pick = ranked[0]?.r || RECIPES[0];
+            lastId = pick.id;
+            usedCounts.set(pick.id, (usedCounts.get(pick.id) || 0) + 1);
+            return { date: day.dateKey, recipeId: pick.id, title: pick.title, fastingLevel: lvl };
+        });
+    }
+
+    window.AthosGrowth = {
+        ...(window.AthosGrowth || {}),
+        RECIPES,
+        RECIPE_META: GLOBAL_RECIPE_META,
+        suggestWeeklyFastingMenu: suggestWeeklyFastingMenuGlobal
+    };
+
     // ===== 5. Monastic Fasting Recipes Connected to Live Orthocal/OCMA + Weekly Meal Planner (/syntages/) =====
     function initRecipesFastingBridge(signal) {
         const app = qs('#recipesApp');
@@ -514,20 +574,7 @@
         const acc = window.AthosAccount;
         const Ico = window.AthosIcons;
 
-        const RECIPE_META = {
-            'rec-1': { mins: 55, serv: 4, allergens: [], ings: [{ k: 'fasolia', n: 'Φασόλια μέτρια', q: 500, u: 'γρ.' }, { k: 'kremmydi', n: 'Κρεμμύδι ξερό', q: 2, u: 'τεμ.' }, { k: 'ntomata', n: 'Ντομάτα τριμμένη', q: 250, u: 'γρ.' }, { k: 'selino', n: 'Σέλινο & καρότο', q: 1, u: 'ματσάκι' }] },
-            'rec-2': { mins: 90, serv: 4, allergens: [], ings: [{ k: 'revithia', n: 'Ρεβίθια', q: 500, u: 'γρ.' }, { k: 'kremmydi', n: 'Κρεμμύδι ξερό', q: 2, u: 'τεμ.' }, { k: 'elaiolado', n: 'Ελαιόλαδο', q: 80, u: 'ml' }, { k: 'lemoni', n: 'Λεμόνι (χυμός)', q: 1, u: 'τεμ.' }] },
-            'rec-3': { mins: 25, serv: 4, allergens: ['gluten', 'sesame'], ings: [{ k: 'tachini', n: 'Ταχίνι', q: 140, u: 'γρ.' }, { k: 'ryzi', n: 'Κριθαράκι ή ρύζι', q: 160, u: 'γρ.' }, { k: 'lemoni', n: 'Λεμόνι', q: 2, u: 'τεμ.' }] },
-            'rec-4': { mins: 60, serv: 4, allergens: ['fish', 'garlic'], ings: [{ k: 'psari', n: 'Μπακαλιάρος', q: 800, u: 'γρ.' }, { k: 'patates', n: 'Πατάτες', q: 700, u: 'γρ.' }, { k: 'ntomata', n: 'Ντομάτες', q: 350, u: 'γρ.' }, { k: 'skordo', n: 'Σκόρδο', q: 3, u: 'σκελίδες' }, { k: 'elaiolado', n: 'Ελαιόλαδο', q: 90, u: 'ml' }] },
-            'rec-5': { mins: 50, serv: 4, allergens: ['fish'], ings: [{ k: 'psari', n: 'Ψάρι (πετρόψαρα/σκορπίνα)', q: 850, u: 'γρ.' }, { k: 'patates', n: 'Πατάτες', q: 500, u: 'γρ.' }, { k: 'lemoni', n: 'Λεμόνι', q: 2, u: 'τεμ.' }, { k: 'elaiolado', n: 'Ελαιόλαδο', q: 75, u: 'ml' }] },
-            'rec-6': { mins: 30, serv: 6, allergens: ['gluten', 'nuts', 'sesame'], ings: [{ k: 'simigdali', n: 'Χοντρό σιμιγδάλι', q: 250, u: 'γρ.' }, { k: 'tachini', n: 'Ταχίνι', q: 100, u: 'γρ.' }, { k: 'meli', n: 'Μέλι ή πετιμέζι', q: 200, u: 'ml' }, { k: 'karydia', n: 'Καρύδια', q: 80, u: 'γρ.' }] },
-            'rec-7': { mins: 40, serv: 4, allergens: [], ings: [{ k: 'fakes', n: 'Φακές', q: 400, u: 'γρ.' }, { k: 'kremmydi', n: 'Κρεμμύδι ξερό', q: 1, u: 'τεμ.' }, { k: 'ntomata', n: 'Ντομάτα τριμμένη', q: 180, u: 'γρ.' }, { k: 'skordo', n: 'Δάφνη & ρίγανη (σούπα αλάδωτη)', q: 1, u: 'πρέζα' }] },
-            'rec-8': { mins: 30, serv: 4, allergens: [], ings: [{ k: 'ryzi', n: 'Ρύζι καρολίνα/νυχάκι', q: 300, u: 'γρ.' }, { k: 'manitaria', n: 'Μανιτάρια φρέσκα', q: 400, u: 'γρ.' }, { k: 'kremmydi', n: 'Κρεμμύδι', q: 1, u: 'τεμ.' }, { k: 'elaiolado', n: 'Ελαιόλαδο', q: 60, u: 'ml' }] },
-            'rec-9': { mins: 50, serv: 4, allergens: [], ings: [{ k: 'patates', n: 'Πατάτες φούρνου', q: 900, u: 'γρ.' }, { k: 'lemoni', n: 'Λεμόνι (χυμός)', q: 2, u: 'τεμ.' }, { k: 'elaiolado', n: 'Ελαιόλαδο', q: 80, u: 'ml' }] },
-            'rec-10': { mins: 35, serv: 4, allergens: [], ings: [{ k: 'spanaki', n: 'Σπανάκι φρέσκο', q: 600, u: 'γρ.' }, { k: 'ryzi', n: 'Ρύζι', q: 220, u: 'γρ.' }, { k: 'kremmydi', n: 'Κρεμμύδι', q: 1, u: 'τεμ.' }, { k: 'elaiolado', n: 'Ελαιόλαδο', q: 70, u: 'ml' }] },
-            'rec-11': { mins: 45, serv: 4, allergens: ['shellfish'], ings: [{ k: 'kalamari', n: 'Καλαμάρια ή χταπόδι', q: 750, u: 'γρ.' }, { k: 'ryzi', n: 'Ρύζι', q: 250, u: 'γρ.' }, { k: 'ntomata', n: 'Ντομάτα', q: 250, u: 'γρ.' }] },
-            'rec-12': { mins: 20, serv: 4, allergens: [], ings: [{ k: 'kremmydi', n: 'Πράσινα λαχανικά εποχής / ντομάτα', q: 500, u: 'γρ.' }, { k: 'ntomata', n: 'Ελιές & κρίθινο παξιμάδι / ρεβίθια', q: 180, u: 'γρ.' }] }
-        };
+        const RECIPE_META = GLOBAL_RECIPE_META;
 
         const ING_LABELS = [
             ['fakes', 'Φακές'], ['revithia', 'Ρεβίθια'], ['fasolia', 'Φασόλια'], ['patates', 'Πατάτες'],
@@ -1280,7 +1327,38 @@
             });
             fastGuideBox.append(guideList);
 
-            var guideDisclaimer = createEl('p', 'muted-sub', 'Ενδεικτικό αλγοριθμικό νηστειολόγιο (δεν αντικαθιστά το Τυπικό της Εκκλησίας ή πνευματική καθοδήγηση).');
+        var autoFillRow = createEl('div', 'hero-cta-row');
+        autoFillRow.style.cssText = 'justify-content:flex-start;margin-top:0.55rem';
+        var autoFillBtn = createEl('button', 'btn-ecclesiastical', 'Αυτόματο Μενού 7 Ημερών (βάσει Νηστείας & Υλικών)');
+        autoFillBtn.type = 'button';
+        autoFillBtn.id = 'mealAutoFillBtn';
+        var autoFillStatus = createEl('span', 'live-note', '');
+        autoFillBtn.addEventListener('click', () => {
+            const cur = readMealPlan();
+            const guide = computeWeeklyFastingGuide(startK);
+            const suggested = suggestWeeklyFastingMenuGlobal(guide, {
+                selectedIngs,
+                excludedAllergens,
+                athosMode
+            });
+            const res = writeMealPlan({
+                servings: cur.servings || 4,
+                planStartDate: startK,
+                days: suggested.map(({ date, recipeId, title }) => ({ date, recipeId, title })),
+                checkedItems: [],
+                deletedDates: [],
+                uncheckedItems: cur.uncheckedItems || []
+            });
+            if (!res?.ok) {
+                autoFillStatus.textContent = res?.error === 'login-required' ? 'Απαιτείται σύνδεση Google για αποθήκευση πλάνου.' : (res?.error || 'Αποτυχία.');
+                return;
+            }
+            renderMealPlannerUI();
+        });
+        autoFillRow.append(autoFillBtn, autoFillStatus);
+        fastGuideBox.append(autoFillRow);
+
+        var guideDisclaimer = createEl('p', 'muted-sub', 'Ενδεικτικό αλγοριθμικό νηστειολόγιο (δεν αντικαθιστά το Τυπικό της Εκκλησίας ή πνευματική καθοδήγηση).');
             guideDisclaimer.style.marginTop = '0.45rem';
             fastGuideBox.append(guideDisclaimer);
 

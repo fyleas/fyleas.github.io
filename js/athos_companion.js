@@ -626,6 +626,7 @@
 
     let companionPrAbort = null;
     let companionDossierAbort = null;
+    let companionFieldAbort = null;
 
     function cleanupCompanionModule() {
         if (companionPrAbort) {
@@ -635,6 +636,10 @@
         if (companionDossierAbort) {
             companionDossierAbort.abort();
             companionDossierAbort = null;
+        }
+        if (companionFieldAbort) {
+            companionFieldAbort.abort();
+            companionFieldAbort = null;
         }
     }
 
@@ -1622,11 +1627,128 @@
         });
     }
 
+    /* ===== Offline Field Mode Card (#offlineFieldCard on /proskynima/) ===== */
+    const EMERGENCY_CONTACTS = [
+        { label: 'Γραφείο Προσκυνητών Θεσσαλονίκης (Ημεδαπών)', tel: '2310252575', disp: '2310 252575', note: 'Αγιορειτική Εστία / Εγνατία 109' },
+        { label: 'Γραφείο Προσκυνητών Ουρανούπολης', tel: '2377071421', disp: '23770 71421', note: 'Παραλαβή Διαμονητηρίου' },
+        { label: 'Κέντρο Υγείας Καρυών', tel: '2377023217', disp: '23770 23217', note: 'Ιατρική φροντίδα Άθωνα' },
+        { label: 'Αστυνομικό Τμήμα Καρυών', tel: '2377023212', disp: '23770 23212', note: 'Καρυές' },
+        { label: 'Λιμεναρχείο Ουρανούπολης', tel: '2377071248', disp: '23770 71248', note: 'Αναχωρήσεις πλοίων' }
+    ];
+
+    function initOfflineFieldMode() {
+        const host = qs('#offlineFieldCard');
+        if (!host) return;
+        if (companionFieldAbort) {
+            companionFieldAbort.abort();
+            companionFieldAbort = null;
+        }
+        companionFieldAbort = new AbortController();
+        const fSig = companionFieldAbort.signal;
+        let forcedOpen = navigator.onLine === false;
+
+        function renderField() {
+            host.replaceChildren();
+            const isOffline = navigator.onLine === false;
+            const expanded = isOffline || forcedOpen;
+
+            const bar = createEl('div', 'hero-cta-row');
+            bar.style.justifyContent = 'flex-start';
+            const toggleBtn = createEl('button', 'control-btn', expanded
+                ? (isOffline ? 'Λειτουργία Πεδίου (Εκτός Σύνδεσης — Ενεργή)' : 'Απόκρυψη Κάρτας Πεδίου')
+                : 'Λειτουργία Πεδίου (Στο Όρος / Τηλέφωνα Ανάγκης)');
+            toggleBtn.type = 'button';
+            toggleBtn.setAttribute('aria-expanded', String(expanded));
+            toggleBtn.addEventListener('click', () => {
+                forcedOpen = !expanded;
+                renderField();
+            });
+            bar.append(toggleBtn);
+            host.append(bar);
+
+            if (!expanded) return;
+
+            const box = createEl('div', 'hub-grid');
+            box.style.marginTop = '0.75rem';
+
+            // Today on Mount Athos card
+            const todayK = ctx.athensDateKey(new Date());
+            const julK = ctx.civilToJulianKey ? ctx.civilToJulianKey(todayK) : '';
+            const dayCard = createEl('article', 'hub-card');
+            dayCard.append(createEl('span', 'hub-card-kicker', isOffline ? 'Εκτός Δικτύου · Άγιον Όρος' : 'Πεδίο Άθωνα'));
+            dayCard.append(createEl('h3', '', `Παλαιό: ${julK ? ctx.formatGreekDate(julK, true) : '—'}`));
+            dayCard.append(createEl('p', 'muted-sub', `Πολιτικό: ${ctx.formatGreekDate(todayK, true)}`));
+            if (window.SunCalc?.getTimes) {
+                const sun = window.SunCalc.getTimes(new Date(), 40.2572, 24.2450);
+                if (sun?.sunset instanceof Date && !isNaN(sun.sunset.getTime())) {
+                    const fmtT = (d) => d.toLocaleTimeString('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit' });
+                    dayCard.append(createEl('p', 'fast-main', `Δύση ηλίου (Καρυές): ${fmtT(sun.sunset)}`));
+                }
+            }
+            const gpsA = createEl('a', 'control-btn', 'Πυξίδα & Χάρτης');
+            gpsA.href = relToRoot('topothesia/index.html#locationApp');
+            gpsA.style.marginTop = '0.45rem';
+            dayCard.append(gpsA);
+            box.append(dayCard);
+
+            // Planned stops & phones card
+            const plan = window.AthosPlan?.getPlan?.();
+            const places = window.ATHOS_PLACES?.places || [];
+            const stopCard = createEl('article', 'hub-card');
+            stopCard.append(createEl('span', 'hub-card-kicker', 'Τηλέφωνα Αρχονταρικιών Σχεδίου'));
+            if (plan && Array.isArray(plan.placeIds) && plan.placeIds.length) {
+                const ul = createEl('ul', 'saints-list');
+                plan.placeIds.slice(0, 6).forEach((pid) => {
+                    const pl = places.find((p) => p.id === pid);
+                    if (!pl) return;
+                    const li = document.createElement('li');
+                    li.append(document.createTextNode(`${pl.name}: `));
+                    if (pl.tel) {
+                        const aTel = document.createElement('a');
+                        aTel.href = `tel:+30${String(pl.tel).replace(/\s+/g, '')}`;
+                        aTel.textContent = pl.tel;
+                        li.append(aTel);
+                    } else {
+                        li.append(document.createTextNode('—'));
+                    }
+                    ul.append(li);
+                });
+                stopCard.append(ul);
+            } else {
+                stopCard.append(createEl('p', 'muted-sub', 'Δεν έχετε επιλέξει ακόμη μονές στο προσκύνημα.'));
+            }
+            box.append(stopCard);
+
+            // Emergency contacts card
+            const emCard = createEl('article', 'hub-card');
+            emCard.append(createEl('span', 'hub-card-kicker', 'Χρήσιμα & Επείγοντα Τηλέφωνα'));
+            const emUl = createEl('ul', 'saints-list');
+            EMERGENCY_CONTACTS.forEach((c) => {
+                const li = document.createElement('li');
+                const aTel = document.createElement('a');
+                aTel.href = `tel:${c.tel}`;
+                aTel.textContent = c.disp;
+                li.append(document.createTextNode(`${c.label}: `), aTel);
+                emUl.append(li);
+            });
+            emCard.append(emUl, createEl('p', 'muted-sub', 'Ενδεικτικοί αριθμοί — σε έκτακτη ανάγκη καλέστε 112.'));
+            box.append(emCard);
+
+            host.append(box);
+        }
+
+        renderField();
+        ['online', 'offline', 'athos:plan-updated', 'athos:account-changed'].forEach((evName) => {
+            window.addEventListener(evName, renderField, { signal: fSig });
+        });
+    }
+
     /* ===== Mount ===== */
     function mountCompanionModule() {
         renderContextualNextStrip();
         initPilgrimageReadiness();
         initMonasteryLiveDossier();
+        initOfflineFieldMode();
     }
 
     window.addEventListener('athos:account-changed', renderContextualNextStrip);

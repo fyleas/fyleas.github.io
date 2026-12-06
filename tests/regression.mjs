@@ -108,6 +108,8 @@ function loadSyncRuntime(opts = {}) {
     if (opts.withCalendar) runFile('athos_calendar.js');
     if (opts.withWorkspace) runFile('athos_workspace.js');
     if (opts.withCompanion) runFile('athos_companion.js');
+    if (opts.withHub) runFile('athos_hub.js');
+    if (opts.withGrowth) runFile('athos_growth.js');
     const signInAs = async (uid) => {
         const p = ctx.AthosAccount.bootAuthObserver();
         for (let i = 0; i < 30 && !authCb; i++) await new Promise((r) => setTimeout(r, 1));
@@ -872,6 +874,63 @@ function loadSyncRuntime(opts = {}) {
     assert.ok(moni1Html.includes('id="monasteryLiveDossier"'), 'Monastery detail page must include #monasteryLiveDossier');
     assert.ok(moni1Html.includes('data-place-id="moni-01"'), 'Monastery detail page must specify data-place-id');
     assert.ok(moni1Html.includes('data/trails.js'), 'Monastery detail page must include data/trails.js');
+}
+
+// 16. Phase 2 Interoperability: Cross-domain search intents, glossary, weekly fasting auto-menu, annual .ics & field UI
+{
+    const { ctx, signInAs } = loadSyncRuntime({ withData: true, withLive: true, withCompanion: true, withWorkspace: true, withHub: true, withGrowth: true });
+    await signInAs('u-phase2');
+    const { AthosSearchEngine: se, AthosGrowth: gr, AthosWorkspace: ws, AthosPlan: plan, AthosAccount: acc } = ctx;
+
+    // 1) Cross-domain search intents
+    plan.setPlan({ arrival: '2027-08-26', departure: '2027-08-30', checks: [], placeIds: ['moni-03'], monis: ['Ιβήρων'] });
+    const tripFeastRes = se.detectSearchIntents('ποια μονή πανηγυρίζει στο προσκύνημα')[0]?.items || [];
+    assert.ok(tripFeastRes.some((it) => it.url.includes('moni-03')), 'Trip feast search must detect Iviron Dormition overlap');
+
+    const study10 = se.detectSearchIntents('τι να διαβάσω σε 10 λεπτά')[0]?.items || [];
+    assert.ok(study10.some((it) => it.id === 'int-study-15'), '10-min study query must recommend calm 15m Synaxari+Gospel plan');
+    const study5 = se.detectSearchIntents('5 λεπτά μελέτη')[0]?.items || [];
+    assert.ok(study5.some((it) => it.id === 'int-study-5'), '5-min study query must recommend Synaxari');
+
+    const lentRecs = se.detectSearchIntents('συνταγές με φακές')[0]?.items || [];
+    assert.ok(lentRecs.some((it) => it.id === 'int-rec-rec-7'), 'Lentils query must surface oil-free lentils recipe');
+
+    const glossHit = se.detectSearchIntents('τι σημαίνει αρχονταρίκι')[0]?.items || [];
+    assert.ok(glossHit.some((it) => it.id === 'int-gloss-arhontariki'), 'Glossary intent must explain Αρχονταρίκι');
+
+    acc.writeKey('athos-my-map-v1', { visited: ['moni-01'], want: [] }, 'follows');
+    const unvis = se.detectSearchIntents('ποιες μονές δεν έχω επισκεφθεί')[0]?.items || [];
+    assert.ok(unvis.length > 0 && unvis.every((it) => it.id !== 'int-unvis-moni-01'), 'Unvisited intent must exclude already visited moni-01');
+
+    // 2) Smart weekly fasting menu respects strict/xerophagia and fish days
+    const menu = gr.suggestWeeklyFastingMenu([
+        { dateKey: '2026-12-07', fastingLevel: 'xerophagia' },
+        { dateKey: '2026-12-08', fastingLevel: 'fish' },
+        { dateKey: '2026-12-09', fastingLevel: 'strict' },
+        { dateKey: '2026-12-10', fastingLevel: 'wine-oil' }
+    ], { selectedIngs: ['fakes'], excludedAllergens: [] });
+    assert.equal(menu.length, 4);
+    const strict1 = gr.RECIPES.find((r) => r.id === menu[0].recipeId);
+    const fishDay = gr.RECIPES.find((r) => r.id === menu[1].recipeId);
+    const strict2 = gr.RECIPES.find((r) => r.id === menu[2].recipeId);
+    assert.ok(strict1.tags.includes('aladora') && !strict1.tags.includes('shellfish'), 'Xerophagia day must pick oil-free recipe');
+    assert.ok(fishDay.tags.includes('fish'), 'Fish day must prefer fish recipe when not excluded');
+    assert.ok(strict2.tags.includes('aladora') && !strict2.tags.includes('shellfish'), 'Strict day must pick oil-free recipe');
+    assert.ok(menu.some((d) => d.recipeId === 'rec-7'), 'Pantry ingredient filter must prioritize lentils recipe');
+
+    // 3) Annual Ecclesiastical ICS combines personal feasts, family feasts & followed monasteries across 2 years
+    ws.addPersonalFeast({ title: 'Αγίου Γεωργίου', mmdd: '04-23', cal: 'new' });
+    acc.writeKey('athos-followed-monasteries-v1', ['moni-01'], 'follows');
+    const annualEntries = ws.collectAnnualEcclesiasticalEntries();
+    assert.ok(annualEntries.some((e) => e.id.startsWith('mon-moni-01-')), 'Annual entries must include followed monastery feasts');
+    const icsOut = ws.buildAnnualEcclesiasticalIcs(annualEntries, 2);
+    assert.ok(icsOut.startsWith('BEGIN:VCALENDAR') && icsOut.includes('BEGIN:VEVENT') && icsOut.includes('Μεγίστη Λαύρα'), 'Annual .ics must emit valid events for personal + monastery feasts');
+
+    // 4) Generated HTML hosts for Phase 2 features exist
+    assert.ok(fs.readFileSync(path.join(ROOT, 'anazitisi', 'index.html'), 'utf8').includes('id="searchSmartPrompts"'), 'Search page must include #searchSmartPrompts');
+    assert.ok(fs.readFileSync(path.join(ROOT, 'odigos', 'index.html'), 'utf8').includes('id="athosGlossaryBox"'), 'Pilgrim guide must include #athosGlossaryBox');
+    assert.ok(fs.readFileSync(path.join(ROOT, 'proskynima', 'index.html'), 'utf8').includes('id="offlineFieldCard"'), 'Pilgrimage page must include #offlineFieldCard');
+    assert.ok(fs.readFileSync(path.join(ROOT, 'proskynitari', 'index.html'), 'utf8').includes('id="wsAnnualIcsBtn"'), 'Workspace page must include #wsAnnualIcsBtn');
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');

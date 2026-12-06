@@ -791,6 +791,88 @@
         return { civil, daysAway: ctx.isValidDateKey(civil) ? ctx.diffCivilDays(todayK, civil) : 999 };
     }
 
+    function buildAnnualEcclesiasticalIcs(entries, yearsSpan) {
+        const list = Array.isArray(entries) ? entries : [];
+        if (!list.length) return '';
+        const span = Math.max(1, Math.min(3, Number(yearsSpan) || 2));
+        const todayK = ctx.athensDateKey(new Date());
+        const baseYr = Number(todayK.slice(0, 4)) || new Date().getFullYear();
+        const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
+        const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Agioritiko Proskynima//Annual Ecclesiastical//EL', 'CALSCALE:GREGORIAN'];
+        const seenUid = new Set();
+
+        for (let yOff = 0; yOff < span; yOff++) {
+            const yr = baseYr + yOff;
+            list.forEach((f) => {
+                if (!f || !f.mmdd) return;
+                const cal = f.cal === 'old' ? 'old' : 'new';
+                const civil = cal === 'old' ? ctx.julianToCivilKey(`${yr}-${f.mmdd}`) : `${yr}-${f.mmdd}`;
+                if (!ctx.isValidDateKey?.(civil) || civil < todayK) return;
+                const d1 = civil.replace(/-/g, '');
+                const d2 = ctx.shiftCivilKey(civil, 1).replace(/-/g, '');
+                const uid = `athos-annual-${yr}-${String(f.id || d1).replace(/[^a-zA-Z0-9_-]/g, '')}-${cal}@fyleas.github.io`;
+                if (seenUid.has(uid)) return;
+                seenUid.add(uid);
+                lines.push(
+                    'BEGIN:VEVENT',
+                    `UID:${uid}`,
+                    `DTSTAMP:${stamp}`,
+                    `DTSTART;VALUE=DATE:${d1}`,
+                    `DTEND;VALUE=DATE:${d2}`,
+                    `SUMMARY:${String(f.title || '').replace(/[,;\\]/g, ' ')}`,
+                    `DESCRIPTION:${cal === 'old' ? 'Παλαιό Ιουλιανό (Αγιορείτικο)' : 'Νέο Ημερολόγιο'} — Ετήσιο Εκκλησιαστικό Ημερολόγιο`,
+                    'END:VEVENT'
+                );
+            });
+        }
+        lines.push('END:VCALENDAR');
+        return seenUid.size ? (lines.join('\r\n') + '\r\n') : '';
+    }
+
+    function collectAnnualEcclesiasticalEntries() {
+        const out = [];
+        const personal = readPersonalFeasts();
+        const family = readScopedJSON(KEYS.familyFeasts, []);
+        const prof = readProfile();
+        const followed = readScopedJSON('athos-followed-monasteries-v1', []);
+        const edges = Array.isArray(window.ATHOS_RELATIONSHIPS?.edges) ? window.ATHOS_RELATIONSHIPS.edges : [];
+        const places = window.ATHOS_PLACES?.places || [];
+
+        (Array.isArray(personal) ? personal : []).forEach((f) => out.push({ id: f.id, title: f.title, mmdd: f.mmdd, cal: f.cal || 'new' }));
+        (Array.isArray(family) ? family : []).forEach((f) => out.push({ id: `fam-${f.id || f.mmdd}`, title: `${f.label || f.title || 'Οικογενειακή εορτή'}`, mmdd: f.mmdd, cal: f.cal || 'new' }));
+        if (prof?.confirmedFeast?.mmdd) {
+            out.push({ id: 'profile-feast', title: `Ονομαστική Εορτή: ${prof.confirmedFeast.title}`, mmdd: prof.confirmedFeast.mmdd, cal: prof.confirmedFeast.cal || 'new' });
+        }
+        if (Array.isArray(followed) && followed.length && edges.length) {
+            followed.forEach((mid) => {
+                const pl = places.find((p) => p.id === mid);
+                edges.filter((e) => e.feastJulian && (e.targetId === mid || e.containerMonastery === mid)).forEach((e) => {
+                    out.push({
+                        id: `mon-${mid}-${e.id}`,
+                        title: `Πανήγυρη ${pl ? pl.name : e.targetName}: ${e.saintName}`,
+                        mmdd: e.feastJulian,
+                        cal: 'old'
+                    });
+                });
+            });
+        }
+        return out;
+    }
+
+    function exportAnnualEcclesiasticalIcs() {
+        const icsText = buildAnnualEcclesiasticalIcs(collectAnnualEcclesiasticalEntries(), 2);
+        if (!icsText) return false;
+        const blob = new Blob([icsText], { type: 'text/calendar;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'etisio-ekklisiastiko-imerologio.ics';
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        return true;
+    }
+
     function exportFeastsIcs(feasts) {
         if (!feasts.length) return;
         const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
@@ -2094,6 +2176,10 @@
                 }, { signal });
             });
             qs('#wsFeastsIcsBtn')?.addEventListener('click', () => exportFeastsIcs(readPersonalFeasts()), { signal });
+            qs('#wsAnnualIcsBtn')?.addEventListener('click', () => {
+                const ok = exportAnnualEcclesiasticalIcs();
+                setSyncBadge(ok ? 'Εξήχθη το ετήσιο εκκλησιαστικό ημερολόγιο (.ics).' : 'Προσθέστε τουλάχιστον μία εορτή ή αγαπημένη μονή για εξαγωγή .ics.');
+            }, { signal });
             qs('#wsFeastsCopyBtn')?.addEventListener('click', async () => {
                 const txt = readPersonalFeasts().map((f) => {
                     const n = computeNextFeastDate(f);
@@ -2338,6 +2424,8 @@
     window.AthosWorkspace = {
         readPrefs,
         applyGlobalPrefs,
+        buildAnnualEcclesiasticalIcs,
+        collectAnnualEcclesiasticalEntries,
         addPersonalFeast: (item) => {
             if (!item || !item.title || !/^\d{2}-\d{2}$/.test(item.mmdd || '')) return false;
             const cur = readPersonalFeasts();

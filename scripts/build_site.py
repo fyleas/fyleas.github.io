@@ -1681,6 +1681,17 @@ def build():
             <h2 class="section-title" style="font-size:1.3rem">Ψηφιακό Γραφείο Προσκυνητή (Διαδραστική Προετοιμασία)</h2>
             <p class="live-note">Φόρτωση διαδραστικού οδηγού προετοιμασίας…</p>
         </div>
+        <details class="planner-card" id="athosGlossaryBox" style="margin-top:1.25rem">
+            <summary style="cursor:pointer;font-weight:700">Αγιορείτικο Λεξικό Βασικών Όρων (Διαμονητήριο, Άβατο, Αρχονταρίκι, Τυπικό…)</summary>
+            <div class="hub-grid" style="margin-top:0.85rem">
+                <article class="hub-card"><h3>Διαμονητήριο</h3><p class="muted-sub">Η υποχρεωτική γραπτή άδεια εισόδου και διαμονής προσκυνητών στο Άγιον Όρος (συνήθως 4 ημέρες / 3 διανυκτερεύσεις).</p></article>
+                <article class="hub-card"><h3>Άβατο</h3><p class="muted-sub">Ο αρχαίος κανονισμός απαγόρευσης εισόδου γυναικών στη χερσόνησο του Άθωνα.</p></article>
+                <article class="hub-card"><h3>Αρχονταρίκι</h3><p class="muted-sub">Ο χώρος υποδοχής, κεράσματος και συνεννόησης φιλοξενίας σε κάθε Ιερά Μονή.</p></article>
+                <article class="hub-card"><h3>Καθολικό &amp; Τράπεζα</h3><p class="muted-sub">Ο κεντρικός ναός (Καθολικό) και η κοινή τραπεζαρία (Τράπεζα) κάθε Ιερής Μονής.</p></article>
+                <article class="hub-card"><h3>Σκήτη, Κελλί &amp; Καλύβα</h3><p class="muted-sub">Μοναστικοί οικισμοί και εξαρτήματα που υπάγονται πνευματικά σε μία από τις 20 κυρίαρχες Μονές.</p></article>
+                <article class="hub-card"><h3>Βυζαντινή &amp; Ιβηρίτικη Ώρα</h3><p class="muted-sub">Παραδοσιακές αγιορείτικες ωρομετρήσεις με αφετηρία τη δύση ή την ανατολή του ηλίου.</p></article>
+            </div>
+        </details>
     </div></section>'''
     write_page(odigos_route, 'Οδηγός Προσκυνητή', 'Πρακτικές πληροφορίες για επίσκεψη στο Άγιον Όρος: Διαμονητήριο, Άβατον, πρόσβαση από Ουρανούπολη και Ιερισσό, φιλοξενία.', odigos_body, group=odigos_route, extra_scripts=f'<script defer src="{esc(rel(odigos_route, "js/athos_guide.js"))}"></script>')
 
@@ -2412,6 +2423,7 @@ def build():
                 <button type="button" class="btn-ecclesiastical" id="offlinePackSaveBtn">Αποθήκευση για το προσκύνημά μου</button>
                 <button type="button" class="control-btn" id="offlinePackClearBtn">Καθαρισμός offline πακέτου</button>
             </div>
+            <div id="offlineFieldCard" style="margin-top:1rem"></div>
         </div>
 
         <div class="planner-card">
@@ -2717,10 +2729,12 @@ def build():
                 <button type="button" class="control-btn" data-search-cat="feasts" aria-pressed="false">Άγιοι &amp; Εορτές</button>
                 <button type="button" class="control-btn" data-search-cat="photos" aria-pressed="false">Φωτογραφίες &amp; Χάρτες</button>
                 <button type="button" class="control-btn" data-search-cat="spiritual" aria-pressed="false">Λόγοι &amp; Βίντεο</button>
+                <button type="button" class="control-btn" data-search-cat="glossary" aria-pressed="false">Λεξικό Άθωνα</button>
                 <button type="button" class="control-btn" data-search-cat="news" aria-pressed="false">Επικαιρότητα</button>
                 <button type="button" class="control-btn" data-search-cat="external" aria-pressed="false">Εξωτερικοί Κατάλογοι</button>
                 <label class="news-source-chk"><input type="checkbox" id="unifiedExtCheck"><span>Συμπερίληψη εξωτερικής βιβλιογραφίας</span></label>
             </div>
+            <div id="searchSmartPrompts" class="cal-toolbar" style="justify-content:flex-start;margin-top:0.5rem" aria-label="Έξυπνα παραδείγματα αναζήτησης"></div>
         </div>
         <p id="unifiedSearchStatus" class="status-line" style="max-width:920px;margin:0 auto 1.25rem" aria-live="polite"></p>
         <div id="unifiedSearchResults"></div>
@@ -3265,6 +3279,7 @@ def build():
             </div>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.65rem">
                 <button type="button" class="control-btn" id="wsFeastsIcsBtn">Εξαγωγή στο Ημερολόγιο Κινητού (.ics)</button>
+                <button type="button" class="control-btn" id="wsAnnualIcsBtn">Ετήσιο Εκκλησιαστικό .ics (Εορτές + Μονές)</button>
                 <button type="button" class="control-btn" id="wsFeastsCopyBtn">Αντιγραφή προσωπικής λίστας</button>
             </div>
             <div class="hub-grid" id="wsFeastsList" style="margin-top:0.85rem"></div>

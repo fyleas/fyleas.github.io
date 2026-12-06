@@ -805,7 +805,6 @@
         const statusEl = qs('#unifiedSearchStatus');
         const outEl = qs('#unifiedSearchResults');
         const catBtns = Array.from(document.querySelectorAll('[data-search-cat]'));
-        if (!app || !input || !outEl) return;
 
         let activeCat = 'all';
         let extResults = [];
@@ -830,9 +829,11 @@
         }
 
         try {
-            const p = new URLSearchParams(window.location.search);
-            const qParam = p.get('q');
-            if (qParam) input.value = qParam;
+            if (input) {
+                const p = new URLSearchParams(window.location.search);
+                const qParam = p.get('q');
+                if (qParam) input.value = qParam;
+            }
         } catch (e) {}
 
         function collectLocalMatches(qRaw) {
@@ -856,6 +857,17 @@
             }));
             if (feastMatches.length) groups.push({ key: 'feasts', title: 'Εορτές, Άγιοι & Ονόματα', items: feastMatches });
 
+            // 3. Athonite Glossary Terms
+            const glossMatches = ATHOS_GLOSSARY.filter((g) => matchGreekQuery(`${g.term} ${g.def}`, qRaw))
+                .map((g) => ({
+                    id: `gl-${g.id}`,
+                    title: `${g.term} — Αγιορείτικο Λεξικό`,
+                    desc: g.def,
+                    url: g.url || 'odigos/index.html#athosGlossaryBox',
+                    cat: 'Λεξικό Όρων Άθωνα'
+                }));
+            if (glossMatches.length) groups.push({ key: 'glossary', title: 'Αγιορείτικο Λεξικό Όρων', items: glossMatches });
+
             // 3. Spiritual Posts, Prayers & Videos
             const spMatches = (idx?.spiritual || []).filter((s) => matchGreekQuery(`${s.title} ${s.desc}`, qRaw));
             if (spMatches.length) groups.push({ key: 'spiritual', title: 'Πνευματικός Λόγος, Ύμνοι & Βίντεο', items: spMatches });
@@ -875,6 +887,37 @@
 
             return groups;
         }
+
+        const ATHOS_GLOSSARY = [
+            { id: 'diamonitirio', term: 'Διαμονητήριο', def: 'Η υποχρεωτική γραπτή άδεια εισόδου και διαμονής προσκυνητών στο Άγιον Όρος (συνήθως 4 ημέρες / 3 διανυκτερεύσεις).', url: 'odigos/index.html#pilgrimOfficeApp' },
+            { id: 'avaton', term: 'Άβατον', def: 'Ο αρχαίος κανονισμός απαγόρευσης εισόδου γυναικών στη χερσόνησο του Άθωνα.', url: 'odigos/index.html' },
+            { id: 'arhontariki', term: 'Αρχονταρίκι', def: 'Ο χώρος υποδοχής, κεράσματος (λουκούμι, νερό, καφές) και συνεννόησης φιλοξενίας σε κάθε Ιερά Μονή.', url: 'mones/index.html' },
+            { id: 'katholiko', term: 'Καθολικό', def: 'Ο κεντρικός ναός κάθε Μονής ή Σκήτης, αφιερωμένος στην κύρια πανήγυρή της.', url: 'agion-oros/index.html' },
+            { id: 'trapeza', term: 'Τράπεζα', def: 'Η μοναστηριακή τραπεζαρία όπου γευματίζουν μαζί οι πατέρες και οι προσκυνητές με ακρόαση αγιολογικού αναγνώσματος.', url: 'syntages/index.html' },
+            { id: 'skiti', term: 'Σκήτη', def: 'Εξαρτημένος μοναστικός οικισμός υπαγόμενος σε μία από τις 20 κυρίαρχες Ιερές Μονές (κοινοβιακή ή ιδιόρρυθμη).', url: 'mones/index.html' },
+            { id: 'kelli', term: 'Κελλί / Καλύβα', def: 'Μικρά εξαρτήματα υπαγόμενα σε κυρίαρχες Μονές όπου ζουν συνήθως ολιγομελείς συνοδείες γερόντων.', url: 'agion-oros/index.html' },
+            { id: 'protato', term: 'Πρωτάτο & Ιερά Επιστασία', def: 'Το κεντρικό διοικητικό όργανο της Αθωνικής Πολιτείας στις Καρυές· στον ναό του Πρωτάτου φυλάσσεται η εικόνα «Άξιον Εστίν».', url: 'agion-oros/index.html' },
+            { id: 'agrypnia', term: 'Αγρυπνία', def: 'Ολονύκτια ακολουθία μεγάλων εορτών και πανηγύρεων που διαρκεί από το εσπέρας έως τις πρωινές ώρες.', url: 'akolouthies/index.html' },
+            { id: 'xerophagia', term: 'Ξηροφαγία', def: 'Αυστηρή νηστεία χωρίς λάδι, κρασί, γαλακτοκομικά και ψάρι — συνήθως ψωμί, όσπρια νερόβραστα, φρούτα και ξηροί καρποί.', url: 'imerologio/nisteies/index.html' },
+            { id: 'katalysi', term: 'Κατάλυση (οίνου/ελαίου ή ιχθύος)', def: 'Επιτρεπόμενη άρση μέρους της νηστείας σε δεσποτικές, θεομητορικές ή μεγάλες εορτές βάσει τυπικού.', url: 'imerologio/nisteies/index.html' },
+            { id: 'ivyritiki', term: 'Ιβηρίτικη & Βυζαντινή Ώρα', def: 'Παραδοσιακές αγιορείτικες ωρομετρήσεις με αφετηρία τη δύση του ηλίου (Βυζαντινή 00:00) ή την ανατολή (Ιβηρίτικη ~00:00).', url: 'ora-athonos/index.html' },
+            { id: 'apodeipno', term: 'Απόδειπνο', def: 'Η βραδινή ακολουθία μετά την τράπεζα, συχνά με τους Χαιρετισμούς της Θεοτόκου και προσκύνηση ιερών λειψάνων.', url: 'imerologio/anagnosmata/index.html' }
+        ];
+
+        const RECIPE_INTENT_INDEX = [
+            { id: 'rec-1', title: 'Φασολάδα Αλάδωτη', ings: ['φασολ', 'σελιν', 'καροτ', 'ντοματ'], fastTags: ['aladora', 'ladera'], desc: 'Αλάδωτη · ~55′ (κατάλληλη και σε ξηροφαγία)' },
+            { id: 'rec-2', title: 'Μοναστηριακά Ρεβίθια Φούρνου', ings: ['ρεβιθ', 'λεμον', 'ελαιολαδ'], fastTags: ['ladera'], desc: 'Κατάλυση οίνου & ελαίου · ~90′' },
+            { id: 'rec-3', title: 'Ταχινόσουπα Αγιορείτικη', ings: ['ταχιν', 'ρυζ', 'κριθαρακ', 'λεμον'], fastTags: ['aladora', 'ladera'], desc: 'Αλάδωτο · ~25′' },
+            { id: 'rec-4', title: 'Μπακαλιάρος Πλακί', ings: ['μπακαλιαρ', 'ψαρ', 'πατατ'], fastTags: ['fish'], desc: 'Κατάλυση ιχθύος · ~60′' },
+            { id: 'rec-5', title: 'Αγιορείτικη Ψαρόσουπα', ings: ['ψαρ', 'πατατ', 'καροτ'], fastTags: ['fish'], desc: 'Κατάλυση ιχθύος · ~50′' },
+            { id: 'rec-6', title: 'Χαλβάς με Ταχίνι & Μέλι', ings: ['ταχιν', 'μελ', 'καρυδ', 'χαλβ', 'σιμιγδαλ'], fastTags: ['aladora', 'sweets'], desc: 'Αλάδωτο γλυκό · ~30′' },
+            { id: 'rec-7', title: 'Φακές Μοναστηριακές Αλάδωτες', ings: ['φακ', 'ντοματ', 'κρεμμυδ'], fastTags: ['aladora', 'ladera'], desc: 'Αλάδωτο / ξηροφαγία · ~40′' },
+            { id: 'rec-8', title: 'Ρύζι με Μανιτάρια', ings: ['ρυζ', 'μανιταρ'], fastTags: ['ladera'], desc: 'Κατάλυση οίνου & ελαίου · ~30′' },
+            { id: 'rec-9', title: 'Πατάτες Λεμονάτες Φούρνου', ings: ['πατατ', 'λεμον'], fastTags: ['ladera'], desc: 'Κατάλυση οίνου & ελαίου · ~50′' },
+            { id: 'rec-10', title: 'Σπανακόρυζο Μοναστηριακό', ings: ['σπανακ', 'ρυζ'], fastTags: ['ladera'], desc: 'Κατάλυση οίνου & ελαίου · ~35′' },
+            { id: 'rec-11', title: 'Καλαμάρι / Χταπόδι με Ρύζι', ings: ['καλαμαρ', 'χταποδ', 'θαλασσιν', 'ρυζ'], fastTags: ['shellfish', 'ladera'], desc: 'Αλάδωτο / Μαλάκια · ~45′' },
+            { id: 'rec-12', title: 'Σαλάτα Εποχής & Ελιές', ings: ['σαλατ', 'ελι', 'παξιμαδ'], fastTags: ['aladora', 'ladera'], desc: 'Αλάδωτη ξηροφαγία · ~20′' }
+        ];
 
         const GR_MONTHS = [
             { mm: '01', label: 'Ιανουάριος', keys: ['ιανουαριοσ', 'ιανουαριου', 'γεναρησ', 'γεναρη'] },
@@ -1112,9 +1155,147 @@
                 });
             }
 
+            // Intent 8: Πανηγύρεις κατά τη διάρκεια του προγραμματισμένου προσκυνήματός μου
+            if (/(προσκυνημ|ταξιδ|οσο ειμαι|οταν παω|διαρκεια).*(γιορτ|εορτ|πανηγυρ)|(γιορτ|εορτ|πανηγυρ).*(προσκυνημ|ταξιδ|διαρκεια)/.test(qNorm)) {
+                const trip = window.AthosPlan?.getPlan?.();
+                if (trip && trip.arrival && trip.departure && window.AthosCompanion?.findFeastsInRange) {
+                    const hits = window.AthosCompanion.findFeastsInRange(trip.arrival, trip.departure, null);
+                    if (hits.length) {
+                        hits.slice(0, 6).forEach((h, idxH) => {
+                            intents.push({
+                                id: `int-trip-feast-${idxH}-${h.placeId}`,
+                                title: `${h.placeName} — ${h.saintName} (${ctx.formatGreekDate(h.civilDate, false)})`,
+                                desc: 'Πανήγυρη εντός του προγραμματισμένου σας προσκυνήματος.',
+                                url: h.placeId ? `mones/${h.placeId}/index.html` : 'proskynima/index.html',
+                                cat: 'Άμεση Απάντηση · Προσκύνημα & Εορτές'
+                            });
+                        });
+                    } else {
+                        intents.push({
+                            id: 'int-trip-feast-none',
+                            title: `Δεν βρέθηκε κύρια πανήγυρη (${trip.arrival} – ${trip.departure})`,
+                            desc: 'Προβολή όλων των εορτών στο Ημερολόγιο του Σχεδιαστή Προσκυνήματος.',
+                            url: 'proskynima/index.html',
+                            cat: 'Άμεση Απάντηση · Προσκύνημα'
+                        });
+                    }
+                } else {
+                    intents.push({
+                        id: 'int-trip-feast-set',
+                        title: 'Ορίστε ημερομηνίες προσκυνήματος για έλεγχο πανηγύρεων',
+                        desc: 'Μόλις επιλέξετε άφιξη & αναχώρηση, θα εμφανίζονται αυτόματα οι πανηγύρεις μονών.',
+                        url: 'proskynima/index.html',
+                        cat: 'Άμεση Ενέργεια · Σχεδιαστής Προσκυνήματος'
+                    });
+                }
+            }
+
+            // Intent 9: Μονές που δεν έχω επισκεφθεί ακόμα
+            if (/(δεν εχω επισκεφ|απομεν|δεν πηγα|υπολοιπ|αλλεσ μον)/.test(qNorm) && /μον/.test(qNorm)) {
+                const acc = window.AthosAccount;
+                const mm = acc?.isSignedIn?.() ? acc.readKey('athos-my-map-v1', { visited: [] }) : { visited: [] };
+                const visSet = new Set(Array.isArray(mm?.visited) ? mm.visited : []);
+                const unvisited = places.filter((p) => p.kind === 'monastery' && !visSet.has(p.id)).slice(0, 6);
+                unvisited.forEach((p) => {
+                    const seg = window.AthosTrails?.estimateSegment?.('karyes', p.id, { pace: 'normal' });
+                    const distNote = seg?.ok ? ` · ~${seg.km} χλμ. από Καρυές (${window.AthosTrails.formatDuration(seg.safeMin)})` : '';
+                    intents.push({
+                        id: `int-unvis-${p.id}`,
+                        title: `${p.name}${p.rank ? ` (${p.rank})` : ''}`,
+                        desc: `${p.desc || 'Μονή που δεν έχει επισημανθεί ως επισκεφθείσα'}${distNote}`,
+                        url: p.url || `mones/${p.id}/index.html`,
+                        cat: 'Εξατομικευμένες Προτάσεις · Μονές για Επίσκεψη'
+                    });
+                });
+            }
+
+            // Intent 10: Συνταγές βάσει υλικού («συνταγές με φακές», «τι να μαγειρέψω με ...»)
+            if (/(συνταγ|μαγειρεψ|φαγητ|φαγω|γευμα)/.test(qNorm)) {
+                const matHits = RECIPE_INTENT_INDEX.filter((r) => r.ings.some((tok) => qNorm.includes(tok)));
+                const targetList = matHits.length ? matHits : RECIPE_INTENT_INDEX.filter((r) => r.fastTags.includes('aladora')).slice(0, 3);
+                targetList.slice(0, 5).forEach((r) => {
+                    intents.push({
+                        id: `int-rec-${r.id}`,
+                        title: `${r.title} — Μοναστηριακή Κουζίνα`,
+                        desc: `${r.desc} · Άνοιγμα στον σχεδιαστή γευμάτων & έλεγχο σημερινής νηστείας.`,
+                        url: `syntages/index.html#${r.id}`,
+                        cat: 'Άμεση Απάντηση · Νηστίσιμες Συνταγές'
+                    });
+                });
+            }
+
+            // Intent 11: Μελέτη ανά διαθέσιμο χρόνο («τι να διαβάσω σε 10 λεπτά», «5 λεπτά», «30 λεπτά»)
+            const minM = qNorm.match(/(?:^|\s)(\d{1,2})\s*(?:λεπτ|min)/);
+            if ((minM && /(διαβασ|μελετ|προσευχ|αναγνωσ)/.test(qNorm)) || /(συντομη μελετη|κανονασ μελετησ)/.test(qNorm)) {
+                const mins = minM ? Number(minM[1]) : 10;
+                if (mins <= 7) {
+                    intents.push({
+                        id: 'int-study-5',
+                        title: `Ήρεμη Μελέτη ~${mins} λεπτών: Συναξάρι Ημέρας`,
+                        desc: 'Σύντομη ανάγνωση του βίου των Αγίων της ημέρας χωρίς διάσπαση.',
+                        url: `synaxari/index.html?date=${todayK}`,
+                        cat: 'Πνευματική Μελέτη (Σύντομη Διάρκεια)'
+                    });
+                } else if (mins <= 20) {
+                    intents.push({
+                        id: 'int-study-15',
+                        title: `Πρόγραμμα Μελέτης ~${mins} λεπτών: Συναξάρι + Ευαγγέλιο Ημέρας`,
+                        desc: 'Συναξάρι (~4′) · Ευαγγέλιο & Απόστολος (~6′) · Σύντομο πατερικό χωρίο (~5′).',
+                        url: `imerologio/anagnosmata/index.html?date=${todayK}`,
+                        cat: 'Πνευματική Μελέτη (10–20 λεπτά)'
+                    });
+                } else {
+                    intents.push({
+                        id: 'int-study-30',
+                        title: `Βαθύτερη Μελέτη ~${mins} λεπτών: Αναγνώσματα, Ευαγγέλιο 1904 & Πατέρες`,
+                        desc: 'Ολοκληρωμένη ανάγνωση ημέρας, κείμενο Κωνσταντινουπόλεως 1904 και πατερικό αρχείο PTA.',
+                        url: `evangelio/index.html`,
+                        cat: 'Πνευματική Μελέτη (30+ λεπτά)'
+                    });
+                }
+            }
+
+            // Intent 12: Αγιορείτικο Λεξικό («τι ειναι ...», «τι σημαινει ...» ή ρητό λήμμα)
+            ATHOS_GLOSSARY.forEach((g) => {
+                const tNorm = normGr(g.term);
+                if (qNorm.includes(tNorm.split('/')[0].trim()) || (tNorm.length >= 5 && qNorm.includes(tNorm.slice(0, 6)))) {
+                    intents.push({
+                        id: `int-gloss-${g.id}`,
+                        title: `Ορισμός: «${g.term}»`,
+                        desc: g.def,
+                        url: g.url,
+                        cat: 'Αγιορείτικο Λεξικό'
+                    });
+                }
+            });
+
             const groups = [];
             if (intents.length) groups.push({ key: 'intent', title: 'Άμεσες Απαντήσεις & Εργαλεία', items: intents });
             return groups;
+        }
+
+        window.AthosSearchEngine = { detectSearchIntents, collectLocalMatches, glossary: ATHOS_GLOSSARY };
+        if (!app || !input || !outEl) return;
+
+        const smartPromptHost = qs('#searchSmartPrompts');
+        if (smartPromptHost && !smartPromptHost.childNodes.length) {
+            [
+                'Πανηγύρεις Αυγούστου',
+                'Συνταγές με φακές',
+                'Τι να διαβάσω σε 10 λεπτά',
+                'Αρχονταρίκι',
+                'Μονές κοντά στις Καρυές',
+                'Νηστεία σήμερα',
+                'Μονές που δεν έχω επισκεφθεί'
+            ].forEach((promptText) => {
+                const chip = createEl('button', 'control-btn mini-save-btn', promptText);
+                chip.type = 'button';
+                chip.addEventListener('click', () => {
+                    input.value = promptText;
+                    renderAll();
+                }, sig);
+                smartPromptHost.append(chip);
+            });
         }
 
         function renderAll() {
