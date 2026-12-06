@@ -8,7 +8,8 @@
     let placesCache = null;
     let placesPromise = null;
     let sessionState = null;
-    let authSubscribed = false;
+    let unsubAuth = null;
+    let mountToken = 0;
 
     function qs(sel, root) {
         return (root || document).querySelector(sel);
@@ -650,14 +651,23 @@
         });
     }
 
+    function unmountPilgrimOffice() {
+        mountToken++;
+        if (typeof unsubAuth === 'function') {
+            try { unsubAuth(); } catch (e) {}
+            unsubAuth = null;
+        }
+    }
+
     function mountPilgrimOffice() {
         const root = document.getElementById('pilgrimOfficeApp');
         if (!root) return;
+        const myToken = ++mountToken;
 
         const acc = getAccount();
-        if (acc && !authSubscribed && typeof acc.subscribe === 'function') {
-            authSubscribed = true;
-            acc.subscribe(() => {
+        if (acc && !unsubAuth && typeof acc.subscribe === 'function') {
+            unsubAuth = acc.subscribe(() => {
+                if (myToken !== mountToken) return;
                 const activeRoot = document.getElementById('pilgrimOfficeApp');
                 if (activeRoot && placesCache) renderApp(activeRoot, placesCache);
             });
@@ -665,10 +675,12 @@
 
         loadPlaces()
             .then((places) => {
+                if (myToken !== mountToken) return;
                 const activeRoot = document.getElementById('pilgrimOfficeApp');
                 if (activeRoot) renderApp(activeRoot, places);
             })
             .catch(() => {
+                if (myToken !== mountToken) return;
                 root.innerHTML = '';
                 const title = createEl('h2', 'section-title', 'Ψηφιακό Γραφείο Προσκυνητή');
                 title.style.marginTop = '0';
@@ -681,6 +693,11 @@
             });
     }
 
-    if (window.AthosPageNav) window.AthosPageNav.onMount('athos-guide', mountPilgrimOffice);
-    else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['athos-guide', mountPilgrimOffice]);
+    if (window.AthosPageNav) {
+        window.AthosPageNav.onMount('athos-guide', mountPilgrimOffice);
+        window.AthosPageNav.onUnmount?.('athos-guide', unmountPilgrimOffice);
+    } else {
+        (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['athos-guide', mountPilgrimOffice]);
+        (window.__ATHOS_UNMOUNTS = window.__ATHOS_UNMOUNTS || []).push(['athos-guide', unmountPilgrimOffice]);
+    }
 })();

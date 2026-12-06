@@ -398,7 +398,13 @@
         if (!btn.classList.contains('follow-moni-btn')) btn.classList.add('follow-moni-btn');
         if (labeled) btn.classList.add('icon-btn-labeled');
         btn.type = 'button';
+        let wasConnected = false;
+        const cleanup = () => {
+            window.removeEventListener('athos:follows-updated', sync);
+        };
         const sync = () => {
+            if (btn.isConnected) wasConnected = true;
+            else if (wasConnected) { cleanup(); return; }
             const on = readFollowedIds().includes(id);
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');
             btn.classList.toggle('is-active', on);
@@ -421,7 +427,7 @@
                 Ico.setCardStatus(btn, nowOn ? 'Ακολουθείτε ενημερώσεις εντός σελίδας' : 'Αφαιρέθηκε από τις παρακολουθήσεις');
             }
         });
-        window.addEventListener('athos:follows-updated', sync);
+        window.addEventListener('athos:follows-updated', sync, hubAbort ? { signal: hubAbort.signal } : undefined);
         return btn;
     }
 
@@ -433,7 +439,14 @@
         const btn = createEl('button', `icon-btn${labeled ? ' icon-btn-labeled' : ''} trip-moni-btn${extraCls}`, '');
         btn.type = 'button';
         const plan = window.AthosPlan;
+        let wasConnected = false;
+        let unsubPlan = null;
         const sync = () => {
+            if (btn.isConnected) wasConnected = true;
+            else if (wasConnected) {
+                if (typeof unsubPlan === 'function') { unsubPlan(); unsubPlan = null; }
+                return;
+            }
             const on = plan ? plan.hasPlace(placeId) : false;
             btn.setAttribute('aria-pressed', on ? 'true' : 'false');
             btn.classList.toggle('is-active', on);
@@ -459,7 +472,14 @@
                 }
             }
         });
-        if (plan) plan.subscribe(sync);
+        if (plan) {
+            unsubPlan = plan.subscribe(sync);
+            if (hubAbort && typeof unsubPlan === 'function') {
+                hubAbort.signal.addEventListener('abort', () => {
+                    if (typeof unsubPlan === 'function') { unsubPlan(); unsubPlan = null; }
+                }, { once: true });
+            }
+        }
         return btn;
     }
 
@@ -1678,10 +1698,10 @@
         });
     }
 
-    async function savePackToIdb(rec) {
+    async function savePackToIdb(rec, scopeArg) {
         try {
             const db = await openOfflineIdb();
-            const packId = `pack-${window.AthosAccount?.getScope?.() || 'guest'}`;
+            const packId = `pack-${scopeArg || window.AthosAccount?.getScope?.() || 'guest'}`;
             return await new Promise((resolve) => {
                 const tx = db.transaction('packs', 'readwrite');
                 tx.objectStore('packs').put({ id: packId, schemaVersion: 2, ...rec });
@@ -1693,10 +1713,10 @@
         }
     }
 
-    async function clearPackFromIdb() {
+    async function clearPackFromIdb(scopeArg) {
         try {
             const db = await openOfflineIdb();
-            const packId = `pack-${window.AthosAccount?.getScope?.() || 'guest'}`;
+            const packId = `pack-${scopeArg || window.AthosAccount?.getScope?.() || 'guest'}`;
             return await new Promise((resolve) => {
                 const tx = db.transaction('packs', 'readwrite');
                 tx.objectStore('packs').delete(packId);
@@ -1813,10 +1833,15 @@
             };
 
             const renderMeta = async () => {
+                const acc = window.AthosAccount;
+                const capScope = acc ? acc.getScope() : 'guest';
+                const capEpoch = acc?.getEpoch ? acc.getEpoch() : 0;
+                const isStale = () => Boolean(hubAbort?.signal?.aborted) || Boolean(acc && (acc.getScope() !== capScope || (acc.getEpoch && acc.getEpoch() !== capEpoch)));
                 let quotaNote = '';
                 try {
                     if (navigator.storage?.estimate) {
                         const est = await navigator.storage.estimate();
+                        if (isStale()) return;
                         if (est.quota) {
                             const usedMb = ((est.usage || 0) / 1048576).toFixed(1);
                             const quotaMb = (est.quota / 1048576).toFixed(0);
@@ -1824,6 +1849,7 @@
                         }
                     }
                 } catch (e) {}
+                if (isStale()) return;
 
                 try {
                     const meta = window.AthosAccount
@@ -1853,12 +1879,19 @@
                     packStatus.textContent = 'Μη διαθέσιμο σε τοπικό αρχείο (file://) — ενεργοποιείται αυτόματα στο fyleas.github.io.';
                     return;
                 }
+                const acc = window.AthosAccount;
+                const capScope = acc ? acc.getScope() : 'guest';
+                const capEpoch = acc?.getEpoch ? acc.getEpoch() : 0;
+                const isStaleScope = () => Boolean(acc && (acc.getScope() !== capScope || (acc.getEpoch && acc.getEpoch() !== capEpoch)));
+                const isStale = () => Boolean(hubAbort?.signal?.aborted) || isStaleScope();
+                const scopeCacheName = `athos-pilgrim-pack-${String(capScope || 'guest').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'guest'}-v1`;
                 busy = true;
                 packSaveBtn.disabled = true;
                 try {
                     if (navigator.storage?.persist) {
                         await navigator.storage.persist().catch(() => false);
                     }
+                    if (isStale()) return;
                     const rootUrl = siteRootUrl();
                     const urls = [
                         '',
@@ -1910,7 +1943,8 @@
                         eortologio: window.ATHOS_EORTOLOGIO || null,
                         followed: readFollowedIds(),
                         trip: window.AthosPlan ? window.AthosPlan.getPlan() : null
-                    });
+                    }, capScope);
+                    if (isStale()) return;
 
                     const target = navigator.serviceWorker.controller || swRegRef?.active;
                     let result = null;
@@ -1926,13 +1960,14 @@
                                 try { ch.port1.close(); } catch (e) {}
                                 resolve(ev.data || { ok: false, count: 0, total: uniq.length });
                             };
-                            target.postMessage({ type: 'CACHE_PACK', urls: uniq }, [ch.port2]);
+                            target.postMessage({ type: 'CACHE_PACK', urls: uniq, scope: capScope }, [ch.port2]);
                         });
                     } else {
-                        const cache = await caches.open('athos-pilgrim-pack-v1');
+                        const cache = await caches.open(scopeCacheName);
                         let ok = 0;
                         let done = 0;
                         for (const u of uniq) {
+                            if (isStale()) break;
                             try {
                                 const r = await fetch(u, { cache: 'reload' });
                                 if (r.ok) { await cache.put(u, r); ok++; }
@@ -1942,14 +1977,17 @@
                         }
                         result = { ok: ok === uniq.length, partial: ok > 0 && ok < uniq.length, count: ok, total: uniq.length };
                     }
+                    if (isStaleScope()) return;
 
                     if (!result || result.count === 0) {
-                        if (window.AthosAccount) window.AthosAccount.removeKey(PACK_META_KEY);
+                        if (window.AthosAccount) window.AthosAccount.removeKey(PACK_META_KEY, capScope);
                         else try { localStorage.removeItem(PACK_META_KEY); } catch (e) {}
-                        setProgress(0, getPlanMoniIds().length > 0);
-                        packStatus.textContent = result?.timedOut
-                            ? 'Η αποθήκευση εκτός σύνδεσης έληξε (timeout). Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.'
-                            : 'Αποτυχία αποθήκευσης εκτός σύνδεσης (0 πόροι αποθηκεύτηκαν).';
+                        if (!hubAbort?.signal?.aborted) {
+                            setProgress(0, getPlanMoniIds().length > 0);
+                            packStatus.textContent = result?.timedOut
+                                ? 'Η αποθήκευση εκτός σύνδεσης έληξε (timeout). Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.'
+                                : 'Αποτυχία αποθήκευσης εκτός σύνδεσης (0 πόροι αποθηκεύτηκαν).';
+                        }
                     } else {
                         const stamp = new Date().toLocaleString('el-GR');
                         const metaVal = {
@@ -1960,21 +1998,28 @@
                             planMoniCount: planMonis.length,
                             at: stamp
                         };
-                        if (window.AthosAccount) window.AthosAccount.writeKey(PACK_META_KEY, metaVal);
+                        if (window.AthosAccount) window.AthosAccount.writeKey(PACK_META_KEY, metaVal, null, capScope);
                         else ctx.safeStorageSet(PACK_META_KEY, JSON.stringify(metaVal));
-                        await renderMeta();
+                        if (!hubAbort?.signal?.aborted) await renderMeta();
                     }
                 } catch (e) {
-                    setProgress(0, getPlanMoniIds().length > 0);
-                    packStatus.textContent = 'Δεν κατέστη δυνατή η αποθήκευση εκτός σύνδεσης σε αυτόν τον browser.';
+                    if (!isStale()) {
+                        setProgress(0, getPlanMoniIds().length > 0);
+                        packStatus.textContent = 'Δεν κατέστη δυνατή η αποθήκευση εκτός σύνδεσης σε αυτόν τον browser.';
+                    }
                 } finally {
                     busy = false;
-                    packSaveBtn.disabled = false;
+                    if (!hubAbort?.signal?.aborted) packSaveBtn.disabled = false;
                 }
             }, sig);
 
             packClearBtn?.addEventListener('click', async () => {
                 if (busy) return;
+                const acc = window.AthosAccount;
+                const capScope = acc ? acc.getScope() : 'guest';
+                const capEpoch = acc?.getEpoch ? acc.getEpoch() : 0;
+                const isStaleScope = () => Boolean(acc && (acc.getScope() !== capScope || (acc.getEpoch && acc.getEpoch() !== capEpoch)));
+                const scopeCacheName = `athos-pilgrim-pack-${String(capScope || 'guest').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'guest'}-v1`;
                 busy = true;
                 try {
                     const target = navigator.serviceWorker.controller || swRegRef?.active;
@@ -1984,18 +2029,21 @@
                             const ch = new MessageChannel();
                             const timer = setTimeout(() => { try { ch.port1.close(); } catch (e) {} resolve({ ok: false, timedOut: true }); }, 6000);
                             ch.port1.onmessage = (ev) => { clearTimeout(timer); try { ch.port1.close(); } catch (e) {} resolve(ev.data || { ok: false }); };
-                            target.postMessage({ type: 'CLEAR_PACK' }, [ch.port2]);
+                            target.postMessage({ type: 'CLEAR_PACK', scope: capScope }, [ch.port2]);
                         });
                         cacheCleared = Boolean(ack?.ok);
                     } else if ('caches' in window) {
-                        await caches.delete('athos-pilgrim-pack-v1').catch(() => { cacheCleared = false; });
+                        const okScoped = await caches.delete(scopeCacheName).catch(() => false);
+                        const okLegacy = await caches.delete('athos-pilgrim-pack-v1').catch(() => false);
+                        cacheCleared = okScoped || okLegacy || !(await caches.has(scopeCacheName).catch(() => false));
                     }
-                    await clearPackFromIdb();
+                    await clearPackFromIdb(capScope);
+                    if (isStaleScope()) return;
                     if (cacheCleared) {
-                        if (window.AthosAccount) window.AthosAccount.removeKey(PACK_META_KEY);
+                        if (window.AthosAccount) window.AthosAccount.removeKey(PACK_META_KEY, capScope);
                         else try { localStorage.removeItem(PACK_META_KEY); } catch (e) {}
-                        await renderMeta();
-                    } else {
+                        if (!hubAbort?.signal?.aborted) await renderMeta();
+                    } else if (!hubAbort?.signal?.aborted) {
                         packStatus.textContent = 'Δεν επιβεβαιώθηκε η διαγραφή της προσωρινής μνήμης εκτός σύνδεσης.';
                     }
                 } finally {
@@ -2027,9 +2075,20 @@
         initProgressTracker();
         initServiceWorkerAndOfflinePack();
     }
+    function unmountHub() {
+        if (hubAbort) {
+            hubAbort.abort();
+            hubAbort = null;
+        }
+    }
     mountHub();
     window.addEventListener('athos:date-rollover', renderElderSimpleMode);
     window.addEventListener('athos:account-changed', renderElderSimpleMode);
-    if (window.AthosPageNav) window.AthosPageNav.onMount('hub', mountHub);
-    else (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['hub', mountHub]);
+    if (window.AthosPageNav) {
+        window.AthosPageNav.onMount('hub', mountHub);
+        window.AthosPageNav.onUnmount?.('hub', unmountHub);
+    } else {
+        (window.__ATHOS_MOUNTS = window.__ATHOS_MOUNTS || []).push(['hub', mountHub]);
+        (window.__ATHOS_UNMOUNTS = window.__ATHOS_UNMOUNTS || []).push(['hub', unmountHub]);
+    }
 })();

@@ -177,7 +177,11 @@
         if (!acc.requireAuth('calendar-write')) {
             return { ok: false, error: 'Απαιτείται σύνδεση Google για αποθήκευση στο προσωπικό ημερολόγιο.' };
         }
-        const clean = (Array.isArray(list) ? list : []).slice(0, 150);
+        const rawArr = Array.isArray(list) ? list : [];
+        if (rawArr.length > 150) {
+            return { ok: false, error: 'Το προσωπικό ημερολόγιο επιτρέπει έως 150 καταχωρίσεις. Διαγράψτε παλαιότερη καταχώριση πριν προσθέσετε νέα.' };
+        }
+        const clean = rawArr;
         const res = acc.writeKey(EVENTS_KEY, clean, 'calendar');
         if (!res || !res.ok) {
             return { ok: false, error: res?.error || 'Αποτυχία αποθήκευσης καταχώρισης.' };
@@ -192,6 +196,9 @@
         }
         const existingList = readRawEvents();
         const idx = raw.id ? existingList.findIndex((e) => e.id === raw.id) : -1;
+        if (idx < 0 && existingList.length >= 150) {
+            return { ok: false, error: 'Το προσωπικό ημερολόγιο έφτασε το όριο των 150 καταχωρίσεων. Διαγράψτε παλαιότερη καταχώριση πριν προσθέσετε νέα.' };
+        }
         const clean = sanitizeEvent(raw, idx >= 0 ? existingList[idx].updatedRev : 0);
         if (!clean) return { ok: false, error: 'Ελέγξτε τον τίτλο και την ημερομηνία (έγκυρη πολιτική ημερομηνία).' };
         if (idx >= 0) existingList[idx] = clean;
@@ -225,8 +232,13 @@
         const ev = { ...list[idx] };
         if (ev.recurrence === 'none') return deleteSeries(evId);
         const ex = Array.isArray(ev.exceptions) ? [...ev.exceptions] : [];
-        if (!ex.includes(civilDate)) ex.push(civilDate);
-        ev.exceptions = ex.slice(0, 40);
+        if (!ex.includes(civilDate)) {
+            if (ex.length >= 40) {
+                return { ok: false, error: 'Έχετε φτάσει το όριο των 40 εξαιρέσεων για αυτή τη σειρά. Διαγράψτε τη σειρά ή δημιουργήστε νέα καταχώριση.' };
+            }
+            ex.push(civilDate);
+        }
+        ev.exceptions = ex;
         ev.updatedRev = (Number(ev.updatedRev) || 0) + 1;
         list[idx] = ev;
         return writeEvents(list);
@@ -241,6 +253,9 @@
         const idx = list.findIndex((e) => e.id === evId);
         if (idx < 0) return { ok: false, error: 'Δεν βρέθηκε η καταχώριση.' };
         const ev = { ...list[idx], overrides: { ...(list[idx].overrides || {}) } };
+        if (!Object.prototype.hasOwnProperty.call(ev.overrides, occDate) && Object.keys(ev.overrides).length >= 20) {
+            return { ok: false, error: 'Έχετε φτάσει το όριο των 20 εξατομικεύσεων για αυτή τη σειρά.' };
+        }
         ev.overrides[occDate] = {
             title: String(patch.title || ev.title).trim().slice(0, 90),
             allDay: typeof patch.allDay === 'boolean' ? patch.allDay : ev.allDay,
@@ -317,11 +332,12 @@
         return out.sort((a, b) => a.occurrenceDate.localeCompare(b.occurrenceDate) || (a.startTime || '').localeCompare(b.startTime || ''));
     }
 
-    function exportEventsToIcs(eventsList) {
+    function buildIcsContent(eventsList) {
         const list = Array.isArray(eventsList) ? eventsList : readRawEvents();
-        if (!list.length) return false;
+        if (!list.length) return '';
         const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
         const escI = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+        const hhmmss = (t, def) => (isValidTime(t) ? t : def).replace(':', '') + '00';
         const lines = [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
@@ -329,34 +345,93 @@
             'CALSCALE:GREGORIAN'
         ];
         list.forEach((ev) => {
-            lines.push('BEGIN:VEVENT');
-            lines.push(`UID:athos-ev-${ev.id}@fyleas.github.io`);
-            lines.push(`DTSTAMP:${stamp}`);
+            if (!ev || !isStrictlyValidCivilDate(ev.date)) return;
+            const uid = `athos-ev-${ev.id}@fyleas.github.io`;
+            const tz = validateIanaTz(ev.tz);
             const dStr = ev.date.replace(/-/g, '');
+            const baseSt = hhmmss(ev.startTime, '09:00');
+            const baseEt = hhmmss(ev.endTime, '10:00');
+
+            lines.push('BEGIN:VEVENT');
+            lines.push(`UID:${uid}`);
+            lines.push(`DTSTAMP:${stamp}`);
             if (ev.allDay) {
-                const endNext = ctx.shiftCivilKey(ev.endDate || ev.date, 1).replace(/-/g, '');
+                const endKey = ev.endDate && ev.endDate >= ev.date ? ev.endDate : ev.date;
+                const endNext = ctx.shiftCivilKey(endKey, 1).replace(/-/g, '');
                 lines.push(`DTSTART;VALUE=DATE:${dStr}`);
                 lines.push(`DTEND;VALUE=DATE:${endNext}`);
             } else {
-                const tz = ev.tz || 'Europe/Athens';
-                const st = (ev.startTime || '09:00').replace(':', '') + '00';
-                const et = (ev.endTime || '10:00').replace(':', '') + '00';
-                lines.push(`DTSTART;TZID=${tz}:${dStr}T${st}`);
-                lines.push(`DTEND;TZID=${tz}:${dStr}T${et}`);
+                let endKey = ev.recurrence === 'none' && ev.endDate && ev.endDate >= ev.date ? ev.endDate : ev.date;
+                if (endKey === ev.date && baseEt < baseSt) endKey = ctx.shiftCivilKey(ev.date, 1);
+                lines.push(`DTSTART;TZID=${tz}:${dStr}T${baseSt}`);
+                lines.push(`DTEND;TZID=${tz}:${endKey.replace(/-/g, '')}T${baseEt}`);
             }
-            if (ev.recurrence === 'weekly') lines.push('RRULE:FREQ=WEEKLY');
-            else if (ev.recurrence === 'monthly') lines.push('RRULE:FREQ=MONTHLY');
-            else if (ev.recurrence === 'yearly') lines.push('RRULE:FREQ=YEARLY');
-            if (Array.isArray(ev.exceptions) && ev.exceptions.length) {
-                const exVals = ev.exceptions.map((d) => ev.allDay ? d.replace(/-/g, '') : `${d.replace(/-/g, '')}T${(ev.startTime || '09:00').replace(':', '')}00`);
-                lines.push(`EXDATE${ev.allDay ? ';VALUE=DATE' : `;TZID=${ev.tz || 'Europe/Athens'}`}:${exVals.join(',')}`);
+
+            if (ev.recurrence === 'weekly') {
+                lines.push('RRULE:FREQ=WEEKLY');
+            } else if (ev.recurrence === 'monthly') {
+                const bd = Number(ev.date.slice(8, 10));
+                if (bd >= 29) {
+                    const daysRange = [];
+                    for (let d = 28; d <= bd; d++) daysRange.push(d);
+                    lines.push(`RRULE:FREQ=MONTHLY;BYMONTHDAY=${daysRange.join(',')};BYSETPOS=-1`);
+                } else {
+                    lines.push('RRULE:FREQ=MONTHLY');
+                }
+            } else if (ev.recurrence === 'yearly') {
+                const bm = Number(ev.date.slice(5, 7));
+                const bd = Number(ev.date.slice(8, 10));
+                if (bm === 2 && bd === 29) {
+                    lines.push('RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1');
+                } else {
+                    lines.push('RRULE:FREQ=YEARLY');
+                }
+            }
+
+            const exSet = new Set(Array.isArray(ev.exceptions) ? ev.exceptions.filter(isStrictlyValidCivilDate) : []);
+            if (exSet.size) {
+                const exVals = Array.from(exSet).map((d) => ev.allDay ? d.replace(/-/g, '') : `${d.replace(/-/g, '')}T${baseSt}`);
+                lines.push(`EXDATE${ev.allDay ? ';VALUE=DATE' : `;TZID=${tz}`}:${exVals.join(',')}`);
             }
             lines.push(`SUMMARY:${escI(ev.title)}`);
             lines.push(`CATEGORIES:${escI(ALLOWED_CATEGORIES[ev.category] || 'Personal')}`);
             lines.push('END:VEVENT');
+
+            if (ev.recurrence !== 'none' && ev.overrides && typeof ev.overrides === 'object') {
+                Object.keys(ev.overrides).sort().forEach((occDate) => {
+                    if (!isStrictlyValidCivilDate(occDate) || exSet.has(occDate)) return;
+                    const ov = ev.overrides[occDate];
+                    if (!ov || typeof ov !== 'object') return;
+                    const ovAllDay = typeof ov.allDay === 'boolean' ? ov.allDay : Boolean(ev.allDay);
+                    const occStr = occDate.replace(/-/g, '');
+                    lines.push('BEGIN:VEVENT');
+                    lines.push(`UID:${uid}`);
+                    lines.push(`DTSTAMP:${stamp}`);
+                    lines.push(`RECURRENCE-ID${ev.allDay ? `;VALUE=DATE:${occStr}` : `;TZID=${tz}:${occStr}T${baseSt}`}`);
+                    if (ovAllDay) {
+                        lines.push(`DTSTART;VALUE=DATE:${occStr}`);
+                        lines.push(`DTEND;VALUE=DATE:${ctx.shiftCivilKey(occDate, 1).replace(/-/g, '')}`);
+                    } else {
+                        const ovSt = hhmmss(ov.startTime, ev.startTime || '09:00');
+                        const ovEt = hhmmss(ov.endTime, ev.endTime || '10:00');
+                        const ovEndKey = ovEt < ovSt ? ctx.shiftCivilKey(occDate, 1) : occDate;
+                        lines.push(`DTSTART;TZID=${tz}:${occStr}T${ovSt}`);
+                        lines.push(`DTEND;TZID=${tz}:${ovEndKey.replace(/-/g, '')}T${ovEt}`);
+                    }
+                    lines.push(`SUMMARY:${escI(ov.title || ev.title)}`);
+                    lines.push(`CATEGORIES:${escI(ALLOWED_CATEGORIES[ev.category] || 'Personal')}`);
+                    lines.push('END:VEVENT');
+                });
+            }
         });
         lines.push('END:VCALENDAR');
-        const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+        return lines.join('\r\n') + '\r\n';
+    }
+
+    function exportEventsToIcs(eventsList) {
+        const icsText = buildIcsContent(eventsList);
+        if (!icsText) return false;
+        const blob = new Blob([icsText], { type: 'text/calendar;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = 'to-imerologio-mou.ics';
@@ -782,6 +857,7 @@
         deleteOccurrence,
         saveOccurrenceOverride,
         getOccurrencesInRange,
+        buildIcsContent,
         exportEventsToIcs
     };
 

@@ -184,20 +184,20 @@
         }
     }
 
-    function writeKey(baseKey, val, dirtySlot) {
-        const sc = activeScope || 'guest';
+    function writeKey(baseKey, val, dirtySlot, scopeOverride) {
+        const sc = scopeOverride || activeScope || 'guest';
         // Central auth guard: block ALL personal writes for unauthenticated guest
         if (sc === 'guest' && !GUEST_ALLOWED_KEYS.has(baseKey)) {
             return { ok: false, error: 'login-required' };
         }
-        if (deletingUid && sc === deletingUid) {
+        if (deletingUid && sc === deletingUid && !scopeOverride) {
             return { ok: false, error: 'account-deleting' };
         }
         const k = scopedKeyName(baseKey, sc);
         const backend = storageBackendForScope(sc);
         const strVal = typeof val === 'string' ? val : JSON.stringify(val);
         const res = safeSetBackend(backend, k, strVal);
-        if (res.ok && dirtySlot && FIXED_SLOTS.includes(dirtySlot) && sc !== 'guest' && !deletingUid) {
+        if (res.ok && dirtySlot && FIXED_SLOTS.includes(dirtySlot) && sc !== 'guest' && !deletingUid && sc === activeScope) {
             markDirtySlot(dirtySlot);
             scheduleAutoSync();
         }
@@ -231,8 +231,14 @@
                 };
             }
         } catch (e) {}
-        if (sharedDeviceMode && 'caches' in window) {
-            try { await caches.delete('athos-pilgrim-pack-v1'); } catch (e) {}
+        if ('caches' in window) {
+            const safeScope = String(scope || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+            if (safeScope) {
+                try { await caches.delete(`athos-pilgrim-pack-${safeScope}-v1`); } catch (e) {}
+            }
+            if (sharedDeviceMode) {
+                try { await caches.delete('athos-pilgrim-pack-v1'); } catch (e) {}
+            }
         }
     }
 
@@ -724,7 +730,7 @@
                         count++;
                     }
                 });
-                writeKey('athos-library-v2', merged.slice(0, 150), 'bookmarks');
+                writeKey('athos-library-v2', merged.slice(0, 100), 'bookmarks');
             }
         }
 
@@ -830,7 +836,38 @@
 
     window.addEventListener('athos:sync-status', updateHeaderAccountUI);
 
-    // Cross-tab synchronization of session hint & scoped edits
+    // Cross-tab synchronization of session hint & scoped edits (F-32: dispatch only the matching event)
+    const STORAGE_EVENT_MAP = {
+        'athos-library-v2': 'athos:library-updated',
+        'athos-reader-bookmarks-v1': 'athos:library-updated',
+        'athos-followed-monasteries-v1': 'athos:follows-updated',
+        'athos-personal-feasts-v1': 'athos:feasts-updated',
+        'athos-family-feasts-v1': 'athos:feasts-updated',
+        'athos-news-read-v1': 'athos:follows-updated',
+        'athos-my-map-v1': 'athos:follows-updated',
+        'athos-my-map-notes-v1': 'athos:follows-updated',
+        'athos-fav-churches-v1': 'athos:follows-updated',
+        'athos-fav-recipes-v1': 'athos:meal-updated',
+        'athos-meal-plan-v1': 'athos:meal-updated',
+        'athos-pantry-v1': 'athos:meal-updated',
+        'athos-pilgrimage-plan-v1': 'athos:plan-updated',
+        'athos-trips-history-v1': 'athos:plan-updated',
+        'athos-pilgrimage-readiness-v1': 'athos:plan-updated',
+        'athos-pilgrim-office-v1': 'athos:plan-updated',
+        'athos-personal-events-v1': 'athos:calendar-updated',
+        'athos-personal-event-notes-v1': 'athos:calendar-updated',
+        'athos-feast-checklists-v1': 'athos:calendar-updated',
+        'athos-personal-collections-v1': 'athos:profile-updated',
+        'athos-workspace-prefs-v1': 'athos:profile-updated',
+        'athos-profile-v1': 'athos:profile-updated',
+        'athos-pref-calendar': 'athos:profile-updated',
+        'athos-reading-checkpoints-v1': 'athos:reading-updated',
+        'athos-reading-paths-v1': 'athos:reading-updated',
+        'athos-study-planner-v1': 'athos:reading-updated',
+        'athos-analogion-prefs-v1': 'athos:reading-updated',
+        'athos-gospel-vocab-v1': 'athos:vocab-updated'
+    };
+
     window.addEventListener('storage', (e) => {
         if (!e || !e.key) return;
         if (e.key === SESSION_HINT_KEY) {
@@ -844,7 +881,15 @@
             return;
         }
         if (e.key.startsWith('athos-')) {
-            emitAccountChanged('cross-tab-storage');
+            const matchedBase = Object.keys(STORAGE_EVENT_MAP).find((bk) => e.key === bk || e.key.endsWith(':' + bk));
+            if (matchedBase) {
+                if (matchedBase === 'athos-workspace-prefs-v1' || matchedBase === 'athos-profile-v1') {
+                    updateHeaderAccountUI();
+                }
+                window.dispatchEvent(new CustomEvent(STORAGE_EVENT_MAP[matchedBase], { detail: { key: e.key, source: 'cross-tab' } }));
+            } else {
+                emitAccountChanged('cross-tab-storage');
+            }
         }
     });
 

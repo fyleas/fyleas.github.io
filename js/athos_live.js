@@ -415,7 +415,12 @@
     const memCache = new Map();
 
     function readCache(url) {
-        if (memCache.has(url)) return memCache.get(url);
+        if (memCache.has(url)) {
+            const hit = memCache.get(url);
+            memCache.delete(url);
+            memCache.set(url, hit);
+            return hit;
+        }
         try {
             const raw = localStorage.getItem(CACHE_PREFIX + url);
             return raw ? JSON.parse(raw) : null;
@@ -426,7 +431,13 @@
 
     function writeCache(url, value) {
         const entry = { at: Date.now(), value };
+        if (memCache.has(url)) memCache.delete(url);
         memCache.set(url, entry);
+        while (memCache.size > MAX_CACHE_ITEMS) {
+            const oldestKey = memCache.keys().next().value;
+            if (oldestKey === undefined) break;
+            memCache.delete(oldestKey);
+        }
         try {
             const existing = [];
             for (let i = 0; i < localStorage.length; i++) {
@@ -609,7 +620,7 @@
                     createdAt: String(x.date || ''),
                     note: String(x.note || '').slice(0, 320)
                 })) : [];
-                libWrite(LIB_V2_KEY, migrated.slice(0, 150), 'bookmarks');
+                libWrite(LIB_V2_KEY, migrated.slice(0, 100), 'bookmarks');
                 return migrated;
             }
             return [];
@@ -662,8 +673,8 @@
         if (dedupIdx >= 0) {
             list[dedupIdx] = { ...list[dedupIdx], ...rec, note: rec.note || list[dedupIdx].note };
         } else {
-            if (list.length >= 150) {
-                return { ok: false, error: 'Η Βιβλιοθήκη έφτασε το όριο των 150 στοιχείων — διαγράψτε παλαιότερο από το Αναγνωστήριο.' };
+            if (list.length >= 100) {
+                return { ok: false, error: 'Η Βιβλιοθήκη έφτασε το όριο των 100 στοιχείων — διαγράψτε παλαιότερο από το Αναγνωστήριο.' };
             }
             list.unshift(rec);
         }

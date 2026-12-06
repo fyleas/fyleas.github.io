@@ -265,9 +265,41 @@
     const feastSig = (f) => (f && f.mmdd) ? `${f.mmdd}|${f.cal || ''}` : '';
     const vocabSig = (v) => (v && typeof v === 'object') ? String(v.norm || v.lemma || v.word || '') : String(v || '');
 
+    function itinKey(it) {
+        if (!it || typeof it !== 'object') return '';
+        if (typeof it.id === 'string' && it.id) return `id:${it.id}`;
+        const pid = typeof it.placeId === 'string' ? it.placeId : '';
+        const dt = typeof it.date === 'string' ? it.date : '';
+        const dy = (it.day !== undefined && it.day !== null && it.day !== '') ? String(it.day) : '';
+        return `${pid}|${dt}|${dy}`;
+    }
+
+    function mergeCalendarEventsPair(first, second) {
+        const wRev = Number(first?.updatedRev) || 1;
+        const sRev = Number(second?.updatedRev) || 1;
+        const winner = sRev >= wRev ? second : first;
+        const loser = winner === second ? first : second;
+        const mergedExceptions = Array.from(new Set([
+            ...(Array.isArray(winner?.exceptions) ? winner.exceptions : []),
+            ...(Array.isArray(loser?.exceptions) ? loser.exceptions : [])
+        ])).slice(0, 40);
+        const wOv = winner?.overrides && typeof winner.overrides === 'object' && !Array.isArray(winner.overrides) ? winner.overrides : {};
+        const lOv = loser?.overrides && typeof loser.overrides === 'object' && !Array.isArray(loser.overrides) ? loser.overrides : {};
+        const mergedOverrides = {};
+        Object.keys({ ...lOv, ...wOv }).slice(0, 20).forEach((dk) => {
+            mergedOverrides[dk] = Object.prototype.hasOwnProperty.call(wOv, dk) ? wOv[dk] : lOv[dk];
+        });
+        return {
+            ...winner,
+            exceptions: mergedExceptions,
+            overrides: mergedOverrides
+        };
+    }
+
     function sanitizeItineraryItem(it) {
         if (!it || typeof it !== 'object') return null;
         const item = {};
+        if (typeof it.id === 'string' && it.id) item.id = it.id.slice(0, 64);
         if (typeof it.placeId === 'string' && it.placeId) item.placeId = it.placeId.slice(0, 80);
         if (typeof it.date === 'string' && it.date) item.date = it.date.slice(0, 20);
         if (it.day !== undefined && it.day !== null && it.day !== '') item.day = Number(it.day) || String(it.day).slice(0, 24);
@@ -578,7 +610,7 @@
                 bmSig,
                 delBm,
                 prevBm,
-                150,
+                100,
                 {
                     isDeleted: (it, sig) => !it?.id || delBm.has(sig) || delBm.has(it.id),
                     mergePair: (localIt, remoteIt) => ({ ...remoteIt, ...(localIt?.note ? { note: localIt.note } : {}) })
@@ -724,6 +756,7 @@
             const delEvs = new Set(tombs.eventIds || []);
             const prevEvs = new Set(prevSyncedIds.events || []);
             const curEv = readScopedJSON(KEYS.events, []);
+            const calDirty = dirtySlots.includes('calendar');
             const mergedEvs = mergeListThreeWay(
                 cloudData.calendar.events,
                 curEv,
@@ -732,7 +765,8 @@
                 prevEvs,
                 150,
                 {
-                    mergePair: (localEv, remoteEv) => ((Number(remoteEv.updatedRev) || 1) >= (Number(localEv.updatedRev) || 1) ? remoteEv : localEv)
+                    localWinsOnTie: calDirty,
+                    mergePair: mergeCalendarEventsPair
                 }
             );
             acc.writeKey(KEYS.events, mergedEvs);
@@ -761,18 +795,24 @@
                 const remoteItin = sanitizeTripItinerary(rt.itinerary).filter((it) => !it.placeId || allowedPlaceSet.has(it.placeId));
                 const localItin = (Array.isArray(localT?.itinerary) ? localT.itinerary : []).filter((it) => !it?.placeId || allowedPlaceSet.has(it.placeId));
                 if (tripsDirty) {
-                    remoteItin.forEach((it) => itinMap.set(it.placeId || it.date || JSON.stringify(it), it));
+                    remoteItin.forEach((it) => {
+                        const k = itinKey(it);
+                        if (k) itinMap.set(k, it);
+                    });
                     localItin.forEach((it) => {
                         const clean = sanitizeItineraryItem(it);
-                        if (clean) itinMap.set(clean.placeId || clean.date || JSON.stringify(clean), it.note ? { ...clean, note: it.note } : clean);
+                        const k = clean ? itinKey(clean) : '';
+                        if (clean && k) itinMap.set(k, it.note ? { ...clean, note: it.note } : clean);
                     });
                 } else {
                     localItin.forEach((it) => {
                         const clean = sanitizeItineraryItem(it);
-                        if (clean) itinMap.set(clean.placeId || clean.date || JSON.stringify(clean), it.note ? { ...clean, note: it.note } : clean);
+                        const k = clean ? itinKey(clean) : '';
+                        if (clean && k) itinMap.set(k, it.note ? { ...clean, note: it.note } : clean);
                     });
                     remoteItin.forEach((it) => {
-                        const k = it.placeId || it.date || JSON.stringify(it);
+                        const k = itinKey(it);
+                        if (!k) return;
                         const existingLocal = itinMap.get(k);
                         itinMap.set(k, existingLocal?.note ? { ...it, note: existingLocal.note } : it);
                     });
@@ -996,8 +1036,14 @@
                 const itinMap = new Map();
                 const rItin = sanitizeTripItinerary(rt.itinerary).filter((it) => !it.placeId || allowedSet.has(it.placeId));
                 const lItin = sanitizeTripItinerary(lt.itinerary).filter((it) => !it.placeId || allowedSet.has(it.placeId));
-                (localIsDirty ? rItin : lItin).forEach((it) => itinMap.set(it.placeId || it.date || JSON.stringify(it), it));
-                (localIsDirty ? lItin : rItin).forEach((it) => itinMap.set(it.placeId || it.date || JSON.stringify(it), it));
+                (localIsDirty ? rItin : lItin).forEach((it) => {
+                    const k = itinKey(it);
+                    if (k) itinMap.set(k, it);
+                });
+                (localIsDirty ? lItin : rItin).forEach((it) => {
+                    const k = itinKey(it);
+                    if (k) itinMap.set(k, it);
+                });
                 mergedTrip = sanitizeTripForCloud({
                     arrival: localIsDirty ? (lt.arrival || rt.arrival || '') : (rt.arrival || lt.arrival || ''),
                     departure: localIsDirty ? (lt.departure || rt.departure || '') : (rt.departure || lt.departure || ''),
@@ -1040,7 +1086,7 @@
                 150,
                 {
                     localWinsOnTie: localIsDirty,
-                    mergePair: (first, second) => ((Number(second.updatedRev) || 1) >= (Number(first.updatedRev) || 1) ? second : first)
+                    mergePair: mergeCalendarEventsPair
                 }
             );
             return { events };

@@ -903,6 +903,138 @@
         acc.writeKey(KEYS.tombstones, clean);
     }
 
+    const BACKUP_RECOGNIZED_KEYS = [
+        'profile', 'library', 'followedMonasteries', 'mapMarks', 'mapNotes',
+        'favoriteChurches', 'favoriteRecipes', 'mealPlan', 'parishFeeds',
+        'readingPaths', 'gospelVocab', 'personalFeasts', 'familyFeasts',
+        'personalEvents', 'personalEventNotes', 'collections', 'preferences',
+        'checkpoints', 'tripPlan', 'tripsHistory', 'studyPlanner',
+        'pantry', 'feastChecklists', 'pilgrimageReadiness'
+    ];
+    const BACKUP_TOUCHED_KEYS = [
+        'athos-profile-v1', 'athos-library-v2', 'athos-followed-monasteries-v1',
+        KEYS.myMap, KEYS.myMapNotes, KEYS.favChurches, KEYS.favRecipes,
+        'athos-meal-plan-v1', 'athos-parish-feeds-v1', 'athos-reading-paths-v1',
+        'athos-gospel-vocab-v1', KEYS.feasts, KEYS.familyFeasts, KEYS.events,
+        KEYS.eventNotes, KEYS.collections, KEYS.prefs, KEYS.reading,
+        'athos-pilgrimage-plan-v1', KEYS.tripsHistory, 'athos-study-planner-v1',
+        'athos-pantry-v1', 'athos-feast-checklists-v1', 'athos-pilgrimage-readiness-v1'
+    ];
+
+    function isPlainObj(v) {
+        return Boolean(v && typeof v === 'object' && !Array.isArray(v));
+    }
+
+    function applyValidatedBackup(data, capUid, capEpoch) {
+        if (!acc.isSignedIn() || acc.isStale(capUid, capEpoch)) {
+            return { ok: false, error: 'Ο λογαριασμός άλλαξε κατά την εισαγωγή.' };
+        }
+        if (!isPlainObj(data)) {
+            return { ok: false, error: 'Μη έγκυρη δομή αντιγράφου JSON.' };
+        }
+        const hasKnownSection = BACKUP_RECOGNIZED_KEYS.some((k) => Object.prototype.hasOwnProperty.call(data, k));
+        if (!hasKnownSection) {
+            return { ok: false, error: 'Το αρχείο JSON δεν περιέχει αναγνωρισμένα δεδομένα προσκυνηταρίου.' };
+        }
+
+        // Snapshot every storage key + dirty slots before any mutation for atomic rollback
+        const MISSING = Symbol('missing');
+        const snapKeys = new Map();
+        BACKUP_TOUCHED_KEYS.forEach((k) => {
+            snapKeys.set(k, acc.readKey(k, MISSING));
+        });
+        const snapDirty = acc.readDirtySlots();
+
+        const rollback = () => {
+            BACKUP_TOUCHED_KEYS.forEach((k) => {
+                const prev = snapKeys.get(k);
+                if (prev === MISSING) acc.removeKey(k, false);
+                else acc.writeKey(k, prev, null);
+            });
+            acc.saveDirtySlots(snapDirty);
+        };
+
+        const ensureWrite = (res) => {
+            if (!res || res.ok === false) {
+                throw new Error(res?.error || 'Αποτυχία εγγραφής κατά την εισαγωγή αντιγράφου.');
+            }
+        };
+
+        try {
+            if (isPlainObj(data.profile)) ensureWrite(saveProfile(data.profile, false));
+            const curLib = lib || window.AthosLibrary;
+            if (Array.isArray(data.library) && curLib) {
+                for (const it of data.library.slice(0, 100)) {
+                    if (!isPlainObj(it) || !String(it.title || '').trim()) continue;
+                    const r = curLib.save(it);
+                    if (r && r.ok === false && r.error && !r.error.includes('όριο των 100')) {
+                        ensureWrite(r);
+                    }
+                }
+            }
+            if (Array.isArray(data.followedMonasteries)) {
+                const cleanFollows = Array.from(new Set(
+                    data.followedMonasteries.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim().slice(0, 64))
+                )).slice(0, 26);
+                ensureWrite(acc.writeKey('athos-followed-monasteries-v1', cleanFollows, 'follows'));
+            }
+            if (isPlainObj(data.mapMarks)) {
+                const cleanArr = (arr) => Array.from(new Set((Array.isArray(arr) ? arr : []).filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim().slice(0, 64)))).slice(0, 35);
+                ensureWrite(acc.writeKey(KEYS.myMap, { visited: cleanArr(data.mapMarks.visited), want: cleanArr(data.mapMarks.want) }, 'follows'));
+            }
+            if (isPlainObj(data.mapNotes)) ensureWrite(acc.writeKey(KEYS.myMapNotes, data.mapNotes));
+            if (Array.isArray(data.favoriteChurches)) ensureWrite(acc.writeKey(KEYS.favChurches, data.favoriteChurches.filter((c) => isPlainObj(c) || typeof c === 'string').slice(0, 20), 'follows'));
+            if (Array.isArray(data.favoriteRecipes)) ensureWrite(acc.writeKey(KEYS.favRecipes, data.favoriteRecipes.filter((x) => typeof x === 'string').slice(0, 30), 'follows'));
+            if (isPlainObj(data.mealPlan)) ensureWrite(acc.writeKey('athos-meal-plan-v1', data.mealPlan, 'follows'));
+            if (Array.isArray(data.parishFeeds)) ensureWrite(acc.writeKey('athos-parish-feeds-v1', data.parishFeeds.filter((x) => isPlainObj(x)).slice(0, 20)));
+            if (isPlainObj(data.readingPaths)) ensureWrite(acc.writeKey('athos-reading-paths-v1', data.readingPaths, 'reading'));
+            if (Array.isArray(data.gospelVocab)) ensureWrite(acc.writeKey('athos-gospel-vocab-v1', data.gospelVocab.filter((v) => v !== null && v !== undefined).slice(0, 120), 'reading'));
+            if (Array.isArray(data.personalFeasts)) ensureWrite(savePersonalFeasts(data.personalFeasts.filter((f) => isPlainObj(f) && f.mmdd)));
+            if (Array.isArray(data.familyFeasts)) ensureWrite(acc.writeKey(KEYS.familyFeasts, data.familyFeasts.filter((f) => isPlainObj(f)).slice(0, 40)));
+            if (Array.isArray(data.personalEvents) && window.AthosPersonalCalendar) {
+                for (const ev of data.personalEvents.slice(0, 150)) {
+                    if (!isPlainObj(ev)) continue;
+                    const r = window.AthosPersonalCalendar.saveEvent(ev);
+                    if (r && r.ok === false && r.error && !r.error.includes('όριο των 150') && !r.error.includes('τίτλο')) {
+                        ensureWrite(r);
+                    }
+                }
+            }
+            if (isPlainObj(data.personalEventNotes)) {
+                const curN = readScopedJSON(KEYS.eventNotes, {});
+                ensureWrite(acc.writeKey(KEYS.eventNotes, { ...curN, ...data.personalEventNotes }));
+            }
+            if (Array.isArray(data.collections)) ensureWrite(saveCollections(data.collections.filter((c) => isPlainObj(c) && c.id)));
+            if (isPlainObj(data.preferences)) ensureWrite(savePrefs(data.preferences));
+            if (isPlainObj(data.checkpoints)) ensureWrite(acc.writeKey(KEYS.reading, data.checkpoints, 'reading'));
+            if (isPlainObj(data.tripPlan) && window.AthosPlan) {
+                const r = window.AthosPlan.setPlan(data.tripPlan);
+                if (r && r.ok === false) ensureWrite(r);
+            }
+            if (Array.isArray(data.tripsHistory)) ensureWrite(acc.writeKey(KEYS.tripsHistory, data.tripsHistory.filter((x) => isPlainObj(x)).slice(0, 10), 'trips'));
+            if (isPlainObj(data.studyPlanner) && Array.isArray(data.studyPlanner.activeDays)) {
+                ensureWrite(acc.writeKey('athos-study-planner-v1', data.studyPlanner, null));
+            }
+            if (isPlainObj(data.pantry)) {
+                ensureWrite(acc.writeKey('athos-pantry-v1', {
+                    ingredients: Array.isArray(data.pantry.ingredients) ? data.pantry.ingredients.filter((x) => typeof x === 'string').slice(0, 30) : [],
+                    servings: Math.max(1, Math.min(20, Number(data.pantry.servings) || 4)),
+                    excluded: Array.isArray(data.pantry.excluded) ? data.pantry.excluded.filter((x) => typeof x === 'string').slice(0, 30) : []
+                }, null));
+            }
+            if (isPlainObj(data.feastChecklists)) ensureWrite(acc.writeKey('athos-feast-checklists-v1', data.feastChecklists, null));
+            if (isPlainObj(data.pilgrimageReadiness) && Array.isArray(data.pilgrimageReadiness.tasks)) {
+                ensureWrite(acc.writeKey('athos-pilgrimage-readiness-v1', data.pilgrimageReadiness, null));
+            }
+            return { ok: true };
+        } catch (writeErr) {
+            rollback();
+            return { ok: false, error: writeErr?.message || 'Αποτυχία εγγραφής — επαναφέρθηκαν τα προηγούμενα δεδομένα.', rolledBack: true };
+        }
+    }
+
+    window.AthosBackup = { importPayload: applyValidatedBackup };
+
     // ===== Workspace Dashboard + Cloud Sync + Account Lifecycle =====
     function initWorkspacePage(signal) {
         const appEl = qs('#workspaceApp');
@@ -2095,51 +2227,20 @@
                     importAllFile.value = '';
                     return;
                 }
+                const capUid = acc.getUid();
+                const capEpoch = acc.getEpoch();
                 try {
-                    const data = JSON.parse(await f.text());
-                    if (!data || typeof data !== 'object') throw new Error('bad');
-                    if (data.profile) saveProfile(data.profile, false);
-                    if (Array.isArray(data.library) && lib) data.library.forEach((it) => lib.save(it));
-                    if (Array.isArray(data.followedMonasteries)) acc.writeKey('athos-followed-monasteries-v1', data.followedMonasteries.slice(0, 26), 'follows');
-                    if (data.mapMarks && typeof data.mapMarks === 'object') {
-                        acc.writeKey(KEYS.myMap, { visited: (data.mapMarks.visited || []).slice(0, 35), want: (data.mapMarks.want || []).slice(0, 35) }, 'follows');
+                    const txt = await f.text();
+                    if (signal.aborted || acc.isStale(capUid, capEpoch)) {
+                        importAllFile.value = '';
+                        return;
                     }
-                    if (data.mapNotes && typeof data.mapNotes === 'object') acc.writeKey(KEYS.myMapNotes, data.mapNotes);
-                    if (Array.isArray(data.favoriteChurches)) acc.writeKey(KEYS.favChurches, data.favoriteChurches.slice(0, 20), 'follows');
-                    if (Array.isArray(data.favoriteRecipes)) acc.writeKey(KEYS.favRecipes, data.favoriteRecipes.slice(0, 30), 'follows');
-                    if (data.mealPlan && typeof data.mealPlan === 'object') acc.writeKey('athos-meal-plan-v1', data.mealPlan, 'follows');
-                    if (Array.isArray(data.parishFeeds)) acc.writeKey('athos-parish-feeds-v1', data.parishFeeds.slice(0, 20));
-                    if (data.readingPaths && typeof data.readingPaths === 'object') acc.writeKey('athos-reading-paths-v1', data.readingPaths, 'reading');
-                    if (Array.isArray(data.gospelVocab)) acc.writeKey('athos-gospel-vocab-v1', data.gospelVocab.slice(0, 120), 'reading');
-                    if (Array.isArray(data.personalFeasts)) savePersonalFeasts(data.personalFeasts);
-                    if (Array.isArray(data.familyFeasts)) acc.writeKey(KEYS.familyFeasts, data.familyFeasts.slice(0, 40));
-                    if (Array.isArray(data.personalEvents) && window.AthosPersonalCalendar) {
-                        data.personalEvents.forEach((ev) => window.AthosPersonalCalendar.saveEvent(ev));
-                    }
-                    if (data.personalEventNotes && typeof data.personalEventNotes === 'object') {
-                        const curN = readScopedJSON(KEYS.eventNotes, {});
-                        acc.writeKey(KEYS.eventNotes, { ...curN, ...data.personalEventNotes });
-                    }
-                    if (Array.isArray(data.collections)) saveCollections(data.collections);
-                    if (data.preferences) savePrefs(data.preferences);
-                    if (data.checkpoints && typeof data.checkpoints === 'object') acc.writeKey(KEYS.reading, data.checkpoints, 'reading');
-                    if (data.tripPlan && window.AthosPlan) window.AthosPlan.setPlan(data.tripPlan);
-                    if (Array.isArray(data.tripsHistory)) acc.writeKey(KEYS.tripsHistory, data.tripsHistory.slice(0, 10), 'trips');
-                    if (data.studyPlanner && typeof data.studyPlanner === 'object' && !Array.isArray(data.studyPlanner) && Array.isArray(data.studyPlanner.activeDays)) {
-                        acc.writeKey('athos-study-planner-v1', data.studyPlanner, null);
-                    }
-                    if (data.pantry && typeof data.pantry === 'object' && !Array.isArray(data.pantry)) {
-                        acc.writeKey('athos-pantry-v1', {
-                            ingredients: Array.isArray(data.pantry.ingredients) ? data.pantry.ingredients.slice(0, 30) : [],
-                            servings: Math.max(1, Math.min(20, Number(data.pantry.servings) || 4)),
-                            excluded: Array.isArray(data.pantry.excluded) ? data.pantry.excluded.slice(0, 30) : []
-                        }, null);
-                    }
-                    if (data.feastChecklists && typeof data.feastChecklists === 'object' && !Array.isArray(data.feastChecklists)) {
-                        acc.writeKey('athos-feast-checklists-v1', data.feastChecklists, null);
-                    }
-                    if (data.pilgrimageReadiness && typeof data.pilgrimageReadiness === 'object' && !Array.isArray(data.pilgrimageReadiness) && Array.isArray(data.pilgrimageReadiness.tasks)) {
-                        acc.writeKey('athos-pilgrimage-readiness-v1', data.pilgrimageReadiness, null);
+                    const data = JSON.parse(txt);
+                    const res = applyValidatedBackup(data, capUid, capEpoch);
+                    if (!res.ok) {
+                        setSyncBadge(res.error || 'Μη έγκυρο αρχείο αντιγράφου JSON.');
+                        importAllFile.value = '';
+                        return;
                     }
                     renderAllWorkspacePanels();
                     window.dispatchEvent(new CustomEvent('athos:study-updated'));

@@ -3,8 +3,26 @@ const SHELL_PREFIX = 'athos-shell-';
 const SHELL_CACHE = 'athos-shell-v16';
 const MEDIA_CACHE = 'athos-media-v1';
 const MAX_MEDIA_ENTRIES = 80;
-const PACK_CACHE = 'athos-pilgrim-pack-v1';
+const PACK_PREFIX = 'athos-pilgrim-pack-';
+const LEGACY_PACK_CACHE = 'athos-pilgrim-pack-v1';
 const NET_TIMEOUT_MS = 6500;
+
+function packCacheName(scope) {
+    const clean = String(scope || 'guest').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'guest';
+    return `${PACK_PREFIX}${clean}-v1`;
+}
+
+async function matchAnyPackCache(reqOrUrl, opts) {
+    try {
+        const keys = await caches.keys();
+        const packKeys = keys.filter((k) => k === LEGACY_PACK_CACHE || k.startsWith(PACK_PREFIX));
+        for (const k of packKeys) {
+            const hit = await caches.match(reqOrUrl, { ...(opts || {}), cacheName: k });
+            if (hit) return hit;
+        }
+    } catch (e) {}
+    return null;
+}
 
 const PRECACHE_URLS = [
     './',
@@ -165,8 +183,8 @@ self.addEventListener('fetch', (event) => {
                     const shellHit = await caches.match(normUrl, { cacheName: SHELL_CACHE, ignoreSearch: true })
                         || await caches.match(req, { cacheName: SHELL_CACHE, ignoreSearch: true });
                     if (shellHit) return shellHit;
-                    const packHit = await caches.match(normUrl, { cacheName: PACK_CACHE, ignoreSearch: true })
-                        || await caches.match(req, { cacheName: PACK_CACHE, ignoreSearch: true });
+                    const packHit = await matchAnyPackCache(normUrl, { ignoreSearch: true })
+                        || await matchAnyPackCache(req, { ignoreSearch: true });
                     return packHit || offlineFallbackHtml(url.pathname);
                 })
         );
@@ -196,7 +214,7 @@ self.addEventListener('fetch', (event) => {
                     const mediaHit = await caches.match(req, { cacheName: MEDIA_CACHE });
                     if (mediaHit) return mediaHit;
                 }
-                const packHit = await caches.match(req, { cacheName: PACK_CACHE });
+                const packHit = await matchAnyPackCache(req);
                 return packHit || new Response('', { status: 504, statusText: 'Offline' });
             })
     );
@@ -224,9 +242,10 @@ self.addEventListener('message', (event) => {
             } catch (e) {}
             if (cleanUrls.length >= 80) break;
         }
+        const targetCacheName = packCacheName(data.scope);
         event.waitUntil((async () => {
             try {
-                const cache = await caches.open(PACK_CACHE);
+                const cache = await caches.open(targetCacheName);
                 let okCount = 0;
                 const failed = [];
                 for (const u of cleanUrls) {
@@ -259,9 +278,15 @@ self.addEventListener('message', (event) => {
     }
 
     if (data.type === 'CLEAR_PACK') {
+        const targetCacheName = packCacheName(data.scope);
         event.waitUntil(
-            caches.delete(PACK_CACHE)
-                .then((ok) => { if (port) port.postMessage({ ok: Boolean(ok) }); })
+            Promise.all([
+                caches.delete(targetCacheName).catch(() => false),
+                caches.delete(LEGACY_PACK_CACHE).catch(() => false)
+            ])
+                .then(([okScoped, okLegacy]) => caches.has(targetCacheName).catch(() => false).then((stillThere) => {
+                    if (port) port.postMessage({ ok: Boolean(okScoped || okLegacy || !stillThere) });
+                }))
                 .catch(() => { if (port) port.postMessage({ ok: false }); })
         );
     }

@@ -8,6 +8,8 @@ const ROOT = path.resolve('.');
 function createStorage() {
     const map = new Map();
     return {
+        get length() { return map.size; },
+        key: (idx) => Array.from(map.keys())[idx] ?? null,
         getItem: (k) => (map.has(k) ? map.get(k) : null),
         setItem: (k, v) => { map.set(k, String(v)); },
         removeItem: (k) => { map.delete(k); },
@@ -16,27 +18,55 @@ function createStorage() {
     };
 }
 
-function loadSyncRuntime() {
+function loadSyncRuntime(opts = {}) {
     const ls = createStorage();
     const ss = createStorage();
     const listeners = new Map();
     const docEl = { classList: { toggle: () => {} }, dataset: {}, style: {} };
+    let authCb = null;
+    const mockImport = async (modName) => {
+        if (modName === 'firebase-app') {
+            return { getApps: () => [], getApp: () => ({}), initializeApp: () => ({}) };
+        }
+        if (modName === 'firebase-auth') {
+            return {
+                getAuth: () => ({}),
+                onAuthStateChanged: (_auth, cb) => { authCb = cb; return () => {}; },
+                browserSessionPersistence: 'SESSION',
+                browserLocalPersistence: 'LOCAL',
+                setPersistence: async () => {},
+                GoogleAuthProvider: class GoogleAuthProvider { setCustomParameters() {} },
+                signInWithPopup: async () => ({ user: opts.initialUser || { uid: 'u-test' } }),
+                signOut: async () => { if (authCb) authCb(null); }
+            };
+        }
+        throw new Error(`Unexpected mock import: ${modName}`);
+    };
     const ctx = {
-        console, setTimeout, clearTimeout, setInterval, clearInterval, Promise, JSON, Math, Date, Array, Object, Set, Map, RegExp, URL, Number, Boolean, String, Error,
+        console, setTimeout, clearTimeout, setInterval, clearInterval, Promise, JSON, Math, Date, Array, Object, Set, Map, RegExp, URL, Number, Boolean, String, Error, Intl, Symbol, AbortController,
+        __mockImport: mockImport,
+        Blob: class Blob { constructor(parts = []) { this.parts = parts; } },
+        requestAnimationFrame: (fn) => setTimeout(fn, 0),
+        cancelAnimationFrame: (id) => clearTimeout(id),
         CustomEvent: class CustomEvent { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } },
+        location: { href: 'https://fyleas.github.io/index.html', origin: 'https://fyleas.github.io', pathname: '/index.html', search: '', hash: '', protocol: 'https:' },
         navigator: { onLine: true },
         localStorage: ls,
         sessionStorage: ss,
         document: {
             readyState: 'complete',
             documentElement: docEl,
-            body: { dataset: { siteRoot: './' } },
+            body: { dataset: { siteRoot: './' }, classList: { toggle: () => {}, add: () => {}, remove: () => {} } },
             getElementById: () => null,
             querySelector: () => null,
             querySelectorAll: () => [],
             addEventListener: (t, fn) => {
                 if (!listeners.has(t)) listeners.set(t, []);
                 listeners.get(t).push(fn);
+            },
+            removeEventListener: (t, fn) => {
+                if (!listeners.has(t)) return;
+                listeners.set(t, listeners.get(t).filter((x) => x !== fn));
             }
         },
         window: null
@@ -44,14 +74,33 @@ function loadSyncRuntime() {
     ctx.window = ctx;
     ctx.self = ctx;
     ctx.addEventListener = ctx.document.addEventListener;
+    ctx.removeEventListener = ctx.document.removeEventListener;
     ctx.dispatchEvent = (ev) => {
         (listeners.get(ev.type) || []).forEach((fn) => fn(ev));
         return true;
     };
     vm.createContext(ctx);
-    vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', 'athos_account.js'), 'utf8'), ctx);
-    vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', 'athos_core_sync.js'), 'utf8'), ctx);
-    return { ctx, ls, ss };
+    const runFile = (rel) => {
+        let code = fs.readFileSync(path.join(ROOT, 'js', rel), 'utf8');
+        if (rel === 'athos_account.js') {
+            code = code.replace(/import\(`\$\{base\}\/(firebase-[^`]+)\.js`\)/g, 'window.__mockImport("$1")');
+        }
+        vm.runInContext(code, ctx);
+    };
+    runFile('athos_account.js');
+    runFile('athos_core_sync.js');
+    if (opts.withLive) runFile('athos_live.js');
+    if (opts.withCalendar) runFile('athos_calendar.js');
+    if (opts.withWorkspace) runFile('athos_workspace.js');
+    const signInAs = async (uid) => {
+        const p = ctx.AthosAccount.bootAuthObserver();
+        for (let i = 0; i < 30 && !authCb; i++) await new Promise((r) => setTimeout(r, 1));
+        if (!authCb) throw new Error('Mock authCb was not registered by bootAuthObserver');
+        authCb({ uid });
+        await p;
+        assert.equal(ctx.AthosAccount.isSignedIn(), true);
+    };
+    return { ctx, ls, ss, listeners, signInAs };
 }
 
 // 1. Bidirectional language/timezone sync, dirty preferences protection, and trip tombstones merge
@@ -144,6 +193,195 @@ function loadSyncRuntime() {
     for (const u of urls) {
         const clean = u === './' ? 'index.html' : u.replace(/^\.\//, '');
         assert.ok(fs.existsSync(path.join(ROOT, clean)), `Missing precache asset on disk: ${u}`);
+    }
+}
+
+// 5. Itinerary key uniqueness (F-08) & calendar tie-merge union of exceptions/overrides (F-11)
+{
+    const { ctx } = loadSyncRuntime();
+    const { AthosCore: core } = ctx;
+
+    const mergedTrips = core.computePureSlotMerge('trips', {
+        currentTrip: {
+            arrival: '2026-10-01', departure: '2026-10-04',
+            placeIds: ['moni-01', 'moni-02'],
+            itinerary: [
+                { placeId: 'moni-01', date: '2026-10-01', label: 'Μεγίστη Λαύρα (Άφιξη)' }
+            ]
+        },
+        history: []
+    }, {
+        currentTrip: {
+            arrival: '2026-10-01', departure: '2026-10-04',
+            placeIds: ['moni-01', 'moni-02'],
+            itinerary: [
+                { placeId: 'moni-01', date: '2026-10-03', label: 'Μεγίστη Λαύρα (Επιστροφή)' }
+            ]
+        },
+        history: []
+    }, { localDirtySlots: ['trips'] });
+    assert.equal(mergedTrips.currentTrip.itinerary.length, 2, 'Two visits to same monastery on different dates must not overwrite each other');
+
+    const mergedCal = core.computePureSlotMerge('calendar', {
+        events: [{
+            id: 'ev-1', title: 'Remote Title', date: '2026-05-31', recurrence: 'monthly',
+            exceptions: ['2026-06-30'],
+            overrides: { '2026-07-31': { title: 'July Remote' } },
+            updatedRev: 2
+        }]
+    }, {
+        events: [{
+            id: 'ev-1', title: 'Local Title', date: '2026-05-31', recurrence: 'monthly',
+            exceptions: ['2026-08-31'],
+            overrides: { '2026-09-30': { title: 'Sept Local' } },
+            updatedRev: 2
+        }]
+    }, { localDirtySlots: ['calendar'] });
+    assert.equal(mergedCal.events.length, 1);
+    assert.ok(mergedCal.events[0].exceptions.includes('2026-06-30') && mergedCal.events[0].exceptions.includes('2026-08-31'), 'Tie-merge must union exceptions');
+    assert.equal(mergedCal.events[0].overrides['2026-07-31'].title, 'July Remote', 'Tie-merge must preserve remote override');
+    assert.equal(mergedCal.events[0].overrides['2026-09-30'].title, 'Sept Local', 'Tie-merge must preserve local override');
+}
+
+// 6. Calendar hard caps (F-09, F-10) & RFC 5545 ICS completeness (F-12)
+{
+    const { ctx, signInAs } = loadSyncRuntime({ withLive: true, withCalendar: true });
+    await signInAs('u-cal');
+    const { AthosPersonalCalendar: cal } = ctx;
+
+    const seed = [];
+    for (let i = 0; i < 150; i++) {
+        seed.push({ id: `seed-${i}`, title: `Event ${i}`, date: '2026-06-01', allDay: true, recurrence: 'none' });
+    }
+    assert.equal(cal.writeEvents(seed).ok, true);
+    const over150 = cal.saveEvent({ title: '151st Event', date: '2026-06-02', allDay: true });
+    assert.equal(over150.ok, false, 'Saving 151st calendar event must fail explicitly instead of silently evicting');
+    assert.equal(cal.readRawEvents().length, 150);
+
+    // Exceptions cap (40) & Overrides cap (20)
+    const series = {
+        id: 'series-cap',
+        title: 'Κανόνας 31ης / 29ης',
+        date: '2024-02-29',
+        recurrence: 'yearly',
+        allDay: false,
+        startTime: '22:00',
+        endTime: '02:00',
+        exceptions: Array.from({ length: 40 }, (_, i) => `20${30 + Math.floor(i / 10)}-02-28`),
+        overrides: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`${2040 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}-15`, { title: `Ov ${i}` }]))
+    };
+    series.exceptions = Array.from({ length: 40 }, (_, i) => `2026-${String(Math.floor(i / 28) + 1).padStart(2, '0')}-${String((i % 28) + 1).padStart(2, '0')}`);
+    assert.equal(cal.writeEvents([series]).ok, true);
+    const exFail = cal.deleteOccurrence('series-cap', '2026-04-10');
+    assert.equal(exFail.ok, false, '41st exception must be rejected explicitly');
+    const ovFail = cal.saveOccurrenceOverride('series-cap', '2027-02-28', { title: 'Ov 21' });
+    assert.equal(ovFail.ok, false, '21st override must be rejected explicitly');
+
+    // ICS export fidelity (F-12)
+    const ics = cal.buildIcsContent([
+        {
+            id: 'multi-timed',
+            title: 'Αγρυπνία',
+            date: '2026-11-20',
+            endDate: '2026-11-21',
+            allDay: false,
+            startTime: '21:00',
+            endTime: '04:00',
+            tz: 'Europe/Athens',
+            recurrence: 'none',
+            category: 'pilgrimage'
+        },
+        {
+            id: 'monthly-31',
+            title: 'Μηνιαία 31η',
+            date: '2026-01-31',
+            allDay: true,
+            recurrence: 'monthly',
+            exceptions: ['2026-02-28'],
+            overrides: { '2026-04-30': { title: 'Ειδική ημέρα', allDay: true } },
+            category: 'reminder'
+        },
+        {
+            id: 'leap-29',
+            title: '29 Φεβ',
+            date: '2024-02-29',
+            allDay: true,
+            recurrence: 'yearly',
+            category: 'anniversary'
+        }
+    ]);
+    assert.ok(ics.includes('DTEND;TZID=Europe/Athens:20261121T040000'), 'Multi-day timed event must use endDate in DTEND');
+    assert.ok(ics.includes('RRULE:FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1'), 'Monthly 31st rule must match end-of-month clamping');
+    assert.ok(ics.includes('RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1'), 'Yearly Feb 29 must match Feb 28 fallback rule');
+    assert.ok(ics.includes('RECURRENCE-ID;VALUE=DATE:20260430') && ics.includes('SUMMARY:Ειδική ημέρα'), 'Occurrence overrides must export via RECURRENCE-ID VEVENT');
+}
+
+// 7. Backup restore validation, atomic rollback & stale UID check (F-22, F-23, F-24)
+{
+    const { ctx, signInAs } = loadSyncRuntime({ withLive: true, withCalendar: true, withWorkspace: true });
+    await signInAs('u-bkp');
+    const { AthosAccount: acc, AthosBackup: backup } = ctx;
+    const ep = acc.getEpoch();
+
+    // Seed original follow list
+    acc.writeKey('athos-followed-monasteries-v1', ['moni-01'], 'follows');
+
+    // Invalid payload rejected cleanly (F-22)
+    assert.equal(backup.importPayload({ unrelated: true }, 'u-bkp', ep).ok, false);
+    assert.deepEqual(acc.readKey('athos-followed-monasteries-v1', []), ['moni-01']);
+
+    // Stale epoch rejected cleanly (F-24)
+    assert.equal(backup.importPayload({ followedMonasteries: ['moni-02'] }, 'u-bkp', ep + 99).ok, false);
+    assert.deepEqual(acc.readKey('athos-followed-monasteries-v1', []), ['moni-01']);
+
+    // Atomic rollback if a later write fails (F-23)
+    const origWrite = acc.writeKey;
+    acc.writeKey = (k, val, slot, sc) => {
+        if (k === 'athos-my-map-v1') return { ok: false, error: 'Simulated quota full' };
+        return origWrite(k, val, slot, sc);
+    };
+    const rbRes = backup.importPayload({
+        followedMonasteries: ['moni-05', 'moni-06'],
+        mapMarks: { visited: ['moni-05'], want: [] }
+    }, 'u-bkp', ep);
+    acc.writeKey = origWrite;
+    assert.equal(rbRes.ok, false);
+    assert.equal(rbRes.rolledBack, true, 'Write failure mid-backup must trigger atomic rollback');
+    assert.deepEqual(acc.readKey('athos-followed-monasteries-v1', []), ['moni-01'], 'Rollback must restore original monastery follows');
+}
+
+// 8. Scoped cross-tab storage event dispatch (F-32) & unified bookmark limit 100 (F-25)
+{
+    const { ctx, signInAs } = loadSyncRuntime({ withLive: true });
+    const { AthosLibrary: lib, dispatchEvent } = ctx;
+
+    const fired = [];
+    ctx.addEventListener('athos:calendar-updated', () => fired.push('calendar'));
+    ctx.addEventListener('athos:library-updated', () => fired.push('library'));
+    ctx.addEventListener('athos:follows-updated', () => fired.push('follows'));
+    ctx.addEventListener('athos:account-changed', () => fired.push('account'));
+
+    dispatchEvent({ type: 'storage', key: 'athos-u-abc:athos-personal-events-v1', newValue: '[]' });
+    assert.deepEqual(fired, ['calendar'], 'Cross-tab storage edit on calendar key must dispatch ONLY athos:calendar-updated');
+
+    await signInAs('u-bm');
+    for (let i = 0; i < 100; i++) {
+        const r = lib.save({ id: `bm-${i}`, title: `Title ${i}` });
+        assert.equal(r.ok, true);
+    }
+    const over100 = lib.save({ id: 'bm-over', title: '101st bookmark' });
+    assert.equal(over100.ok, false, 'Bookmark limit must enforce 100 matching Firestore rules');
+}
+
+// 9. Every SPA module with onMount registers cleanup hook (F-28)
+{
+    for (const file of [
+        'athos_analogion.js', 'athos_calendar.js', 'athos_companion.js', 'athos_growth.js',
+        'athos_guide.js', 'athos_hub.js', 'athos_live.js', 'athos_location.js',
+        'athos_parish_gospel.js', 'athos_workspace.js'
+    ]) {
+        const src = fs.readFileSync(path.join(ROOT, 'js', file), 'utf8');
+        assert.ok(src.includes('onUnmount'), `${file} must register an unmount cleanup handler`);
     }
 }
 
