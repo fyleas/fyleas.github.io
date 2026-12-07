@@ -85,10 +85,9 @@ KEYWORDS = (
 
 NAV_CATEGORIES = [
     ('Συντροφιά & Άγιον Όρος', [
-        ('Η Προσκυνηματική μας Συντροφιά', 'syntrofia/index.html'),
-        ('Το Περιβόλι της Παναγίας', 'agion-oros/index.html'),
-        ('Οδηγός Προσκυνητή', 'odigos/index.html'),
-        ('Συχνές Ερωτήσεις (FAQ)', 'odigos/erotiseis/index.html'),
+        ('Η Προσκυνηματική μας Συντροφιά', 'index.html#homeSectionA'),
+        ('Το Περιβόλι της Παναγίας', 'index.html#homeSectionB'),
+        ('Οδηγός Προσκυνητή', 'index.html#homeSectionC'),
     ]),
     ('Ιερές Μονές & Χάρτης', [
         ('Όλες οι Μονές & Σκήτες', 'mones/index.html'),
@@ -974,7 +973,7 @@ def build():
         ('Γ΄', 'Ιερές Μονές και Σκήτες', 'Πλήρης κατάλογος των 20 κυρίαρχων Μονών και των 6 Σκητών με τηλέφωνα και email.', 'mones/index.html', 'monasteries'),
         ('Δ΄', 'Πνευματικός Λόγος', '14 πνευματικές αναρτήσεις, αθωνικά αποφθέγματα και προσευχές.', 'pneumatikos-logos/index.html', 'posts'),
         ('Ε΄', 'Αγιορείτικο Οδοιπορικό', '577 τεκμήρια αρχείου (φωτογραφίες, αγιογραφίες & χάρτες), 14 βίντεο και προτεινόμενα κανάλια.', 'odoiporiko/index.html', 'spiritual'),
-        ('ΣΤ΄', 'Οδηγός Προσκυνητή', 'Διαμονητήριο, πρόσβαση, φιλοξενία και συχνές ερωτήσεις.', 'odigos/index.html', 'access'),
+        ('ΣΤ΄', 'Οδηγός Προσκυνητή', 'Διαμονητήριο, πρόσβαση, φιλοξενία και βασικοί κανόνες.', 'index.html#homeSectionC', 'access'),
         ('Ζ΄', 'Ψηφιακά βοηθήματα', 'Το Λαυριωτικό Εγκόλπιο για Android και λειτουργικοί σύνδεσμοι.', 'voithimata/index.html', 'apps'),
         ('Η΄', 'Βυζαντινή Υμνολογία', 'Ακρόαση του ψαλμού «Ἐξομολογεῖσθε τῷ Κυρίῳ».', 'ymnologia/index.html', 'ymnologia'),
         ('Θ΄', 'Εκκλησιαστικό Ημερολόγιο', 'Διπλό Παλαιό & Νέο μηνιαίο ημερολόγιο, νηστειολόγιο, αναγνώσματα και .ics.', 'imerologio/index.html', 'imerologio'),
@@ -1073,6 +1072,16 @@ def build():
             </article>
         </div>
     </section>'''
+
+    sec_b_prose_html = '''
+                <div class="editorial-prose">
+                    <p>Το Άγιον Όρος ή Αθωνική Πολιτεία είναι αυτοδιοίκητο τμήμα του Ελληνικού Κράτους στη χερσόνησο του Άθω, το οποίο υπάγεται πνευματικά στο Οικουμενικό Πατριαρχείο Κωνσταντινουπόλεως. Αποτελεί το κορυφαίο παγκόσμιο πνευματικό κέντρο του Ορθόδοξου μοναχισμού και είναι γνωστό στην εκκλησιαστική παράδοση ως «Περιβόλι της Παναγίας»</p>
+                    <h3 class="home-subheading">Βασικά Χαρακτηριστικά &amp; Θεσμικό Πλαίσιο</h3>
+                    <p><strong>Διοικητικό και Εκκλησιαστικό Καθεστώς.</strong> Η λειτουργία του κατοχυρώνεται από το άρθρο 105 του Συντάγματος της Ελλάδας και τον Καταστατικό Χάρτη του Αγίου Όρους (1924/1926). Πνευματικά ανήκει στη δικαιοδοσία του Οικουμενικού Πατριαρχείου, ενώ η εσωτερική διοίκηση ασκείται από τις 20 κυρίαρχες Ιερές Μονές μέσω της Ιεράς Κοινότητας και της Ιεράς Επιστασίας στις Καρυές. Το Ελληνικό Κράτος εκπροσωπείται από τον Πολιτικό Διοικητή (μέσω του Υπουργείου Εξωτερικών).</p>
+                    <p><strong>Μοναστική Οργάνωση.</strong> Αποτελείται από 20 Ιερές Μονές (Πατριαρχικές και Σταυροπηγιακές) και τα εξαρτήματά τους (12 Σκήτες, Κελλιά, Καλύβες, Καθίσματα και Ησυχαστήρια). Οι μοναχοί ακολουθούν την κοινοβιακή ή την ησυχαστική παράδοση, αφιερωμένοι στην αδιάλειπτη προσευχή, τη λατρεία και την άσκηση.</p>
+                    <p><strong>Το Άβατο και η Παράδοση.</strong> Βάσει της χιλιόχρονης μοναστικής τάξης και του Καταστατικού Χάρτη (άρθρο 186), ισχύει το άβατο, δηλαδή η απαγόρευση εισόδου στις γυναίκες, για τη διαφύλαξη της μοναστικής ησυχίας και της αφιέρωσης στην Υπεραγία Θεοτόκο.</p>
+                    <p><strong>Πνευματική και Πολιτιστική Κιβωτός.</strong> Με αδιάκοπη μοναστική παρουσία ήδη από τους πρώτους χριστιανικούς αιώνες (και θεσμική οργάνωση από τον 10ο αιώνα με τον Άγιο Αθανάσιο τον Αθωνίτη), το Άγιον Όρος διαφυλάσσει ανεκτίμητα ιερά λείψανα, θαυματουργές εικόνες, χειρόγραφα και βυζαντινά κειμήλια. Από το 1988 περιλαμβάνεται στα Μνημεία Παγκόσμιας Κληρονομιάς της UNESCO.</p>
+                </div>'''
 
     def home_inst_card_html(item, detail_route, inst_id=''):
         rank_html = f'<span class="monastery-rank">{esc(item["rank"])}</span>' if item.get('rank') else ''
@@ -1625,24 +1634,10 @@ def build():
     # 3. ΑΓΙΟΝ ΟΡΟΣ (agion-oros/index.html)
     agion_oros_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Β΄ · Ιστορία & Παράδοση', 'Το Περιβόλι της Παναγίας')}
-        <div class="content-grid">
-            <div class="content-text">
-                <p>Το Άγιον Όρος, γνωστό και ως <strong>«Περιβόλι της Παναγίας»</strong>, αποτελεί ένα μοναδικό κέντρο ορθόδοξου μοναχισμού από τον 9ο αιώνα μ.Χ. Βρίσκεται στο τρίτο (ανατολικό) σκέλος της χερσονήσου της <strong>Χαλκιδικής</strong>.</p>
-                <p>Το <strong>963 μ.Χ.</strong>, ο Άγιος Αθανάσιος ο Αθωνίτης ίδρυσε τη <strong>Μονή Μεγίστης Λαύρας</strong>, το πρώτο οργανωμένο μοναστήρι, με τη στήριξη του Βυζαντινού αυτοκράτορα Νικηφόρου Φωκά.</p>
-                <p>Η χερσόνησος εκτείνεται σε <strong>60 χιλιόμετρα</strong> μήκος με κορυφή που υψώνεται στα <strong>2.033 μέτρα</strong>. Είναι Μνημείο <strong>Παγκόσμιας Κληρονομιάς UNESCO</strong> από το 1988 και φιλοξενεί σήμερα περίπου <strong>2.000 μοναχούς</strong>.</p>
-            </div>
-            <aside class="info-card">
-                <h2>Χρονικό &amp; Στοιχεία</h2>
-                <ul class="chronicle-list">
-                    <li><span>Ίδρυση Μεγίστης Λαύρας</span><span class="chronicle-value">963 μ.Χ.</span></li>
-                    <li><span>Υψόμετρο Κορυφής Άθωνα</span><span class="chronicle-value">2.033 μ.</span></li>
-                    <li><span>Συνολική Έκταση</span><span class="chronicle-value">335,6 km²</span></li>
-                    <li><span>Κυρίαρχες Ιερές Μονές</span><span class="chronicle-value">20</span></li>
-                    <li><span>Μοναχοί Σήμερα</span><span class="chronicle-value">~2.000</span></li>
-                </ul>
-            </aside>
-        </div>
+        {page_intro('Β΄ · Ιστορία & Παράδοση', 'Στο Περιβόλι της Παναγίας')}
+        <article class="home-editorial-card">
+            {sec_b_prose_html}
+        </article>
         <div class="sim-box">
             <h2 class="section-title" style="font-size:1.35rem">Διαδραστική Κάτοψη Μοναστηριακών Χώρων (Ενδεικτική)</h2>
             <p class="live-note centered">Γενικό εκπαιδευτικό σχήμα αγιορείτικης Μονής (όχι κάτοψη συγκεκριμένου καθιδρύματος). Επιλέξτε χώρο για επεξήγηση.</p>
@@ -1974,34 +1969,33 @@ def build():
     </div></section>'''
     write_page(ym_route, 'Βυζαντινή Υμνολογία', 'Ακρόαση του ψαλμού «Ἐξομολογεῖσθε τῷ Κυρίῳ» (Ψαλμὸς ρλε΄).', ym_body, group=ym_route, include_player=True, extra_scripts=live_scripts(ym_route))
 
-    # 8. ΟΔΗΓΟΣ ΠΡΟΣΚΥΝΗΤΗ + ΣΥΧΝΕΣ ΕΡΩΤΗΣΕΙΣ
+    # 8. ΟΔΗΓΟΣ ΠΡΟΣΚΥΝΗΤΗ
     odigos_route = 'odigos/index.html'
-    erot_route = 'odigos/erotiseis/index.html'
     odigos_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('ΣΤ΄ · Προετοιμασία & Τυπικό', 'Οδηγός Προσκυνητή')}
-        <div class="content-grid">
-            <div class="content-text">
-                <p>Η πρόσβαση στο Άγιον Όρος επιτρέπεται <strong>μόνο σε άνδρες</strong>, σύμφωνα με το ιστορικό «Άβατον». Για την είσοδο απαιτείται ειδική άδεια, γνωστή ως <strong>«Διαμονητήριο»</strong>.</p>
-                <p>Οι επισκέπτες φτάνουν αποκλειστικά δια θαλάσσης, από το λιμάνι της <strong>Ουρανούπολης</strong> ή της <strong>Ιερισσού</strong>.</p>
-                <div class="hero-cta-row" style="justify-content:flex-start;margin-top:1.5rem">
-                    <a href="{esc(rel(odigos_route, erot_route))}" class="btn-ecclesiastical secondary">Συχνές Ερωτήσεις (FAQ)</a>
-                    <a href="{esc(rel(odigos_route, mones_route))}" class="btn-ecclesiastical secondary">Τηλέφωνα &amp; Email Μονών</a>
-                    <a href="{esc(rel(odigos_route, 'odoiporiko/xartes/index.html'))}" class="btn-ecclesiastical secondary">Χάρτες Αγίου Όρους</a>
-                </div>
-            </div>
-            <aside class="info-card">
-                <h2>Πρακτικές Πληροφορίες</h2>
-                <ul class="info-list">
-                    <li><span>· Απαιτείται Διαμονητήριο</span></li>
-                    <li><span>· Μόνο άνδρες επισκέπτες</span></li>
-                    <li><span>· Πρόσβαση μόνο δια θαλάσσης</span></li>
-                    <li><span>· Δωρεάν φιλοξενία στα μοναστήρια</span></li>
-                    <li><span>· Διάρκεια παραμονής: 3–4 ημέρες</span></li>
-                    <li><span>· Κατάλληλη ενδυμασία απαιτείται</span></li>
+        {page_intro('Γ΄ · Προετοιμασία & Τυπικό', 'Οδηγός Προσκυνητή')}
+        <article class="home-editorial-card">
+            <div class="editorial-prose">
+                <p>Για την πραγματοποίηση ενός προσκυνήματος στο Άγιον Όρος απαιτείται έγκαιρη οργάνωση, καθώς ισχύει αυστηρό τυπικό εισόδου και φιλοξενίας. Σύμφωνα με τις οδηγίες της Αγιορειτικής Εστίας και των Ιερών Μονών (όπως της Ιεράς Μονής Παντοκράτορος), τα βασικά βήματα είναι τα εξής:</p>
+                <ul class="home-guide-list">
+                    <li><strong>Έκδοση Διαμονητηρίου.</strong> Αποτελεί την υποχρεωτική άδεια εισόδου και παραμονής (διάρκειας 4 ημερών / 3 διανυκτερεύσεων) και αφορά αποκλειστικά άνδρες. Η κράτηση γίνεται τηλεφωνικά έως και 1 μήνα νωρίτερα στο Γραφείο Προσκυνητών Αγίου Όρους στη Θεσσαλονίκη (Εγνατία 109, Τ.Κ. 54635, email: <a href="mailto:info@agioritikiestia.gr">info@agioritikiestia.gr</a>, τηλέφωνο ημεδαπών: 2310 252575, αλλοδαπών: 2310 252578). Το κόστος ανέρχεται στα 25€ για Ορθοδόξους, 30€–35€ για αλλοδόξους, 10€–18€ για ειδικές κατηγορίες (μαθητές, φοιτητές, κληρωτούς) και δωρεάν για πολύτεκνους.</li>
+                    <li><strong>Κράτηση Φιλοξενίας.</strong> Αφού εξασφαλιστεί η ημερομηνία του Διαμονητηρίου, ο προσκυνητής οφείλει να επικοινωνήσει τηλεφωνικά με το Αρχονταρίκι της κάθε Ιεράς Μονής ή Σκήτης που επιθυμεί να επισκεφθεί, ώστε να δηλώσει την άφιξή του και να εξασφαλίσει διανυκτέρευση. Η φιλοξενία στα Μοναστήρια παρέχεται δωρεάν.</li>
+                    <li><strong>Προκράτηση Ακτοπλοϊκών Εισιτηρίων.</strong> Η πρόσβαση γίνεται αποκλειστικά διά θαλάσσης από την Ουρανούπολη (για τη δυτική πλευρά και τη Δάφνη) ή την Ιερισσό (για την ανατολική πλευρά). Απαιτείται έγκαιρη κράτηση θέσης στα πλοία (π.χ. μέσω της κοινοπραξίας Αγιορειτικές Γραμμές).</li>
+                    <li><strong>Παραλαβή Εγγράφων &amp; Είσοδος.</strong> Την ημέρα της εισόδου, ο προσκυνητής προσέρχεται τουλάχιστον μία ώρα νωρίτερα στο Γραφείο Προσκυνητών της Ουρανούπολης (ή στο λιμάνι της Ιερισσού, κατόπιν συνεννόησης) με την Αστυνομική του Ταυτότητα ή το Διαβατήριο, ώστε να παραλάβει το έντυπο Διαμονητήριο πριν την επιβίβαση.</li>
                 </ul>
-            </aside>
-        </div>
+                <h3 class="home-subheading">Βασικοί Κανόνες Συμπεριφοράς:</h3>
+                <ul class="home-guide-list">
+                    <li>Απαιτείται σεμνή και ευπρεπής ένδυση (υποχρεωτικά μακριά παντελόνια και μακρυμάνικα ρούχα· απαγορεύονται οι βερμούδες και τα κοντά παντελόνια).</li>
+                    <li>Απαγορεύονται αυστηρά οι βιντεοκάμερες, τα drones, το κάπνισμα στους μοναστηριακούς χώρους, καθώς και η φωτογράφηση εντός των Μονών χωρίς ειδική άδεια.</li>
+                </ul>
+                <h3 class="home-subheading">Χρήσιμες ιστοσελίδες</h3>
+                <ul class="home-useful-links">
+                    <li><a href="https://www.agioritikiestia.gr/" target="_blank" rel="noopener noreferrer">www.agioritikiestia.gr</a></li>
+                    <li><a href="https://www.agioreitikes-grammes.com/" target="_blank" rel="noopener noreferrer">www.agioreitikes-grammes.com</a></li>
+                    <li><a href="http://www.microathos.gr/" target="_blank" rel="noopener noreferrer">www.microathos.gr</a></li>
+                </ul>
+            </div>
+        </article>
         <div class="planner-card" id="pilgrimOfficeApp" style="margin-top:1.5rem">
             <h2 class="section-title" style="font-size:1.3rem">Ψηφιακό Γραφείο Προσκυνητή (Διαδραστική Προετοιμασία)</h2>
             <p class="live-note">Φόρτωση διαδραστικού οδηγού προετοιμασίας…</p>
@@ -2018,37 +2012,7 @@ def build():
             </div>
         </details>
     </div></section>'''
-    write_page(odigos_route, 'Οδηγός Προσκυνητή', 'Πρακτικές πληροφορίες για επίσκεψη στο Άγιον Όρος: Διαμονητήριο, Άβατον, πρόσβαση από Ουρανούπολη και Ιερισσό, φιλοξενία.', odigos_body, group=odigos_route, extra_scripts=f'<script defer src="{esc(rel(odigos_route, "js/athos_guide.js"))}"></script>')
-
-    faq_ld = {
-        '@context': 'https://schema.org',
-        '@graph': [
-            {
-                '@type': 'WebPage',
-                'url': canonical_url(erot_route),
-                'name': 'Συχνές Ερωτήσεις | Αγιορείτικο Προσκύνημα',
-                'inLanguage': 'el',
-                'breadcrumb': breadcrumb_ld(erot_route, 'Συχνές Ερωτήσεις', (odigos_route, 'Οδηγός Προσκυνητή')),
-            },
-            {
-                '@type': 'FAQPage',
-                'mainEntity': [
-                    {'@type': 'Question', 'name': q['q'], 'acceptedAnswer': {'@type': 'Answer', 'text': q['a']}}
-                    for q in DATA['faq']
-                ],
-            },
-        ],
-    }
-    faq_html = ''.join(f'<details><summary>{esc(q["q"])}</summary><p>{esc(q["a"])}</p></details>' for q in DATA['faq'])
-    write_page(
-        erot_route,
-        'Συχνές Ερωτήσεις',
-        'Συχνές ερωτήσεις για το Διαμονητήριο, την πρόσβαση και τη φιλοξενία στο Άγιον Όρος.',
-        f'<section class="page-section"><div class="wrap">{page_intro("Οδηγός Προσκυνητή", "Συχνές Ερωτήσεις")}<div class="faq-list">{faq_html}</div></div></section>',
-        group=odigos_route,
-        parent=(odigos_route, 'Οδηγός Προσκυνητή'),
-        extra_ld=faq_ld,
-    )
+    write_page(odigos_route, 'Οδηγός Προσκυνητή', 'Διαμονητήριο, κράτηση φιλοξενίας, ακτοπλοϊκά εισιτήρια, βασικοί κανόνες συμπεριφοράς και χρήσιμες ιστοσελίδες για το Άγιον Όρος.', odigos_body, group=odigos_route, extra_scripts=f'<script defer src="{esc(rel(odigos_route, "js/athos_guide.js"))}"></script>')
 
     # 9. ΨΗΦΙΑΚΑ ΒΟΗΘΗΜΑΤΑ (voithimata/index.html)
     app = DATA['app']
@@ -3058,7 +3022,7 @@ def build():
             </ul>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:1.25rem">
                 <a href="{esc(rel(en_guide_route, 'en/monasteries/index.html'))}" class="btn-ecclesiastical">20 Monasteries Directory</a>
-                <a href="{esc(rel(en_guide_route, 'odigos/index.html'))}" class="btn-ecclesiastical secondary">Greek Pilgrim Guide (Οδηγός Προσκυνητή)</a>
+                <a href="{esc(rel(en_guide_route, 'index.html#homeSectionC'))}" class="btn-ecclesiastical secondary">Greek Pilgrim Guide (Οδηγός Προσκυνητή)</a>
             </div>
         </div>
     </div></section>'''
@@ -4051,8 +4015,8 @@ Sitemap: https://fyleas.github.io/sitemap.xml
 - [Βυζαντινή & Αγιορείτικη Ώρα](https://fyleas.github.io/ora-athonos/) (Ανατολή, Δύση, Σύστημα Ιβήρων)
 - [Καιρός στο Άγιον Όρος](https://fyleas.github.io/kairos/) (Καρυές, Δάφνη, Κορυφή Άθωνα)
 - [Εκκλησιαστικά Νέα & Μεταδόσεις](https://fyleas.github.io/epikairotita/)
-- [Η Προσκυνηματική μας Συντροφιά](https://fyleas.github.io/syntrofia/)
-- [Το Περιβόλι της Παναγίας (Άγιον Όρος)](https://fyleas.github.io/agion-oros/)
+- [Η Προσκυνηματική μας Συντροφιά](https://fyleas.github.io/#homeSectionA)
+- [Το Περιβόλι της Παναγίας (Άγιον Όρος)](https://fyleas.github.io/#homeSectionB)
 - [Ιερές Μονές και Σκήτες](https://fyleas.github.io/mones/) (20 Κυρίαρχες Μονές + 6 Σκήτες + 26 σελίδες καθιδρυμάτων)
 - [Πνευματικός Λόγος](https://fyleas.github.io/pneumatikos-logos/) (Αποφθέγματα, Προσευχές, Αναρτήσεις)
 - [Αγιορείτικο Οδοιπορικό](https://fyleas.github.io/odoiporiko/)
@@ -4063,7 +4027,7 @@ Sitemap: https://fyleas.github.io/sitemap.xml
   - [Οπτικοακουστικό Αρχείο (14)](https://fyleas.github.io/odoiporiko/video/)
   - [Προτεινόμενα Κανάλια](https://fyleas.github.io/odoiporiko/kanalia/)
 - [Βυζαντινή Υμνολογία](https://fyleas.github.io/ymnologia/)
-- [Οδηγός Προσκυνητή](https://fyleas.github.io/odigos/) & [Συχνές Ερωτήσεις](https://fyleas.github.io/odigos/erotiseis/)
+- [Οδηγός Προσκυνητή](https://fyleas.github.io/#homeSectionC)
 - [Ψηφιακά Πνευματικά Βοηθήματα](https://fyleas.github.io/voithimata/)
 - [Αναζήτηση και Περιεχόμενα](https://fyleas.github.io/anazitisi/)
 - [Επικοινωνία](https://fyleas.github.io/epikoinonia/)

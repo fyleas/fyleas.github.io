@@ -1214,6 +1214,13 @@ function loadSyncRuntime(opts = {}) {
     }
     const hubJsTxt = fs.readFileSync(path.join(ROOT, 'js', 'athos_hub.js'), 'utf8');
     assert.ok(hubJsTxt.includes("host.classList.contains('hub-grid')"), 'initHomeNewsPreview must reuse #homeNewsPreview .hub-grid without nesting grids');
+    assert.ok(!fs.existsSync(path.join(ROOT, 'odigos', 'erotiseis', 'index.html')), 'FAQ page odigos/erotiseis/index.html must be removed');
+    assert.ok(!idxHtml.includes('erotiseis') && !/Συχνές Ερωτήσεις|FAQ/i.test(idxHtml), 'Menu and homepage must remove FAQ links completely');
+    assert.ok(idxHtml.includes('href="index.html#homeSectionA"') && idxHtml.includes('href="index.html#homeSectionB"') && idxHtml.includes('href="index.html#homeSectionC"'), 'Menu Fellowship, Athos & Pilgrim Guide items must target homepage new sections');
+    const odigosHtml = fs.readFileSync(path.join(ROOT, 'odigos', 'index.html'), 'utf8');
+    assert.ok(odigosHtml.includes('Για την πραγματοποίηση ενός προσκυνήματος') && !odigosHtml.includes('Τηλέφωνα &amp; Email Μονών') && !odigosHtml.includes('erotiseis'), 'odigos/index.html must replace old intro & bottom buttons with new guide text');
+    const agOrHtml = fs.readFileSync(path.join(ROOT, 'agion-oros', 'index.html'), 'utf8');
+    assert.ok(agOrHtml.includes('άρθρο 105') && !agOrHtml.includes('335,6 km²'), 'agion-oros/index.html must display the new institutional text instead of old summary');
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');
