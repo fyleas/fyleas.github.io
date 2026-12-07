@@ -967,20 +967,6 @@ def build():
         </div>
     </header>'''
 
-    home_hub = [
-        ('Α΄', 'Η Συντροφιά', 'Η ταυτότητα και ο σκοπός της προσκυνηματικής μας συντροφιάς.', 'syntrofia/index.html', 'about'),
-        ('Β΄', 'Το Περιβόλι της Παναγίας', 'Ιστορία, γεωγραφία και στατιστικά στοιχεία του Αγίου Όρους.', 'agion-oros/index.html', 'athos'),
-        ('Γ΄', 'Ιερές Μονές και Σκήτες', 'Πλήρης κατάλογος των 20 κυρίαρχων Μονών και των 6 Σκητών με τηλέφωνα και email.', 'mones/index.html', 'monasteries'),
-        ('Δ΄', 'Πνευματικός Λόγος', '14 πνευματικές αναρτήσεις, αθωνικά αποφθέγματα και προσευχές.', 'pneumatikos-logos/index.html', 'posts'),
-        ('Ε΄', 'Αγιορείτικο Οδοιπορικό', '577 τεκμήρια αρχείου (φωτογραφίες, αγιογραφίες & χάρτες), 14 βίντεο και προτεινόμενα κανάλια.', 'odoiporiko/index.html', 'spiritual'),
-        ('ΣΤ΄', 'Οδηγός Προσκυνητή', 'Διαμονητήριο, πρόσβαση, φιλοξενία και βασικοί κανόνες.', 'index.html#homeSectionC', 'access'),
-        ('Ζ΄', 'Ψηφιακά βοηθήματα', 'Το Λαυριωτικό Εγκόλπιο για Android και λειτουργικοί σύνδεσμοι.', 'voithimata/index.html', 'apps'),
-        ('Η΄', 'Βυζαντινή Υμνολογία', 'Ακρόαση του ψαλμού «Ἐξομολογεῖσθε τῷ Κυρίῳ».', 'ymnologia/index.html', 'ymnologia'),
-        ('Θ΄', 'Εκκλησιαστικό Ημερολόγιο', 'Διπλό Παλαιό & Νέο μηνιαίο ημερολόγιο, νηστειολόγιο, αναγνώσματα και .ics.', 'imerologio/index.html', 'imerologio'),
-        ('Ι΄', 'Εκκλησιαστική Επικαιρότητα', 'Καθημερινή ενημέρωση από επίσημες εκκλησιαστικές πηγές και ακρόαση.', 'epikairotita/index.html', 'epikairotita'),
-        ('ΙΑ΄', 'Ημερολόγιο, Ευαγγέλιο & Προσομοιώσεις', 'Πασχάλιο, Περικοπές, Ολόκληρο Ευαγγέλιο 1904, Κύκλος Έτους, Κάρτες & Προσομοιώσεις.', 'evangelio/index.html', 'evangelio'),
-    ]
-
     closing_quote = '''
     <section class="quote-section home-closing-quote">
         <div class="wrap">
@@ -1688,7 +1674,7 @@ def build():
     )
     pl_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Δ΄ · Πατερικός & Αθωνικός Λόγος', 'Πνευματικός Λόγος')}
+        {page_intro('ΣΤ΄ · Βίντεο & Πνευματικές Αναρτήσεις', 'Πνευματικός Λόγος')}
         {pl_cards}
         <div class="reading-layout">
             <div class="reading-focal">
@@ -1734,7 +1720,7 @@ def build():
     )
     mones_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Γ΄ · Ιερά Τάξις & Επικοινωνία', 'Ιερές Μονές και Σκήτες', 'Οι 20 κυρίαρχες Ιερές Μονές κατά Ιερά Τάξη και 6 κυριότερες Ιερές Σκήτες (από τις 12 του Αγίου Όρους).')}
+        {page_intro('Δ΄ · Ιερές Μονές & Σκήτες', 'Ιερές Μονές και Σκήτες', 'Οι 20 κυρίαρχες Ιερές Μονές κατά Ιερά Τάξη και 6 κυριότερες Ιερές Σκήτες (από τις 12 του Αγίου Όρους).')}
         <div class="hero-cta-row">
             <a href="{esc(rel(mones_route, 'mones/kyriarches/index.html'))}" class="btn-ecclesiastical secondary">20 Κυρίαρχες Μονές</a>
             <a href="{esc(rel(mones_route, 'mones/skites/index.html'))}" class="btn-ecclesiastical secondary">6 Κυριότερες Σκήτες</a>
@@ -1860,7 +1846,7 @@ def build():
         [('', t, d, slug) for _, t, slug, d in colls]
         + [
             ('', 'Οπτικοακουστικό Αρχείο', f'{len(YOUTUBE_VIDEOS) + len(EXISTING_LOCAL_VIDEOS) + len(NEW_LOCAL_VIDEOS)} βίντεο και συλλογές από το Άγιον Όρος.', 'odoiporiko/video/index.html'),
-            ('', 'Προτεινόμενα Κανάλια', 'Οικουμενικό Πατριαρχείο και Αγιορείτικες Συνταγές.', 'odoiporiko/kanalia/index.html'),
+            ('', 'Προτεινόμενα Κανάλια', 'Επίσημες εκκλησιαστικές πηγές & Αγιορείτικες Συνταγές.', 'index.html#homeSectionG'),
         ],
     )
     write_page(
@@ -1942,22 +1928,24 @@ def build():
 
     # odoiporiko/kanalia/
     k_route = 'odoiporiko/kanalia/index.html'
-    ch_cards = ''.join(
-        f'<article class="hub-card">'
-        f'<span class="hub-card-kicker">{esc(c["kind"])}</span>'
-        f'<h2><a href="{esc(c["url"])}" target="_blank" rel="noopener noreferrer">{esc(c["name"])}</a></h2>'
-        f'<p>Επίσημο προτεινόμενο κανάλι στο YouTube.</p>'
-        f'<a class="hub-card-link" href="{esc(c["url"])}" target="_blank" rel="noopener noreferrer">Άνοιγμα στο YouTube →</a>'
-        f'</article>'
-        for c in DATA['channels']
-    )
-    write_page(k_route, 'Προτεινόμενα Κανάλια', 'Προτεινόμενα YouTube κανάλια: Οικουμενικό Πατριαρχείο και Αγιορείτικες Συνταγές.', f'<section class="page-section"><div class="wrap">{page_intro("Αγιορείτικο Οδοιπορικό", "Προτεινόμενα Κανάλια")}<div class="hub-grid">{ch_cards}</div></div></section>', group=od_route, parent=(od_route, 'Αγιορείτικο Οδοιπορικό'))
+    ch_body = f'''<section class="page-section"><div class="wrap">
+        {page_intro('Ζ΄ · Εκκλησιαστικές Πηγές', 'Προτεινόμενα Κανάλια')}
+        <div class="hub-grid">
+            <article class="hub-card" data-card-info="sources"><span class="hub-card-kicker">Πατριαρχείο</span><h2><a href="https://ec-patr.org/" target="_blank" rel="noopener noreferrer">Οικουμενικό Πατριαρχείο</a></h2><p class="muted-sub">ec-patr.org</p></article>
+            <article class="hub-card" data-card-info="sources"><span class="hub-card-kicker">Αρχιεπισκοπή Ελλάδος</span><h2><a href="https://www.iaath.gr/" target="_blank" rel="noopener noreferrer">Αρχιεπισκοπή Αθηνών &amp; Εκκλησία της Ελλάδος</a></h2><p class="muted-sub"><a href="https://www.iaath.gr/" target="_blank" rel="noopener noreferrer">iaath.gr</a> · <a href="https://ecclesiagreece.gr/" target="_blank" rel="noopener noreferrer">ecclesiagreece.gr</a></p></article>
+            <article class="hub-card" data-card-info="sources"><span class="hub-card-kicker">Αγία Γραφή</span><h2><a href="https://apostoliki-diakonia.gr/holybible/" target="_blank" rel="noopener noreferrer">Αποστολική Διακονία — Παλαιά &amp; Καινή Διαθήκη</a></h2><p class="muted-sub">apostoliki-diakonia.gr/holybible</p></article>
+            <article class="hub-card" data-card-info="sources"><span class="hub-card-kicker">Πνευματικό Περιοδικό</span><h2><a href="https://www.pemptousia.gr/" target="_blank" rel="noopener noreferrer">Πεμπτουσία</a></h2><p class="muted-sub">pemptousia.gr</p></article>
+            <article class="hub-card" data-card-info="sources"><span class="hub-card-kicker">Ραδιοφωνικός Σταθμός</span><h2><a href="https://www.radiolydia.com/" target="_blank" rel="noopener noreferrer">Λυδία η Φιλιππησία (Ζωντανή Μετάδοση)</a></h2><p class="muted-sub">radiolydia.com</p></article>
+            <article class="hub-card"><span class="hub-card-kicker">Μοναστηριακή Τράπεζα</span><h2><a href="https://www.youtube.com/@agioritikessintages" target="_blank" rel="noopener noreferrer">Αγιορείτικες Συνταγές — π. Νικήτας</a></h2><p>Παραδοσιακή αγιορείτικη μαγειρική και νηστίσιμα εδέσματα (YouTube: agioritikessintages).</p><a class="hub-card-link" href="https://www.youtube.com/@agioritikessintages" target="_blank" rel="noopener noreferrer">Προβολή στο YouTube ↗</a></article>
+        </div>
+    </div></section>'''
+    write_page(k_route, 'Προτεινόμενα Κανάλια', 'Επίσημες εκκλησιαστικές πηγές, ραδιόφωνο, Αγία Γραφή και Αγιορείτικες Συνταγές.', ch_body, group=od_route, parent=(od_route, 'Αγιορείτικο Οδοιπορικό'))
 
     # 7. ΥΜΝΟΛΟΓΙΑ (ymnologia/index.html)
     ym_route = 'ymnologia/index.html'
     ym_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Η΄ · Ψαλμοί', 'Βυζαντινή Υμνολογία')}
+        {page_intro('Βυζαντινή Μουσική & Ψαλμοί', 'Βυζαντινή Υμνολογία')}
         <div class="reading-card">
             <h2>«Ἐξομολογεῖσθε τῷ Κυρίῳ»</h2>
             <p class="hero-psalm-ref">Ψαλμὸς ρλε΄ (135ος)</p>
@@ -2022,7 +2010,7 @@ def build():
         'Ψηφιακά Πνευματικά Βοηθήματα',
         'Λαυριωτικό Εγκόλπιο για Android — Ψηφιακά βοηθήματα προσευχής και ακολουθιών.',
         f'''<section class="page-section"><div class="wrap">
-            {page_intro('Ζ΄ · Λειτουργικά Βοηθήματα', 'Ψηφιακά Πνευματικά Βοηθήματα')}
+            {page_intro('Θ΄ · Ψηφιακά Βοηθήματα', 'Ψηφιακά Πνευματικά Βοηθήματα')}
             <div class="reading-card">
                 <h2>{esc(app['name'])}</h2>
                 <p style="margin:0.85rem 0 1.4rem;color:var(--color-text-muted)">{esc(app['desc'])}</p>
@@ -2054,7 +2042,7 @@ def build():
     cal_route = 'imerologio/index.html'
     cal_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Θ΄ · Διπλό Εκκλησιαστικό Ημερολόγιο', 'Μηνιαίο & Ημερήσιο Εορτολόγιο', 'Παλαιό Ιουλιανό (Αγιορείτικο) και Νέο Εκκλησιαστικό ημερολόγιο με σήμανση νηστειών.')}
+        {page_intro('ΙΑ΄ · Διπλό Εκκλησιαστικό Ημερολόγιο', 'Μηνιαίο & Ημερήσιο Εορτολόγιο', 'Παλαιό Ιουλιανό (Αγιορείτικο) και Νέο Εκκλησιαστικό ημερολόγιο με σήμανση νηστειών.')}
         {shared_date_bar_html(cal_route)}
         <div class="hero-cta-row cal-subnav-links" style="margin-bottom:1.1rem">
             <a data-context-sync href="{esc(rel(cal_route, 'imerologio/kyklos/index.html'))}" class="btn-ecclesiastical secondary">Εκκλησιαστικός Κύκλος Έτους</a>
@@ -2300,7 +2288,7 @@ def build():
     ora_route = 'ora-athonos/index.html'
     ora_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Ι΄ · Χρόνος στον Άθωνα', 'Βυζαντινή & Αγιορείτικη Ώρα', 'Αστρονομικός υπολογισμός ανατολής και δύσης στον Άθωνα (40,1583° Β, 24,3267° Α) σε πραγματικό χρόνο.')}
+        {page_intro('ΙΑ΄ · Χρόνος στον Άθωνα', 'Βυζαντινή & Αγιορείτικη Ώρα', 'Αστρονομικός υπολογισμός ανατολής και δύσης στον Άθωνα (40,1583° Β, 24,3267° Α) σε πραγματικό χρόνο.')}
         <p class="live-banner-sub" id="todayBanner"></p>
         <div class="cal-toolbar" style="justify-content:center;margin-bottom:0.85rem">
             <button type="button" class="btn-ecclesiastical" id="kioskToggleBtn">Λειτουργία Πλήρους Οθόνης (Αγιορείτικη Οθόνη / Tablet / Ενορία)</button>
