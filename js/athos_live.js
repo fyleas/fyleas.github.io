@@ -3885,11 +3885,14 @@
         if (qs('#monthGrid')) {
             initMonthlyCalendar();
         } else if (qs('#oldDayCard') && qs('#newDayCard')) {
-            const cardDate = qs('#dynamicFastingPeriods') ? AthosContext.getDate() : todayKey;
+            const isNistPage = Boolean(qs('.fast-legend') && !qs('#monthGrid'));
+            const cardDate = isNistPage ? AthosContext.getDate() : todayKey;
             loadDualDayCards(cardDate);
-            if (qs('#dynamicFastingPeriods') && !document.body.dataset.nisteiesCtxBound) {
+            if (isNistPage && !document.body.dataset.nisteiesCtxBound) {
                 document.body.dataset.nisteiesCtxBound = '1';
-                contextSubscribers.add((st) => { if (qs('#dynamicFastingPeriods')) loadDualDayCards(st.date); });
+                contextSubscribers.add((st) => {
+                    if (qs('#oldDayCard') && qs('#newDayCard') && qs('.fast-legend') && !qs('#monthGrid')) loadDualDayCards(st.date);
+                });
             }
         }
 

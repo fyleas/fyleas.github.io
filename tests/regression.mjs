@@ -1272,6 +1272,17 @@ function loadSyncRuntime(opts = {}) {
     assert.ok(!agnHtml.includes('readingPathsBox') && !agnHtml.includes('Εκκλησιαστικές Διαδρομές Μελέτης'), 'anagnostirio/index.html must remove Εκκλησιαστικές Διαδρομές Μελέτης');
     assert.ok(!fs.readFileSync(path.join(ROOT, 'js', 'athos_account.js'), 'utf8').includes('Η μελέτη μου'), 'Profile dropdown must omit Η μελέτη μου');
     assert.ok(!fs.readFileSync(path.join(ROOT, 'js', 'athos_workspace.js'), 'utf8').includes('homeStudyCard'), 'Workspace must omit homeStudyCard');
+    const nistHtml = fs.readFileSync(path.join(ROOT, 'imerologio', 'nisteies', 'index.html'), 'utf8');
+    assert.ok(
+        nistHtml.includes('id="oldDayCard"')
+        && nistHtml.includes('id="newDayCard"')
+        && nistHtml.includes('fast-legend')
+        && !nistHtml.includes('fastingRecipesBox')
+        && !nistHtml.includes('Προτεινόμενες Αγιορείτικες Συνταγές')
+        && !nistHtml.includes('dynamicFastingPeriods')
+        && !nistHtml.includes('Κύριες Περίοδοι Νηστείας'),
+        'imerologio/nisteies/index.html must omit fasting recipes, editorial note, and fasting periods box'
+    );
     const synHtml = fs.readFileSync(path.join(ROOT, 'synaxari', 'index.html'), 'utf8');
     assert.ok(
         !synHtml.includes('Πνευματικός Άτλαντας')
