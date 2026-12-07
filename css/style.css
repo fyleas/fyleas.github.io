@@ -3000,6 +3000,8 @@ html.pref-simple-mode .btn-ecclesiastical {
     display: flex;
     justify-content: center;
     margin: 0.85rem 0;
+    cursor: pointer;
+    touch-action: manipulation;
 }
 
 .qr-card-inner {

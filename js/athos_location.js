@@ -186,6 +186,7 @@
         const compassMovementNote = qs('#compassMovementNote');
         const compassManualRange = qs('#compassManualRange');
         const compassSensorBtn = qs('#compassSensorBtn');
+        const compassRoseEl = qs('.compass-rose');
         const compassPickMapBtn = qs('#compassPickMapBtn');
         const compassRotateMapBtn = qs('#compassRotateMapBtn');
         const compassResetNorthBtn = qs('#compassResetNorthBtn');
@@ -270,10 +271,13 @@
         let watchId = null;
         let wakeLockRef = null;
         let compassHandler = null;
+        let absOrientationSensor = null;
         let compassActive = false;
+        let compassListening = false;
         let compassRafId = null;
         let pendingCompassArgs = null;
         let currentHeading = 0;
+        let rawHeading = 0;
         let mapBearing = 0;
         let headingMode = 'manual'; // 'manual' | 'absolute' | 'magnetic' | 'relative'
         let sensorAccuracy = null;
@@ -1192,6 +1196,51 @@
             }
         }
 
+        function setSvgRotate(el, deg, cx, cy) {
+            if (!el) return;
+            const d = Math.round(deg * 10) / 10;
+            el.setAttribute('transform', `rotate(${d} ${cx} ${cy})`);
+        }
+
+        function tiltCompensatedHeadingDeg(alpha, beta, gamma, scrAngle) {
+            if (typeof alpha !== 'number' || !Number.isFinite(alpha)) return null;
+            let deg = 360 - alpha;
+            if (typeof beta === 'number' && Number.isFinite(beta) && typeof gamma === 'number' && Number.isFinite(gamma)) {
+                const d2r = Math.PI / 180;
+                const _x = beta * d2r;
+                const _y = gamma * d2r;
+                const _z = alpha * d2r;
+                const cX = Math.cos(_x), cY = Math.cos(_y), cZ = Math.cos(_z);
+                const sX = Math.sin(_x), sY = Math.sin(_y), sZ = Math.sin(_z);
+                const Zx = -cZ * sY - sZ * sX * cY;
+                const Zy = -sZ * sY + cZ * sX * cY;
+                const Yx = -sZ * cX;
+                const Yy = cZ * cX;
+                const zMag = Math.hypot(Zx, Zy);
+                const yMag = Math.hypot(Yx, Yy);
+                if (zMag >= yMag && zMag > 0.25) {
+                    deg = Math.atan2(Zx, Zy) * (180 / Math.PI);
+                } else if (yMag > 0.25) {
+                    deg = Math.atan2(Yx, Yy) * (180 / Math.PI);
+                }
+            }
+            return (((deg + (scrAngle || 0)) % 360) + 360) % 360;
+        }
+
+        function quaternionHeadingDeg(q) {
+            if (!q || q.length < 4) return null;
+            const [x, y, z, w] = q;
+            if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z) || !Number.isFinite(w)) return null;
+            const Yx = 2 * (x * y - w * z);
+            const Yy = 1 - 2 * (x * x + z * z);
+            const Zx = -2 * (x * z + w * y);
+            const Zy = -2 * (y * z - w * x);
+            const yMag = Math.hypot(Yx, Yy);
+            const zMag = Math.hypot(Zx, Zy);
+            const rad = (zMag >= yMag && zMag > 0.2) ? Math.atan2(Zx, Zy) : Math.atan2(Yx, Yy);
+            return ((rad * (180 / Math.PI)) % 360 + 360) % 360;
+        }
+
         function applyMapRotation(deg) {
             if (!mapRotator) return;
             // Temporarily hold North-up (0 deg) during interactive map-click picking OR when heading is relative (F-13/F-14)
@@ -1206,18 +1255,20 @@
 
         function updateCompass(deviceHeadingDeg, sensorRefMode) {
             if (typeof deviceHeadingDeg === 'number' && Number.isFinite(deviceHeadingDeg)) {
-                currentHeading = ((Math.round(deviceHeadingDeg) % 360) + 360) % 360;
+                rawHeading = ((deviceHeadingDeg % 360) + 360) % 360;
+                currentHeading = ((Math.round(rawHeading) % 360) + 360) % 360;
                 if (compassManualRange) compassManualRange.value = String(currentHeading);
             }
             const hDeg = currentHeading;
+            const dialDeg = typeof rawHeading === 'number' && Number.isFinite(rawHeading) ? rawHeading : hDeg;
             const isRelativeOnly = headingMode === 'relative';
             const dirFull = isRelativeOnly ? 'Σχετική γωνία' : fullDirectionLabel(hDeg);
             const headingStr = `${hDeg}° ${dirFull}`;
 
             if (compassDegreeBadge) compassDegreeBadge.textContent = headingStr;
             if (hudCompassHeading) hudCompassHeading.textContent = headingStr;
-            if (compassDialRing) compassDialRing.style.transform = isRelativeOnly ? '' : `rotate(${-hDeg}deg)`;
-            if (hudCompassRing) hudCompassRing.style.transform = isRelativeOnly ? '' : `rotate(${-hDeg}deg)`;
+            setSvgRotate(compassDialRing, -dialDeg, 60, 60);
+            setSvgRotate(hudCompassRing, -dialDeg, 50, 50);
 
             if (compassNorthType) {
                 compassNorthType.textContent = headingMode === 'absolute'
@@ -1225,16 +1276,19 @@
                     : headingMode === 'magnetic'
                         ? 'Μαγνητικός Βορράς'
                         : isRelativeOnly
-                            ? 'Σχετικός προσανατολισμός (όχι απόλυτος Βορράς)'
+                            ? 'Σχετικός προσανατολισμός (κίνηση συσκευής)'
                             : 'Χειροκίνητη προσομοίωση (Υπολογιστής)';
             }
 
             if (compassAccuracyNote) {
                 if (headingMode === 'manual') {
+                    const needsGesture = typeof window.DeviceOrientationEvent?.requestPermission === 'function';
                     const gpsAccTxt = Number.isFinite(activePos.accuracy) ? ` · GPS ±${Math.round(activePos.accuracy)} μ.` : '';
-                    compassAccuracyNote.textContent = `Χειροκίνητος έλεγχος${gpsAccTxt}`;
+                    compassAccuracyNote.textContent = needsGesture
+                        ? `Πατήστε την πυξίδα ή «Ενεργοποίηση Αισθητήρων»${gpsAccTxt}`
+                        : `Χειροκίνητος έλεγχος${gpsAccTxt}`;
                 } else if (isRelativeOnly) {
-                    compassAccuracyNote.textContent = 'Μόνο σχετική κλίση συσκευής — το βέλος κατεύθυνσης απενεργοποιήθηκε (δεν παρέχεται Βορράς)';
+                    compassAccuracyNote.textContent = 'Ακολουθεί την περιστροφή της συσκευής (χωρίς απόλυτο μαγνητικό Βορρά)';
                 } else if (typeof sensorAccuracy === 'number' && Number.isFinite(sensorAccuracy) && sensorAccuracy > 0) {
                     const calWarn = sensorAccuracy > 25 ? ' (συνιστάται βαθμονόμηση κίνησης «8»)' : ' (καλή βαθμονόμηση)';
                     compassAccuracyNote.textContent = `Αισθητήρας ±${Math.round(sensorAccuracy)}°${calWarn}`;
@@ -1249,12 +1303,8 @@
                     const spdTxt = Number.isFinite(gpsSpeedKmh) ? ` · ${gpsSpeedKmh.toFixed(1)} km/h` : '';
                     compassMovementNote.textContent = `${mvDeg}° ${fullDirectionLabel(mvDeg)}${spdTxt}`;
                     if (compassMoveArrow) {
-                        if (isRelativeOnly) {
-                            compassMoveArrow.hidden = true;
-                        } else {
-                            compassMoveArrow.hidden = false;
-                            compassMoveArrow.style.transform = `rotate(${Math.round((mvDeg - hDeg + 360) % 360)}deg)`;
-                        }
+                        compassMoveArrow.hidden = false;
+                        setSvgRotate(compassMoveArrow, (mvDeg - dialDeg + 360) % 360, 60, 60);
                     }
                 } else {
                     compassMovementNote.textContent = activePos.source === 'gps' ? 'Σταθερή θέση (κινηθείτε για ένδειξη πορείας)' : 'Αναμονή GPS';
@@ -1268,25 +1318,25 @@
             if (!target) return;
             const dist = haversineKm(activePos.lat, activePos.lon, target.lat, target.lon);
             const brg = bearingDeg(activePos.lat, activePos.lon, target.lat, target.lon);
-            const targetRelRot = (brg - hDeg + 360) % 360;
+            const targetRelRot = (brg - dialDeg + 360) % 360;
             if (compassNeedle) {
-                compassNeedle.hidden = isRelativeOnly;
-                if (!isRelativeOnly) compassNeedle.style.transform = `rotate(${Math.round(targetRelRot)}deg)`;
+                compassNeedle.hidden = false;
+                setSvgRotate(compassNeedle, targetRelRot, 60, 60);
             }
             if (hudCompassDestArrow) {
-                hudCompassDestArrow.hidden = isRelativeOnly;
-                if (!isRelativeOnly) hudCompassDestArrow.style.transform = `rotate(${Math.round(targetRelRot)}deg)`;
+                hudCompassDestArrow.hidden = false;
+                setSvgRotate(hudCompassDestArrow, targetRelRot, 50, 50);
             }
             if (hudCompassDest) {
                 hudCompassDest.textContent = isRelativeOnly
-                    ? `${target.name}: ${Math.round(brg)}° ${bearingLabel(brg)} (χωρίς αληθή Βορρά) · ${dist.toFixed(1)} χλμ`
+                    ? `${target.name}: ${Math.round(brg)}° ${bearingLabel(brg)} (σχετική) · ${dist.toFixed(1)} χλμ`
                     : `${target.name}: ${Math.round(brg)}° ${bearingLabel(brg)} · ${dist.toFixed(1)} χλμ`;
             }
             if (compassOut) {
                 const refSuffix = sensorRefMode === 'magnetic'
                     ? ' · Μαγνητικός αισθητήρας (προσεγγιστική)'
                     : isRelativeOnly
-                        ? ' · Σχετικός αισθητήρας χωρίς Βορρά (βέλος ανενεργό)'
+                        ? ' · Σχετικός αισθητήρας κίνησης (χωρίς μαγνητικό Βορρά)'
                         : '';
                 compassOut.textContent = `Προορισμός «${target.name}»: ${Math.round(brg)}° (${fullDirectionLabel(brg)}) · Ευθεία απόσταση ${dist.toFixed(1)} χλμ${refSuffix}. (Ενδεικτική κατεύθυνση — δεν αποτελεί μονοπάτι.)`;
             }
@@ -1322,6 +1372,7 @@
             mapCompassMiniCard.hidden = !willOpen;
             mapCompassToggleBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
             mapCompassToggleBtn.classList.toggle('is-active', willOpen);
+            if (willOpen && !compassActive) startCompassSensors({ auto: false });
             updateCompass();
         }, { signal: locAbort.signal });
 
@@ -1358,7 +1409,7 @@
         }, { signal: locAbort.signal });
 
         compassManualRange?.addEventListener('input', () => {
-            if (compassActive) stopCompass();
+            if (compassListening || compassActive) stopCompass();
             headingMode = 'manual';
             sensorAccuracy = null;
             updateCompass(Number(compassManualRange.value));
@@ -1492,11 +1543,16 @@
                 window.removeEventListener('deviceorientationabsolute', compassHandler);
                 compassHandler = null;
             }
+            if (absOrientationSensor) {
+                try { absOrientationSensor.stop(); } catch (e) {}
+                absOrientationSensor = null;
+            }
             if (compassRafId !== null) {
                 try { (window.cancelAnimationFrame || clearTimeout)(compassRafId); } catch (e) {}
                 compassRafId = null;
             }
             pendingCompassArgs = null;
+            compassListening = false;
             compassActive = false;
             if (compassSensorBtn) compassSensorBtn.textContent = 'Ενεργοποίηση Αισθητήρων';
         }
@@ -1548,21 +1604,25 @@
             removeSunsetBanner();
         }, { signal: locAbort.signal });
 
-        // Single Named Compass Listener Toggle (Android absolute, iOS webkitCompassHeading + permission, PC manual fallback)
-        compassSensorBtn?.addEventListener('click', async () => {
-            if (compassActive) {
-                stopCompass();
-                headingMode = 'manual';
-                updateCompass();
+        // Unified Mobile Compass Engine (Generic Sensor API, Android absolute/relative + tilt compensation, iOS webkitCompassHeading, PC manual fallback)
+        async function startCompassSensors({ auto = false } = {}) {
+            if (compassActive) return;
+            const hasDo = typeof window.DeviceOrientationEvent !== 'undefined';
+            const hasAbsApi = typeof window.AbsoluteOrientationSensor === 'function';
+            if (!hasDo && !hasAbsApi) {
+                if (!auto && compassAccuracyNote) compassAccuracyNote.textContent = 'Χωρίς αισθητήρα προσανατολισμού — χρησιμοποιήστε τον χειροκίνητο έλεγχο';
                 return;
             }
-            if (typeof window.DeviceOrientationEvent === 'undefined') {
-                if (compassAccuracyNote) compassAccuracyNote.textContent = 'Χωρίς αισθητήρα προσανατολισμού — χρησιμοποιήστε τον χειροκίνητο έλεγχο';
+            const needsIosPerm = hasDo && typeof window.DeviceOrientationEvent.requestPermission === 'function';
+            if (needsIosPerm && auto) {
+                if (compassAccuracyNote && headingMode === 'manual') {
+                    compassAccuracyNote.textContent = 'Πατήστε την πυξίδα ή «Ενεργοποίηση Αισθητήρων»';
+                }
                 return;
             }
             try {
-                if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-                    const perm = await DeviceOrientationEvent.requestPermission();
+                if (needsIosPerm) {
+                    const perm = await window.DeviceOrientationEvent.requestPermission();
                     if (locAbort.signal.aborted) return;
                     if (perm !== 'granted') {
                         if (compassAccuracyNote) compassAccuracyNote.textContent = 'Απορρίφθηκε η άδεια αισθητήρων';
@@ -1570,30 +1630,99 @@
                     }
                 }
                 if (locAbort.signal.aborted) return;
+                if (compassListening) {
+                    if (!auto && compassAccuracyNote) {
+                        compassAccuracyNote.textContent = 'Αναμονή σήματος αισθητήρα — κινήστε ή περιστρέψτε το κινητό';
+                    }
+                    return;
+                }
+
                 let gotAbsolute = false;
+                let gotGenericSensor = false;
+
+                function activateReading(h, refKind, acc) {
+                    if (locAbort.signal.aborted || h === null || !Number.isFinite(h)) return;
+                    compassActive = true;
+                    if (compassSensorBtn) compassSensorBtn.textContent = 'Διακοπή Αισθητήρων';
+                    headingMode = refKind;
+                    if (typeof acc === 'number' && Number.isFinite(acc)) sensorAccuracy = acc;
+                    else if (refKind !== 'magnetic') sensorAccuracy = null;
+                    scheduleCompassUpdate(h, refKind);
+                }
+
+                if (hasAbsApi) {
+                    try {
+                        const sensor = new window.AbsoluteOrientationSensor({ frequency: 30, referenceFrame: 'screen' });
+                        absOrientationSensor = sensor;
+                        sensor.addEventListener('reading', () => {
+                            if (locAbort.signal.aborted || absOrientationSensor !== sensor) return;
+                            const h = quaternionHeadingDeg(sensor.quaternion);
+                            if (h !== null && Number.isFinite(h)) {
+                                gotGenericSensor = true;
+                                gotAbsolute = true;
+                                activateReading(h, 'absolute', null);
+                            }
+                        });
+                        sensor.addEventListener('error', () => {
+                            if (absOrientationSensor === sensor) {
+                                try { sensor.stop(); } catch (e) {}
+                                absOrientationSensor = null;
+                            }
+                        });
+                        sensor.start();
+                    } catch (e) {
+                        absOrientationSensor = null;
+                    }
+                }
+
                 compassHandler = (ev) => {
+                    if (gotGenericSensor) return;
                     const hasWebkit = typeof ev.webkitCompassHeading === 'number' && Number.isFinite(ev.webkitCompassHeading);
                     const isAbs = ev.type === 'deviceorientationabsolute' || ev.absolute === true;
-                    if (isAbs) gotAbsolute = true;
-                    if (!hasWebkit && !isAbs && gotAbsolute) return;
                     const scrAngle = Number(window.screen?.orientation?.angle ?? window.orientation ?? 0) || 0;
                     const h = hasWebkit
-                        ? ev.webkitCompassHeading
-                        : (typeof ev.alpha === 'number' && Number.isFinite(ev.alpha) ? (((360 - ev.alpha) + scrAngle + 360) % 360) : null);
-                    if (h !== null && Number.isFinite(h)) {
-                        const refKind = isAbs ? 'absolute' : (hasWebkit ? 'magnetic' : 'relative');
-                        headingMode = refKind;
-                        sensorAccuracy = typeof ev.webkitCompassAccuracy === 'number' ? ev.webkitCompassAccuracy : null;
-                        scheduleCompassUpdate(h, refKind);
-                    }
+                        ? ((ev.webkitCompassHeading % 360) + 360) % 360
+                        : tiltCompensatedHeadingDeg(ev.alpha, ev.beta, ev.gamma, scrAngle);
+                    if (h === null || !Number.isFinite(h)) return;
+                    if (isAbs) gotAbsolute = true;
+                    else if (!hasWebkit && gotAbsolute) return;
+                    const refKind = isAbs ? 'absolute' : (hasWebkit ? 'magnetic' : 'relative');
+                    const acc = typeof ev.webkitCompassAccuracy === 'number' ? ev.webkitCompassAccuracy : null;
+                    activateReading(h, refKind, acc);
                 };
-                window.addEventListener('deviceorientationabsolute', compassHandler, { passive: true });
-                window.addEventListener('deviceorientation', compassHandler, { passive: true });
-                compassActive = true;
-                compassSensorBtn.textContent = 'Διακοπή Αισθητήρων';
+
+                if (hasDo) {
+                    window.addEventListener('deviceorientationabsolute', compassHandler, { passive: true });
+                    window.addEventListener('deviceorientation', compassHandler, { passive: true });
+                }
+                compassListening = true;
+                if (!auto) {
+                    compassActive = true;
+                    if (compassSensorBtn) compassSensorBtn.textContent = 'Διακοπή Αισθητήρων';
+                }
             } catch (e) {
-                if (!locAbort.signal.aborted && compassAccuracyNote) compassAccuracyNote.textContent = 'Αδυναμία πρόσβασης στους αισθητήρες (απαιτείται HTTPS)';
+                if (!auto && !locAbort.signal.aborted && compassAccuracyNote) {
+                    compassAccuracyNote.textContent = 'Αδυναμία πρόσβασης στους αισθητήρες (απαιτείται HTTPS)';
+                }
             }
+        }
+
+        compassSensorBtn?.addEventListener('click', () => {
+            if (compassActive) {
+                stopCompass();
+                headingMode = 'manual';
+                updateCompass();
+                return;
+            }
+            startCompassSensors({ auto: false });
+        }, { signal: locAbort.signal });
+
+        compassRoseEl?.addEventListener('click', () => {
+            if (!compassActive) startCompassSensors({ auto: false });
+        }, { signal: locAbort.signal });
+
+        mapCompassMiniCard?.addEventListener('click', () => {
+            if (!compassActive) startCompassSensors({ auto: false });
         }, { signal: locAbort.signal });
 
         // Bounded Overpass Orthodox Church Finder (Safe DOM, Favorites, AbortController)
@@ -2426,6 +2555,7 @@
         });
 
         updateLocationView(true);
+        startCompassSensors({ auto: true });
     }
 
     const ATHOS_CHRONO_ERAS = [
