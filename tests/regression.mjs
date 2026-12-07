@@ -1137,7 +1137,7 @@ function loadSyncRuntime(opts = {}) {
     }
     assert.ok(!moniHtml.includes('Ιερά Επιστασία'), 'moni-01 must not display source attribution outside piges/aporrito');
     const subLinks = [...idxHtml.matchAll(/class="nav-sublist"[\s\S]*?<\/ul>/g)].flatMap((m) => [...m[0].matchAll(/href="([^"]+)"/g)].map((x) => x[1]));
-    assert.ok(subLinks.length >= 25, 'Top menu must expose categorized subcategories');
+    assert.ok(subLinks.length >= 24, 'Top menu must expose categorized subcategories');
     assert.equal(new Set(subLinks).size, subLinks.length, 'Menu subcategories must not repeat across categories');
     assert.ok(!idxHtml.includes("{'name':") && idxHtml.includes('class="feast-cell-label"'), 'Feasts table must format feast dict entries cleanly with mobile labels');
     for (const [subName, subHtml] of [
@@ -1236,21 +1236,28 @@ function loadSyncRuntime(opts = {}) {
     const navHtml = navMatch[1];
     assert.ok(
         navHtml.includes('href="index.html#today-athos">Εορτολόγιο / Νηστείες')
-        && navHtml.includes('href="index.html#homeClocksSection">Βυζαντινή / Κοσμική Ώρα')
-        && navHtml.includes('href="index.html#homeWeatherForecastSection">Πρόγνωση Καιρού &amp; Θαλάσσια Πρόγνωση')
+        && navHtml.includes('href="ora-athonos/index.html">Βυζαντινή Ώρα &amp; Προσομοιωτής')
+        && navHtml.includes('href="kairos/index.html">Καιρός &amp; Θάλασσα Άθωνα')
         && !navHtml.includes('imerologio/')
         && !navHtml.includes('Διπλό Ημερολόγιο')
-        && !navHtml.includes('ora-athonos/')
-        && !navHtml.includes('kairos/')
+        && !navHtml.includes('Βυζαντινή / Κοσμική Ώρα')
+        && !navHtml.includes('Πρόγνωση Καιρού &amp; Θαλάσσια Πρόγνωση')
         && !navHtml.includes('analogio/')
         && !navHtml.includes('akolouthies/')
+        && !navHtml.includes('ymnologia/')
+        && !navHtml.includes('vivliothiki/')
+        && !navHtml.includes('anazitisi/')
         && !navHtml.includes('Ψηφιακό Αναλόγιο')
-        && !navHtml.includes('Ακολουθίες Σήμερα'),
-        'Top menu must remove imerologio/clocks/weather/analogio/akolouthies and link to homepage sections instead'
+        && !navHtml.includes('Ακολουθίες Σήμερα')
+        && !navHtml.includes('Βυζαντινή Υμνολογία')
+        && !navHtml.includes('Ψηφιακή Βιβλιοθήκη')
+        && !navHtml.includes('Ενιαία Αναζήτηση'),
+        'Top menu must keep restored clocks/weather items and remove ymnologia/vivliothiki/anazitisi menu entries'
     );
-    assert.ok(idxHtml.includes('id="homeClocksSection"') && idxHtml.includes('id="homeWeatherForecastSection"') && idxHtml.includes('id="today-athos"'), 'Homepage must define target section IDs for calendar, clocks, and weather');
+    assert.ok(idxHtml.includes('id="navSearchInput"') && fs.existsSync(path.join(ROOT, 'anazitisi', 'index.html')), 'Top search bar and search results page must remain intact');
     assert.ok(!fs.existsSync(path.join(ROOT, 'analogio', 'index.html')), 'analogio/index.html must be deleted');
     assert.ok(!fs.existsSync(path.join(ROOT, 'akolouthies', 'index.html')), 'akolouthies/index.html must be deleted');
+    assert.ok(!fs.existsSync(path.join(ROOT, 'vivliothiki', 'index.html')), 'vivliothiki/index.html must be deleted');
     const synHtml = fs.readFileSync(path.join(ROOT, 'synaxari', 'index.html'), 'utf8');
     assert.ok(
         !synHtml.includes('Πνευματικός Άτλαντας')

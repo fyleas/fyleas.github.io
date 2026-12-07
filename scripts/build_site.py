@@ -100,8 +100,8 @@ NAV_CATEGORIES = [
         ('Ιερά Κείμενα & Ευαγγέλιο', 'evangelio/index.html'),
     ]),
     ('Χρόνος, Καιρός & Ζωή', [
-        ('Βυζαντινή / Κοσμική Ώρα', 'index.html#homeClocksSection'),
-        ('Πρόγνωση Καιρού & Θαλάσσια Πρόγνωση', 'index.html#homeWeatherForecastSection'),
+        ('Βυζαντινή Ώρα & Προσομοιωτής', 'ora-athonos/index.html'),
+        ('Καιρός & Θάλασσα Άθωνα', 'kairos/index.html'),
         ('Κάρτες Εορτών & Ευχών', 'kartes/index.html'),
     ]),
     ('Οδοιπορικό & Αρχείο', [
@@ -111,12 +111,9 @@ NAV_CATEGORIES = [
         ('Χάρτες Αγίου Όρους', 'odoiporiko/xartes/index.html'),
         ('Οπτικοακουστικό Αρχείο (Βίντεο)', 'odoiporiko/video/index.html'),
         ('Πνευματικός Λόγος', 'pneumatikos-logos/index.html'),
-        ('Βυζαντινή Υμνολογία', 'ymnologia/index.html'),
-        ('Ψηφιακή Βιβλιοθήκη', 'vivliothiki/index.html'),
     ]),
     ('Επικαιρότητα & Πληροφορίες', [
         ('Εκκλησιαστική Επικαιρότητα (Ι΄)', 'epikairotita/index.html'),
-        ('Ενιαία Αναζήτηση', 'anazitisi/index.html'),
         ('Προτεινόμενα Κανάλια (Ζ΄)', 'index.html#homeSectionG'),
         ('Προτεινόμενες Εφαρμογές (Θ΄)', 'index.html#homeSectionI'),
         ('Κέντρο Αξιόπιστων Πηγών', 'piges/index.html'),
@@ -472,7 +469,7 @@ def mobile_bottom_nav(route, group, lang='el'):
             (tid == 'today' and route in ('index.html', 'en/index.html'))
             or (tid == 'imerologio' and (route.startswith('imerologio/') or route.startswith('synaxari/') or route == 'en/calendar/index.html'))
             or (tid == 'mones' and (route.startswith('mones/') or route.startswith('topothesia/') or route.startswith('odigos/') or route == 'en/monasteries/index.html'))
-            or (tid == 'anagnostirio' and (route.startswith('anagnostirio/') or route.startswith('vivliothiki/') or route.startswith('ymnologia/') or route.startswith('evangelio/') or route == 'en/pilgrim-guide/index.html'))
+            or (tid == 'anagnostirio' and (route.startswith('anagnostirio/') or route.startswith('ymnologia/') or route.startswith('evangelio/') or route == 'en/pilgrim-guide/index.html'))
             or (tid == 'proskynitari' and (route.startswith('proskynitari/') or group == 'proskynitari/index.html'))
         )
         curr_attr = ' aria-current="page"' if is_curr else ''
@@ -2670,80 +2667,6 @@ def build():
         extra_scripts=live_scripts(agn_route),
     )
 
-    viv_route = 'vivliothiki/index.html'
-    viv_body = f'''
-    <section class="page-section"><div class="wrap">
-        {page_intro('Ψηφιακή Βιβλιοθήκη', 'Ελληνικά & Διεθνή Αθωνικά Αρχεία, Χειρόγραφα & Βιβλιογραφία', 'Αξιόπιστοι ψηφιακοί κατάλογοι πολιτιστικής τεκμηρίωσης για το Άγιον Όρος και αναζήτηση δημοσιεύσεων.')}
-
-        <div class="bm-form" id="bibSearchBox" style="margin-bottom:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Ζωντανή Αναζήτηση Βιβλιογραφίας</h2>
-            <p class="live-note centered">Αναζήτηση βιβλιογραφικών αναφορών (τίτλος, συγγραφείς, έτος) — δεν συνιστά θεολογική έγκριση περιεχομένου.</p>
-            <div class="bm-form-row">
-                <input type="search" id="bibQuery" value="Άγιον Όρος" placeholder="Όρος αναζήτησης (π.χ. Άγιον Όρος, Μεγίστη Λαύρα, Βατοπέδι)...">
-                <button type="button" class="btn-ecclesiastical" id="bibSearchBtn">Αναζήτηση Βιβλιογραφίας</button>
-            </div>
-            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.65rem">
-                <button type="button" class="control-btn" data-bib-preset="Άγιον Όρος" data-bib-api="Mount Athos">Άγιον Όρος</button>
-                <button type="button" class="control-btn" data-bib-preset="Μεγίστη Λαύρα" data-bib-api="Great Lavra Athos">Μεγίστη Λαύρα</button>
-                <button type="button" class="control-btn" data-bib-preset="Βατοπέδι" data-bib-api="Vatopedi Athos">Βατοπέδι</button>
-                <button type="button" class="control-btn" data-bib-preset="Αθωνικά Χειρόγραφα" data-bib-api="Byzantine manuscripts Athos">Αθωνικά Χειρόγραφα</button>
-            </div>
-            <p class="live-note" id="bibStatus" role="status"></p>
-            <div class="hub-grid" id="bibResults" style="margin-top:0.75rem"></div>
-        </div>
-
-        <div class="hub-grid">
-            <article class="hub-card">
-                <span class="hub-card-kicker">Εθνικό Κέντρο Τεκμηρίωσης</span>
-                <h2><a href="https://www.searchculture.gr/aggregator/portal/thematicCollections/agio_oros?language=el" target="_blank" rel="noopener noreferrer">Η Αθέατη Πολιτεία</a></h2>
-                <p>Θεματική ψηφιακή έκθεση του ΕΚΤ με ιστορικές φωτογραφίες, σχέδια και χειρόγραφα του Αγίου Όρους.</p>
-                <a class="hub-card-link" href="https://www.searchculture.gr/aggregator/portal/thematicCollections/agio_oros?language=el" target="_blank" rel="noopener noreferrer">Επίσκεψη →</a>
-            </article>
-            <article class="hub-card">
-                <span class="hub-card-kicker">Εθνική Τεκμηρίωση</span>
-                <h2><a href="https://www.openarchives.gr/" target="_blank" rel="noopener noreferrer">Ανοικτά Ελληνικά Αρχεία</a></h2>
-                <p>Επιστημονικές δημοσιεύσεις, ιστορικές και αρχαιολογικές μελέτες για τον Άθωνα.</p>
-                <a class="hub-card-link" href="https://www.openarchives.gr/" target="_blank" rel="noopener noreferrer">Αναζήτηση →</a>
-            </article>
-            <article class="hub-card">
-                <span class="hub-card-kicker">Πανεπιστήμιο Πρίνστον</span>
-                <h2><a href="https://athoslegacy.project.princeton.edu/32-2/princeton-university-library/" target="_blank" rel="noopener noreferrer">Αθωνικό Αρχείο Πρίνστον</a></h2>
-                <p>Ιστορικό φωτογραφικό υλικό, χάρτες και αρχειακές συλλογές σχετικές με το Άγιον Όρος.</p>
-                <a class="hub-card-link" href="https://athoslegacy.project.princeton.edu/32-2/princeton-university-library/" target="_blank" rel="noopener noreferrer">Άνοιγμα →</a>
-            </article>
-            <article class="hub-card">
-                <span class="hub-card-kicker">Εθνική Βιβλιοθήκη</span>
-                <h2><a href="https://digitalcollections.nlg.gr/nlg-repo/dl/el/open-data.html" target="_blank" rel="noopener noreferrer">Εθνική Βιβλιοθήκη της Ελλάδος</a></h2>
-                <p>Ψηφιακές συλλογές χειρογράφων, παλαιών εντύπων και ανοιχτά δεδομένα.</p>
-                <a class="hub-card-link" href="https://digitalcollections.nlg.gr/nlg-repo/dl/el/open-data.html" target="_blank" rel="noopener noreferrer">Μετάβαση →</a>
-            </article>
-            <article class="hub-card">
-                <span class="hub-card-kicker">Βιβλιοθήκη του Κογκρέσου · Χειρόγραφα Άθωνα</span>
-                <h2><a href="https://www.loc.gov/collections/manuscripts-from-the-monasteries-of-mount-athos/" target="_blank" rel="noopener noreferrer">Επιλεγμένα Τεκμήρια Χειρογράφων</a></h2>
-                <p><a href="https://www.loc.gov/item/00271051499-ma/" target="_blank" rel="noopener noreferrer">Λαύρας Ω.141 (1328)</a> · <a href="https://www.loc.gov/item/00271050495-ma/" target="_blank" rel="noopener noreferrer">Ιβήρων 354</a> · <a href="https://www.loc.gov/item/00271052017-ma/" target="_blank" rel="noopener noreferrer">Βατοπαιδίου 600</a> · <a href="https://www.loc.gov/item/00271051360-ma/" target="_blank" rel="noopener noreferrer">Λαύρας Γ.72</a>.</p>
-            </article>
-            <article class="hub-card">
-                <span class="hub-card-kicker">Εκδηλώσεις · Αγιορειτική Εστία</span>
-                <h2><a href="https://www.agioritikiestia.gr/el/9ergastirio" target="_blank" rel="noopener noreferrer">9ο Διεθνές Επιστημονικό Εργαστήριο</a></h2>
-                <p>4–6 Δεκεμβρίου 2026, Μουσείο Βυζαντινού Πολιτισμού Θεσσαλονίκης. (<a href="https://www.agioritikiestia.gr/el/nea" target="_blank" rel="noopener noreferrer">Όλα τα νέα →</a>)</p>
-            </article>
-            <article class="hub-card">
-                <span class="hub-card-kicker">Τοπικό Αρχείο μας</span>
-                <h2><a href="{esc(rel(viv_route, 'perihgiseis/index.html'))}">Κιβωτός &amp; 577 Τεκμήρια Αρχείου (Φωτογραφίες, Αγιογραφίες &amp; Χάρτες)</a></h2>
-                <p>Σύνδεση με τις ψηφιακές περιηγήσεις της Ιεράς Κοινότητας και το οδοιπορικό της συντροφιάς μας.</p>
-                <a class="hub-card-link" href="{esc(rel(viv_route, 'odoiporiko/index.html'))}">Εξερεύνηση →</a>
-            </article>
-        </div>
-    </div></section>'''
-    write_page(
-        viv_route,
-        'Ψηφιακή Βιβλιοθήκη & Πολιτιστικά Αρχεία',
-        'Σύνδεση με SearchCulture Η Αθέατη Πολιτεία, Βιβλιοθήκη του Κογκρέσου (χειρόγραφα Άθωνα), Ανοικτά Ελληνικά Αρχεία, Πρίνστον και Εθνική Βιβλιοθήκη της Ελλάδος.',
-        viv_body,
-        group=viv_route,
-        extra_scripts=live_scripts(viv_route),
-    )
-
     pig_route = 'piges/index.html'
     pig_body = f'''
     <section class="page-section"><div class="wrap">
@@ -3661,8 +3584,8 @@ Sitemap: https://fyleas.github.io/sitemap.xml
 - [Αρχική](https://fyleas.github.io/) (με ζωντανό ρολόι βυζαντινής ώρας, διπλό ημερολόγιο Παλαιό/Νέο, αντίστροφη μέτρηση εορτών & καιρό Άθωνα)
 - [Εκκλησιαστικό Ημερολόγιο](https://fyleas.github.io/imerologio/) ([Κύκλος Έτους](https://fyleas.github.io/imerologio/kyklos/), [Νηστειολόγιο](https://fyleas.github.io/imerologio/nisteies/), [Αναγνώσματα](https://fyleas.github.io/imerologio/anagnosmata/), [Μεγάλες Εορτές](https://fyleas.github.io/imerologio/eortes/))
 - [Συναξάρι & Ελληνικό Αγιολόγιο](https://fyleas.github.io/synaxari/)
-- [Προσωπικό Αναγνωστήριο](https://fyleas.github.io/anagnostirio/) & [Ψηφιακή Βιβλιοθήκη](https://fyleas.github.io/vivliothiki/)
-- [Ψηφιακή Κιβωτός & Εικονικές Περιηγήσεις](https://fyleas.github.io/perihgiseis/) & [Ψηφιακή Βιβλιοθήκη](https://fyleas.github.io/vivliothiki/)
+- [Προσωπικό Αναγνωστήριο](https://fyleas.github.io/anagnostirio/)
+- [Ψηφιακή Κιβωτός & Εικονικές Περιηγήσεις](https://fyleas.github.io/perihgiseis/)
 - [Κέντρο Αξιοπιστίας Πηγών](https://fyleas.github.io/piges/)
 - [Βυζαντινή & Αγιορείτικη Ώρα](https://fyleas.github.io/ora-athonos/) (Ανατολή, Δύση, Σύστημα Ιβήρων)
 - [Καιρός στο Άγιον Όρος](https://fyleas.github.io/kairos/) (Καρυές, Δάφνη, Κορυφή Άθωνα)
