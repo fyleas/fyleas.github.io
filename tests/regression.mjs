@@ -1157,6 +1157,20 @@ function loadSyncRuntime(opts = {}) {
         assert.ok(!wspJs.includes(badWsp), `athos_workspace.js must not contain ${badWsp}`);
     }
     assert.ok(!wspHtml.includes('data-daily-queue'), 'proskynitari/index.html must not expose 5/10/15-min queue selector');
+    assert.ok(!fs.existsSync(path.join(ROOT, 'syntages', 'index.html')), 'syntages/index.html must be removed');
+    assert.ok(!idxHtml.includes('syntages/index.html') && !idxHtml.includes('secHLocalBtn'), 'Section H must not contain recipes & fasting button/link');
+    const secDHtml = idxHtml.slice(idxHtml.indexOf('id="homeSectionD"'), idxHtml.indexOf('id="homeSectionE"'));
+    assert.ok(secDHtml.indexOf('feasts-table') < secDHtml.indexOf('tilefonikos-katalogos') && secDHtml.indexOf('tilefonikos-katalogos') < secDHtml.indexOf('topothesia/index.html'), 'Phone directory must sit directly below feasts table');
+    assert.ok(idxHtml.includes('class="choice-sources-btn"') && idxHtml.includes('(πηγές)'), 'Cards must hide info behind (πηγές) toggle');
+    assert.ok(evgHtml.includes('id="sacredTextsSection"') && evgHtml.includes('Ιερά Κείμενα και Ακολουθίες') && !evgHtml.includes('onlinechapel.goarch.org'), 'Evangelio must provide offline Sacred Texts & Services without external links');
+    const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'texts', 'catalog.json'), 'utf8'));
+    assert.equal(catalog.nt.length, 27, 'NT catalog must include all 27 books');
+    assert.ok(catalog.ot.length >= 45, 'OT catalog must include Septuagint books');
+    assert.ok(catalog.psalter.count >= 150, 'Psalter catalog must include all 150 psalms');
+    const akathist = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'texts', 'akathist.json'), 'utf8'));
+    const oikoiCount = (akathist.staseis || []).reduce((sum, s) => sum + ((s.items || []).length), 0);
+    assert.equal(oikoiCount, 24, 'Akathist hymn must include all 24 alphabetic Oikoi');
+    assert.ok(!fs.readFileSync(path.join(ROOT, 'js', 'athos_live.js'), 'utf8').includes(" : ' (Π.Η.)'"), 'Byzantine date must omit (Π.Η.) suffix');
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');

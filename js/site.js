@@ -4,6 +4,17 @@
     const root = document.documentElement;
     const qs = (sel) => document.querySelector(sel);
 
+    // ===== Global (πηγές) info toggle below choices =====
+    document.addEventListener('click', (e) => {
+        const srcBtn = e.target.closest('.choice-sources-btn');
+        if (!srcBtn) return;
+        const body = srcBtn.nextElementSibling;
+        if (!body || !body.classList.contains('choice-info-body')) return;
+        const willOpen = body.hidden;
+        body.hidden = !willOpen;
+        srcBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+
     // ===== 1. Persistent Navigation Link Bar =====
     const navLinks = qs('#navLinks');
     if (navLinks) navLinks.hidden = false;

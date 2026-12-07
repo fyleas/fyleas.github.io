@@ -1232,9 +1232,9 @@
                     intents.push({
                         id: `int-rec-${r.id}`,
                         title: `${r.title} — Μοναστηριακή Κουζίνα`,
-                        desc: `${r.desc} · Άνοιγμα στον σχεδιαστή γευμάτων & έλεγχο σημερινής νηστείας.`,
-                        url: `syntages/index.html#${r.id}`,
-                        cat: 'Άμεση Απάντηση · Νηστίσιμες Συνταγές'
+                        desc: `${r.desc} · Στοιχεία νηστείας ημέρας.`,
+                        url: 'imerologio/nisteies/index.html',
+                        cat: 'Άμεση Απάντηση · Νηστειολόγιο'
                     });
                 });
             }
@@ -2191,7 +2191,15 @@
                 a.textContent = it.title;
                 h3.append(a);
                 card.append(h3);
-                if (it.excerpt) card.append(createEl('p', '', it.excerpt));
+                if (it.excerpt) {
+                    const srcBtn = createEl('button', 'choice-sources-btn', '(πηγές)');
+                    srcBtn.type = 'button';
+                    srcBtn.setAttribute('aria-expanded', 'false');
+                    const infoBody = createEl('div', 'choice-info-body');
+                    infoBody.hidden = true;
+                    infoBody.append(createEl('p', '', it.excerpt));
+                    card.append(srcBtn, infoBody);
+                }
                 grid.append(card);
             });
             host.append(grid);

@@ -715,9 +715,7 @@
         const PASSAGES = {
             john1: {
                 ref: 'Κατὰ Ἰωάννην Α΄, 1, 3α — Επιλεγμένο απόσπασμα Προλόγου (Πατριαρχικό Κείμενο 1904)',
-                scopeNote: 'Εύρος διαδραστικής ανάλυσης: στίχος 1 και στίχος 3α (δεν περιλαμβάνονται ο στ. 2 και οι στ. 3β–5).',
-                fullUrl: 'https://onlinechapel.goarch.org/biblegreek/',
-                fullLabel: 'Πλήρες Α΄ Κεφάλαιο (GOARCH / Πατριαρχικό Κείμενο 1904) ↗',
+                scopeNote: 'Εύρος διαδραστικής ανάλυσης: στίχος 1 και στίχος 3α (για ολόκληρο το κείμενο επιλέξτε το Ιερό Ευαγγέλιο ή την ενότητα «Ιερά Κείμενα και Ακολουθίες» παρακάτω).',
                 tokens: [
                     { w: 'Ἐν', l: 'ἐν', p: 'Πρόθεση', g: '+ Δοτική · δηλώνει κατάσταση / σφαίρα', m: 'Μέσα σε, εντός (χωρίς χρονική έναρξη· προαιώνια συνύπαρξη)', refs: 'Γεν. Α΄,1 · Πρβλ. Ιω. ΙΖ΄,5' },
                     { w: 'ἀρχῇ', l: 'ἀρχή, -ῆς (ἡ)', p: 'Ουσιαστικό θηλυκό', g: 'Δοτική ενικού', m: 'Πηγή, αρχή κάθε κτίσεως, προαιώνια ύπαρξη προ του χρόνου', refs: 'Γεν. Α΄,1 · Α΄ Ιω. Α΄,1' },
@@ -744,9 +742,7 @@
             },
             beatitudes: {
                 ref: 'Κατὰ Ματθαῖον Ε΄, 3–4 — Πρώτοι δύο Μακαρισμοί (Πατριαρχικό Κείμενο 1904)',
-                scopeNote: 'Εύρος διαδραστικής ανάλυσης: στίχοι 3–4 (πρώτοι δύο Μακαρισμοί· δεν περιλαμβάνονται οι στ. 5–6).',
-                fullUrl: 'https://onlinechapel.goarch.org/biblegreek/',
-                fullLabel: 'Πλήρες Ε΄ Κεφάλαιο (GOARCH / Πατριαρχικό Κείμενο 1904) ↗',
+                scopeNote: 'Εύρος διαδραστικής ανάλυσης: στίχοι 3–4 (για ολόκληρο το κεφάλαιο επιλέξτε «Κατὰ Ματθαῖον» παραπάνω ή την Καινή Διαθήκη παρακάτω).',
                 tokens: [
                     { w: 'Μακάριοι', l: 'μακάριος, -α, -ον', p: 'Επίθετο', g: 'Ονομαστική πληθυντικού αρσενικού', m: 'Ευλογημένοι, αληθινά ευτυχείς εν Θεώ', refs: 'Ψαλμ. Α΄,1 · Λουκ. ΣΤ΄,20' },
                     { w: 'οἱ', l: 'ὁ, ἡ, τό', p: 'Άρθρο', g: 'Ονομαστική πληθ. αρσ.', m: 'Εκείνοι που', refs: 'Ματθ. Ε΄,3' },
@@ -771,8 +767,6 @@
             john3: {
                 ref: 'Κατὰ Ἰωάννην Γ΄, 16–17 (Πατριαρχικό Κείμενο 1904)',
                 scopeNote: 'Εύρος διαδραστικής ανάλυσης: στίχοι 16–17 (διάλογος Κυρίου και Νικοδήμου).',
-                fullUrl: 'https://onlinechapel.goarch.org/biblegreek/',
-                fullLabel: 'Πλήρες Γ΄ Κεφάλαιο (GOARCH / Πατριαρχικό Κείμενο 1904) ↗',
                 tokens: [
                     { w: 'Οὕτω', l: 'οὕτως', p: 'Επίρρημα τροπικό', g: 'Τροπικό επίρρημα', m: 'Τόσο πολύ, κατά τέτοιον τρόπο', refs: 'Ιω. Γ΄,16' },
                     { w: 'γὰρ', l: 'γάρ', p: 'Σύνδεσμος αιτιολογικός', g: 'Επεξηγηματικός/αιτιολογικός', m: 'Διότι, πράγματι', refs: 'Ιω. Γ΄,16' },
@@ -1209,13 +1203,11 @@
             if (scopeEl) {
                 scopeEl.replaceChildren();
                 scopeEl.append(document.createTextNode(`${data.scopeNote} `));
-                const fullLink = createEl('a', '', data.fullLabel || 'Πλήρες Πατριαρχικό Κείμενο 1904 (GOARCH) ↗');
-                fullLink.href = data.fullUrl || 'https://onlinechapel.goarch.org/biblegreek/';
-                fullLink.target = '_blank';
-                fullLink.rel = 'noopener noreferrer';
+                const sacredLink = createEl('a', '', 'Ιερά Κείμενα & Ακολουθίες');
+                sacredLink.href = '#sacredTextsSection';
                 const dailyLink = createEl('a', '', 'Ημερήσια Αναγνώσματα');
                 dailyLink.href = relToRoot('imerologio/anagnosmata/index.html');
-                scopeEl.append(fullLink, ' · ', dailyLink);
+                scopeEl.append(sacredLink, ' · ', dailyLink);
             }
             textBox.replaceChildren();
             const savedVocab = readVocab();
@@ -1312,10 +1304,297 @@
                 }
             }
         }
-        passageSel?.addEventListener('change', () => { qUnmatched = false; activeTok = null; renderPassage(); });
+        passageSel?.addEventListener('change', () => {
+            const v = passageSel.value || '';
+            if (v.startsWith('sacred:')) {
+                const cat = v.split(':')[1] || 'nt';
+                const sec = qs('#sacredTextsSection');
+                const tabBtn = qs(`[data-sacred-cat="${cat}"]`);
+                if (tabBtn) tabBtn.click();
+                if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                return;
+            }
+            qUnmatched = false;
+            activeTok = null;
+            renderPassage();
+        });
         window.addEventListener('athos:account-changed', renderVocab, { signal });
         renderPassage();
         renderVocab();
+    }
+
+    // ===== 2b. Sacred Texts & Liturgical Hymns (NT, OT LXX, Psalter, Akathist) =====
+    function initSacredTextsSection(signal) {
+        const host = qs('#sacredTextsSection');
+        if (!host) return;
+
+        const bookSel = qs('#sacredBookSel');
+        const chapSel = qs('#sacredChapSel');
+        const prevBtn = qs('#sacredPrevChap');
+        const nextBtn = qs('#sacredNextChap');
+        const outEl = qs('#sacredTextOutput');
+        const titleEl = qs('#sacredReaderTitle');
+        const catTabs = Array.from(host.querySelectorAll('[data-sacred-cat]'));
+        const viewBtns = Array.from(host.querySelectorAll('[data-sacred-view]'));
+        if (!bookSel || !outEl) return;
+
+        const cache = new Map();
+        let catalog = null;
+        let activeCat = 'nt';
+        let viewMode = 'both'; // 'both' | 'orig' | 'trans'
+
+        async function fetchJson(relPath) {
+            if (cache.has(relPath)) return cache.get(relPath);
+            const res = await fetch(relToRoot(relPath));
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            cache.set(relPath, data);
+            return data;
+        }
+
+        function setViewButtons() {
+            viewBtns.forEach((b) => {
+                const act = b.dataset.sacredView === viewMode;
+                b.classList.toggle('is-active', act);
+                b.setAttribute('aria-pressed', String(act));
+            });
+        }
+
+        function setCatTabs() {
+            catTabs.forEach((b) => {
+                const act = b.dataset.sacredCat === activeCat;
+                b.classList.toggle('is-active', act);
+                b.setAttribute('aria-selected', String(act));
+            });
+        }
+
+        function updateChapNavVisibility(showChap) {
+            if (chapSel) chapSel.hidden = !showChap;
+            if (prevBtn) prevBtn.hidden = !showChap;
+            if (nextBtn) nextBtn.hidden = !showChap;
+        }
+
+        async function renderSelection() {
+            if (!catalog) return;
+            if (activeCat === 'akathist') {
+                updateChapNavVisibility(false);
+                qs('#sacredViewModeBar')?.setAttribute('hidden', '');
+                outEl.textContent = 'Φόρτωση Χαιρετισμών της Θεοτόκου…';
+                try {
+                    const ak = await fetchJson('data/texts/akathist.json');
+                    const picked = bookSel.value || 'all';
+                    if (titleEl) {
+                        const optLbl = bookSel.options[bookSel.selectedIndex]?.textContent || ak.title;
+                        titleEl.textContent = `Χαιρετισμοί της Θεοτόκου — ${optLbl}`;
+                    }
+                    outEl.replaceChildren();
+                    const noteP = createEl('p', 'live-note', ak.note || '');
+                    outEl.append(noteP);
+                    (ak.staseis || []).forEach((st) => {
+                        if (picked !== 'all' && st.id !== picked) return;
+                        const secHead = createEl('h4', 'sacred-subhead', st.title);
+                        outEl.append(secHead);
+                        if (st.text) {
+                            const card = createEl('div', 'sacred-oikos-card');
+                            st.text.split('\n').forEach((ln) => {
+                                card.append(createEl('p', 'sacred-oikos-line', ln));
+                            });
+                            outEl.append(card);
+                        }
+                        (st.items || []).forEach((item) => {
+                            const card = createEl('div', 'sacred-oikos-card');
+                            card.append(createEl('span', 'hub-card-kicker', `Οίκος ${item.letter}΄`));
+                            String(item.text || '').split('\n').forEach((ln) => {
+                                const trimmed = ln.trim();
+                                if (!trimmed) return;
+                                const isRefrain = /^Χαῖρε,\s*Νύμφη|^Ἀλληλού/i.test(trimmed);
+                                card.append(createEl('p', isRefrain ? 'sacred-oikos-refrain' : 'sacred-oikos-line', trimmed));
+                            });
+                            outEl.append(card);
+                        });
+                    });
+                } catch (e) {
+                    outEl.textContent = 'Αδυναμία φόρτωσης Ακαθίστου Ύμνου.';
+                }
+                return;
+            }
+
+            qs('#sacredViewModeBar')?.removeAttribute('hidden');
+            updateChapNavVisibility(true);
+
+            if (activeCat === 'psalter') {
+                outEl.textContent = 'Φόρτωση Ψαλτηρίου…';
+                try {
+                    const psData = await fetchJson('data/texts/psalter.json');
+                    const kathId = bookSel.value || 'all';
+                    const kath = (psData.kathismata || []).find((k) => String(k[0]) === kathId);
+                    const minP = kath ? kath[2] : 1;
+                    const maxP = kath ? kath[3] : 151;
+                    const expectedTag = `ps:${kathId}`;
+                    if (chapSel && chapSel.dataset.scope !== expectedTag) {
+                        chapSel.dataset.scope = expectedTag;
+                        chapSel.replaceChildren();
+                        for (let p = minP; p <= maxP; p++) {
+                            if (psData.chapters?.[String(p)]) {
+                                chapSel.append(new Option(`Ψαλμός ${p} (Ο΄)`, String(p)));
+                            }
+                        }
+                    }
+                    const pKey = chapSel?.value || String(minP);
+                    const verses = psData.chapters?.[pKey];
+                    if (titleEl) {
+                        const kTitle = kath ? `${kath[1]} · ` : '';
+                        titleEl.textContent = `Ψαλτήριον του Δαυίδ — ${kTitle}Ψαλμός ${pKey} (Ο΄)`;
+                    }
+                    renderVersesList(verses, psData.origSource, psData.transSource);
+                } catch (e) {
+                    outEl.textContent = 'Αδυναμία φόρτωσης Ψαλτηρίου.';
+                }
+                return;
+            }
+
+            // nt or ot
+            const bookId = bookSel.value;
+            if (!bookId) return;
+            const list = catalog[activeCat] || [];
+            const meta = list.find((b) => b.id === bookId) || list[0];
+            if (!meta) return;
+
+            const scopeTag = `${activeCat}:${meta.id}`;
+            if (chapSel && chapSel.dataset.scope !== scopeTag) {
+                chapSel.dataset.scope = scopeTag;
+                chapSel.replaceChildren();
+                for (let ch = 1; ch <= meta.chapters; ch++) {
+                    chapSel.append(new Option(`Κεφάλαιο ${ch}`, String(ch)));
+                }
+            }
+            const chKey = chapSel?.value || '1';
+            if (titleEl) {
+                titleEl.textContent = `${meta.title} — Κεφάλαιο ${chKey}`;
+            }
+            outEl.textContent = 'Φόρτωση κειμένου…';
+            try {
+                const bookJson = await fetchJson(`data/texts/${activeCat}/${meta.id}.json`);
+                const verses = bookJson.chapters?.[chKey];
+                renderVersesList(verses, bookJson.origSource, bookJson.transSource);
+            } catch (e) {
+                outEl.textContent = 'Αδυναμία φόρτωσης βιβλίου.';
+            }
+        }
+
+        function renderVersesList(verses, origSrc, transSrc) {
+            outEl.replaceChildren();
+            if (!verses) {
+                outEl.textContent = 'Δεν βρέθηκαν στίχοι για αυτήν την επιλογή.';
+                return;
+            }
+            const srcP = createEl('p', 'muted-sub', `${origSrc || ''}${transSrc ? ' · ' + transSrc : ''}`);
+            srcP.style.marginBottom = '0.75rem';
+            outEl.append(srcP);
+
+            const wrap = createEl('div', 'sacred-verses-wrap');
+            let hasAnyTrans = false;
+            Object.keys(verses).sort((a, b) => Number(a) - Number(b)).forEach((vKey) => {
+                const pair = verses[vKey] || ['', ''];
+                const origTxt = pair[0] || '';
+                const transTxt = pair[1] || '';
+                if (transTxt) hasAnyTrans = true;
+                const row = createEl('div', 'sacred-verse-row');
+                const num = createEl('span', 'sacred-verse-num', vKey);
+                const col = createEl('div', 'sacred-verse-col');
+                if (viewMode === 'both' || viewMode === 'orig') {
+                    col.append(createEl('p', 'sacred-verse-orig', origTxt));
+                }
+                if ((viewMode === 'both' || viewMode === 'trans') && transTxt) {
+                    col.append(createEl('p', 'sacred-verse-trans', transTxt));
+                } else if (viewMode === 'trans' && !transTxt) {
+                    col.append(createEl('p', 'sacred-verse-orig', origTxt));
+                }
+                row.append(num, col);
+                wrap.append(row);
+            });
+            if ((viewMode === 'trans' || viewMode === 'both') && !hasAnyTrans) {
+                outEl.append(createEl('p', 'live-note', 'Το βιβλίο αυτό ανήκει στα Δευτεροκανονικά των Εβδομήκοντα (Ο΄) και παρουσιάζεται στο αυθεντικό ελληνικό κείμενο.'));
+            }
+            outEl.append(wrap);
+        }
+
+        function populateBooksForCategory() {
+            if (!catalog || !bookSel) return;
+            bookSel.replaceChildren();
+            if (activeCat === 'akathist') {
+                [
+                    ['all', 'Όλος ο Ακάθιστος Ύμνος (Κοντάκιον & 24 Οίκοι)'],
+                    ['prooimion', 'Κοντάκιον & Προοίμιον (Τῇ ὑπερμάχῳ)'],
+                    ['stasi-1', 'Στάσις Α΄ (Οίκοι Α΄–Ζ΄)'],
+                    ['stasi-2', 'Στάσις Β΄ (Οίκοι Η΄–Μ΄)'],
+                    ['stasi-3', 'Στάσις Γ΄ (Οίκοι Ν΄–Σ΄)'],
+                    ['stasi-4', 'Στάσις Δ΄ (Οίκοι Τ΄–Ω΄)'],
+                ].forEach(([val, lbl]) => bookSel.append(new Option(lbl, val)));
+                return;
+            }
+            if (activeCat === 'psalter') {
+                bookSel.append(new Option('Όλοι οι Ψαλμοί (1–151 Ο΄)', 'all'));
+                (catalog.psalter?.kathismata || []).forEach((k) => {
+                    bookSel.append(new Option(`${k[1]} (Ψαλμοί ${k[2]}–${k[3]})`, String(k[0])));
+                });
+                return;
+            }
+            (catalog[activeCat] || []).forEach((b) => {
+                bookSel.append(new Option(`${b.title} (${b.chapters} κεφ.)`, b.id));
+            });
+        }
+
+        catTabs.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                activeCat = btn.dataset.sacredCat || 'nt';
+                setCatTabs();
+                populateBooksForCategory();
+                if (chapSel) chapSel.dataset.scope = '';
+                renderSelection();
+            }, { signal });
+        });
+
+        viewBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                viewMode = btn.dataset.sacredView || 'both';
+                setViewButtons();
+                renderSelection();
+            }, { signal });
+        });
+
+        bookSel.addEventListener('change', () => {
+            if (chapSel) chapSel.dataset.scope = '';
+            renderSelection();
+        }, { signal });
+
+        chapSel?.addEventListener('change', () => renderSelection(), { signal });
+        prevBtn?.addEventListener('click', () => {
+            if (!chapSel) return;
+            if (chapSel.selectedIndex > 0) {
+                chapSel.selectedIndex -= 1;
+                renderSelection();
+            }
+        }, { signal });
+        nextBtn?.addEventListener('click', () => {
+            if (!chapSel) return;
+            if (chapSel.selectedIndex < chapSel.options.length - 1) {
+                chapSel.selectedIndex += 1;
+                renderSelection();
+            }
+        }, { signal });
+
+        fetchJson('data/texts/catalog.json')
+            .then((catData) => {
+                catalog = catData;
+                setCatTabs();
+                setViewButtons();
+                populateBooksForCategory();
+                return renderSelection();
+            })
+            .catch(() => {
+                outEl.textContent = 'Αδυναμία φόρτωσης καταλόγου Ιερών Κειμένων.';
+            });
     }
 
     // ===== 3. Interactive Historical Atlas of Mount Athos (/agion-oros/) =====
@@ -1383,7 +1662,13 @@
                 c.append(createEl('span', 'hub-card-kicker', `${ev.yr}${ev.exact ? ' (επιβεβαιωμένη χρονολογία)' : ' (προσεγγιστικά)'}`));
                 const h3 = createEl('h3', '', ev.title);
                 c.append(h3);
-                c.append(createEl('p', 'muted-sub', ev.desc));
+                const srcBtn = createEl('button', 'choice-sources-btn', '(πηγές)');
+                srcBtn.type = 'button';
+                srcBtn.setAttribute('aria-expanded', 'false');
+                const infoBody = createEl('div', 'choice-info-body');
+                infoBody.hidden = true;
+                infoBody.append(createEl('p', 'muted-sub', ev.desc));
+                c.append(srcBtn, infoBody);
                 if (ev.history) {
                     const det = document.createElement('details');
                     det.style.margin = '0.45rem 0';
@@ -1427,6 +1712,7 @@
         parishGospelAbort = new AbortController();
         initParishServicesFinder(parishGospelAbort.signal);
         initInteractiveGospel(parishGospelAbort.signal);
+        initSacredTextsSection(parishGospelAbort.signal);
         initHistoricalAtlas();
     }
     mountParishGospel();

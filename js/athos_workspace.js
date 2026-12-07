@@ -104,7 +104,7 @@
         { url: 'anagnostirio/index.html', label: 'Αναγνωστήριο' },
         { url: 'imerologio/anagnosmata/index.html', label: 'Αναγνώσματα' },
         { url: 'topothesia/index.html', label: 'Ναοί & Τοποθεσία' },
-        { url: 'syntages/index.html', label: 'Νηστίσιμες Συνταγές' },
+        { url: 'imerologio/nisteies/index.html', label: 'Νηστειολόγιο' },
         { url: 'index.html', label: 'Αρχική' }
     ];
     const DEFAULT_SHORTCUTS = ['imerologio/index.html', 'akolouthies/index.html', 'mones/index.html', 'anagnostirio/index.html'];
@@ -183,7 +183,7 @@
         const INTEREST_ROUTES = [
             { keys: ['psalms', 'ψαλτική', 'ύμνοι', 'psalm'], title: 'Ψηφιακό Αναλόγιο (Ύμνοι & Τυπικό)', href: 'analogio/index.html', kicker: 'Βάσει ενδιαφέροντος · Ψαλτική' },
             { keys: ['patristics', 'πατερικά', 'ευαγγέλιο'], title: 'Ευαγγέλιο 1904 & Πατέρες', href: 'evangelio/index.html', kicker: 'Βάσει ενδιαφέροντος · Πατερικά' },
-            { keys: ['fasting', 'νηστεία', 'συνταγές'], title: 'Νηστειολόγιο & Αγιορείτικες Συνταγές', href: 'syntages/index.html', kicker: 'Βάσει ενδιαφέροντος · Νηστεία' },
+            { keys: ['fasting', 'νηστεία', 'συνταγές'], title: 'Νηστειολόγιο & Καταλύσεις', href: 'imerologio/nisteies/index.html', kicker: 'Βάσει ενδιαφέροντος · Νηστεία' },
             { keys: ['pilgrimage', 'προσκύνημα', 'monasteries'], title: 'Ιερές Μονές & Χάρτης', href: 'mones/index.html', kicker: 'Βάσει ενδιαφέροντος · Μονές' }
         ];
         const profInterests = new Set((prof.interests || []).map((x) => String(x || '').toLowerCase()));
@@ -2597,8 +2597,8 @@
             litCard.append(createEl('h3', '', saints.length ? saints.slice(0, 2).join(', ') : 'Εορτολόγιο & Συναξάρι Ημέρας'));
             const fastP = createEl('p', 'muted-sub', 'Ανάκτηση νηστείας ημέρας…');
             litCard.append(fastP);
-            const litGo = createEl('a', 'hub-card-link', 'Ημερολόγιο & Συνταγές ημέρας →');
-            litGo.href = relToRoot(`syntages/index.html?date=${todayK}&calendar=${cal}`);
+            const litGo = createEl('a', 'hub-card-link', 'Νηστειολόγιο ημέρας →');
+            litGo.href = relToRoot(`imerologio/nisteies/index.html?date=${todayK}&calendar=${cal}`);
             litCard.append(litGo);
             grid.append(litCard);
 
@@ -2767,7 +2767,7 @@
                 { id: '30d-25', title: 'Ημέρα 25: Βυζαντινή Ώρα & Ιβήρων', url: 'ora-athonos/index.html', desc: 'Αστρονομικό ωρολόγιο Αγίου Όρους.' },
                 { id: '30d-26', title: 'Ημέρα 26: Ψηφιακό Αναλόγιο (GOARCH)', url: 'analogio/index.html', desc: 'Βυζαντινοί ύμνοι και μουσικές παραδόσεις.' },
                 { id: '30d-27', title: 'Ημέρα 27: Πατερικό Αρχείο Κειμένων (PTA)', url: 'imerologio/anagnosmata/index.html', desc: 'Παραπομπές Πατέρων στα βιβλικά αναγνώσματα.' },
-                { id: '30d-28', title: 'Ημέρα 28: Νηστίσιμη Παράδοση & Συνταγές', url: 'syntages/index.html', desc: 'Παραδοσιακά γεύματα ανά βαθμίδα νηστείας.' },
+                { id: '30d-28', title: 'Ημέρα 28: Νηστίσιμη Παράδοση & Νηστειολόγιο', url: 'imerologio/nisteies/index.html', desc: 'Τυπικό νηστείας και καταλύσεων Αγίου Όρους.' },
                 { id: '30d-29', title: 'Ημέρα 29: Χάρτες & Κιβωτός Φωτογραφιών', url: 'perihgiseis/index.html', desc: 'Ιστορικά κειμήλια και ψηφιακές περιηγήσεις.' },
                 { id: '30d-30', title: 'Ημέρα 30: Οδηγός Προσκυνητή & Προετοιμασία', url: 'odigos/index.html', desc: 'Ολοκλήρωση κύκλου μελέτης.' }
             ]

@@ -129,9 +129,9 @@
 
             if (todayK >= lentStart && todayK < pascha) {
                 title = 'Μεγάλη Τεσσαρακοστή & Αγία Εβδομάδα';
-                desc = `Καθαρά Δευτέρα: ${ctx.formatGreekDate(lentStart, false)} · Άγιον Πάσχα: ${ctx.formatGreekDate(pascha, false)}. Ημερήσιο νηστειολόγιο και αλάδωτες αγιορείτικες συνταγές.`;
-                targetUrl = 'syntages/index.html';
-                targetLabel = 'Νηστίσιμες Αγιορείτικες Συνταγές →';
+                desc = `Καθαρά Δευτέρα: ${ctx.formatGreekDate(lentStart, false)} · Άγιον Πάσχα: ${ctx.formatGreekDate(pascha, false)}. Ημερήσιο νηστειολόγιο Μεγάλης Τεσσαρακοστής.`;
+                targetUrl = 'imerologio/nisteies/index.html';
+                targetLabel = 'Νηστειολόγιο Μεγάλης Τεσσαρακοστής →';
             } else if (todayK >= pascha && todayK <= pentecost) {
                 title = 'Πεντηκοστάριο — Χαρμόσυνη Πασχάλιος Περίοδος';
                 desc = `Άγιον Πάσχα: ${ctx.formatGreekDate(pascha, false)} · Πεντηκοστή: ${ctx.formatGreekDate(pentecost, false)}. Αναγνώσματα, υμνολογία και υπολογιστής κινητών εορτών.`;
@@ -2164,8 +2164,8 @@
                 const bar = createEl('div', 'icon-toolbar');
                 bar.style.marginTop = '0.55rem';
 
-                const link = createEl('a', 'control-btn mini-save-btn', 'Όλες οι Συνταγές →');
-                link.href = relToRoot('syntages/index.html');
+                const link = createEl('a', 'control-btn mini-save-btn', 'Νηστειολόγιο →');
+                link.href = relToRoot('imerologio/nisteies/index.html');
 
                 const addBtn = createEl('button', 'btn-ecclesiastical', 'Προσθήκη στο Πλάνο Ημέρας');
                 addBtn.type = 'button';

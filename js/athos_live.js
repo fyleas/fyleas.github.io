@@ -1825,8 +1825,7 @@
 
         const byzCivilBase = now >= today.sunset ? shiftCivilKey(k, 1) : k;
         const byzJulKey = civilToJulianKey(byzCivilBase);
-        const julSuffix = homeLang === 'ro' ? ' (St. Veche)' : (homeLang === 'en' ? ' (O.S.)' : ' (Π.Η.)');
-        const byzDateLabel = `${formatHomeDateLocale(byzJulKey, homeLang, byzCivilBase)}${julSuffix}`;
+        const byzDateLabel = formatHomeDateLocale(byzJulKey, homeLang, byzCivilBase);
         document.querySelectorAll('[data-byz-date]').forEach((el) => {
             if (el.textContent !== byzDateLabel) el.textContent = byzDateLabel;
         });
@@ -4220,7 +4219,13 @@
                 const card = createEl('article', 'hub-card');
                 card.append(createEl('span', 'hub-card-kicker', e.calDate));
                 card.append(createEl('h3', '', e.name));
-                card.append(createEl('p', '', e.rel));
+                const srcBtn = createEl('button', 'choice-sources-btn', '(πηγές)');
+                srcBtn.type = 'button';
+                srcBtn.setAttribute('aria-expanded', 'false');
+                const infoBody = createEl('div', 'choice-info-body');
+                infoBody.hidden = true;
+                infoBody.append(createEl('p', '', e.rel));
+                card.append(srcBtn, infoBody);
                 const row = createEl('div', 'hero-cta-row');
                 row.style.justifyContent = 'flex-start';
                 const aMon = createEl('a', 'hub-card-link', `${e.moniLabel} →`);
@@ -4857,7 +4862,7 @@
             secHName: 'Αγιορείτικες Συνταγές — π. Νικήτας',
             secHDesc: 'Παραδοσιακή αγιορείτικη μαγειρική και νηστίσιμα εδέσματα από τον μοναχό π. Νικήτα Αγιορείτη.',
             secHBtn: 'agioreitikessintages (YouTube) ↗',
-            secHLocalBtn: 'Αγιορείτικες Συνταγές & Νηστεία →',
+            btnSources: '(πηγές)',
             secIKicker: 'Θ΄ · Ψηφιακά Βοηθήματα & Σελίδες',
             secITitle: 'Προτεινόμενες Εφαρμογές / Σελίδες',
             secIName: 'Λαυριωτικό Εγκόλπιο',
@@ -4893,10 +4898,10 @@
             secK2T: 'Πότε διαβάζουν μια περικοπή ή παραβολή;',
             secK2D: 'Αναζήτηση παραβολών, θαυμάτων και εορτών με ημερομηνία ανάγνωσης στην Εκκλησία.',
             secK2L: 'Αναζήτηση Περικοπής →',
-            secK3K: '3 · Πατριαρχικό Κείμενο 1904',
-            secK3T: 'Διαδραστικό Ευαγγέλιο (Ολόκληρο Κείμενο)',
-            secK3D: 'Και τα 4 Ιερά Ευαγγέλια (Ματθαίος, Μάρκος, Λουκάς, Ιωάννης) με ανάλυση ανά λέξη.',
-            secK3L: 'Μελέτη Ευαγγελίου →',
+            secK3K: '3 · Ιερά Κείμενα και Ακολουθίες',
+            secK3T: 'Ιερά Κείμενα & Διαδραστικό Ευαγγέλιο',
+            secK3D: 'Ολόκληρη η Καινή & Παλαιά Διαθήκη (Ο΄), το Ψαλτήρι του Δαυίδ, οι Χαιρετισμοί της Θεοτόκου (κείμενο & μετάφραση) και ανάλυση Ευαγγελίου.',
+            secK3L: 'Μελέτη Ιερών Κειμένων →',
             secK4K: '4 · Παλαιό & Νέο Μαζί',
             secK4T: 'Εκκλησιαστικός Κύκλος του Έτους',
             secK4D: 'Τριώδιο, Πεντηκοστάριο, νηστείες και ταυτόχρονη σύγκριση Παλαιού & Νέου ημερολογίου.',
@@ -5031,7 +5036,7 @@
             secHName: 'Athonite Recipes — Fr. Nikitas',
             secHDesc: 'Traditional Mount Athos monastic cooking and fasting dishes by Elder Nikitas the Athonite.',
             secHBtn: 'agioreitikessintages (YouTube) ↗',
-            secHLocalBtn: 'Athonite Recipes & Fasting →',
+            btnSources: '(sources)',
             secIKicker: 'IX · Digital Companions & Pages',
             secITitle: 'Recommended Applications / Pages',
             secIName: 'Lavriotiko Egkolpio',
@@ -5067,10 +5072,10 @@
             secK2T: 'When is a Gospel reading or parable read?',
             secK2D: 'Search parables, miracles, and feasts with exact Church reading dates.',
             secK2L: 'Search Reading →',
-            secK3K: '3 · Patriarchal Text 1904',
-            secK3T: 'Interactive Gospel (Full Text)',
-            secK3D: 'All 4 Holy Gospels (Matthew, Mark, Luke, John) with word-by-word analysis.',
-            secK3L: 'Study Gospel →',
+            secK3K: '3 · Sacred Texts & Services',
+            secK3T: 'Sacred Texts & Interactive Gospel',
+            secK3D: 'Complete New & Old Testament (LXX), Psalter of David, Akathist Hymn (text & translation), and interactive Gospel analysis.',
+            secK3L: 'Read Sacred Texts →',
             secK4K: '4 · Old & New Combined',
             secK4T: 'Ecclesiastical Cycle of the Year',
             secK4D: 'Triodion, Pentecostarion, fasts, and side-by-side Old & New calendar comparison.',
@@ -5205,7 +5210,7 @@
             secHName: 'Rețete Athonite — Părintele Nichita',
             secHDesc: 'Gastronomie monahală tradițională și mâncăruri de post de la Părintele Nichita Athonitul.',
             secHBtn: 'agioreitikessintages (YouTube) ↗',
-            secHLocalBtn: 'Rețete Athonite & Post →',
+            btnSources: '(surse)',
             secIKicker: 'IX · Aplicații & Pagini Utile',
             secITitle: 'Aplicații / Pagini Recomandate',
             secIName: 'Lavriotiko Egkolpio',
@@ -5241,10 +5246,10 @@
             secK2T: 'Când se citește o pericopă sau pildă?',
             secK2D: 'Căutare de pilde, minuni și sărbători cu data exactă a citirii în Biserică.',
             secK2L: 'Caută Pericopa →',
-            secK3K: '3 · Text Patriarhal 1904',
-            secK3T: 'Evanghelia Interactivă (Text Integral)',
-            secK3D: 'Toate cele 4 Sfinte Evanghelii (Matei, Marcu, Luca, Ioan) cu analiză cuvânt cu cuvânt.',
-            secK3L: 'Studiază Evanghelia →',
+            secK3K: '3 · Sfintele Scripturi și Slujbe',
+            secK3T: 'Texte Sacre & Evanghelia Interactivă',
+            secK3D: 'Noul și Vechiul Testament (Septuaginta), Psaltirea lui David, Acatistul Maicii Domnului (text și traducere) și Evanghelia Interactivă.',
+            secK3L: 'Citește Textele Sacre →',
             secK4K: '4 · Stil Vechi & Nou Împreună',
             secK4T: 'Ciclul Bisericesc al Anului',
             secK4D: 'Triod, Penticostar, posturi și comparație paralelă între Stil Vechi și Stil Nou.',

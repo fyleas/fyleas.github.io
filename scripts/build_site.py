@@ -102,14 +102,13 @@ NAV_CATEGORIES = [
         ('Ημερήσια Αναγνώσματα', 'imerologio/anagnosmata/index.html'),
         ('Εκκλησιαστικός Κύκλος Έτους', 'imerologio/kyklos/index.html'),
         ('Συναξαριστής Αγίων', 'synaxari/index.html'),
-        ('Διαδραστικό Ευαγγέλιο (1904)', 'evangelio/index.html'),
+        ('Ιερά Κείμενα & Ευαγγέλιο', 'evangelio/index.html'),
         ('Ψηφιακό Αναλόγιο', 'analogio/index.html'),
     ]),
     ('Χρόνος, Καιρός & Ζωή', [
         ('Βυζαντινή Ώρα & Προσομοιωτής', 'ora-athonos/index.html'),
         ('Καιρός & Θάλασσα Άθωνα', 'kairos/index.html'),
         ('Ακολουθίες Σήμερα & Μεταδόσεις', 'akolouthies/index.html'),
-        ('Αγιορείτικες Συνταγές', 'syntages/index.html'),
         ('Κάρτες Εορτών & Ευχών', 'kartes/index.html'),
     ]),
     ('Οδοιπορικό & Αρχείο', [
@@ -260,7 +259,6 @@ LAZY_SCRIPTS_FOR_PAGE = {
     'proskynitari/': ['js/athos_workspace.js', 'js/athos_calendar.js', 'js/athos_hub.js', 'js/athos_companion.js'],
     'anagnostirio/': ['js/athos_workspace.js', 'js/athos_hub.js', 'js/athos_companion.js'],
     'anazitisi/': ['js/athos_workspace.js', 'js/athos_hub.js', 'js/athos_companion.js'],
-    'syntages/': ['js/athos_growth.js', 'js/athos_calendar.js', 'js/athos_companion.js'],
     'topothesia/': ['js/athos_qr.js', 'js/athos_location.js', 'js/athos_calendar.js', 'js/athos_companion.js'],
     'kartes/': ['js/athos_growth.js', 'js/athos_companion.js'],
     'en/calendar/': ['js/athos_hub.js', 'js/athos_growth.js', 'js/athos_companion.js'],
@@ -369,6 +367,39 @@ def page_intro(kicker, title, lead=''):
         f'{diamond_svg()}'
         f'{lead_html}'
         f'</header>'
+    )
+
+
+def wrap_choice_sources_html(body_html, lang='el'):
+    btn_lbl = '(sources)' if lang == 'en' else '(πηγές)'
+    btn_attr = ' data-home-i18n="btnSources"' if lang != 'en' else ''
+
+    def repl_card(m):
+        tag_open = m.group(1)
+        inner = m.group(2)
+        if 'choice-sources-btn' in inner or 'gospelWordInspector' in tag_open:
+            return m.group(0)
+        hm = re.search(r'<(h2|h3)\b[^>]*>[\s\S]*?</\1>', inner)
+        if not hm:
+            return m.group(0)
+        head_end = hm.end()
+        prefix = inner[:head_end]
+        rest = inner[head_end:]
+        pm = re.match(r'^(\s*(?:<p\b(?![^>]*moni-action-status)[^>]*>[\s\S]*?</p>\s*)+)', rest)
+        if not pm:
+            return m.group(0)
+        info_html = pm.group(1).strip()
+        tail = rest[pm.end():]
+        wrapped = (
+            f'<button type="button" class="choice-sources-btn" aria-expanded="false"{btn_attr}>{btn_lbl}</button>'
+            f'<div class="choice-info-body" hidden>{info_html}</div>'
+        )
+        return f'{tag_open}{prefix}{wrapped}{tail}</article>'
+
+    return re.sub(
+        r'(<article\b[^>]*class="[^"]*\bhub-card\b[^"]*"[^>]*>)([\s\S]*?)</article>',
+        repl_card,
+        body_html,
     )
 
 
@@ -633,6 +664,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
     {mobile_bottom_nav(route, group, lang=lang)}'''
     )
 
+    body_html = wrap_choice_sources_html(body_html, lang=lang)
     html_doc = f'''<!DOCTYPE html>
 <html lang="{esc(lang)}">
 <head>
@@ -1204,6 +1236,9 @@ def build():
                         <tbody>{home_feasts_rows_html}</tbody>
                     </table>
                 </div>
+                <div class="hero-cta-row" style="margin-top:1.15rem">
+                    <a href="https://www.athoszone.com/tilefonikos-katalogos-agioy-oroys/" target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical secondary" data-home-i18n="secDPhoneDirBtn">Τηλεφωνικός Κατάλογος Αγίου Όρους (athoszone.com) ↗</a>
+                </div>
                 <div class="hub-grid" style="margin-top:1.5rem">
                     <article class="hub-card">
                         <span class="hub-card-kicker" data-home-i18n="secDMapKicker">Γεωγραφία &amp; Διαδρομές</span>
@@ -1217,9 +1252,6 @@ def build():
                         <p data-home-i18n="secDArkDesc">Ψηφιακά προσκυνητάρια, κειμήλια και εικονικές περιηγήσεις της Αθωνικής Πολιτείας.</p>
                         <a class="hub-card-link" href="https://www.mountathos.org/el-GR/Proskinitaria/Psifiaka-Proskynitaria.aspx" target="_blank" rel="noopener noreferrer" data-home-i18n="secDArkLink">Επίσκεψη στη Κιβωτό ↗</a>
                     </article>
-                </div>
-                <div class="hero-cta-row" style="margin-top:1.25rem">
-                    <a href="https://www.athoszone.com/tilefonikos-katalogos-agioy-oroys/" target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical secondary" data-home-i18n="secDPhoneDirBtn">Τηλεφωνικός Κατάλογος Αγίου Όρους (athoszone.com) ↗</a>
                 </div>
             </article>
 
@@ -1307,10 +1339,12 @@ def build():
                 </header>
                 <div class="reading-card">
                     <h3 data-home-i18n="secHName">Αγιορείτικες Συνταγές — π. Νικήτας</h3>
-                    <p style="margin:0.75rem 0 1.25rem;color:var(--color-text-muted)" data-home-i18n="secHDesc">Παραδοσιακή αγιορείτικη μαγειρική και νηστίσιμα εδέσματα από τον μοναχό π. Νικήτα Αγιορείτη.</p>
-                    <div class="hero-cta-row">
+                    <button type="button" class="choice-sources-btn" aria-expanded="false" data-home-i18n="btnSources">(πηγές)</button>
+                    <div class="choice-info-body" hidden>
+                        <p style="margin:0.75rem 0 1.25rem;color:var(--color-text-muted)" data-home-i18n="secHDesc">Παραδοσιακή αγιορείτικη μαγειρική και νηστίσιμα εδέσματα από τον μοναχό π. Νικήτα Αγιορείτη.</p>
+                    </div>
+                    <div class="hero-cta-row" style="margin-top:0.75rem">
                         <a href="https://www.youtube.com/@agioritikessintages" target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical" data-home-i18n="secHBtn">agioreitikessintages (YouTube) ↗</a>
-                        <a href="syntages/index.html" class="btn-ecclesiastical secondary" data-home-i18n="secHLocalBtn">Αγιορείτικες Συνταγές &amp; Νηστεία →</a>
                     </div>
                 </div>
             </article>
@@ -1396,10 +1430,10 @@ def build():
                         <a class="hub-card-link" href="imerologio/anagnosmata/index.html" data-home-i18n="secK2L">Αναζήτηση Περικοπής →</a>
                     </article>
                     <article class="hub-card">
-                        <span class="hub-card-kicker" data-home-i18n="secK3K">3 · Πατριαρχικό Κείμενο 1904</span>
-                        <h3><a href="evangelio/index.html" data-home-i18n="secK3T">Διαδραστικό Ευαγγέλιο (Ολόκληρο Κείμενο)</a></h3>
-                        <p data-home-i18n="secK3D">Και τα 4 Ιερά Ευαγγέλια (Ματθαίος, Μάρκος, Λουκάς, Ιωάννης) με ανάλυση ανά λέξη.</p>
-                        <a class="hub-card-link" href="evangelio/index.html" data-home-i18n="secK3L">Μελέτη Ευαγγελίου →</a>
+                        <span class="hub-card-kicker" data-home-i18n="secK3K">3 · Ιερά Κείμενα και Ακολουθίες</span>
+                        <h3><a href="evangelio/index.html" data-home-i18n="secK3T">Ιερά Κείμενα &amp; Διαδραστικό Ευαγγέλιο</a></h3>
+                        <p data-home-i18n="secK3D">Ολόκληρη η Καινή &amp; Παλαιά Διαθήκη (Ο΄), το Ψαλτήρι του Δαυίδ, οι Χαιρετισμοί της Θεοτόκου (κείμενο &amp; μετάφραση) και ανάλυση Ευαγγελίου.</p>
+                        <a class="hub-card-link" href="evangelio/index.html" data-home-i18n="secK3L">Μελέτη Ιερών Κειμένων →</a>
                     </article>
                     <article class="hub-card">
                         <span class="hub-card-kicker" data-home-i18n="secK4K">4 · Παλαιό &amp; Νέο Μαζί</span>
@@ -2858,55 +2892,7 @@ def build():
     </div></section>'''
     write_page(kart_route, 'Κάρτες Ευχών & Εορτών', 'Δημιουργία αγιορείτικων καρτών ευχών και ονομαστικών εορτών σε PNG για Facebook, Viber και WhatsApp.', kart_body, group=kart_route, extra_scripts=live_scripts(kart_route))
 
-    # 11D. ΑΓΙΟΡΕΙΤΙΚΕΣ ΝΗΣΤΗΣΙΜΕΣ ΣΥΝΤΑΓΕΣ & ΕΒΔΟΜΑΔΙΑΙΟΣ ΣΧΕΔΙΑΣΤΗΣ (syntages/index.html)
-    syn_rec_route = 'syntages/index.html'
-    recipes_data = [
-        ('ladera,aladora', 'Φασολάδα Αλάδωτη Μεγάλης Τεσσαρακοστής', 'Αλάδωτο · ξηροφαγία · ~55′', 'Κλασική μοναστηριακή σούπα με κρεμμύδι, σέλινο, καρότο, ντομάτα και ρίγανη χωρίς ελαιόλαδο για Τετάρτες, Παρασκευές και αυστηρές ημέρες νηστείας.', 'Φασόλια μέτρια, κρεμμύδι ψιλοκομμένο, σέλινο, καρότο, ντομάτα, δάφνη, αλάτι, πιπέρι.'),
-        ('ladera', 'Μοναστηριακά Ρεβίθια Φούρνου (Γάστρα)', 'Κατάλυση οίνου & ελαίου · ~90′', 'Αργοψημένα ρεβίθια από το βράδυ στη γάστρα με ελαιόλαδο, δενδρολίβανο, λεμόνι και κρεμμύδια για Σαββατοκύριακα νηστείας.', 'Ρεβίθια, ελαιόλαδο, 2 κρεμμύδια, λεμόνι, δάφνη, δενδρολίβανο.'),
-        ('ladera,aladora', 'Ταχινόσουπα Αγιορείτικη', 'Αλάδωτο · Τονωτικό · ~25′', 'Παραδοσιακό αγιορείτικο δυναμωτικό πιάτο με κριθαράκι ή ρύζι και ταχίνι με άφθονο λεμόνι.', 'Ταχίνι, λεμόνι, κριθαράκι ή ρύζι, αλάτι.'),
-        ('fish', 'Μπακαλιάρος Πλακί Αγιορείτικος (Ευαγγελισμός / Βαΐων)', 'Κατάλυση ιχθύος · ~60′', 'Ψάρι στον φούρνο με πατάτες, σκόρδο, μαϊντανό, ντομάτα και παρθένο ελαιόλαδο για τις ημέρες κατάλυσης ιχθύος.', 'Μπακαλιάρος, πατάτες, ντομάτες, σκόρδο, μαϊντανός, ελαιόλαδο.'),
-        ('fish', 'Αγιορείτικη Ψαρόσουπα Μοναστηριακή', 'Κατάλυση ιχθύος · ~50′', 'Ζεστή ψαρόσουπα με πετρόψαρα ή σκορπίνα, σέλινο, καρότα, πατάτες και λεμονάτο ζωμό με ελαιόλαδο.', 'Φρέσκα ψάρια, πατάτες, καρότα, σέλινο, λεμόνι, ελαιόλαδο.'),
-        ('sweets,aladora', 'Χαλβάς Αγιορείτικος με Ταχίνι & Μέλι', 'Νηστίσιμα γλυκά · ~30′', 'Απλό νηστίσιμο γλύκισμα τράπεζας χωρίς βούτυρο ή γαλακτοκομικά, με σιμιγδάλι, ταχίνι, καρύδια και μέλι/πετιμέζι.', 'Χοντρό σιμιγδάλι, ταχίνι, μέλι ή πετιμέζι, καρύδια, κανέλα.'),
-        ('ladera,aladora', 'Φακές Μοναστηριακές Αλάδωτες', 'Αλάδωτο · ξηροφαγία · ~40′', 'Παραδοσιακές φακές σούπα με κρεμμύδι, ντομάτα, δάφνη και ρίγανη χωρίς λάδι.', 'Φακές, κρεμμύδι ξερό, ντομάτα τριμμένη, δάφνη, ρίγανη.'),
-        ('ladera', 'Ρύζι με Μανιτάρια Αγιορείτικο (Μανιταροπίλαφο)', 'Κατάλυση οίνου & ελαίου · ~30′', 'Αρωματικό πιλάφι με φρέσκα μανιτάρια, κρεμμύδι, παρθένο ελαιόλαδο και θυμάρι.', 'Ρύζι, φρέσκα μανιτάρια, κρεμμύδι, ελαιόλαδο, αλάτι.'),
-        ('ladera', 'Πατάτες Λεμονάτες Φούρνου', 'Κατάλυση οίνου & ελαίου · ~50′', 'Απλό, χορταστικό μοναστηριακό φαγητό φούρνου με λεμόνι, ρίγανη και ελαιόλαδο.', 'Πατάτες, λεμόνια, ελαιόλαδο, ρίγανη, αλάτι.'),
-        ('ladera', 'Σπανακόρυζο Μοναστηριακό', 'Κατάλυση οίνου & ελαίου · ~35′', 'Φρέσκο σπανάκι με ρύζι, κρεμμυδάκι, άνηθο, λεμόνι και ελαιόλαδο.', 'Φρέσκο σπανάκι, ρύζι, κρεμμύδι, ελαιόλαδο, λεμόνι.'),
-        ('ladera,shellfish', 'Καλαμάρι / Χταπόδι με Ρύζι και Ντομάτα (Αλάδωτο)', 'Αλάδωτο / Μαλάκια · ~45′', 'Θαλασσινό (μαλάκιο χωρίς αίμα κατά την εορταστική κατάλυση) σιγομαγειρεμένο με ντομάτα και ρύζι.', 'Καλαμάρια ή χταπόδι, ρύζι, ντομάτα, δάφνη.'),
-        ('ladera,aladora', 'Απλή Ωμή Σαλάτα Εποχής & Ελιές (Ξηροφαγία)', 'Αλάδωτο · ξηροφαγία · ~20′', 'Άψητα πράσινα λαχανικά εποχής, ντομάτα, ελιές και κρίθινο παξιμάδι για ημέρες αυστηρής ξηροφαγίας.', 'Λαχανικά εποχής, ντομάτα, ελιές, κρίθινο παξιμάδι.'),
-    ]
-    rec_cards_html = ''.join(
-        f'<article class="hub-card recipe-card" data-recipe-tags="{esc(tags)}" data-save-id="rec-{idx}" data-save-title="{esc(title)}">'
-        f'<span class="hub-card-kicker">{esc(badge)}</span>'
-        f'<h3>{esc(title)}</h3>'
-        f'<p>{esc(desc)}</p>'
-        f'<p class="muted-sub"><strong>Υλικά:</strong> {esc(ingr)}</p>'
-        f'<div class="icon-toolbar" style="margin-top:0.55rem"></div>'
-        f'<p class="moni-action-status" data-action-status aria-live="polite"></p>'
-        f'</article>'
-        for idx, (tags, title, badge, desc, ingr) in enumerate(recipes_data, 1)
-    )
-    syn_rec_body = f'''
-    <section class="page-section"><div class="wrap" id="recipesApp">
-        {page_intro('Μοναστηριακή Τράπεζα', 'Αγιορείτικες Νηστίσιμες Συνταγές & Σχεδιαστής Γευμάτων', 'Σύνδεση με το ημερήσιο νηστειολόγιο, φίλτρα υλικών/χρόνου/μερίδων, εβδομαδιαίο πρόγραμμα & αυτόματη λίστα αγορών.')}
-        {shared_date_bar_html(syn_rec_route)}
-        <p class="live-note centered" id="recipeTodayStatus" role="status"></p>
-        <div class="cal-toolbar" style="justify-content:center;margin:0.85rem 0 1.25rem">
-            <button type="button" class="control-btn" data-recipe-cat="all" aria-pressed="true">Όλες οι συνταγές</button>
-            <button type="button" class="control-btn" data-recipe-cat="aladora" aria-pressed="false">Αλάδωτες (Ξηροφαγία)</button>
-            <button type="button" class="control-btn" data-recipe-cat="ladera" aria-pressed="false">Όσπρια &amp; Λαδερά</button>
-            <button type="button" class="control-btn" data-recipe-cat="fish" aria-pressed="false">Ψάρια (Κατάλυση Ιχθύος)</button>
-            <button type="button" class="control-btn" data-recipe-cat="sweets" aria-pressed="false">Νηστίσιμα Γλυκά</button>
-            <a href="{esc(rel(syn_rec_route, 'imerologio/nisteies/index.html'))}" class="btn-ecclesiastical secondary">Δείτε το Νηστειολόγιο →</a>
-        </div>
-        <div class="planner-card" id="mealPlannerHost" style="margin-bottom:1.35rem"></div>
-        <div class="hub-grid">{rec_cards_html}</div>
-        <div id="ingredientFinderApp" class="personal-app-panel"></div>
-        <div class="planner-card" style="margin-top:1.75rem">
-            <h2 class="section-title" style="font-size:1.3rem">Επίσημο Οπτικοακουστικό Κανάλι Μαγειρικής</h2>
-            <p class="live-note">Δείτε περισσότερες παραδοσιακές συνταγές στο προτεινόμενο κανάλι YouTube <a href="https://www.youtube.com/channel/UCY6oQxh7578n48t-5lR2e1w" target="_blank" rel="noopener noreferrer">Αγιορείτικες Συνταγές →</a> (εξωτερικός σύνδεσμος).</p>
-        </div>
-    </div></section>'''
-    write_page(syn_rec_route, 'Αγιορείτικες Νηστίσιμες Συνταγές & Σχεδιαστής Γευμάτων', 'Έξυπνος σχεδιαστής νηστίσιμων γευμάτων συνδεδεμένος με το Ορθόδοξο νηστειολόγιο, φίλτρα υλικών και λίστα αγορών.', syn_rec_body, group=syn_rec_route, extra_scripts=live_scripts(syn_rec_route))
+    # (Section 11D Αγιορείτικες Συνταγές & Νηστεία removed by user request)
 
     # 11E. ENGLISH COMPANION PAGES (/en/, /en/monasteries/, /en/pilgrim-guide/, /en/byzantine-time/)
     en_home_route = 'en/index.html'
@@ -3708,6 +3694,12 @@ def build():
                             <option value="book:luke">Κατὰ Λουκᾶν (Κεφ. Α΄–ΚΔ΄ · Πλήρες Κείμενο)</option>
                             <option value="book:john">Κατὰ Ἰωάννην (Κεφ. Α΄–ΚΑ΄ · Πλήρες Κείμενο)</option>
                         </optgroup>
+                        <optgroup label="Ιερά Κείμενα και Ακολουθίες (Κείμενο &amp; Μετάφραση)">
+                            <option value="sacred:nt">Όλη η Καινή Διαθήκη (27 βιβλία)</option>
+                            <option value="sacred:ot">Παλαιά Διαθήκη κατά τους Εβδομήκοντα (Ο΄)</option>
+                            <option value="sacred:psalter">Ψαλτήριον του Δαυίδ (150 Ψαλμοί)</option>
+                            <option value="sacred:akathist">Χαιρετισμοί της Θεοτόκου (Ακάθιστος Ύμνος)</option>
+                        </optgroup>
                     </select>
                 </label>
                 <a class="control-btn" href="{esc(rel(evg_route, 'imerologio/anagnosmata/index.html'))}">Ημερήσια Αναγνώσματα &amp; Πατέρες →</a>
@@ -3719,6 +3711,35 @@ def build():
         </div>
 
         <div class="hub-card" id="gospelWordInspector" style="margin-top:1.25rem"></div>
+
+        <section class="planner-card sacred-texts-card" id="sacredTextsSection" style="margin-top:1.5rem">
+            <h2 class="section-title">Ιερά Κείμενα και Ακολουθίες</h2>
+            <button type="button" class="choice-sources-btn" aria-expanded="false">(πηγές)</button>
+            <div class="choice-info-body" hidden>
+                <p class="live-note">Ολόκληρη η Καινή Διαθήκη (Πατριαρχικό / Βυζαντινό Κείμενο 1904 &amp; Νεοελληνική Μετάφραση), Παλαιά Διαθήκη κατά τους Εβδομήκοντα (Ο΄ &amp; Μετάφραση), Ψαλτήριον του Δαυίδ (Ο΄ &amp; Μετάφραση) και Χαιρετισμοί της Θεοτόκου (Ακάθιστος Ύμνος) — διαθέσιμα απευθείας στη σελίδα δίχως εξωτερικές παραπομπές.</p>
+            </div>
+            <div class="cal-toolbar" id="sacredCatTabs" role="tablist" aria-label="Επιλογή Ιερού Κειμένου" style="justify-content:flex-start;margin-top:0.85rem">
+                <button type="button" class="control-btn is-active" data-sacred-cat="nt" role="tab" aria-selected="true">Καινή Διαθήκη (27)</button>
+                <button type="button" class="control-btn" data-sacred-cat="ot" role="tab" aria-selected="false">Παλαιά Διαθήκη (Ο΄)</button>
+                <button type="button" class="control-btn" data-sacred-cat="psalter" role="tab" aria-selected="false">Ψαλτήριον του Δαυίδ</button>
+                <button type="button" class="control-btn" data-sacred-cat="akathist" role="tab" aria-selected="false">Χαιρετισμοί της Θεοτόκου</button>
+            </div>
+            <div class="cal-toolbar" id="sacredControlsBar" style="justify-content:space-between;margin-top:0.75rem;gap:0.5rem">
+                <div class="cal-controls-group">
+                    <select id="sacredBookSel" class="cal-select" aria-label="Επιλογή βιβλίου ή στάσης"></select>
+                    <button type="button" class="control-btn" id="sacredPrevChap">← Προηγ.</button>
+                    <select id="sacredChapSel" class="cal-select" aria-label="Επιλογή κεφαλαίου ή ψαλμού"></select>
+                    <button type="button" class="control-btn" id="sacredNextChap">Επόμ. →</button>
+                </div>
+                <div class="cal-controls-group" id="sacredViewModeBar" role="group" aria-label="Τρόπος προβολής">
+                    <button type="button" class="control-btn is-active" data-sacred-view="both" aria-pressed="true">Κείμενο &amp; Μετάφραση</button>
+                    <button type="button" class="control-btn" data-sacred-view="orig" aria-pressed="false">Πρωτότυπο</button>
+                    <button type="button" class="control-btn" data-sacred-view="trans" aria-pressed="false">Μετάφραση</button>
+                </div>
+            </div>
+            <h3 id="sacredReaderTitle" class="subsection-heading" style="margin-top:1rem">Καινή Διαθήκη</h3>
+            <div id="sacredTextOutput" class="sacred-text-output" aria-live="polite">Φόρτωση κειμένου…</div>
+        </section>
 
         <div class="planner-card" style="margin-top:1.35rem">
             <h2 class="section-title" style="font-size:1.25rem">Το Προσωπικό μου Λεξιλόγιο Ευαγγελίου</h2>
@@ -3789,7 +3810,7 @@ def build():
         'mones/index.html', 'odigos/index.html',
         'topothesia/index.html', 'akolouthies/index.html', 'evangelio/index.html',
         'kairos/index.html', 'ora-athonos/index.html',
-        'kartes/index.html', 'syntages/index.html', 'proskynitari/index.html', 'aporrito/index.html'
+        'kartes/index.html', 'proskynitari/index.html', 'aporrito/index.html'
     ]
     feed_path = ROOT / 'feed.xml'
     existing_feed_dates = {}
