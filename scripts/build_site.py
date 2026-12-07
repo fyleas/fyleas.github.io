@@ -2019,8 +2019,7 @@ def build():
             <div class="reading-card">
                 <h2>Πληροφορίες και επικοινωνία</h2>
                 <p style="margin:1rem 0"><a href="mailto:fyleas@yahoo.com" class="contact-link">fyleas@yahoo.com</a></p>
-                <p class="reading-focal-note" style="margin-bottom:1.25rem">Για αιτήματα φιλοξενίας σε Μονή ή Σκήτη, επικοινωνήστε απευθείας με το αντίστοιχο καθίδρυμα από τον κατάλογο.</p>
-                <a href="{esc(rel(ep_route, mones_route))}" class="btn-ecclesiastical secondary">Κατάλογος Ιερών Μονών →</a>
+                <p class="reading-focal-note">Για αιτήματα φιλοξενίας σε Μονή ή Σκήτη, επικοινωνήστε απευθείας με το αντίστοιχο καθίδρυμα από τον κατάλογο.</p>
             </div>
         </div></section>''',
         group=ep_route,

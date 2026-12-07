@@ -1258,6 +1258,8 @@ function loadSyncRuntime(opts = {}) {
     assert.ok(!fs.existsSync(path.join(ROOT, 'analogio', 'index.html')), 'analogio/index.html must be deleted');
     assert.ok(!fs.existsSync(path.join(ROOT, 'akolouthies', 'index.html')), 'akolouthies/index.html must be deleted');
     assert.ok(!fs.existsSync(path.join(ROOT, 'vivliothiki', 'index.html')), 'vivliothiki/index.html must be deleted');
+    const epHtml = fs.readFileSync(path.join(ROOT, 'epikoinonia', 'index.html'), 'utf8');
+    assert.ok(!epHtml.includes('Κατάλογος Ιερών Μονών'), 'epikoinonia/index.html must not contain Κατάλογος Ιερών Μονών button');
     const synHtml = fs.readFileSync(path.join(ROOT, 'synaxari', 'index.html'), 'utf8');
     assert.ok(
         !synHtml.includes('Πνευματικός Άτλαντας')
