@@ -708,51 +708,7 @@
         navigateSoft(`${rootRel}anazitisi/index.html`, true);
     });
 
-    // ===== 8b. Mobile Full-Screen Splash & Top-Right Active Content Search =====
-    function initMobileSplash() {
-        const splash = qs('#mobileSplash');
-        if (!splash) return;
-        const isMobile = typeof window.matchMedia === 'function'
-            ? window.matchMedia('(max-width: 768px)').matches
-            : (window.innerWidth || 1024) <= 768;
-        if (!isMobile || window.__athosSplashDone) {
-            splash.hidden = true;
-            return;
-        }
-        splash.hidden = false;
-        let dismissed = false;
-        let autoTimer = null;
-        let hideTimer = null;
-
-        function dismissSplash() {
-            if (dismissed) return;
-            dismissed = true;
-            window.__athosSplashDone = true;
-            if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
-            splash.classList.add('is-fading');
-            hideTimer = setTimeout(() => {
-                splash.hidden = true;
-                splash.classList.remove('is-fading');
-            }, 320);
-            document.removeEventListener('keydown', onKeyDismiss);
-        }
-
-        function onKeyDismiss(ev) {
-            if (ev.key === 'Escape' || ev.key === 'Enter' || ev.key === ' ') {
-                ev.preventDefault();
-                dismissSplash();
-            }
-        }
-
-        splash.addEventListener('click', dismissSplash, { once: true });
-        document.addEventListener('keydown', onKeyDismiss);
-        autoTimer = setTimeout(dismissSplash, 1900);
-        window.addEventListener('pagehide', () => {
-            if (autoTimer) clearTimeout(autoTimer);
-            if (hideTimer) clearTimeout(hideTimer);
-        }, { once: true });
-    }
-    initMobileSplash();
+    // ===== 8b. Top-Right Active Content Search =====
 
     document.addEventListener('submit', (e) => {
         const form = e.target && e.target.closest ? e.target.closest('.nav-search-form') : null;

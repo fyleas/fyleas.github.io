@@ -1199,6 +1199,7 @@ function loadSyncRuntime(opts = {}) {
     assert.ok(fomaTrails.routes.some((r) => r.gpxUrl && r.descUrl && r.statusTier === 'closed'), 'foma_trails.json must preserve PDF guides, GPX URLs, and closure statuses');
     assert.ok(!fs.readFileSync(path.join(ROOT, 'js', 'athos_live.js'), 'utf8').includes("relToRoot('proskynima/index.html')"), 'Rendezvous share URL must not point to removed proskynima route');
     assert.ok(!fs.readFileSync(path.join(ROOT, 'js', 'athos_growth.js'), 'utf8').includes('(/syntages/)'), 'Growth helper must not point visitors to removed syntages route');
+    assert.ok(!idxHtml.includes('id="mobileSplash"'), 'Homepage must not inject duplicate mobileSplash overlay after OS/PWA launch splash');
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');

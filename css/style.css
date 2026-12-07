@@ -4076,40 +4076,7 @@ body.home-page .home-minimal-brand {
     -webkit-backdrop-filter: blur(4px);
 }
 
-.mobile-splash {
-    display: none;
-}
-
-@media (max-width: 768px) {
-    .mobile-splash:not([hidden]) {
-        display: flex;
-        position: fixed;
-        inset: 0;
-        z-index: 9999;
-        background: #0d0a08;
-        align-items: center;
-        justify-content: center;
-        transition: opacity 0.3s ease;
-        cursor: pointer;
-    }
-
-    .mobile-splash.is-fading {
-        opacity: 0;
-        pointer-events: none;
-    }
-
-    .mobile-splash-img {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        max-width: none;
-        max-height: none;
-        object-fit: cover;
-        object-position: center;
-        display: block;
-    }
-}
+/* (Mobile HTML splash removed so PWA launches directly without consecutive splash) */
 
 /* ===== Section D Feasts Table, Monastery Detail Map Link, Gospel Verses, Footer Disclaimer & Byzantine Notebook ===== */
 .table-scroll-wrap {

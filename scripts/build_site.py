@@ -620,13 +620,6 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
     search_aria = 'Search site content' if lang == 'en' else 'Αναζήτηση περιεχομένων'
     search_action = esc(rel(route, 'anazitisi/index.html'))
 
-    splash_html = (
-        f'<div id="mobileSplash" class="mobile-splash" aria-hidden="true">'
-        f'<img src="{esc(rel(route, "photos/hero_icon_cross.jpg"))}" alt="Αγιορείτικο Προσκύνημα" class="mobile-splash-img">'
-        f'</div>'
-        f'<script>if(window.innerWidth>768||window.__athosSplashDone){{var s=document.getElementById("mobileSplash");if(s)s.hidden=true;}}</script>'
-        if minimal_home else ''
-    )
     fixed_bg_html = '<div class="home-fixed-bg" aria-hidden="true"></div>' if minimal_home else ''
     cls_attr = f' class="{esc(body_class)}"' if body_class else ''
 
@@ -710,7 +703,6 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
     <link rel="stylesheet" href="{esc(rel(route, 'css/style.css'))}">
 </head>
 <body data-site-root="{esc(site_root_rel(route))}"{cls_attr}>
-    {splash_html}
     {fixed_bg_html}
     <a class="skip-link" href="#main">{skip_txt}</a>
     {SPRITE}
