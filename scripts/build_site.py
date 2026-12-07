@@ -1219,7 +1219,7 @@ def build():
                 <div class="trails-table-section" id="trailsTableSection">
                     <div class="trails-header-row">
                         <h3 class="home-subheading" data-home-i18n="secCTrailsHeading">Πίνακας Μονοπατιών Αγίου Όρους</h3>
-                        <p class="live-note" data-home-i18n="secCTrailsLead">Κατάσταση, εκτιμώμενη διάρκεια, αναλυτικές περιγραφές και ίχνη GPS για {len(routes)} διαδρομές στο Άγιον Όρος (έκδ. 5.1 · FoMA).</p>
+                        <p class="live-note" data-home-i18n="secCTrailsLead">Κατάσταση, εκτιμώμενη διάρκεια, αναλυτικές περιγραφές και ίχνη GPS για {len(routes)} διαδρομές στο Άγιον Όρος.</p>
                         <button type="button" class="choice-sources-btn" aria-expanded="false" aria-controls="trailsNotesPanel">(επεξηγήσεις &amp; πηγές)</button>
                         <div class="choice-info-body trails-notes-panel" id="trailsNotesPanel" hidden>
                             <p>Οι διαδρομές παρατίθενται αλφαβητικά κατά αφετηρία και προτιμούν τα παραδοσιακά μονοπάτια έναντι δρόμων–τρακτερόδρομων. Πατήστε σε οποιονδήποτε σύνδεσμο προορισμού (με <strong>↗</strong>) για την αναλυτική περιγραφή της διαδρομής ή στο κουμπί <strong>GPX ↗</strong> για το αρχείο ίχνους GPS. Το <strong>EN</strong> δηλώνει προσωρινή περιγραφή στα αγγλικά.</p>
@@ -1343,8 +1343,10 @@ def build():
                         <tbody>{home_feasts_rows_html}</tbody>
                     </table>
                 </div>
-                <div class="hero-cta-row" style="margin-top:1.15rem">
-                    <a href="https://www.athoszone.com/tilefonikos-katalogos-agioy-oroys/" target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical secondary" data-home-i18n="secDPhoneDirBtn">Τηλεφωνικός Κατάλογος Αγίου Όρους (athoszone.com) ↗</a>
+                <div class="hero-cta-row phone-dir-row" style="margin-top:1.15rem">
+                    <a href="https://www.athoszone.com/tilefonikos-katalogos-agioy-oroys/" target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical secondary" data-home-i18n="secDPhoneDirBtn">Τηλεφωνικός Κατάλογος Αγίου Όρους ↗</a>
+                    <button type="button" class="choice-sources-btn" aria-expanded="false" data-home-i18n="btnSources">(πηγές)</button>
+                    <div class="choice-info-body phone-dir-src" hidden><p class="muted-sub">athoszone.com</p></div>
                 </div>
                 <div class="hub-grid hub-grid-single" style="margin-top:1.5rem">
                     <article class="hub-card">
@@ -1436,10 +1438,10 @@ def build():
                     <h3 data-home-i18n="secHName">Αγιορείτικες Συνταγές — π. Νικήτας</h3>
                     <button type="button" class="choice-sources-btn" aria-expanded="false" data-home-i18n="btnInfo">(πληροφορίες)</button>
                     <div class="choice-info-body" hidden>
-                        <p style="margin:0.75rem 0 1.25rem;color:var(--color-text-muted)" data-home-i18n="secHDesc">Παραδοσιακή αγιορείτικη μαγειρική και νηστίσιμα εδέσματα από τον μοναχό π. Νικήτα Αγιορείτη.</p>
+                        <p style="margin:0.75rem 0 0.5rem;color:var(--color-text-muted)" data-home-i18n="secHDesc">Παραδοσιακή αγιορείτικη μαγειρική και νηστίσιμα εδέσματα από τον μοναχό π. Νικήτα Αγιορείτη (YouTube: agioritikessintages).</p>
                     </div>
                     <div class="hero-cta-row" style="margin-top:0.75rem">
-                        <a href="https://www.youtube.com/@agioritikessintages" target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical" data-home-i18n="secHBtn">agioreitikessintages (YouTube) ↗</a>
+                        <a href="https://www.youtube.com/@agioritikessintages" target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical" data-home-i18n="secHBtn">Προβολή στο YouTube ↗</a>
                     </div>
                 </div>
             </article>
@@ -1455,37 +1457,37 @@ def build():
                         <span class="hub-card-kicker" data-home-i18n="secI1K">Android Εφαρμογή</span>
                         <h3><a href="{esc(home_app['url'])}" target="_blank" rel="noopener noreferrer" data-home-i18n="secIName">{esc(home_app['name'])}</a></h3>
                         <p data-home-i18n="secIDesc">{esc(home_app['desc'])}</p>
-                        <a class="hub-card-link" href="{esc(home_app['url'])}" target="_blank" rel="noopener noreferrer" data-home-i18n="secI1L">{esc(home_app['cta'])} ↗</a>
+                        <a class="hub-card-link" href="{esc(home_app['url'])}" target="_blank" rel="noopener noreferrer" data-home-i18n="secI1L">Λήψη Εφαρμογής ↗</a>
                     </article>
                     <article class="hub-card">
                         <span class="hub-card-kicker" data-home-i18n="secI2K">Ιερές Αγρυπνίες</span>
                         <h3><a href="https://agrypnies.blogspot.com/" target="_blank" rel="noopener noreferrer" data-home-i18n="secI2T">ΑΓΡΥΠΝΙΕΣ</a></h3>
-                        <p data-home-i18n="secI2D">Πρόγραμμα ιερών αγρυπνιών και πανηγύρεων.</p>
-                        <a class="hub-card-link" href="https://agrypnies.blogspot.com/" target="_blank" rel="noopener noreferrer">agrypnies.blogspot.com ↗</a>
+                        <p data-home-i18n="secI2D">Πρόγραμμα ιερών αγρυπνιών και πανηγύρεων (agrypnies.blogspot.com).</p>
+                        <a class="hub-card-link" href="https://agrypnies.blogspot.com/" target="_blank" rel="noopener noreferrer" data-home-i18n="secI5L">Επίσκεψη ↗</a>
                     </article>
                     <article class="hub-card">
                         <span class="hub-card-kicker" data-home-i18n="secI3K">Χάρτες &amp; Διαδρομές</span>
-                        <h3><a href="https://www.mountathosatlas.gr/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN5">Αθωνικά Μονοπάτια (Mount Athos Atlas)</a></h3>
-                        <p data-home-i18n="secI3D">Ψηφιακός χάρτης πεζοπορικών διαδρομών Αγίου Όρους.</p>
-                        <a class="hub-card-link" href="https://www.mountathosatlas.gr/" target="_blank" rel="noopener noreferrer">mountathosatlas.gr ↗</a>
+                        <h3><a href="https://www.mountathosatlas.gr/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN5">Αθωνικά Μονοπάτια</a></h3>
+                        <p data-home-i18n="secI3D">Ψηφιακός χάρτης πεζοπορικών διαδρομών Αγίου Όρους (Mount Athos Atlas · mountathosatlas.gr).</p>
+                        <a class="hub-card-link" href="https://www.mountathosatlas.gr/" target="_blank" rel="noopener noreferrer" data-home-i18n="secDMapLink">Άνοιγμα Χάρτη ↗</a>
                     </article>
                     <article class="hub-card">
                         <span class="hub-card-kicker" data-home-i18n="secGK6">Πύλη Αγίου Όρους</span>
-                        <h3><a href="https://www.mountathos.org/" target="_blank" rel="noopener noreferrer">mountathos.org</a></h3>
-                        <p data-home-i18n="secGD6">Κιβωτός Αγίου Όρους &amp; Ψηφιακά Προσκυνητάρια</p>
+                        <h3><a href="https://www.mountathos.org/" target="_blank" rel="noopener noreferrer" data-home-i18n="secI4T">Επίσημη Πύλη Αγίου Όρους</a></h3>
+                        <p data-home-i18n="secGD6">Κιβωτός Αγίου Όρους &amp; Ψηφιακά Προσκυνητάρια (mountathos.org).</p>
                         <a class="hub-card-link" href="https://www.mountathos.org/" target="_blank" rel="noopener noreferrer" data-home-i18n="secI4L">Άνοιγμα Πύλης ↗</a>
                     </article>
                     <article class="hub-card">
                         <span class="hub-card-kicker" data-home-i18n="secGK7">Συναξαριστής</span>
-                        <h3><a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer">saint.gr</a></h3>
-                        <p data-home-i18n="secGD7">Ορθόδοξος Συναξαριστής &amp; Εορτολόγιο</p>
+                        <h3><a href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer" data-home-i18n="secI5T">Ορθόδοξος Συναξαριστής</a></h3>
+                        <p data-home-i18n="secGD7">Ορθόδοξος Συναξαριστής &amp; Εορτολόγιο (saint.gr).</p>
                         <a class="hub-card-link" href="https://www.saint.gr/" target="_blank" rel="noopener noreferrer" data-home-i18n="secI5L">Επίσκεψη ↗</a>
                     </article>
                     <article class="hub-card">
                         <span class="hub-card-kicker" data-home-i18n="secI6K">Αθωνική Κληρονομιά</span>
                         <h3><a href="https://www.athosfriends.org/" target="_blank" rel="noopener noreferrer" data-home-i18n="secI6Name">Φίλοι του Αγίου Όρους</a></h3>
-                        <p data-home-i18n="secI6Desc">Διεθνής οργανισμός προστασίας και ανάδειξης της αθωνικής κληρονομιάς.</p>
-                        <a class="hub-card-link" href="https://www.athosfriends.org/" target="_blank" rel="noopener noreferrer">athosfriends.org ↗</a>
+                        <p data-home-i18n="secI6Desc">Διεθνής οργανισμός προστασίας και ανάδειξης της αθωνικής κληρονομιάς (athosfriends.org).</p>
+                        <a class="hub-card-link" href="https://www.athosfriends.org/" target="_blank" rel="noopener noreferrer" data-home-i18n="secI5L">Επίσκεψη ↗</a>
                     </article>
                 </div>
             </article>

@@ -5653,3 +5653,13 @@ body.home-page .home-editorial-card .reading-item {
         background: #231b13;
     }
 }
+
+.phone-dir-row {
+    align-items: center;
+}
+
+.phone-dir-src {
+    flex-basis: 100%;
+    text-align: center;
+    margin-top: 0.25rem;
+}

@@ -1162,6 +1162,7 @@ function loadSyncRuntime(opts = {}) {
     const secDHtml = idxHtml.slice(idxHtml.indexOf('id="homeSectionD"'), idxHtml.indexOf('id="homeSectionE"'));
     assert.ok(secDHtml.indexOf('feasts-table') < secDHtml.indexOf('tilefonikos-katalogos') && secDHtml.indexOf('tilefonikos-katalogos') < secDHtml.indexOf('topothesia/index.html'), 'Phone directory must sit directly below feasts table');
     assert.ok(!secDHtml.includes('Ψηφιακή Κιβωτός'), 'Digital Ark card must be moved out of Section D to Section XI');
+    assert.ok(!secDHtml.includes('(athoszone.com)'), 'Phone directory button must hide source domain inside (πηγές) toggle');
     const secEHtml = idxHtml.slice(idxHtml.indexOf('id="homeSectionE"'), idxHtml.indexOf('id="homeSectionF"'));
     assert.ok(!secEHtml.includes('secECatNatureLink'), 'Section E must not duplicate gallery category links below photos');
     const secKHtml = idxHtml.slice(idxHtml.indexOf('id="homeSectionK"'), idxHtml.indexOf('id="homeSectionTrust"'));
