@@ -5226,3 +5226,173 @@ body.home-page .home-editorial-card .reading-item {
         margin-top: 2px;
     }
 }
+
+/* ===== Interactive Footpaths Table (Section C) ===== */
+.trails-table-section {
+    margin-top: 1.75rem;
+    padding-top: 1.35rem;
+    border-top: 1px solid rgba(185, 154, 88, 0.28);
+}
+
+.trails-header-row {
+    margin-bottom: 0.85rem;
+}
+
+.trails-header-row .home-subheading {
+    margin-top: 0;
+}
+
+.trails-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin: 0.75rem 0;
+}
+
+.trails-search-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.5rem;
+}
+
+.trails-chip-row {
+    margin: 0 !important;
+    gap: 0.4rem !important;
+}
+
+.trails-gpx-chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.65rem;
+    min-height: 40px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    font-size: 0.84rem;
+    color: var(--color-text);
+    cursor: pointer;
+}
+
+.trails-table tbody tr {
+    cursor: pointer;
+    transition: background 0.16s ease;
+}
+
+.trails-table tbody tr:hover {
+    background: rgba(185, 154, 88, 0.08);
+}
+
+.trails-table tbody tr.is-expanded {
+    background: rgba(185, 154, 88, 0.12);
+}
+
+.trail-status-badge {
+    display: inline-block;
+    padding: 0.12rem 0.48rem;
+    border-radius: 999px;
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    vertical-align: baseline;
+    margin-right: 0.25rem;
+}
+
+.trail-status-badge.is-good {
+    background: rgba(56, 128, 76, 0.26);
+    border: 1px solid rgba(98, 191, 122, 0.5);
+    color: #b4efc2;
+}
+
+.trail-status-badge.is-passable {
+    background: rgba(185, 154, 88, 0.22);
+    border: 1px solid rgba(212, 179, 108, 0.5);
+    color: var(--color-gold-light);
+}
+
+.trail-status-badge.is-closed {
+    background: rgba(168, 52, 62, 0.28);
+    border: 1px solid rgba(229, 107, 111, 0.55);
+    color: #f9b4b8;
+}
+
+.trail-status-badge.is-road {
+    background: rgba(110, 120, 138, 0.24);
+    border: 1px solid rgba(154, 165, 184, 0.5);
+    color: #d6dde8;
+}
+
+.trail-en-tag {
+    display: inline-block;
+    padding: 0.05rem 0.32rem;
+    border-radius: 4px;
+    font-family: var(--font-sans);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--color-gold-light);
+    border: 1px solid rgba(185, 154, 88, 0.45);
+    vertical-align: middle;
+}
+
+.trail-gpx-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.24rem 0.55rem;
+    min-height: 32px;
+    border-radius: var(--radius-card);
+    border: 1px solid rgba(185, 154, 88, 0.5);
+    background: rgba(185, 154, 88, 0.14);
+    color: var(--color-gold-light) !important;
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.trail-gpx-btn:hover {
+    background: rgba(185, 154, 88, 0.26);
+    text-decoration: none !important;
+}
+
+.trail-detail-box {
+    margin-top: 0.5rem;
+    padding-top: 0.45rem;
+    border-top: 1px dashed rgba(185, 154, 88, 0.32);
+}
+
+.trail-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+}
+
+.trail-note-item {
+    margin: 0.65rem 0;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid rgba(185, 154, 88, 0.24);
+    border-radius: var(--radius-card);
+    background: rgba(18, 15, 11, 0.55);
+}
+
+.trail-note-item h4 {
+    margin: 0 0 0.25rem;
+    color: var(--color-gold-light);
+    font-size: 0.96rem;
+}
+
+@media (max-width: 820px) {
+    .trails-search-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 720px) {
+    .trails-chip-row .control-btn {
+        padding: 0.38rem 0.6rem;
+        font-size: 0.8rem;
+    }
+}

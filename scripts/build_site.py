@@ -20,6 +20,7 @@ CATEGORIES = json.loads(
 NEW_LOCAL_VIDEOS = json.loads(
     re.search(r'window\.NEW_LOCAL_VIDEOS\s*=\s*(\[.*?\]);', MEDIA_JS, re.S).group(1)
 )
+FOMA_TRAILS = json.loads((ROOT / 'data' / 'foma_trails.json').read_text(encoding='utf-8'))
 
 YOUTUBE_VIDEOS = [
     {
@@ -1196,6 +1197,125 @@ def build():
     )
     home_app = DATA['app']
 
+    def build_trails_section_html():
+        routes = list(FOMA_TRAILS.get('routes') or [])
+        notes = list(FOMA_TRAILS.get('regionalNotes') or [])
+        from_counts = {}
+        for r in routes:
+            orig = (r.get('from') or '').strip()
+            if orig:
+                from_counts[orig] = from_counts.get(orig, 0) + 1
+        origin_opts = ''.join(
+            f'<option value="{esc(orig)}">{esc(orig)} ({cnt})</option>'
+            for orig, cnt in from_counts.items()
+        )
+        tier_labels = {
+            'good': 'Καλή',
+            'passable': 'Βατή',
+            'closed': 'Κλειστή / Παράκαμψη',
+            'road': 'Τρακτερόδρομος',
+        }
+        initial_rows = []
+        for r in routes[:15]:
+            tier = r.get('statusTier', 'good')
+            badge_lbl = tier_labels.get(tier, 'Καλή')
+            to_name = r.get('to') or ''
+            desc_url = r.get('descUrl') or ''
+            gpx_url = r.get('gpxUrl') or ''
+            to_html = (
+                f'<a href="{esc(desc_url)}" target="_blank" rel="noopener noreferrer">{esc(to_name)} ↗</a>'
+                if desc_url else esc(to_name)
+            )
+            if r.get('isEnglishGuide'):
+                to_html += ' <span class="trail-en-tag" title="Αναλυτική περιγραφή στα αγγλικά">EN</span>'
+            gpx_html = (
+                f'<a class="trail-gpx-btn" href="{esc(gpx_url)}" target="_blank" rel="noopener noreferrer" aria-label="Ίχνος GPS για {esc(r.get("from", ""))} προς {esc(to_name)}">GPX ↗</a>'
+                if gpx_url else '—'
+            )
+            initial_rows.append(
+                f'<tr data-trail-id="{esc(r.get("id", ""))}">'
+                f'<td class="feast-inst-cell"><span class="feast-cell-label">Από</span>{esc(r.get("from", ""))}</td>'
+                f'<td><span class="feast-cell-label">Προς</span>{to_html}</td>'
+                f'<td><span class="feast-cell-label">Κατάσταση</span>'
+                f'<span class="trail-status-badge is-{esc(tier)}">{esc(badge_lbl)}</span> '
+                f'<span class="trail-status-desc">{esc(r.get("statusText", ""))}</span>'
+                f'<span class="feast-date-sub">Πηγή: {esc(r.get("sourceDate", ""))}</span></td>'
+                f'<td><span class="feast-cell-label">Διάρκεια</span><strong>{esc(r.get("duration", "") or "—")}</strong></td>'
+                f'<td><span class="feast-cell-label">Ίχνη GPS</span>{gpx_html}</td>'
+                f'</tr>'
+            )
+        notes_cards = ''.join(
+            f'<div class="trail-note-item">'
+            f'<h4>{esc(n.get("from", ""))}</h4>'
+            f'<p>{esc(n.get("statusText", ""))}</p>'
+            + (f'<p class="muted-sub">Πηγή: {esc(n.get("sourceDate", ""))}</p>' if n.get('sourceDate') else '')
+            + (f'<p><a class="trail-gpx-btn" href="{esc(n["gpxUrl"])}" target="_blank" rel="noopener noreferrer">Αρχείο ιχνών Ερήμου (.gpx) ↗</a></p>' if n.get('gpxUrl') else '')
+            + '</div>'
+            for n in notes
+        )
+        return f'''
+                <div class="trails-table-section" id="trailsTableSection">
+                    <div class="trails-header-row">
+                        <h3 class="home-subheading" data-home-i18n="secCTrailsHeading">Πίνακας Μονοπατιών Αγίου Όρους</h3>
+                        <p class="live-note" data-home-i18n="secCTrailsLead">Κατάσταση, εκτιμώμενη διάρκεια, αναλυτικές περιγραφές και ίχνη GPS για {len(routes)} διαδρομές στο Άγιον Όρος (έκδ. 5.1 · FoMA).</p>
+                        <button type="button" class="choice-sources-btn" aria-expanded="false" aria-controls="trailsNotesPanel">(επεξηγήσεις &amp; πηγές)</button>
+                        <div class="choice-info-body trails-notes-panel" id="trailsNotesPanel" hidden>
+                            <p>Οι διαδρομές παρατίθενται αλφαβητικά κατά αφετηρία και προτιμούν τα παραδοσιακά μονοπάτια έναντι δρόμων–τρακτερόδρομων. Πατήστε σε οποιονδήποτε σύνδεσμο προορισμού (με <strong>↗</strong>) για την αναλυτική περιγραφή της διαδρομής ή στο κουμπί <strong>GPX ↗</strong> για το αρχείο ίχνους GPS. Το <strong>EN</strong> δηλώνει προσωρινή περιγραφή στα αγγλικά.</p>
+                            <ul class="home-guide-list">
+                                <li><strong>Καλή:</strong> Το μονοπάτι δεν παρουσιάζει ιδιαίτερα προβλήματα.</li>
+                                <li><strong>Βατή:</strong> Διακρίνεται εύκολα, αλλά ενδέχεται να έχει δυσκολίες κατά τόπους (π.χ. βλάστηση).</li>
+                                <li><strong>Κλειστή / Παράκαμψη:</strong> Δεν μπορεί να χρησιμοποιηθεί προσωρινά λόγω κατολίσθησης ή προτείνεται εναλλακτική πορεία.</li>
+                            </ul>
+                            {notes_cards}
+                            <p class="muted-sub">Χρήσιμα: <a href="{esc(FOMA_TRAILS.get('practicalNotesPdf', ''))}" target="_blank" rel="noopener noreferrer">Πρακτικές Πληροφορίες Πεζοπορίας (PDF) ↗</a> · <a href="{esc(FOMA_TRAILS.get('mapUrl', ''))}" target="_blank" rel="noopener noreferrer">Χάρτης Μονοπατιών (Filathonites) ↗</a> · <a href="{esc(FOMA_TRAILS.get('maintenanceUrl', ''))}" target="_blank" rel="noopener noreferrer">Πρόγραμμα Συντήρησης Μονοπατιών (FoMA) ↗</a></p>
+                        </div>
+                    </div>
+                    <div class="trails-toolbar" role="region" aria-label="Φίλτρα πίνακα μονοπατιών">
+                        <div class="trails-search-row">
+                            <label for="trailsSearchInput" class="sr-only">Αναζήτηση διαδρομής</label>
+                            <input type="search" id="trailsSearchInput" class="search-input" placeholder="Αναζήτηση αφετηρίας, προορισμού ή σημειώσεων (π.χ. Λαύρα, Καρυές)..." data-home-i18n-placeholder="secCTrailsSearchPh">
+                            <label for="trailsFromSelect" class="sr-only">Επιλογή αφετηρίας</label>
+                            <select id="trailsFromSelect" class="cal-select">
+                                <option value="">Όλες οι αφετηρίες ({len(routes)})</option>
+                                {origin_opts}
+                            </select>
+                            <label for="trailsSortSelect" class="sr-only">Ταξινόμηση διαδρομών</label>
+                            <select id="trailsSortSelect" class="cal-select">
+                                <option value="default">Ταξινόμηση: Α–Ω (Αφετηρία)</option>
+                                <option value="dur-asc">Διάρκεια: Συντομότερη πρώτα</option>
+                                <option value="dur-desc">Διάρκεια: Μεγαλύτερη πρώτα</option>
+                                <option value="status">Κατάσταση βατότητας</option>
+                            </select>
+                        </div>
+                        <div class="cal-toolbar trails-chip-row" style="justify-content:flex-start">
+                            <button type="button" class="control-btn is-active" data-trail-filter="all" aria-pressed="true" data-home-i18n="secCTrailsAll">Όλες ({len(routes)})</button>
+                            <button type="button" class="control-btn" data-trail-filter="good" aria-pressed="false" data-home-i18n="secCTrailsGood">Καλή</button>
+                            <button type="button" class="control-btn" data-trail-filter="passable" aria-pressed="false" data-home-i18n="secCTrailsPassable">Βατή</button>
+                            <button type="button" class="control-btn" data-trail-filter="closed" aria-pressed="false" data-home-i18n="secCTrailsClosed">Κλειστή / Παράκαμψη</button>
+                            <label class="news-source-chk trails-gpx-chk"><input type="checkbox" id="trailsGpxOnly"><span data-home-i18n="secCTrailsGpxOnly">Με ίχνος GPS (.gpx)</span></label>
+                            <button type="button" class="control-btn" id="trailsResetBtn" hidden>Καθαρισμός</button>
+                        </div>
+                    </div>
+                    <p id="trailsCount" class="status-line" role="status" aria-live="polite">Εμφανίζονται 15 από {len(routes)} διαδρομές (πατήστε γραμμή για λεπτομέρειες)</p>
+                    <div class="table-scroll-wrap trails-table-wrap">
+                        <table class="feasts-table trails-table" id="trailsTable" aria-label="Πίνακας Μονοπατιών Αγίου Όρους">
+                            <thead>
+                                <tr>
+                                    <th data-home-i18n="secCTrailsColFrom">Από</th>
+                                    <th data-home-i18n="secCTrailsColTo">Προς</th>
+                                    <th data-home-i18n="secCTrailsColStatus">Κατάσταση Διαδρομής</th>
+                                    <th data-home-i18n="secCTrailsColDur">Διάρκεια</th>
+                                    <th data-home-i18n="secCTrailsColGpx">Ίχνη GPS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="trailsTableBody">{''.join(initial_rows)}</tbody>
+                        </table>
+                    </div>
+                    <div class="hero-cta-row trails-footer-actions" style="margin-top:0.85rem">
+                        <button type="button" class="btn-ecclesiastical secondary" id="trailsShowAllBtn">Προβολή όλων των διαδρομών ({len(routes)})</button>
+                    </div>
+                </div>'''
+
     home_sections_c_to_i = f'''
             <article class="home-editorial-card" id="homeSectionC">
                 <header class="page-intro">
@@ -1223,6 +1343,7 @@ def build():
                         <li><a href="http://www.microathos.gr/" target="_blank" rel="noopener noreferrer">www.microathos.gr</a></li>
                     </ul>
                 </div>
+                {build_trails_section_html()}
             </article>
 
             <article class="home-editorial-card" id="homeSectionD">
@@ -1515,7 +1636,7 @@ def build():
         home_body,
         extra_ld=home_ld,
         include_player=True,
-        extra_scripts=live_scripts('index.html') + '\n    <script defer src="js/media_data.js"></script>',
+        extra_scripts='<script defer src="data/foma_trails.js"></script>\n    ' + live_scripts('index.html') + '\n    <script defer src="js/media_data.js"></script>',
         body_class='home-page',
         minimal_home=True,
     )

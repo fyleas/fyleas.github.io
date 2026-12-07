@@ -2221,6 +2221,238 @@
             .catch(() => {});
     }
 
+    // ===== Interactive Mount Athos Trails Table (#trailsTableSection) =====
+    function initTrailsTable() {
+        const host = qs('#trailsTableSection');
+        const tbody = qs('#trailsTableBody');
+        if (!host || !tbody) return;
+
+        const sig = hubAbort ? { signal: hubAbort.signal } : undefined;
+        const searchIn = qs('#trailsSearchInput', host);
+        const fromSel = qs('#trailsFromSelect', host);
+        const sortSel = qs('#trailsSortSelect', host);
+        const gpxChk = qs('#trailsGpxOnly', host);
+        const countEl = qs('#trailsCount', host);
+        const showAllBtn = qs('#trailsShowAllBtn', host);
+        const resetBtn = qs('#trailsResetBtn', host);
+        const chipBtns = Array.from(host.querySelectorAll('[data-trail-filter]'));
+
+        let activeFilter = 'all';
+        let showAll = false;
+        let expandedId = '';
+        let trailsData = window.ATHOS_FOMA_TRAILS || null;
+
+        const TIER_LABELS = {
+            good: 'Καλή',
+            passable: 'Βατή',
+            closed: 'Κλειστή / Παράκαμψη',
+            road: 'Τρακτερόδρομος'
+        };
+        const TIER_ORDER = { good: 1, passable: 2, road: 3, closed: 4 };
+
+        function safeUrl(raw) {
+            try {
+                const u = new URL(String(raw || '').trim());
+                return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function buildRowEl(r) {
+            const tr = createEl('tr');
+            tr.dataset.trailId = r.id;
+            const isExp = expandedId === r.id;
+            if (isExp) tr.classList.add('is-expanded');
+
+            const tdFrom = createEl('td', 'feast-inst-cell');
+            tdFrom.append(createEl('span', 'feast-cell-label', 'Από'));
+            tdFrom.append(document.createTextNode(r.from || ''));
+
+            const tdTo = createEl('td');
+            tdTo.append(createEl('span', 'feast-cell-label', 'Προς'));
+            const descHref = safeUrl(r.descUrl);
+            if (descHref) {
+                const a = createEl('a', '', `${r.to || ''} ↗`);
+                a.href = descHref;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                tdTo.append(a);
+            } else {
+                tdTo.append(document.createTextNode(r.to || ''));
+            }
+            if (r.isEnglishGuide) {
+                tdTo.append(document.createTextNode(' '));
+                const enTag = createEl('span', 'trail-en-tag', 'EN');
+                enTag.title = 'Αναλυτική περιγραφή στα αγγλικά';
+                tdTo.append(enTag);
+            }
+
+            const tdSt = createEl('td');
+            tdSt.append(createEl('span', 'feast-cell-label', 'Κατάσταση'));
+            const tier = r.statusTier || 'good';
+            const badge = createEl('span', `trail-status-badge is-${tier}`, TIER_LABELS[tier] || 'Καλή');
+            tdSt.append(badge, document.createTextNode(' '));
+            tdSt.append(createEl('span', 'trail-status-desc', r.statusText || ''));
+            if (r.sourceDate) {
+                tdSt.append(createEl('span', 'feast-date-sub', `Πηγή: ${r.sourceDate}`));
+            }
+            if (isExp) {
+                const detail = createEl('div', 'trail-detail-box');
+                const meta = createEl('p', 'muted-sub', `Τελευταία ενημέρωση FoMA: ${r.sourceDate || '—'}`);
+                detail.append(meta);
+                const actions = createEl('div', 'trail-detail-actions');
+                if (descHref) {
+                    const pdfBtn = createEl('a', 'control-btn', 'Αναλυτική περιγραφή (PDF) ↗');
+                    pdfBtn.href = descHref;
+                    pdfBtn.target = '_blank';
+                    pdfBtn.rel = 'noopener noreferrer';
+                    actions.append(pdfBtn);
+                }
+                const gpxHref = safeUrl(r.gpxUrl);
+                if (gpxHref) {
+                    const gpxBtn = createEl('a', 'control-btn', 'Λήψη ίχνους GPS (.gpx) ↗');
+                    gpxBtn.href = gpxHref;
+                    gpxBtn.target = '_blank';
+                    gpxBtn.rel = 'noopener noreferrer';
+                    actions.append(gpxBtn);
+                }
+                if (actions.childNodes.length) detail.append(actions);
+                tdSt.append(detail);
+            }
+
+            const tdDur = createEl('td');
+            tdDur.append(createEl('span', 'feast-cell-label', 'Διάρκεια'));
+            tdDur.append(createEl('strong', '', r.duration || '—'));
+
+            const tdGpx = createEl('td');
+            tdGpx.append(createEl('span', 'feast-cell-label', 'Ίχνη GPS'));
+            const gpxHref = safeUrl(r.gpxUrl);
+            if (gpxHref) {
+                const ga = createEl('a', 'trail-gpx-btn', 'GPX ↗');
+                ga.href = gpxHref;
+                ga.target = '_blank';
+                ga.rel = 'noopener noreferrer';
+                ga.setAttribute('aria-label', `Ίχνος GPS για ${r.from || ''} προς ${r.to || ''}`);
+                tdGpx.append(ga);
+            } else {
+                tdGpx.append(document.createTextNode('—'));
+            }
+
+            tr.append(tdFrom, tdTo, tdSt, tdDur, tdGpx);
+            tr.addEventListener('click', (e) => {
+                if (e.target.closest('a, button')) return;
+                expandedId = (expandedId === r.id) ? '' : r.id;
+                renderRows();
+            });
+            return tr;
+        }
+
+        function renderRows() {
+            const routes = Array.isArray(trailsData?.routes) ? trailsData.routes : [];
+            if (!routes.length) return;
+
+            const qRaw = (searchIn?.value || '').trim();
+            const qNorm = normGr(qRaw);
+            const originVal = (fromSel?.value || '').trim();
+            const gpxOnly = Boolean(gpxChk?.checked);
+            const sortVal = sortSel?.value || 'default';
+
+            let filtered = routes.filter((r) => {
+                if (originVal && r.from !== originVal) return false;
+                if (activeFilter !== 'all' && r.statusTier !== activeFilter) return false;
+                if (gpxOnly && !r.gpxUrl) return false;
+                if (qNorm && !matchGreekQuery(`${r.from} ${r.to} ${r.statusText} ${r.duration} ${r.sourceDate}`, qRaw)) return false;
+                return true;
+            });
+
+            if (sortVal === 'dur-asc') {
+                filtered = [...filtered].sort((a, b) => (a.durationMin || 9999) - (b.durationMin || 9999));
+            } else if (sortVal === 'dur-desc') {
+                filtered = [...filtered].sort((a, b) => (b.durationMin || 0) - (a.durationMin || 0));
+            } else if (sortVal === 'status') {
+                filtered = [...filtered].sort((a, b) => (TIER_ORDER[a.statusTier] || 9) - (TIER_ORDER[b.statusTier] || 9));
+            }
+
+            const hasActiveFilter = Boolean(qNorm || originVal || activeFilter !== 'all' || gpxOnly || sortVal !== 'default');
+            if (resetBtn) resetBtn.hidden = !hasActiveFilter;
+
+            const limit = (showAll || hasActiveFilter) ? filtered.length : 15;
+            const visible = filtered.slice(0, limit);
+
+            tbody.replaceChildren();
+            if (!visible.length) {
+                const tr = createEl('tr');
+                const td = createEl('td', '', 'Δεν βρέθηκαν μονοπάτια με αυτά τα κριτήρια. Δοκιμάστε «Καθαρισμός» ή άλλο όρο αναζήτησης.');
+                td.colSpan = 5;
+                tr.append(td);
+                tbody.append(tr);
+            } else {
+                visible.forEach((r) => tbody.append(buildRowEl(r)));
+            }
+
+            if (countEl) {
+                countEl.textContent = hasActiveFilter
+                    ? `Βρέθηκαν ${filtered.length} από ${routes.length} διαδρομές`
+                    : `Εμφανίζονται ${visible.length} από ${routes.length} διαδρομές (πατήστε γραμμή για λεπτομέρειες)`;
+            }
+            if (showAllBtn) {
+                showAllBtn.hidden = hasActiveFilter || filtered.length <= 15;
+                showAllBtn.textContent = showAll
+                    ? 'Σύμπτυξη πίνακα (πρώτες 15)'
+                    : `Προβολή όλων των διαδρομών (${routes.length})`;
+            }
+        }
+
+        chipBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                activeFilter = btn.dataset.trailFilter || 'all';
+                chipBtns.forEach((b) => {
+                    const active = b === btn;
+                    b.classList.toggle('is-active', active);
+                    b.setAttribute('aria-pressed', String(active));
+                });
+                renderRows();
+            }, sig);
+        });
+        searchIn?.addEventListener('input', renderRows, sig);
+        fromSel?.addEventListener('change', renderRows, sig);
+        sortSel?.addEventListener('change', renderRows, sig);
+        gpxChk?.addEventListener('change', renderRows, sig);
+        showAllBtn?.addEventListener('click', () => {
+            showAll = !showAll;
+            renderRows();
+        }, sig);
+        resetBtn?.addEventListener('click', () => {
+            if (searchIn) searchIn.value = '';
+            if (fromSel) fromSel.value = '';
+            if (sortSel) sortSel.value = 'default';
+            if (gpxChk) gpxChk.checked = false;
+            activeFilter = 'all';
+            chipBtns.forEach((b) => {
+                const isAll = b.dataset.trailFilter === 'all';
+                b.classList.toggle('is-active', isAll);
+                b.setAttribute('aria-pressed', String(isAll));
+            });
+            renderRows();
+        }, sig);
+
+        if (trailsData && Array.isArray(trailsData.routes)) {
+            renderRows();
+        } else {
+            fetch(relToRoot('data/foma_trails.json'), sig)
+                .then((r) => (r.ok ? r.json() : null))
+                .then((d) => {
+                    if (d && Array.isArray(d.routes)) {
+                        trailsData = d;
+                        window.ATHOS_FOMA_TRAILS = d;
+                        renderRows();
+                    }
+                })
+                .catch(() => {});
+        }
+    }
+
     function mountHub() {
         if (hubAbort) hubAbort.abort();
         hubAbort = new AbortController();
@@ -2229,6 +2461,7 @@
             initNamedayFinder();
             renderFamilyFeastsPanel();
         }
+        initTrailsTable();
         initFollowMonasteries();
         initNewsReader();
         initHomeNewsPreview();

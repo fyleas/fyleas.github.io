@@ -1190,6 +1190,13 @@ function loadSyncRuntime(opts = {}) {
     assert.ok(siteJsTxt.includes('scrollTopBtn'), 'site.js must wire mobile scrollTopBtn');
     const cssTxt = fs.readFileSync(path.join(ROOT, 'css', 'style.css'), 'utf8');
     assert.ok(cssTxt.includes('body:not(.home-page) .chant-player') && cssTxt.includes('.scroll-top-btn'), 'CSS must position chant-player above mobile bottom nav and style scroll-top-btn');
+
+    // Interactive Trails Table in Section C
+    const secCHtml = idxHtml.slice(idxHtml.indexOf('id="homeSectionC"'), idxHtml.indexOf('id="homeSectionD"'));
+    assert.ok(secCHtml.includes('id="trailsTableSection"') && secCHtml.includes('Πίνακας Μονοπατιών Αγίου Όρους'), 'Section C must embed the interactive Mount Athos Footpaths table at its end');
+    const fomaTrails = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'foma_trails.json'), 'utf8'));
+    assert.equal(fomaTrails.routes.length, 130, 'foma_trails.json must include all 130 Mount Athos routes');
+    assert.ok(fomaTrails.routes.some((r) => r.gpxUrl && r.descUrl && r.statusTier === 'closed'), 'foma_trails.json must preserve PDF guides, GPX URLs, and closure statuses');
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');
