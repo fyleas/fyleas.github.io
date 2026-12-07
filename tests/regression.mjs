@@ -1197,6 +1197,8 @@ function loadSyncRuntime(opts = {}) {
     const fomaTrails = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'foma_trails.json'), 'utf8'));
     assert.equal(fomaTrails.routes.length, 130, 'foma_trails.json must include all 130 Mount Athos routes');
     assert.ok(fomaTrails.routes.some((r) => r.gpxUrl && r.descUrl && r.statusTier === 'closed'), 'foma_trails.json must preserve PDF guides, GPX URLs, and closure statuses');
+    assert.ok(!fs.readFileSync(path.join(ROOT, 'js', 'athos_live.js'), 'utf8').includes("relToRoot('proskynima/index.html')"), 'Rendezvous share URL must not point to removed proskynima route');
+    assert.ok(!fs.readFileSync(path.join(ROOT, 'js', 'athos_growth.js'), 'utf8').includes('(/syntages/)'), 'Growth helper must not point visitors to removed syntages route');
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');

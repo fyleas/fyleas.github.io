@@ -3599,7 +3599,7 @@
             } catch (e) {
                 encoded = JSON.stringify(slim);
             }
-            return `${relToRoot('proskynima/index.html')}?rendezvous=${encodeURIComponent(encoded)}`;
+            return `${relToRoot('topothesia/index.html')}?rendezvous=${encodeURIComponent(encoded)}`;
         };
 
         const showSharedPreviewBox = (rawObj, headingLabel) => {
@@ -5474,6 +5474,7 @@
         if (chantTitleEl) chantTitleEl.textContent = dict.chantTitle;
         const chantSubEl = qs('.chant-meta-row span');
         if (chantSubEl) chantSubEl.textContent = dict.chantSub;
+        window.dispatchEvent(new CustomEvent('athos:home-lang', { detail: { lang: homeLang } }));
 
         if (lastLoadedDual.key) {
             if (qs('#oldDayCard')) renderDayCard(qs('#oldDayCard'), lastLoadedDual.key, 'old', lastLoadedDual.old);

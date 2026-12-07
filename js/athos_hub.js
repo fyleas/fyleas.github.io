@@ -1246,6 +1246,32 @@
                 });
             }
 
+            // Intent 11: Μονοπάτια Αγίου Όρους («μονοπάτια», «μονοπάτι από Καρυές», «gpx»)
+            if (/(μονοπατ|πεζοπορ|διαδρομ|gpx|βατοτητ)/.test(qNorm)) {
+                const trailRoutes = Array.isArray(window.ATHOS_FOMA_TRAILS?.routes) ? window.ATHOS_FOMA_TRAILS.routes : [];
+                const cleanTokens = qNorm.split(/\s+/).filter((w) => w.length >= 3 && !/^(μονοπατ|πεζοπορ|διαδρομ|απο|προσ|με|gpx|στο|στη)/.test(w));
+                const hits = trailRoutes.filter((r) => !cleanTokens.length || cleanTokens.some((tok) => normGr(`${r.from} ${r.to} ${r.statusText}`).includes(tok)));
+                if (hits.length) {
+                    hits.slice(0, 5).forEach((r) => {
+                        intents.push({
+                            id: `int-${r.id}`,
+                            title: `Μονοπάτι: ${r.from} → ${r.to}`,
+                            desc: `${r.statusText || ''} · Διάρκεια: ${r.duration || '—'}`,
+                            url: 'index.html#trailsTableSection',
+                            cat: 'Πίνακας Μονοπατιών Αγίου Όρους'
+                        });
+                    });
+                } else {
+                    intents.push({
+                        id: 'int-trails-table',
+                        title: 'Πίνακας Μονοπατιών Αγίου Όρους (130 διαδρομές)',
+                        desc: 'Κατάσταση βατότητας, διάρκεια, αναλυτικές περιγραφές και ίχνη GPS (.gpx) στη Γ΄ Ενότητα.',
+                        url: 'index.html#trailsTableSection',
+                        cat: 'Πίνακας Μονοπατιών Αγίου Όρους'
+                    });
+                }
+            }
+
             // Intent 12: Αγιορείτικο Λεξικό («τι ειναι ...», «τι σημαινει ...» ή ρητό λήμμα)
             ATHOS_GLOSSARY.forEach((g) => {
                 const tNorm = normGr(g.term);
@@ -1272,7 +1298,7 @@
         if (smartPromptHost && !smartPromptHost.childNodes.length) {
             [
                 'Πανηγύρεις Αυγούστου',
-                'Συνταγές με φακές',
+                'Μονοπάτια από Καρυές',
                 'Αρχονταρίκι',
                 'Μονές κοντά στις Καρυές',
                 'Νηστεία σήμερα',
@@ -2242,13 +2268,71 @@
         let expandedId = '';
         let trailsData = window.ATHOS_FOMA_TRAILS || null;
 
-        const TIER_LABELS = {
-            good: 'Καλή',
-            passable: 'Βατή',
-            closed: 'Κλειστή / Παράκαμψη',
-            road: 'Τρακτερόδρομος'
+        const I18N_TRAILS = {
+            el: {
+                tiers: { good: 'Καλή', passable: 'Βατή', closed: 'Κλειστή / Παράκαμψη', road: 'Τρακτερόδρομος' },
+                allOrigins: (n) => `Όλες οι αφετηρίες (${n})`,
+                sortOpts: ['Ταξινόμηση: Α–Ω (Αφετηρία)', 'Διάρκεια: Συντομότερη πρώτα', 'Διάρκεια: Μεγαλύτερη πρώτα', 'Κατάσταση βατότητας'],
+                reset: 'Καθαρισμός',
+                notesToggle: '(επεξηγήσεις & πηγές)',
+                from: 'Από', to: 'Προς', status: 'Κατάσταση', duration: 'Διάρκεια', gpx: 'Ίχνη GPS',
+                sourcePrefix: 'Πηγή:', updatedPrefix: 'Τελευταία ενημέρωση FoMA:',
+                pdfLabel: 'Αναλυτική περιγραφή (PDF) ↗', gpxLabel: 'Λήψη ίχνους GPS (.gpx) ↗',
+                empty: 'Δεν βρέθηκαν μονοπάτια με αυτά τα κριτήρια. Δοκιμάστε «Καθαρισμός» ή άλλο όρο αναζήτησης.',
+                foundCount: (f, tot) => `Βρέθηκαν ${f} από ${tot} διαδρομές`,
+                shownCount: (v, tot) => `Εμφανίζονται ${v} από ${tot} διαδρομές (πατήστε γραμμή για λεπτομέρειες)`,
+                collapse: 'Σύμπτυξη πίνακα (πρώτες 15)',
+                showAll: (tot) => `Προβολή όλων των διαδρομών (${tot})`
+            },
+            en: {
+                tiers: { good: 'Good', passable: 'Passable', closed: 'Closed / Detour', road: 'Track / Road' },
+                allOrigins: (n) => `All origins (${n})`,
+                sortOpts: ['Sort: A–Z (Origin)', 'Duration: Shortest first', 'Duration: Longest first', 'Trail condition'],
+                reset: 'Clear',
+                notesToggle: '(legend & sources)',
+                from: 'From', to: 'To', status: 'Condition', duration: 'Duration', gpx: 'GPS Tracks',
+                sourcePrefix: 'Source:', updatedPrefix: 'Latest FoMA report:',
+                pdfLabel: 'Detailed guide (PDF) ↗', gpxLabel: 'Download GPS track (.gpx) ↗',
+                empty: 'No trails matched your filters. Try clearing filters or changing search terms.',
+                foundCount: (f, tot) => `Found ${f} of ${tot} routes`,
+                shownCount: (v, tot) => `Showing ${v} of ${tot} routes (tap row for details)`,
+                collapse: 'Collapse table (first 15)',
+                showAll: (tot) => `Show all routes (${tot})`
+            },
+            ro: {
+                tiers: { good: 'Bună', passable: 'Practicabilă', closed: 'Închisă / Ocolire', road: 'Drum forestier' },
+                allOrigins: (n) => `Toate punctele de plecare (${n})`,
+                sortOpts: ['Sortare: A–Z (Plecare)', 'Durată: Cele mai scurte', 'Durată: Cele mai lungi', 'Starea traseului'],
+                reset: 'Resetează',
+                notesToggle: '(legendă și surse)',
+                from: 'De la', to: 'Către', status: 'Stare', duration: 'Durată', gpx: 'Urme GPS',
+                sourcePrefix: 'Sursă:', updatedPrefix: 'Ultima actualizare FoMA:',
+                pdfLabel: 'Descriere detaliată (PDF) ↗', gpxLabel: 'Descarcă urmă GPS (.gpx) ↗',
+                empty: 'Nu au fost găsite cărări cu aceste filtre.',
+                foundCount: (f, tot) => `Găsite ${f} din ${tot} rute`,
+                shownCount: (v, tot) => `Se afișează ${v} din ${tot} rute (atingeți pentru detalii)`,
+                collapse: 'Restrânge tabelul (primele 15)',
+                showAll: (tot) => `Afișează toate rutele (${tot})`
+            }
+        };
+        const getCurLang = () => {
+            const l = (document.documentElement.lang || 'el').toLowerCase().slice(0, 2);
+            return I18N_TRAILS[l] ? l : 'el';
         };
         const TIER_ORDER = { good: 1, passable: 2, road: 3, closed: 4 };
+
+        function syncTrailsStaticControls(totalCount) {
+            const d = I18N_TRAILS[getCurLang()];
+            if (fromSel && fromSel.options[0]) fromSel.options[0].textContent = d.allOrigins(totalCount);
+            if (sortSel) {
+                Array.from(sortSel.options).forEach((opt, idx) => {
+                    if (d.sortOpts[idx]) opt.textContent = d.sortOpts[idx];
+                });
+            }
+            if (resetBtn) resetBtn.textContent = d.reset;
+            const notesBtn = host.querySelector('.choice-sources-btn');
+            if (notesBtn) notesBtn.textContent = d.notesToggle;
+        }
 
         function safeUrl(raw) {
             try {
@@ -2260,17 +2344,18 @@
         }
 
         function buildRowEl(r) {
+            const d = I18N_TRAILS[getCurLang()];
             const tr = createEl('tr');
             tr.dataset.trailId = r.id;
             const isExp = expandedId === r.id;
             if (isExp) tr.classList.add('is-expanded');
 
             const tdFrom = createEl('td', 'feast-inst-cell');
-            tdFrom.append(createEl('span', 'feast-cell-label', 'Από'));
+            tdFrom.append(createEl('span', 'feast-cell-label', d.from));
             tdFrom.append(document.createTextNode(r.from || ''));
 
             const tdTo = createEl('td');
-            tdTo.append(createEl('span', 'feast-cell-label', 'Προς'));
+            tdTo.append(createEl('span', 'feast-cell-label', d.to));
             const descHref = safeUrl(r.descUrl);
             if (descHref) {
                 const a = createEl('a', '', `${r.to || ''} ↗`);
@@ -2289,21 +2374,21 @@
             }
 
             const tdSt = createEl('td');
-            tdSt.append(createEl('span', 'feast-cell-label', 'Κατάσταση'));
+            tdSt.append(createEl('span', 'feast-cell-label', d.status));
             const tier = r.statusTier || 'good';
-            const badge = createEl('span', `trail-status-badge is-${tier}`, TIER_LABELS[tier] || 'Καλή');
+            const badge = createEl('span', `trail-status-badge is-${tier}`, d.tiers[tier] || d.tiers.good);
             tdSt.append(badge, document.createTextNode(' '));
             tdSt.append(createEl('span', 'trail-status-desc', r.statusText || ''));
             if (r.sourceDate) {
-                tdSt.append(createEl('span', 'feast-date-sub', `Πηγή: ${r.sourceDate}`));
+                tdSt.append(createEl('span', 'feast-date-sub', `${d.sourcePrefix} ${r.sourceDate}`));
             }
             if (isExp) {
                 const detail = createEl('div', 'trail-detail-box');
-                const meta = createEl('p', 'muted-sub', `Τελευταία ενημέρωση FoMA: ${r.sourceDate || '—'}`);
+                const meta = createEl('p', 'muted-sub', `${d.updatedPrefix} ${r.sourceDate || '—'}`);
                 detail.append(meta);
                 const actions = createEl('div', 'trail-detail-actions');
                 if (descHref) {
-                    const pdfBtn = createEl('a', 'control-btn', 'Αναλυτική περιγραφή (PDF) ↗');
+                    const pdfBtn = createEl('a', 'control-btn', d.pdfLabel);
                     pdfBtn.href = descHref;
                     pdfBtn.target = '_blank';
                     pdfBtn.rel = 'noopener noreferrer';
@@ -2311,7 +2396,7 @@
                 }
                 const gpxHref = safeUrl(r.gpxUrl);
                 if (gpxHref) {
-                    const gpxBtn = createEl('a', 'control-btn', 'Λήψη ίχνους GPS (.gpx) ↗');
+                    const gpxBtn = createEl('a', 'control-btn', d.gpxLabel);
                     gpxBtn.href = gpxHref;
                     gpxBtn.target = '_blank';
                     gpxBtn.rel = 'noopener noreferrer';
@@ -2322,18 +2407,18 @@
             }
 
             const tdDur = createEl('td');
-            tdDur.append(createEl('span', 'feast-cell-label', 'Διάρκεια'));
+            tdDur.append(createEl('span', 'feast-cell-label', d.duration));
             tdDur.append(createEl('strong', '', r.duration || '—'));
 
             const tdGpx = createEl('td');
-            tdGpx.append(createEl('span', 'feast-cell-label', 'Ίχνη GPS'));
+            tdGpx.append(createEl('span', 'feast-cell-label', d.gpx));
             const gpxHref = safeUrl(r.gpxUrl);
             if (gpxHref) {
                 const ga = createEl('a', 'trail-gpx-btn', 'GPX ↗');
                 ga.href = gpxHref;
                 ga.target = '_blank';
                 ga.rel = 'noopener noreferrer';
-                ga.setAttribute('aria-label', `Ίχνος GPS για ${r.from || ''} προς ${r.to || ''}`);
+                ga.setAttribute('aria-label', `${d.gpx}: ${r.from || ''} - ${r.to || ''}`);
                 tdGpx.append(ga);
             } else {
                 tdGpx.append(document.createTextNode('—'));
@@ -2351,6 +2436,8 @@
         function renderRows() {
             const routes = Array.isArray(trailsData?.routes) ? trailsData.routes : [];
             if (!routes.length) return;
+            const d = I18N_TRAILS[getCurLang()];
+            syncTrailsStaticControls(routes.length);
 
             const qRaw = (searchIn?.value || '').trim();
             const qNorm = normGr(qRaw);
@@ -2383,7 +2470,7 @@
             tbody.replaceChildren();
             if (!visible.length) {
                 const tr = createEl('tr');
-                const td = createEl('td', '', 'Δεν βρέθηκαν μονοπάτια με αυτά τα κριτήρια. Δοκιμάστε «Καθαρισμός» ή άλλο όρο αναζήτησης.');
+                const td = createEl('td', '', d.empty);
                 td.colSpan = 5;
                 tr.append(td);
                 tbody.append(tr);
@@ -2393,14 +2480,12 @@
 
             if (countEl) {
                 countEl.textContent = hasActiveFilter
-                    ? `Βρέθηκαν ${filtered.length} από ${routes.length} διαδρομές`
-                    : `Εμφανίζονται ${visible.length} από ${routes.length} διαδρομές (πατήστε γραμμή για λεπτομέρειες)`;
+                    ? d.foundCount(filtered.length, routes.length)
+                    : d.shownCount(visible.length, routes.length);
             }
             if (showAllBtn) {
                 showAllBtn.hidden = hasActiveFilter || filtered.length <= 15;
-                showAllBtn.textContent = showAll
-                    ? 'Σύμπτυξη πίνακα (πρώτες 15)'
-                    : `Προβολή όλων των διαδρομών (${routes.length})`;
+                showAllBtn.textContent = showAll ? d.collapse : d.showAll(routes.length);
             }
         }
 
@@ -2436,6 +2521,8 @@
             });
             renderRows();
         }, sig);
+
+        window.addEventListener('athos:home-lang', renderRows, sig);
 
         if (trailsData && Array.isArray(trailsData.routes)) {
             renderRows();

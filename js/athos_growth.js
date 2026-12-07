@@ -561,7 +561,7 @@
         suggestWeeklyFastingMenu: suggestWeeklyFastingMenuGlobal
     };
 
-    // ===== 5. Monastic Fasting Recipes Connected to Live Orthocal/OCMA + Weekly Meal Planner (/syntages/) =====
+    // ===== 5. Monastic Fasting Recipes Connected to Live Orthocal/OCMA + Weekly Meal Planner =====
     function initRecipesFastingBridge(signal) {
         const app = qs('#recipesApp');
         const badgeEl = qs('#recipeTodayStatus');
@@ -2084,7 +2084,7 @@
                 ? raw.days.filter((x) => x && x.recipeId && x.date && x.date !== dateK)
                 : [];
             if (existingOther.length >= 7) {
-                return { ok: false, error: 'Το εβδομαδιαίο πλάνο έχει ήδη 7 καταχωρημένες ημέρες. Αφαιρέστε μία από τις Συνταγές (/syntages/) για να προσθέσετε νέα.' };
+                return { ok: false, error: 'Το εβδομαδιαίο πλάνο έχει ήδη 7 καταχωρημένες ημέρες. Αφαιρέστε μία καταχωρημένη ημέρα για να προσθέσετε νέα.' };
             }
             const days = [...existingOther, { date: dateK, recipeId: recipe.id, title: recipe.title }];
             days.sort((a, b) => String(a.date).localeCompare(String(b.date)));
