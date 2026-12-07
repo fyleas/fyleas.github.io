@@ -1,6 +1,6 @@
 /* Service Worker for Αγιορείτικο Προσκύνημα (GitHub Pages Root) */
 const SHELL_PREFIX = 'athos-shell-';
-const SHELL_CACHE = 'athos-shell-v21';
+const SHELL_CACHE = 'athos-shell-v22';
 const MEDIA_CACHE = 'athos-media-v1';
 const MAX_MEDIA_ENTRIES = 80;
 const PACK_PREFIX = 'athos-pilgrim-pack-';
@@ -72,6 +72,8 @@ const PRECACHE_URLS = [
     './data/relationships.json',
     './data/trails.js',
     './data/trails.json',
+    './data/foma_trails.js',
+    './data/foma_trails.json',
     './data/sources.json',
     './data/search-index.js',
     './data/news.js',
@@ -218,7 +220,7 @@ self.addEventListener('fetch', (event) => {
 
     // Static same-origin JS/CSS/JSON/images: network-first; images bounded in MEDIA_CACHE, code/data in SHELL_CACHE
     event.respondWith(
-        fetchWithTimeout(req, NET_TIMEOUT_MS)
+        fetchWithTimeout(req, isImageAsset ? 15000 : NET_TIMEOUT_MS)
             .then((res) => {
                 if (res && res.ok) {
                     const copy = res.clone();

@@ -346,6 +346,7 @@
                 if (numberEl) numberEl.textContent = `${currentIndex + 1} / ${filtered.length}`;
                 if (origEl) origEl.href = item.src;
                 if (captionEl) captionEl.textContent = `${item.name} — Παρακαλώ περιμένετε…`;
+                photoEl.hidden = false;
                 photoEl.style.opacity = '0.35';
                 photoEl.alt = item.name;
                 photoEl.onload = () => {

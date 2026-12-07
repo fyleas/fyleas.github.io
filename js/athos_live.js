@@ -5448,6 +5448,10 @@
             const k = el.dataset.homeI18n;
             if (dict[k]) el.textContent = dict[k];
         });
+        document.querySelectorAll('[data-home-i18n-placeholder]').forEach((el) => {
+            const k = el.dataset.homeI18nPlaceholder;
+            if (dict[k]) el.placeholder = dict[k];
+        });
         const brandSpan = qs('.nav-logo span');
         if (brandSpan) brandSpan.textContent = dict.brandName;
         const catBtns = document.querySelectorAll('#navLinks .nav-cat-toggle');

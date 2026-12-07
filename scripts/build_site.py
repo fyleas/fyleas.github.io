@@ -1438,7 +1438,7 @@ def build():
                             <button type="button" class="icon-btn" id="dialogClose" aria-label="Κλείσιμο προβολής" title="Κλείσιμο" autofocus>{ico_svg('x', 20)}</button>
                         </div>
                     </div>
-                    <div class="dialog-stage"><img id="dialogPhoto" alt=""></div>
+                    <div class="dialog-stage"><img id="dialogPhoto" hidden alt=""></div>
                     <p id="dialogCaption" class="dialog-caption"></p>
                     <div class="hero-cta-row">
                         <button type="button" class="icon-btn icon-btn-labeled" id="dialogPrev" aria-label="Προηγούμενη εικόνα">{ico_svg('chevron-left', 18)}<span data-home-i18n="btnPrev">Προηγούμενη</span></button>
@@ -1953,7 +1953,7 @@ def build():
                         <button type="button" class="icon-btn" id="dialogClose" aria-label="Κλείσιμο προβολής" title="Κλείσιμο" autofocus>{ico_svg('x', 20)}</button>
                     </div>
                 </div>
-                <div class="dialog-stage"><img id="dialogPhoto" alt=""></div>
+                <div class="dialog-stage"><img id="dialogPhoto" hidden alt=""></div>
                 <p id="dialogCaption" class="dialog-caption"></p>
                 <div class="hero-cta-row">
                     <button type="button" class="icon-btn icon-btn-labeled" id="dialogPrev" aria-label="Προηγούμενη εικόνα">{ico_svg('chevron-left', 18)}<span>Προηγούμενη</span></button>
