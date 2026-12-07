@@ -372,9 +372,6 @@ def page_intro(kicker, title, lead=''):
 
 
 def wrap_choice_sources_html(body_html, lang='el'):
-    btn_lbl = '(sources)' if lang == 'en' else '(πηγές)'
-    btn_attr = ' data-home-i18n="btnSources"' if lang != 'en' else ''
-
     def repl_card(m):
         tag_open = m.group(1)
         inner = m.group(2)
@@ -391,6 +388,13 @@ def wrap_choice_sources_html(body_html, lang='el'):
             return m.group(0)
         info_html = pm.group(1).strip()
         tail = rest[pm.end():]
+        is_sources_card = 'data-card-info="sources"' in tag_open
+        if is_sources_card:
+            btn_lbl = '(sources)' if lang == 'en' else '(πηγές)'
+            btn_attr = ' data-home-i18n="btnSources"' if lang != 'en' else ''
+        else:
+            btn_lbl = '(info)' if lang == 'en' else '(πληροφορίες)'
+            btn_attr = ' data-home-i18n="btnInfo"' if lang != 'en' else ''
         wrapped = (
             f'<button type="button" class="choice-sources-btn" aria-expanded="false"{btn_attr}>{btn_lbl}</button>'
             f'<div class="choice-info-body" hidden>{info_html}</div>'
@@ -1006,6 +1010,7 @@ def build():
     live_home_section = f'''
     <section class="page-section home-clean-section" id="today-athos">
         <div class="wrap">
+            <h2 class="home-section-heading home-cal-main-title" data-home-i18n="homeCalMainTitle">Εορτολόγιο</h2>
             <div class="home-dual-layout">
                 <article class="live-cal-card priority-old" id="oldDayCard" data-concise-home="true">
                     <h2 class="cal-col-title" data-home-i18n="julianCalTitle">Ιουλιανό ημερολόγιο (παλαιό)</h2>
@@ -1201,41 +1206,6 @@ def build():
             f'<option value="{esc(orig)}">{esc(orig)} ({cnt})</option>'
             for orig, cnt in from_counts.items()
         )
-        tier_labels = {
-            'good': 'Καλή',
-            'passable': 'Βατή',
-            'closed': 'Κλειστή / Παράκαμψη',
-            'road': 'Τρακτερόδρομος',
-        }
-        initial_rows = []
-        for r in routes[:15]:
-            tier = r.get('statusTier', 'good')
-            badge_lbl = tier_labels.get(tier, 'Καλή')
-            to_name = r.get('to') or ''
-            desc_url = r.get('descUrl') or ''
-            gpx_url = r.get('gpxUrl') or ''
-            to_html = (
-                f'<a href="{esc(desc_url)}" target="_blank" rel="noopener noreferrer">{esc(to_name)} ↗</a>'
-                if desc_url else esc(to_name)
-            )
-            if r.get('isEnglishGuide'):
-                to_html += ' <span class="trail-en-tag" title="Αναλυτική περιγραφή στα αγγλικά">EN</span>'
-            gpx_html = (
-                f'<a class="trail-gpx-btn" href="{esc(gpx_url)}" target="_blank" rel="noopener noreferrer" aria-label="Ίχνος GPS για {esc(r.get("from", ""))} προς {esc(to_name)}">GPX ↗</a>'
-                if gpx_url else '—'
-            )
-            initial_rows.append(
-                f'<tr data-trail-id="{esc(r.get("id", ""))}">'
-                f'<td class="feast-inst-cell"><span class="feast-cell-label">Από</span>{esc(r.get("from", ""))}</td>'
-                f'<td><span class="feast-cell-label">Προς</span>{to_html}</td>'
-                f'<td><span class="feast-cell-label">Κατάσταση</span>'
-                f'<span class="trail-status-badge is-{esc(tier)}">{esc(badge_lbl)}</span> '
-                f'<span class="trail-status-desc">{esc(r.get("statusText", ""))}</span>'
-                f'<span class="feast-date-sub">Πηγή: {esc(r.get("sourceDate", ""))}</span></td>'
-                f'<td><span class="feast-cell-label">Διάρκεια</span><strong>{esc(r.get("duration", "") or "—")}</strong></td>'
-                f'<td><span class="feast-cell-label">Ίχνη GPS</span>{gpx_html}</td>'
-                f'</tr>'
-            )
         notes_cards = ''.join(
             f'<div class="trail-note-item">'
             f'<h4>{esc(n.get("from", ""))}</h4>'
@@ -1261,50 +1231,52 @@ def build():
                             {notes_cards}
                             <p class="muted-sub">Χρήσιμα: <a href="{esc(FOMA_TRAILS.get('practicalNotesPdf', ''))}" target="_blank" rel="noopener noreferrer">Πρακτικές Πληροφορίες Πεζοπορίας (PDF) ↗</a> · <a href="{esc(FOMA_TRAILS.get('mapUrl', ''))}" target="_blank" rel="noopener noreferrer">Χάρτης Μονοπατιών (Filathonites) ↗</a> · <a href="{esc(FOMA_TRAILS.get('maintenanceUrl', ''))}" target="_blank" rel="noopener noreferrer">Πρόγραμμα Συντήρησης Μονοπατιών (FoMA) ↗</a></p>
                         </div>
-                    </div>
-                    <div class="trails-toolbar" role="region" aria-label="Φίλτρα πίνακα μονοπατιών">
-                        <div class="trails-search-row">
-                            <label for="trailsSearchInput" class="sr-only">Αναζήτηση διαδρομής</label>
-                            <input type="search" id="trailsSearchInput" class="search-input" placeholder="Αναζήτηση αφετηρίας, προορισμού ή σημειώσεων (π.χ. Λαύρα, Καρυές)..." data-home-i18n-placeholder="secCTrailsSearchPh">
-                            <label for="trailsFromSelect" class="sr-only">Επιλογή αφετηρίας</label>
-                            <select id="trailsFromSelect" class="cal-select">
-                                <option value="">Όλες οι αφετηρίες ({len(routes)})</option>
-                                {origin_opts}
-                            </select>
-                            <label for="trailsSortSelect" class="sr-only">Ταξινόμηση διαδρομών</label>
-                            <select id="trailsSortSelect" class="cal-select">
-                                <option value="default">Ταξινόμηση: Α–Ω (Αφετηρία)</option>
-                                <option value="dur-asc">Διάρκεια: Συντομότερη πρώτα</option>
-                                <option value="dur-desc">Διάρκεια: Μεγαλύτερη πρώτα</option>
-                                <option value="status">Κατάσταση βατότητας</option>
-                            </select>
-                        </div>
-                        <div class="cal-toolbar trails-chip-row" style="justify-content:flex-start">
-                            <button type="button" class="control-btn is-active" data-trail-filter="all" aria-pressed="true" data-home-i18n="secCTrailsAll">Όλες ({len(routes)})</button>
-                            <button type="button" class="control-btn" data-trail-filter="good" aria-pressed="false" data-home-i18n="secCTrailsGood">Καλή</button>
-                            <button type="button" class="control-btn" data-trail-filter="passable" aria-pressed="false" data-home-i18n="secCTrailsPassable">Βατή</button>
-                            <button type="button" class="control-btn" data-trail-filter="closed" aria-pressed="false" data-home-i18n="secCTrailsClosed">Κλειστή / Παράκαμψη</button>
-                            <label class="news-source-chk trails-gpx-chk"><input type="checkbox" id="trailsGpxOnly"><span data-home-i18n="secCTrailsGpxOnly">Με ίχνος GPS (.gpx)</span></label>
-                            <button type="button" class="control-btn" id="trailsResetBtn" hidden>Καθαρισμός</button>
+                        <div class="hero-cta-row trails-toggle-row">
+                            <button type="button" class="btn-ecclesiastical secondary trails-toggle-btn" id="trailsToggleBtn" aria-expanded="false" aria-controls="trailsCollapsibleBody" data-home-i18n="secCTrailsBtn">Διαδρομές</button>
                         </div>
                     </div>
-                    <p id="trailsCount" class="status-line" role="status" aria-live="polite">Εμφανίζονται 15 από {len(routes)} διαδρομές (πατήστε γραμμή για λεπτομέρειες)</p>
-                    <div class="table-scroll-wrap trails-table-wrap">
-                        <table class="feasts-table trails-table" id="trailsTable" aria-label="Πίνακας Μονοπατιών Αγίου Όρους">
-                            <thead>
-                                <tr>
-                                    <th data-home-i18n="secCTrailsColFrom">Από</th>
-                                    <th data-home-i18n="secCTrailsColTo">Προς</th>
-                                    <th data-home-i18n="secCTrailsColStatus">Κατάσταση Διαδρομής</th>
-                                    <th data-home-i18n="secCTrailsColDur">Διάρκεια</th>
-                                    <th data-home-i18n="secCTrailsColGpx">Ίχνη GPS</th>
-                                </tr>
-                            </thead>
-                            <tbody id="trailsTableBody">{''.join(initial_rows)}</tbody>
-                        </table>
-                    </div>
-                    <div class="hero-cta-row trails-footer-actions" style="margin-top:0.85rem">
-                        <button type="button" class="btn-ecclesiastical secondary" id="trailsShowAllBtn">Προβολή όλων των διαδρομών ({len(routes)})</button>
+                    <div id="trailsCollapsibleBody" class="trails-collapsible-body" hidden>
+                        <div class="trails-toolbar" role="region" aria-label="Φίλτρα πίνακα μονοπατιών">
+                            <div class="trails-search-row">
+                                <label for="trailsSearchInput" class="sr-only">Αναζήτηση διαδρομής</label>
+                                <input type="search" id="trailsSearchInput" class="search-input" placeholder="Αναζήτηση αφετηρίας, προορισμού ή σημειώσεων (π.χ. Λαύρα, Καρυές)..." data-home-i18n-placeholder="secCTrailsSearchPh">
+                                <label for="trailsFromSelect" class="sr-only">Επιλογή αφετηρίας</label>
+                                <select id="trailsFromSelect" class="cal-select">
+                                    <option value="">Όλες οι αφετηρίες ({len(routes)})</option>
+                                    {origin_opts}
+                                </select>
+                                <label for="trailsSortSelect" class="sr-only">Ταξινόμηση διαδρομών</label>
+                                <select id="trailsSortSelect" class="cal-select">
+                                    <option value="default">Ταξινόμηση: Α–Ω (Αφετηρία)</option>
+                                    <option value="dur-asc">Διάρκεια: Συντομότερη πρώτα</option>
+                                    <option value="dur-desc">Διάρκεια: Μεγαλύτερη πρώτα</option>
+                                    <option value="status">Κατάσταση βατότητας</option>
+                                </select>
+                            </div>
+                            <div class="cal-toolbar trails-chip-row" style="justify-content:flex-start">
+                                <button type="button" class="control-btn is-active" data-trail-filter="all" aria-pressed="true" data-home-i18n="secCTrailsAll">Όλες ({len(routes)})</button>
+                                <button type="button" class="control-btn" data-trail-filter="good" aria-pressed="false" data-home-i18n="secCTrailsGood">Καλή</button>
+                                <button type="button" class="control-btn" data-trail-filter="passable" aria-pressed="false" data-home-i18n="secCTrailsPassable">Βατή</button>
+                                <button type="button" class="control-btn" data-trail-filter="closed" aria-pressed="false" data-home-i18n="secCTrailsClosed">Κλειστή / Παράκαμψη</button>
+                                <label class="news-source-chk trails-gpx-chk"><input type="checkbox" id="trailsGpxOnly"><span data-home-i18n="secCTrailsGpxOnly">Με ίχνος GPS (.gpx)</span></label>
+                                <button type="button" class="control-btn" id="trailsResetBtn" hidden>Καθαρισμός</button>
+                            </div>
+                        </div>
+                        <p id="trailsCount" class="status-line" role="status" aria-live="polite"></p>
+                        <div class="table-scroll-wrap trails-table-wrap">
+                            <table class="feasts-table trails-table" id="trailsTable" aria-label="Πίνακας Μονοπατιών Αγίου Όρους">
+                                <thead>
+                                    <tr>
+                                        <th data-home-i18n="secCTrailsColFrom">Από</th>
+                                        <th data-home-i18n="secCTrailsColTo">Προς</th>
+                                        <th data-home-i18n="secCTrailsColStatus">Κατάσταση Διαδρομής</th>
+                                        <th data-home-i18n="secCTrailsColDur">Διάρκεια</th>
+                                        <th data-home-i18n="secCTrailsColGpx">Ίχνη GPS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="trailsTableBody"></tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>'''
 
@@ -1374,18 +1346,12 @@ def build():
                 <div class="hero-cta-row" style="margin-top:1.15rem">
                     <a href="https://www.athoszone.com/tilefonikos-katalogos-agioy-oroys/" target="_blank" rel="noopener noreferrer" class="btn-ecclesiastical secondary" data-home-i18n="secDPhoneDirBtn">Τηλεφωνικός Κατάλογος Αγίου Όρους (athoszone.com) ↗</a>
                 </div>
-                <div class="hub-grid" style="margin-top:1.5rem">
+                <div class="hub-grid hub-grid-single" style="margin-top:1.5rem">
                     <article class="hub-card">
                         <span class="hub-card-kicker" data-home-i18n="secDMapKicker">Γεωγραφία &amp; Διαδρομές</span>
                         <h3><a href="topothesia/index.html" data-home-i18n="secDMapTitle">Διαδραστικός Χάρτης Αγίου Όρους</a></h3>
                         <p data-home-i18n="secDMapDesc">Όλες οι Ιερές Μονές, Σκήτες, Καρυές και λιμένες στον χάρτη με συντεταγμένες και πυξίδα.</p>
                         <a class="hub-card-link" href="topothesia/index.html" data-home-i18n="secDMapLink">Άνοιγμα Χάρτη →</a>
-                    </article>
-                    <article class="hub-card">
-                        <span class="hub-card-kicker" data-home-i18n="secDArkKicker">Επίσημο Αρχείο</span>
-                        <h3><a href="https://www.mountathos.org/el-GR/Proskinitaria/Psifiaka-Proskynitaria.aspx" target="_blank" rel="noopener noreferrer" data-home-i18n="secDArkTitle">Αθωνική Ψηφιακή Κιβωτός και Εικονικές Περιηγήσεις</a></h3>
-                        <p data-home-i18n="secDArkDesc">Ψηφιακά προσκυνητάρια, κειμήλια και εικονικές περιηγήσεις της Αθωνικής Πολιτείας.</p>
-                        <a class="hub-card-link" href="https://www.mountathos.org/el-GR/Proskinitaria/Psifiaka-Proskynitaria.aspx" target="_blank" rel="noopener noreferrer" data-home-i18n="secDArkLink">Επίσκεψη στη Κιβωτό ↗</a>
                     </article>
                 </div>
             </article>
@@ -1415,12 +1381,6 @@ def build():
                     <button type="button" class="icon-btn icon-btn-labeled" id="prevPage" aria-label="Προηγούμενη σελίδα">{ico_svg('chevron-left', 18)}<span data-home-i18n="btnPrev">Προηγούμενη</span></button>
                     <span id="pageCount"></span>
                     <button type="button" class="icon-btn icon-btn-labeled" id="nextPage" aria-label="Επόμενη σελίδα"><span data-home-i18n="btnNext">Επόμενη</span>{ico_svg('chevron-right', 18)}</button>
-                </div>
-                <div class="hero-cta-row" style="margin-top:1rem">
-                    <a href="odoiporiko/fysi/index.html" class="btn-ecclesiastical secondary" data-home-i18n="secECatNatureLink">Καθιδρύματα &amp; Φύση →</a>
-                    <a href="odoiporiko/syntrofia/index.html" class="btn-ecclesiastical secondary" data-home-i18n="secECatTeamLink">Η ομάδα μας →</a>
-                    <a href="odoiporiko/agiografies/index.html" class="btn-ecclesiastical secondary" data-home-i18n="secECatIconsLink">Ιερές Εικόνες &amp; Αγιογραφίες →</a>
-                    <a href="odoiporiko/xartes/index.html" class="btn-ecclesiastical secondary" data-home-i18n="secECatMapsLink">Χάρτες →</a>
                 </div>
                 <dialog id="galleryDialog" class="dialog-lightbox" aria-label="Προβολή εικόνας">
                     <div class="dialog-top">
@@ -1458,11 +1418,11 @@ def build():
                     {diamond_svg()}
                 </header>
                 <div class="hub-grid">
-                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK1">Πατριαρχείο</span><h3><a href="https://ec-patr.org/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN1">Οικουμενικό Πατριαρχείο</a></h3><p class="muted-sub">ec-patr.org</p></article>
-                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK2">Αρχιεπισκοπή Ελλάδος</span><h3><a href="https://www.iaath.gr/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN2">Αρχιεπισκοπή Αθηνών &amp; Εκκλησία της Ελλάδος</a></h3><p class="muted-sub"><a href="https://www.iaath.gr/" target="_blank" rel="noopener noreferrer">iaath.gr</a> · <a href="https://ecclesiagreece.gr/" target="_blank" rel="noopener noreferrer">ecclesiagreece.gr</a></p></article>
-                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK3">Αγία Γραφή</span><h3><a href="https://apostoliki-diakonia.gr/holybible/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN3">Αποστολική Διακονία — Παλαιά &amp; Καινή Διαθήκη</a></h3><p class="muted-sub">apostoliki-diakonia.gr/holybible</p></article>
-                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK4">Πνευματικό Περιοδικό</span><h3><a href="https://www.pemptousia.gr/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN4">Πεμπτουσία</a></h3><p class="muted-sub">pemptousia.gr</p></article>
-                    <article class="hub-card"><span class="hub-card-kicker" data-home-i18n="secGK5L">Ραδιοφωνικός Σταθμός</span><h3><a href="https://www.radiolydia.com/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN5L">Λυδία η Φιλιππησία (Ζωντανή Μετάδοση)</a></h3><p class="muted-sub">radiolydia.com</p></article>
+                    <article class="hub-card" data-card-info="sources"><span class="hub-card-kicker" data-home-i18n="secGK1">Πατριαρχείο</span><h3><a href="https://ec-patr.org/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN1">Οικουμενικό Πατριαρχείο</a></h3><p class="muted-sub">ec-patr.org</p></article>
+                    <article class="hub-card" data-card-info="sources"><span class="hub-card-kicker" data-home-i18n="secGK2">Αρχιεπισκοπή Ελλάδος</span><h3><a href="https://www.iaath.gr/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN2">Αρχιεπισκοπή Αθηνών &amp; Εκκλησία της Ελλάδος</a></h3><p class="muted-sub"><a href="https://www.iaath.gr/" target="_blank" rel="noopener noreferrer">iaath.gr</a> · <a href="https://ecclesiagreece.gr/" target="_blank" rel="noopener noreferrer">ecclesiagreece.gr</a></p></article>
+                    <article class="hub-card" data-card-info="sources"><span class="hub-card-kicker" data-home-i18n="secGK3">Αγία Γραφή</span><h3><a href="https://apostoliki-diakonia.gr/holybible/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN3">Αποστολική Διακονία — Παλαιά &amp; Καινή Διαθήκη</a></h3><p class="muted-sub">apostoliki-diakonia.gr/holybible</p></article>
+                    <article class="hub-card" data-card-info="sources"><span class="hub-card-kicker" data-home-i18n="secGK4">Πνευματικό Περιοδικό</span><h3><a href="https://www.pemptousia.gr/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN4">Πεμπτουσία</a></h3><p class="muted-sub">pemptousia.gr</p></article>
+                    <article class="hub-card" data-card-info="sources"><span class="hub-card-kicker" data-home-i18n="secGK5L">Ραδιοφωνικός Σταθμός</span><h3><a href="https://www.radiolydia.com/" target="_blank" rel="noopener noreferrer" data-home-i18n="secGN5L">Λυδία η Φιλιππησία (Ζωντανή Μετάδοση)</a></h3><p class="muted-sub">radiolydia.com</p></article>
                 </div>
             </article>
 
@@ -1474,7 +1434,7 @@ def build():
                 </header>
                 <div class="reading-card">
                     <h3 data-home-i18n="secHName">Αγιορείτικες Συνταγές — π. Νικήτας</h3>
-                    <button type="button" class="choice-sources-btn" aria-expanded="false" data-home-i18n="btnSources">(πηγές)</button>
+                    <button type="button" class="choice-sources-btn" aria-expanded="false" data-home-i18n="btnInfo">(πληροφορίες)</button>
                     <div class="choice-info-body" hidden>
                         <p style="margin:0.75rem 0 1.25rem;color:var(--color-text-muted)" data-home-i18n="secHDesc">Παραδοσιακή αγιορείτικη μαγειρική και νηστίσιμα εδέσματα από τον μοναχό π. Νικήτα Αγιορείτη.</p>
                     </div>
@@ -1577,19 +1537,25 @@ def build():
                         <a class="hub-card-link" href="imerologio/kyklos/index.html" data-home-i18n="secK4L">Προβολή Κύκλου →</a>
                     </article>
                     <article class="hub-card">
-                        <span class="hub-card-kicker" data-home-i18n="secK5K">5 · Ευχετήριες Κάρτες</span>
-                        <h3><a href="kartes/index.html" data-home-i18n="secK5T">Δημιουργία Καρτών Εορτών &amp; Ευχών</a></h3>
-                        <p data-home-i18n="secK5D">Σχεδίαση καλαίσθητων βυζαντινών καρτών εορτής και προσκυνηματικών ευχών.</p>
-                        <a class="hub-card-link" href="kartes/index.html" data-home-i18n="secK5L">Δημιουργία Κάρτας →</a>
-                    </article>
-                    <article class="hub-card">
-                        <span class="hub-card-kicker" data-home-i18n="secK6K">6 · Διαδραστικοί Υπολογισμοί</span>
+                        <span class="hub-card-kicker" data-home-i18n="secK6K">5 · Διαδραστικοί Υπολογισμοί</span>
                         <h3><a href="ora-athonos/index.html#byz-simulator" data-home-i18n="secK6T">Προσομοίωση Βυζαντινής Ώρας, Πάσχα &amp; Κινητών Εορτών</a></h3>
                         <p data-home-i18n="secK6D">Εκπαιδευτικός προσομοιωτής ωρολογίου Άθωνα και υπολογιστής Πάσχα (1925–2099).</p>
                         <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.5rem">
                             <a class="hub-card-link" href="ora-athonos/index.html#byz-simulator" data-home-i18n="secK6L1">Βυζαντινή Ώρα →</a>
                             <a class="hub-card-link" href="imerologio/eortes/index.html#paschaCalcBox" data-home-i18n="secK6L2">Υπολογιστής Πάσχα →</a>
                         </div>
+                    </article>
+                    <article class="hub-card">
+                        <span class="hub-card-kicker" data-home-i18n="secDArkKicker">6 · Επίσημο Αρχείο</span>
+                        <h3><a href="https://www.mountathos.org/el-GR/Proskinitaria/Psifiaka-Proskynitaria.aspx" target="_blank" rel="noopener noreferrer" data-home-i18n="secDArkTitle">Αθωνική Ψηφιακή Κιβωτός και Εικονικές Περιηγήσεις</a></h3>
+                        <p data-home-i18n="secDArkDesc">Ψηφιακά προσκυνητάρια, κειμήλια και εικονικές περιηγήσεις της Αθωνικής Πολιτείας.</p>
+                        <a class="hub-card-link" href="https://www.mountathos.org/el-GR/Proskinitaria/Psifiaka-Proskynitaria.aspx" target="_blank" rel="noopener noreferrer" data-home-i18n="secDArkLink">Επίσκεψη στη Κιβωτό ↗</a>
+                    </article>
+                    <article class="hub-card">
+                        <span class="hub-card-kicker" data-home-i18n="secK5K">7 · Ευχετήριες Κάρτες</span>
+                        <h3><a href="kartes/index.html" data-home-i18n="secK5T">Δημιουργία Καρτών Εορτών &amp; Ευχών</a></h3>
+                        <p data-home-i18n="secK5D">Σχεδίαση καλαίσθητων βυζαντινών καρτών εορτής και προσκυνηματικών ευχών.</p>
+                        <a class="hub-card-link" href="kartes/index.html" data-home-i18n="secK5L">Δημιουργία Κάρτας →</a>
                     </article>
                 </div>
             </article>
@@ -1607,7 +1573,7 @@ def build():
                         <p data-home-i18n="secTrustPrivDesc">Πώς προστατεύονται τα δεδομένα λογαριασμού, η τοπική αποθήκευση και ο προαιρετικός συγχρονισμός cloud.</p>
                         <a class="hub-card-link" href="aporrito/index.html" data-home-i18n="secTrustPrivLink">Ανάγνωση Πολιτικής →</a>
                     </article>
-                    <article class="hub-card">
+                    <article class="hub-card" data-card-info="sources">
                         <span class="hub-card-kicker">Επίσημες Εκκλησιαστικές &amp; Επιστημονικές Πηγές</span>
                         <h3><a href="piges/index.html" data-home-i18n="secTrustSrcTitle">Κέντρο Αξιόπιστων Πηγών</a></h3>
                         <p data-home-i18n="secTrustSrcDesc">Αναλυτική τεκμηρίωση των πηγών για Ιερά Καθιδρύματα, Πασχάλιο, Αγία Γραφή και μετεωρολογία.</p>
@@ -3824,7 +3790,7 @@ def build():
 
         <section class="planner-card sacred-texts-card" id="sacredTextsSection" style="margin-top:1.5rem">
             <h2 class="section-title">Ιερά Κείμενα και Ακολουθίες</h2>
-            <button type="button" class="choice-sources-btn" aria-expanded="false">(πηγές)</button>
+            <button type="button" class="choice-sources-btn" aria-expanded="false">(πληροφορίες)</button>
             <div class="choice-info-body" hidden>
                 <p class="live-note">Ολόκληρη η Καινή Διαθήκη (Πατριαρχικό / Βυζαντινό Κείμενο 1904 &amp; Νεοελληνική Μετάφραση), Παλαιά Διαθήκη κατά τους Εβδομήκοντα (Ο΄ &amp; Μετάφραση), Ψαλτήριον του Δαυίδ (Ο΄ &amp; Μετάφραση) και Χαιρετισμοί της Θεοτόκου (Ακάθιστος Ύμνος) — διαθέσιμα απευθείας στη σελίδα δίχως εξωτερικές παραπομπές.</p>
             </div>

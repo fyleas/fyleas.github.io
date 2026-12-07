@@ -5598,3 +5598,58 @@ body.home-page .home-editorial-card .reading-item {
     border-radius: 10px;
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(224, 202, 146, 0.12);
 }
+
+.home-cal-main-title {
+    text-align: center;
+    margin: 0 auto 1.15rem;
+}
+
+.hub-grid-single {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 560px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.trails-toggle-row {
+    margin-top: 0.95rem;
+    justify-content: center;
+}
+
+.trails-toggle-btn::after {
+    content: " ▾";
+    font-size: 0.85em;
+    opacity: 0.85;
+}
+
+.trails-toggle-btn[aria-expanded="true"] {
+    border-color: var(--color-gold);
+    background: rgba(185, 154, 88, 0.22);
+    color: var(--color-gold-light);
+}
+
+.trails-toggle-btn[aria-expanded="true"]::after {
+    content: " ▴";
+}
+
+.trails-collapsible-body[hidden] {
+    display: none;
+}
+
+.trails-collapsible-body {
+    margin-top: 1rem;
+}
+
+.trails-table-wrap {
+    max-height: 70vh;
+    overflow: auto;
+}
+
+@media (min-width: 721px) {
+    .trails-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #231b13;
+    }
+}

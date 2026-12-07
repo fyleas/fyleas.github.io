@@ -2225,8 +2225,11 @@
                 h3.append(a);
                 card.append(h3);
                 if (it.excerpt) {
-                    const srcBtn = createEl('button', 'choice-sources-btn', '(πηγές)');
+                    const langNow = (document.documentElement.lang || 'el').toLowerCase().slice(0, 2);
+                    const infoLbl = langNow === 'ro' ? '(informații)' : (langNow === 'en' ? '(info)' : '(πληροφορίες)');
+                    const srcBtn = createEl('button', 'choice-sources-btn', infoLbl);
                     srcBtn.type = 'button';
+                    srcBtn.dataset.homeI18n = 'btnInfo';
                     srcBtn.setAttribute('aria-expanded', 'false');
                     const infoBody = createEl('div', 'choice-info-body');
                     infoBody.hidden = true;
@@ -2254,19 +2257,23 @@
         if (!host || !tbody) return;
 
         const sig = hubAbort ? { signal: hubAbort.signal } : undefined;
+        const toggleBtn = qs('#trailsToggleBtn', host);
+        const collapsibleBody = qs('#trailsCollapsibleBody', host);
         const searchIn = qs('#trailsSearchInput', host);
         const fromSel = qs('#trailsFromSelect', host);
         const sortSel = qs('#trailsSortSelect', host);
         const gpxChk = qs('#trailsGpxOnly', host);
         const countEl = qs('#trailsCount', host);
-        const showAllBtn = qs('#trailsShowAllBtn', host);
         const resetBtn = qs('#trailsResetBtn', host);
         const chipBtns = Array.from(host.querySelectorAll('[data-trail-filter]'));
 
         let activeFilter = 'all';
-        let showAll = false;
+        let isOpen = window.location.hash === '#trailsTableSection';
         let expandedId = '';
         let trailsData = window.ATHOS_FOMA_TRAILS || null;
+
+        if (collapsibleBody) collapsibleBody.hidden = !isOpen;
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(isOpen));
 
         const I18N_TRAILS = {
             el: {
@@ -2464,28 +2471,27 @@
             const hasActiveFilter = Boolean(qNorm || originVal || activeFilter !== 'all' || gpxOnly || sortVal !== 'default');
             if (resetBtn) resetBtn.hidden = !hasActiveFilter;
 
-            const limit = (showAll || hasActiveFilter) ? filtered.length : 15;
-            const visible = filtered.slice(0, limit);
+            if (!isOpen) {
+                tbody.replaceChildren();
+                if (countEl) countEl.textContent = '';
+                return;
+            }
 
             tbody.replaceChildren();
-            if (!visible.length) {
+            if (!filtered.length) {
                 const tr = createEl('tr');
                 const td = createEl('td', '', d.empty);
                 td.colSpan = 5;
                 tr.append(td);
                 tbody.append(tr);
             } else {
-                visible.forEach((r) => tbody.append(buildRowEl(r)));
+                filtered.forEach((r) => tbody.append(buildRowEl(r)));
             }
 
             if (countEl) {
                 countEl.textContent = hasActiveFilter
                     ? d.foundCount(filtered.length, routes.length)
-                    : d.shownCount(visible.length, routes.length);
-            }
-            if (showAllBtn) {
-                showAllBtn.hidden = hasActiveFilter || filtered.length <= 15;
-                showAllBtn.textContent = showAll ? d.collapse : d.showAll(routes.length);
+                    : d.shownCount(filtered.length, routes.length);
             }
         }
 
@@ -2504,9 +2510,12 @@
         fromSel?.addEventListener('change', renderRows, sig);
         sortSel?.addEventListener('change', renderRows, sig);
         gpxChk?.addEventListener('change', renderRows, sig);
-        showAllBtn?.addEventListener('click', () => {
-            showAll = !showAll;
-            renderRows();
+        toggleBtn?.addEventListener('click', () => {
+            isOpen = !isOpen;
+            if (collapsibleBody) collapsibleBody.hidden = !isOpen;
+            toggleBtn.setAttribute('aria-expanded', String(isOpen));
+            if (isOpen) renderRows();
+            else tbody.replaceChildren();
         }, sig);
         resetBtn?.addEventListener('click', () => {
             if (searchIn) searchIn.value = '';

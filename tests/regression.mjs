@@ -1161,7 +1161,13 @@ function loadSyncRuntime(opts = {}) {
     assert.ok(!idxHtml.includes('syntages/index.html') && !idxHtml.includes('secHLocalBtn'), 'Section H must not contain recipes & fasting button/link');
     const secDHtml = idxHtml.slice(idxHtml.indexOf('id="homeSectionD"'), idxHtml.indexOf('id="homeSectionE"'));
     assert.ok(secDHtml.indexOf('feasts-table') < secDHtml.indexOf('tilefonikos-katalogos') && secDHtml.indexOf('tilefonikos-katalogos') < secDHtml.indexOf('topothesia/index.html'), 'Phone directory must sit directly below feasts table');
-    assert.ok(idxHtml.includes('class="choice-sources-btn"') && idxHtml.includes('(πηγές)'), 'Cards must hide info behind (πηγές) toggle');
+    assert.ok(!secDHtml.includes('Ψηφιακή Κιβωτός'), 'Digital Ark card must be moved out of Section D to Section XI');
+    const secEHtml = idxHtml.slice(idxHtml.indexOf('id="homeSectionE"'), idxHtml.indexOf('id="homeSectionF"'));
+    assert.ok(!secEHtml.includes('secECatNatureLink'), 'Section E must not duplicate gallery category links below photos');
+    const secKHtml = idxHtml.slice(idxHtml.indexOf('id="homeSectionK"'), idxHtml.indexOf('id="homeSectionTrust"'));
+    assert.ok(secKHtml.includes('Ψηφιακή Κιβωτός') && secKHtml.lastIndexOf('secK5K') > secKHtml.lastIndexOf('secDArkKicker'), 'Section XI must contain Digital Ark and place Greeting Cards last');
+    assert.ok(idxHtml.includes('homeCalMainTitle') && idxHtml.indexOf('Εορτολόγιο') < idxHtml.indexOf('home-dual-layout'), 'Calendars section must have Εορτολόγιο heading above Old and New calendars');
+    assert.ok(idxHtml.includes('class="choice-sources-btn"') && idxHtml.includes('(πληροφορίες)') && idxHtml.includes('(πηγές)'), 'Cards must label info toggles as (πληροφορίες) and genuine citation cards as (πηγές)');
     assert.ok(evgHtml.includes('id="sacredTextsSection"') && evgHtml.includes('Ιερά Κείμενα και Ακολουθίες') && !evgHtml.includes('onlinechapel.goarch.org'), 'Evangelio must provide offline Sacred Texts & Services without external links');
     const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'texts', 'catalog.json'), 'utf8'));
     assert.equal(catalog.nt.length, 27, 'NT catalog must include all 27 books');
@@ -1193,7 +1199,7 @@ function loadSyncRuntime(opts = {}) {
 
     // Interactive Trails Table in Section C
     const secCHtml = idxHtml.slice(idxHtml.indexOf('id="homeSectionC"'), idxHtml.indexOf('id="homeSectionD"'));
-    assert.ok(secCHtml.includes('id="trailsTableSection"') && secCHtml.includes('Πίνακας Μονοπατιών Αγίου Όρους'), 'Section C must embed the interactive Mount Athos Footpaths table at its end');
+    assert.ok(secCHtml.includes('id="trailsTableSection"') && secCHtml.includes('id="trailsToggleBtn"') && secCHtml.includes('id="trailsCollapsibleBody"'), 'Section C must embed collapsible Mount Athos Footpaths toggle & table at its end');
     const fomaTrails = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'foma_trails.json'), 'utf8'));
     assert.equal(fomaTrails.routes.length, 130, 'foma_trails.json must include all 130 Mount Athos routes');
     assert.ok(fomaTrails.routes.some((r) => r.gpxUrl && r.descUrl && r.statusTier === 'closed'), 'foma_trails.json must preserve PDF guides, GPX URLs, and closure statuses');

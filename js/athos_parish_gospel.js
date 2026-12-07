@@ -1662,7 +1662,7 @@
                 c.append(createEl('span', 'hub-card-kicker', `${ev.yr}${ev.exact ? ' (επιβεβαιωμένη χρονολογία)' : ' (προσεγγιστικά)'}`));
                 const h3 = createEl('h3', '', ev.title);
                 c.append(h3);
-                const srcBtn = createEl('button', 'choice-sources-btn', '(πηγές)');
+                const srcBtn = createEl('button', 'choice-sources-btn', '(πληροφορίες)');
                 srcBtn.type = 'button';
                 srcBtn.setAttribute('aria-expanded', 'false');
                 const infoBody = createEl('div', 'choice-info-body');
