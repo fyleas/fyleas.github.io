@@ -87,6 +87,10 @@ MONASTERY_KEYWORDS = [
 ]
 
 TAG_RE = re.compile(r'<[^>]+>')
+SHORTCODE_RE = re.compile(
+    r'\[/?(?:caption|gallery|embed|video|audio|playlist|vc_[^\]]*|wp_[^\]]*|su_[^\]]*)(?:\s+[^\]]*)?\]',
+    re.IGNORECASE,
+)
 WS_RE = re.compile(r'\s+')
 
 
@@ -97,7 +101,9 @@ def normalize_el(text):
 
 
 def clean_text(raw, limit=200):
-    s = html.unescape(TAG_RE.sub(' ', raw or ''))
+    s = SHORTCODE_RE.sub(' ', raw or '')
+    s = html.unescape(TAG_RE.sub(' ', s))
+    s = SHORTCODE_RE.sub(' ', s)
     s = WS_RE.sub(' ', s).strip()
     if len(s) > limit:
         s = s[:limit].rsplit(' ', 1)[0] + '…'

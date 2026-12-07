@@ -732,6 +732,12 @@
                 listEl.append(createEl('p', 'live-note', 'Δεν βρέθηκαν άρθρα με τα επιλεγμένα φίλτρα.'));
                 return;
             }
+            const cleanSnippet = (raw) => String(raw || '')
+                .replace(/\[\/?(?:caption|gallery|embed|video|audio|playlist|vc_[^\]]*|wp_[^\]]*|su_[^\]]*)(?:\s+[^\]]*)?\]/gi, ' ')
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+
             filtered.forEach((it) => {
                 const isRead = readSet.has(it.id);
                 const card = createEl('article', `hub-card news-item-card${isRead ? ' is-read' : ''}`);
@@ -743,7 +749,7 @@
                 a.href = it.url;
                 a.target = '_blank';
                 a.rel = 'noopener noreferrer';
-                a.textContent = it.title;
+                a.textContent = cleanSnippet(it.title);
                 a.addEventListener('click', () => {
                     markRead(it.id);
                     card.classList.add('is-read');
@@ -751,7 +757,8 @@
                 h3.append(a);
                 card.append(h3);
 
-                if (it.excerpt) card.append(createEl('p', 'muted-sub', it.excerpt));
+                const cleanEx = cleanSnippet(it.excerpt);
+                if (cleanEx) card.append(createEl('p', 'muted-sub', cleanEx));
 
                 const actions = createEl('div', 'icon-toolbar');
                 const Ico = window.AthosIcons;

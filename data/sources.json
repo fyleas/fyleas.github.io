@@ -4,49 +4,49 @@
     {
       "id": "eortologio-gr",
       "name": "Τοπικό Ελληνικό Εορτολόγιο",
-      "accessType": "Τοπικό στατικό αρχείο JS/JSON",
+      "accessType": "Τοπική συλλογή δεδομένων",
       "license": "ODbL-1.0",
       "tradition": "Αγιολόγιο & κινητές εορτές στα ελληνικά"
     },
     {
       "id": "orthocal",
       "name": "Orthocal",
-      "accessType": "REST JSON (CORS *)",
+      "accessType": "Ζωντανή διασύνδεση δεδομένων",
       "license": "Open API",
       "tradition": "Greek liturgical (beta, GOA/Antiochian)"
     },
     {
       "id": "ocma",
       "name": "OCMA API",
-      "accessType": "Static Annual JSON (CORS *)",
+      "accessType": "Ετήσιοι πίνακες νηστειών",
       "license": "Open Data",
       "tradition": "Old & New fasting tables (1924-2099)"
     },
     {
       "id": "pta",
       "name": "Patristic Text Archive (BBAW)",
-      "accessType": "Sharded Static JSON (from PTA LOD CSV)",
+      "accessType": "Αρχειοθετημένο σώμα πατερικών κειμένων",
       "license": "CC BY 4.0",
       "tradition": "Patristic & early Christian biblical references"
     },
     {
       "id": "synaxarion",
       "name": "Μέγας Συναξαριστής",
-      "accessType": "Sandboxed official widget (isolated iframe)",
+      "accessType": "Ενσωματωμένη πηγή συναξαρίου",
       "license": "Official embed",
       "tradition": "Greek New Calendar hagiography"
     },
     {
       "id": "open-meteo",
       "name": "Open-Meteo Forecast & Marine",
-      "accessType": "REST JSON (CORS *)",
+      "accessType": "Ζωντανή μετεωρολογική πρόγνωση",
       "license": "CC BY 4.0",
       "tradition": "Weather & offshore wave model"
     },
     {
       "id": "crossref",
       "name": "Crossref REST API",
-      "accessType": "REST JSON (CORS *)",
+      "accessType": "Βιβλιογραφική διασύνδεση",
       "license": "Public metadata",
       "tradition": "Academic bibliographic records"
     }

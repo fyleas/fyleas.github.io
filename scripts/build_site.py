@@ -1142,30 +1142,52 @@ def build():
         + [feast_table_row(f'skiti-{i:02d}', s['name'], f'mones/skiti-{i:02d}/index.html') for i, s in enumerate(DATA['sketes'], 1)]
     )
 
-    home_video_cards = []
-    for yt in YOUTUBE_VIDEOS:
-        thumb_img = (
-            f'<img class="yt-facade-thumb" src="{esc(yt["thumb"])}" alt="{esc(yt["caption"])}" loading="lazy" referrerpolicy="no-referrer">'
-            if yt.get('thumb') else ''
+    LOCAL_VIDEO_POSTERS = {
+        'videos/0-02-05-375992f4dc66f9742d6bbb23220ef4da669464dd27d0cb33534bd1d5ae1b5d3c_f1b6997920e3438f.mp4': 'images/video_posters/kyrie_eleison.jpg',
+        'videos/0-02-05-4f1cbac594ec223c654869f67035ded7978c68db9cfbac22e0205930f01e0c0d_6a81c1334329b2b1.mp4': 'images/video_posters/evangelismos.jpg',
+        'videos/0-02-05-8383896b0f5c49b578d2d82e2cc638679754e0334def8952303c5752f9c4b486_fff670569b1479bb.mp4': 'images/video_posters/koimisis.jpg',
+        'videos/ao_vid_01.mp4': 'images/video_posters/ao_vid_01.jpg',
+        'videos/ao_vid_02.mp4': 'images/video_posters/ao_vid_02.jpg',
+        'videos/ao_vid_06.mp4': 'images/video_posters/ao_vid_06.jpg',
+    }
+
+    def render_video_cards(page_route):
+        cards = []
+        fallback_local = rel(page_route, 'photos/hero_icon_cross.jpg')
+        on_err = (
+            "if(!this.dataset.fb1){this.dataset.fb1='1';if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback;return;}}"
+            "if(!this.dataset.fb2){this.dataset.fb2='1';if(this.dataset.fallbackLocal)this.src=this.dataset.fallbackLocal;}"
         )
-        home_video_cards.append(
-            f'<article class="video-item">'
-            f'<div class="video-wrapper video-slot" data-src="{esc(yt["src"])}" data-watch="{esc(yt["watchUrl"])}" data-thumb="{esc(yt["thumb"])}" data-title="{esc(yt["caption"])}">'
-            f'{thumb_img}'
-            f'<a class="yt-facade-btn" href="{esc(yt["watchUrl"])}" target="_blank" rel="noopener noreferrer"><span class="yt-facade-play">▶</span><span class="yt-facade-label">Άνοιγμα στο YouTube</span></a>'
-            f'</div>'
-            f'<div class="video-footer"><p class="video-caption">{esc(yt["caption"])}</p>'
-            f'<a class="video-ext-link" href="{esc(yt["watchUrl"])}" target="_blank" rel="noopener noreferrer">Παρακολούθηση στο YouTube →</a></div>'
-            f'</article>'
-        )
-    for lv in EXISTING_LOCAL_VIDEOS + NEW_LOCAL_VIDEOS:
-        home_video_cards.append(
-            f'<article class="video-item">'
-            f'<video controls preload="none" playsinline src="{esc(lv["src"])}"></video>'
-            f'<div class="video-footer"><p class="video-caption">{esc(lv["name"])}</p></div>'
-            f'</article>'
-        )
-    home_videos_html = ''.join(home_video_cards)
+        for yt in YOUTUBE_VIDEOS:
+            raw_thumb = yt.get('thumb') or ''
+            mq_thumb = raw_thumb.replace('/hqdefault.jpg', '/mqdefault.jpg') if '/hqdefault.jpg' in raw_thumb else raw_thumb
+            thumb_img = (
+                f'<img class="yt-facade-thumb" src="{esc(mq_thumb)}" data-fallback="{esc(raw_thumb)}" data-fallback-local="{esc(fallback_local)}" '
+                f'alt="{esc(yt["caption"])}" decoding="async" referrerpolicy="no-referrer" onerror="{esc(on_err)}">'
+                if mq_thumb else ''
+            )
+            cards.append(
+                f'<article class="video-item">'
+                f'<div class="video-wrapper video-slot" data-src="{esc(yt["src"])}" data-watch="{esc(yt["watchUrl"])}" data-thumb="{esc(mq_thumb)}" data-thumb-fallback="{esc(raw_thumb)}" data-title="{esc(yt["caption"])}">'
+                f'{thumb_img}'
+                f'<a class="yt-facade-btn" href="{esc(yt["watchUrl"])}" target="_blank" rel="noopener noreferrer"><span class="yt-facade-play">▶</span><span class="yt-facade-label">Άνοιγμα στο YouTube</span></a>'
+                f'</div>'
+                f'<div class="video-footer"><p class="video-caption">{esc(yt["caption"])}</p>'
+                f'<a class="video-ext-link" href="{esc(yt["watchUrl"])}" target="_blank" rel="noopener noreferrer">Παρακολούθηση στο YouTube →</a></div>'
+                f'</article>'
+            )
+        for lv in EXISTING_LOCAL_VIDEOS + NEW_LOCAL_VIDEOS:
+            poster_rel = LOCAL_VIDEO_POSTERS.get(lv['src'], '')
+            poster_attr = f' poster="{esc(rel(page_route, poster_rel))}"' if poster_rel else ''
+            cards.append(
+                f'<article class="video-item">'
+                f'<video controls preload="none" playsinline{poster_attr} src="{esc(rel(page_route, lv["src"]))}"></video>'
+                f'<div class="video-footer"><p class="video-caption">{esc(lv["name"])}</p></div>'
+                f'</article>'
+            )
+        return cards
+
+    home_videos_html = ''.join(render_video_cards('index.html'))
     home_posts_flat_html = ''.join(
         f'<a href="{esc(p["url"])}" target="_blank" rel="noopener noreferrer" class="reading-item">'
         f'<span>{esc(p["title"])}</span>'
@@ -1831,29 +1853,7 @@ def build():
 
     # odoiporiko/video/
     v_route = 'odoiporiko/video/index.html'
-    v_cards = []
-    for yt in YOUTUBE_VIDEOS:
-        thumb_img = (
-            f'<img class="yt-facade-thumb" src="{esc(yt["thumb"])}" alt="{esc(yt["caption"])}" loading="lazy" referrerpolicy="no-referrer">'
-            if yt.get('thumb') else ''
-        )
-        v_cards.append(
-            f'<article class="video-item">'
-            f'<div class="video-wrapper video-slot" data-src="{esc(yt["src"])}" data-watch="{esc(yt["watchUrl"])}" data-thumb="{esc(yt["thumb"])}" data-title="{esc(yt["caption"])}">'
-            f'{thumb_img}'
-            f'<a class="yt-facade-btn" href="{esc(yt["watchUrl"])}" target="_blank" rel="noopener noreferrer"><span class="yt-facade-play">▶</span><span class="yt-facade-label">Άνοιγμα στο YouTube</span></a>'
-            f'</div>'
-            f'<div class="video-footer"><p class="video-caption">{esc(yt["caption"])}</p>'
-            f'<a class="video-ext-link" href="{esc(yt["watchUrl"])}" target="_blank" rel="noopener noreferrer">Παρακολούθηση στο YouTube →</a></div>'
-            f'</article>'
-        )
-    for lv in EXISTING_LOCAL_VIDEOS + NEW_LOCAL_VIDEOS:
-        v_cards.append(
-            f'<article class="video-item">'
-            f'<video controls preload="none" playsinline src="{esc(rel(v_route, lv["src"]))}"></video>'
-            f'<div class="video-footer"><p class="video-caption">{esc(lv["name"])}</p></div>'
-            f'</article>'
-        )
+    v_cards = render_video_cards(v_route)
     v_body = f'''
     <section class="page-section"><div class="wrap">
         {page_intro('Αγιορείτικο Οδοιπορικό', 'Οπτικοακουστικό Αρχείο', f'{len(v_cards)} βίντεο και συλλογές από το Άγιον Όρος.')}
@@ -2011,11 +2011,8 @@ def build():
     <section class="page-section"><div class="wrap">
         {page_intro('Θ΄ · Διπλό Εκκλησιαστικό Ημερολόγιο', 'Μηνιαίο & Ημερήσιο Εορτολόγιο', 'Παλαιό Ιουλιανό (Αγιορείτικο) και Νέο Εκκλησιαστικό ημερολόγιο με σήμανση νηστειών.')}
         {shared_date_bar_html(cal_route)}
-        <div class="hero-cta-row" style="margin-bottom:1.25rem">
+        <div class="hero-cta-row cal-subnav-links" style="margin-bottom:1.1rem">
             <a data-context-sync href="{esc(rel(cal_route, 'imerologio/kyklos/index.html'))}" class="btn-ecclesiastical secondary">Εκκλησιαστικός Κύκλος Έτους</a>
-            <a data-context-sync href="{esc(rel(cal_route, 'imerologio/nisteies/index.html'))}" class="btn-ecclesiastical secondary">Νηστειολόγιο</a>
-            <a data-context-sync href="{esc(rel(cal_route, 'imerologio/anagnosmata/index.html'))}" class="btn-ecclesiastical secondary">Αναγνώσματα &amp; Πατέρες</a>
-            <a data-context-sync href="{esc(rel(cal_route, 'synaxari/index.html'))}" class="btn-ecclesiastical secondary">Συναξάρι</a>
             <a href="{esc(rel(cal_route, 'imerologio/eortes/index.html'))}" class="btn-ecclesiastical secondary">Μεγάλες Εορτές &amp; Πανηγύρεις</a>
         </div>
         <div class="cal-toolbar">
@@ -4039,13 +4036,13 @@ Sitemap: https://fyleas.github.io/sitemap.xml
     src_export = {
         'schemaVersion': '1.0',
         'providers': [
-            {'id': 'eortologio-gr', 'name': 'Τοπικό Ελληνικό Εορτολόγιο', 'accessType': 'Τοπικό στατικό αρχείο JS/JSON', 'license': 'ODbL-1.0', 'tradition': 'Αγιολόγιο & κινητές εορτές στα ελληνικά'},
-            {'id': 'orthocal', 'name': 'Orthocal', 'accessType': 'REST JSON (CORS *)', 'license': 'Open API', 'tradition': 'Greek liturgical (beta, GOA/Antiochian)'},
-            {'id': 'ocma', 'name': 'OCMA API', 'accessType': 'Static Annual JSON (CORS *)', 'license': 'Open Data', 'tradition': 'Old & New fasting tables (1924-2099)'},
-            {'id': 'pta', 'name': 'Patristic Text Archive (BBAW)', 'accessType': 'Sharded Static JSON (from PTA LOD CSV)', 'license': 'CC BY 4.0', 'tradition': 'Patristic & early Christian biblical references'},
-            {'id': 'synaxarion', 'name': 'Μέγας Συναξαριστής', 'accessType': 'Sandboxed official widget (isolated iframe)', 'license': 'Official embed', 'tradition': 'Greek New Calendar hagiography'},
-            {'id': 'open-meteo', 'name': 'Open-Meteo Forecast & Marine', 'accessType': 'REST JSON (CORS *)', 'license': 'CC BY 4.0', 'tradition': 'Weather & offshore wave model'},
-            {'id': 'crossref', 'name': 'Crossref REST API', 'accessType': 'REST JSON (CORS *)', 'license': 'Public metadata', 'tradition': 'Academic bibliographic records'},
+            {'id': 'eortologio-gr', 'name': 'Τοπικό Ελληνικό Εορτολόγιο', 'accessType': 'Τοπική συλλογή δεδομένων', 'license': 'ODbL-1.0', 'tradition': 'Αγιολόγιο & κινητές εορτές στα ελληνικά'},
+            {'id': 'orthocal', 'name': 'Orthocal', 'accessType': 'Ζωντανή διασύνδεση δεδομένων', 'license': 'Open API', 'tradition': 'Greek liturgical (beta, GOA/Antiochian)'},
+            {'id': 'ocma', 'name': 'OCMA API', 'accessType': 'Ετήσιοι πίνακες νηστειών', 'license': 'Open Data', 'tradition': 'Old & New fasting tables (1924-2099)'},
+            {'id': 'pta', 'name': 'Patristic Text Archive (BBAW)', 'accessType': 'Αρχειοθετημένο σώμα πατερικών κειμένων', 'license': 'CC BY 4.0', 'tradition': 'Patristic & early Christian biblical references'},
+            {'id': 'synaxarion', 'name': 'Μέγας Συναξαριστής', 'accessType': 'Ενσωματωμένη πηγή συναξαρίου', 'license': 'Official embed', 'tradition': 'Greek New Calendar hagiography'},
+            {'id': 'open-meteo', 'name': 'Open-Meteo Forecast & Marine', 'accessType': 'Ζωντανή μετεωρολογική πρόγνωση', 'license': 'CC BY 4.0', 'tradition': 'Weather & offshore wave model'},
+            {'id': 'crossref', 'name': 'Crossref REST API', 'accessType': 'Βιβλιογραφική διασύνδεση', 'license': 'Public metadata', 'tradition': 'Academic bibliographic records'},
         ],
     }
     (ROOT / 'data' / 'sources.json').write_text(json.dumps(src_export, ensure_ascii=False, indent=2), encoding='utf-8')

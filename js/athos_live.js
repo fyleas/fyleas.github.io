@@ -2286,6 +2286,10 @@
                     syncShareUrl(true);
                     renderMonthGrid();
                     loadDualDayCards(cKey);
+                    if (window.innerWidth <= 820) {
+                        const target = qs('#oldDayCard') || qs('#liveDayStatus');
+                        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
                 });
                 grid.append(btn);
             }
@@ -4701,9 +4705,9 @@
 
         const cards = [
             {
-                k: 'Στατικό RSS Snapshot (data/news.json)',
+                k: 'Τοπικό Αρχείο Επικαιρότητας',
                 t: tsValid ? `${(news.items || []).length} άρθρα από ${(news.sources || []).filter((s) => s.ok).length}/${(news.sources || []).length} ροές` : 'Μη διαθέσιμο',
-                d: tsValid ? `Καταγράφηκε: ${news.generatedAt}. Σε περίπτωση παλαιού snapshot, το περιβάλλον διατηρεί με σήμανση τις τελευταίες επιτυχείς εγγραφές.` : 'Εκτελέστε scripts/build_news.py για ανανέωση.'
+                d: tsValid ? `Καταγράφηκε: ${news.generatedAt}. Σε περίπτωση παλαιού αρχείου, το περιβάλλον διατηρεί με σήμανση τις τελευταίες επιτυχείς εγγραφές.` : 'Εκτελέστε ανανέωση πηγών για ενημέρωση.'
             },
             {
                 k: 'Εορτολόγιο & Νηστεία',

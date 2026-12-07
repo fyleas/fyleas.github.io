@@ -120,6 +120,7 @@
     function resetFacade(slot) {
         const isFile = window.location.protocol === 'file:';
         const thumb = slot.dataset.thumb || '';
+        const thumbFallback = slot.dataset.thumbFallback || '';
         const watchUrl = slot.dataset.watch || 'https://www.youtube.com/';
         const title = slot.dataset.title || 'Βίντεο';
 
@@ -129,11 +130,17 @@
             img.className = 'yt-facade-thumb';
             img.src = thumb;
             img.alt = title;
-            img.loading = 'lazy';
+            img.loading = 'eager';
+            img.decoding = 'async';
             img.referrerPolicy = 'no-referrer';
             img.addEventListener('error', () => {
-                if (img.dataset.fb) return;
-                img.dataset.fb = '1';
+                if (!img.dataset.fb1 && thumbFallback && img.src !== thumbFallback) {
+                    img.dataset.fb1 = '1';
+                    img.src = thumbFallback;
+                    return;
+                }
+                if (img.dataset.fb2) return;
+                img.dataset.fb2 = '1';
                 const rootRel = document.body?.dataset?.siteRoot || './';
                 img.src = `${rootRel}photos/hero_icon_cross.jpg`;
             });
@@ -1180,4 +1187,47 @@
         document.body.append(bar);
         authPromptTimer = setTimeout(() => { bar.remove(); authPromptTimer = null; }, 8000);
     });
+
+    (function initScrollTopButton() {
+        const btn = document.getElementById('scrollTopBtn') || (() => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.id = 'scrollTopBtn';
+            b.className = 'scroll-top-btn';
+            b.setAttribute('aria-label', 'Επιστροφή στην κορυφή');
+            b.title = 'Επιστροφή στην κορυφή';
+            b.hidden = true;
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('width', '20');
+            svg.setAttribute('height', '20');
+            svg.setAttribute('fill', 'none');
+            svg.setAttribute('stroke', 'currentColor');
+            svg.setAttribute('stroke-width', '2.2');
+            svg.setAttribute('stroke-linecap', 'round');
+            svg.setAttribute('stroke-linejoin', 'round');
+            svg.setAttribute('aria-hidden', 'true');
+            const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            p.setAttribute('d', 'M12 19V5M5 12l7-7 7 7');
+            svg.append(p);
+            b.append(svg);
+            document.body.append(b);
+            return b;
+        })();
+
+        function updateScrollTopBtn() {
+            const isMobile = window.innerWidth <= 820;
+            const show = isMobile && (window.scrollY || window.pageYOffset || 0) > 420;
+            btn.hidden = !show;
+            btn.classList.toggle('is-visible', show);
+        }
+
+        btn.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        window.addEventListener('scroll', updateScrollTopBtn, { passive: true });
+        window.addEventListener('resize', updateScrollTopBtn, { passive: true });
+        window.addEventListener('athos:navigate', () => setTimeout(updateScrollTopBtn, 60));
+        updateScrollTopBtn();
+    })();
 })();

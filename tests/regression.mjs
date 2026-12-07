@@ -1171,6 +1171,25 @@ function loadSyncRuntime(opts = {}) {
     const oikoiCount = (akathist.staseis || []).reduce((sum, s) => sum + ((s.items || []).length), 0);
     assert.equal(oikoiCount, 24, 'Akathist hymn must include all 24 alphabetic Oikoi');
     assert.ok(!fs.readFileSync(path.join(ROOT, 'js', 'athos_live.js'), 'utf8').includes(" : ' (Π.Η.)'"), 'Byzantine date must omit (Π.Η.) suffix');
+
+    // Video previews, [caption/json hygiene, mobile calendar & scroll-to-top button checks
+    const newsJsonTxt = fs.readFileSync(path.join(ROOT, 'data', 'news.json'), 'utf8');
+    const newsJsTxt = fs.readFileSync(path.join(ROOT, 'data', 'news.js'), 'utf8');
+    assert.ok(!/\[\/?caption\b/i.test(newsJsonTxt) && !/\[\/?caption\b/i.test(newsJsTxt), 'news.json and news.js must not contain raw [caption shortcodes');
+    const sourcesTxt = fs.readFileSync(path.join(ROOT, 'data', 'sources.json'), 'utf8');
+    assert.ok(!/\bjson\b/i.test(sourcesTxt), 'sources.json must not expose raw JSON jargon');
+    const vidPageHtml = fs.readFileSync(path.join(ROOT, 'odoiporiko', 'video', 'index.html'), 'utf8');
+    for (const vHtml of [idxHtml, vidPageHtml]) {
+        const thumbs = [...vHtml.matchAll(/<img[^>]+class="yt-facade-thumb"[^>]*>/g)].map((m) => m[0]);
+        assert.ok(thumbs.length === 5, 'Expected 5 YouTube facade thumbnails');
+        thumbs.forEach((tag) => assert.ok(!/loading="lazy"/i.test(tag), 'YouTube preview thumbnails must load eagerly inside horizontal strip'));
+        const posters = [...vHtml.matchAll(/<video[^>]+poster="([^"]+)"/g)].map((m) => m[1]);
+        assert.ok(posters.length === 6, 'All 6 local videos must declare a poster preview image');
+    }
+    const siteJsTxt = fs.readFileSync(path.join(ROOT, 'js', 'site.js'), 'utf8');
+    assert.ok(siteJsTxt.includes('scrollTopBtn'), 'site.js must wire mobile scrollTopBtn');
+    const cssTxt = fs.readFileSync(path.join(ROOT, 'css', 'style.css'), 'utf8');
+    assert.ok(cssTxt.includes('body:not(.home-page) .chant-player') && cssTxt.includes('.scroll-top-btn'), 'CSS must position chant-player above mobile bottom nav and style scroll-top-btn');
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');
