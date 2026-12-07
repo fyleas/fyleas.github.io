@@ -1260,6 +1260,10 @@ function loadSyncRuntime(opts = {}) {
     assert.ok(!fs.existsSync(path.join(ROOT, 'vivliothiki', 'index.html')), 'vivliothiki/index.html must be deleted');
     const epHtml = fs.readFileSync(path.join(ROOT, 'epikoinonia', 'index.html'), 'utf8');
     assert.ok(!epHtml.includes('Κατάλογος Ιερών Μονών'), 'epikoinonia/index.html must not contain Κατάλογος Ιερών Μονών button');
+    const agnHtml = fs.readFileSync(path.join(ROOT, 'anagnostirio', 'index.html'), 'utf8');
+    assert.ok(!agnHtml.includes('readingPathsBox') && !agnHtml.includes('Εκκλησιαστικές Διαδρομές Μελέτης'), 'anagnostirio/index.html must remove Εκκλησιαστικές Διαδρομές Μελέτης');
+    assert.ok(!fs.readFileSync(path.join(ROOT, 'js', 'athos_account.js'), 'utf8').includes('Η μελέτη μου'), 'Profile dropdown must omit Η μελέτη μου');
+    assert.ok(!fs.readFileSync(path.join(ROOT, 'js', 'athos_workspace.js'), 'utf8').includes('homeStudyCard'), 'Workspace must omit homeStudyCard');
     const synHtml = fs.readFileSync(path.join(ROOT, 'synaxari', 'index.html'), 'utf8');
     assert.ok(
         !synHtml.includes('Πνευματικός Άτλαντας')

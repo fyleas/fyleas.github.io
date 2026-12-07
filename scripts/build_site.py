@@ -2644,18 +2644,6 @@ def build():
             <p class="live-note" id="bmStatus" role="status" style="margin-top:0.55rem"></p>
         </div>
         <div class="hub-grid" id="bmList" style="margin-top:1.25rem"></div>
-
-        <div class="planner-card" id="readingPathsBox" style="margin-top:1.75rem">
-            <h2 class="section-title" style="font-size:1.35rem">Εκκλησιαστικές Διαδρομές Μελέτης (7, 15 &amp; 30 Ημερών)</h2>
-            <p class="live-note centered">Προαιρετικά προγράμματα μελέτης (χωρίς βαθμολογίες ή πιεστικούς δείκτες). Απαιτείται σύνδεση με Google· η πρόοδος μένει τοπικά στη συσκευή σας, εκτός αν ενεργοποιήσετε προαιρετικά τον συγχρονισμό cloud.</p>
-            <div class="cal-toolbar" style="justify-content:center;margin-top:0.75rem">
-                <button type="button" class="control-btn" data-study-path="7d" aria-pressed="true">7 Ημέρες · Αγιορείτες Άγιοι</button>
-                <button type="button" class="control-btn" data-study-path="15d" aria-pressed="false">15 Ημέρες · Ευαγγέλιο 1904</button>
-                <button type="button" class="control-btn" data-study-path="30d" aria-pressed="false">30 Ημέρες · Ιερές Μονές &amp; Πατέρες</button>
-            </div>
-            <p class="live-note centered" id="readingPathStatus" role="status" style="margin-top:0.45rem"></p>
-            <div class="hub-grid" id="readingPathSteps" style="margin-top:0.85rem"></div>
-        </div>
     </div></section>'''
     write_page(
         agn_route,

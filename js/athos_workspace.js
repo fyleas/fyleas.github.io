@@ -377,36 +377,6 @@
             grid.append(scCard);
         }
 
-        // Action-First Card 3: «Η Μελέτη μου» (athos-reading-paths-v1 progress + next step link)
-        {
-            const studyCard = createEl('article', 'hub-card');
-            studyCard.id = 'homeStudyCard';
-            const rPaths = readScopedJSON('athos-reading-paths-v1', {});
-            const doneMap = rPaths && typeof rPaths === 'object' ? rPaths : {};
-            const sevenSteps = [
-                { id: '7d-1', title: '1η Ημ.: Όσιος Αθανάσιος ο Αθωνίτης', url: 'mones/moni-01/index.html' },
-                { id: '7d-2', title: '2η Ημ.: Όσιος Πέτρος ο Αθωνίτης', url: 'synaxari/index.html' },
-                { id: '7d-3', title: '3η Ημ.: Άγιος Γρηγόριος ο Παλαμάς', url: 'pneumatikos-logos/index.html' },
-                { id: '7d-4', title: '4η Ημ.: Όσιος Νικόδημος & Φιλοκαλία', url: 'evangelio/index.html' },
-                { id: '7d-5', title: '5η Ημ.: Όσιος Σιλουανός ο Αθωνίτης', url: 'mones/moni-19/index.html' },
-                { id: '7d-6', title: '6η Ημ.: Άγιος Παΐσιος ο Αγιορείτης', url: 'mones/moni-06/index.html' },
-                { id: '7d-7', title: '7η Ημ.: Ψαλμός ρλε΄ & Ιστορικός Άτλας', url: 'agion-oros/index.html' }
-            ];
-            const done7 = sevenSteps.filter((s) => Boolean(doneMap[s.id])).length;
-            const nextStep = sevenSteps.find((s) => !doneMap[s.id]) || sevenSteps[0];
-            studyCard.append(createEl('span', 'hub-card-kicker', `Η Μελέτη μου · Κύκλος 7 ημ. (${done7}/7)`));
-            studyCard.append(createEl('h3', '', done7 >= 7 ? 'Ολοκληρώθηκε ο 7ήμερος κύκλος!' : `Επόμενο: ${nextStep.title}`));
-            const row = createEl('div', 'hero-cta-row');
-            row.style.justifyContent = 'flex-start';
-            const goNext = createEl('a', 'control-btn mini-save-btn', done7 >= 7 ? 'Αναγνωστήριο →' : 'Άνοιγμα επόμενου →');
-            goNext.href = relToRoot(done7 >= 7 ? 'anagnostirio/index.html#readingPathsBox' : nextStep.url);
-            const allPathsA = createEl('a', 'hub-card-link', 'Όλοι οι Κύκλοι →');
-            allPathsA.href = relToRoot('anagnostirio/index.html#readingPathsBox');
-            row.append(goNext, allPathsA);
-            studyCard.append(row);
-            grid.append(studyCard);
-        }
-
         // Feature 1: «Πρωινός Κανόνας» — Morning Routine Card (liturgical season detection)
         {
             var yr = Number(todayK.slice(0, 4));
@@ -2722,127 +2692,6 @@
         renderDaily();
     }
 
-    // ===== Structured Reading Paths (7 / 15 / 30 days — /anagnostirio/#readingPathsBox) =====
-    function initReadingPaths(signal) {
-        const box = qs('#readingPathsBox');
-        const host = qs('#readingPathSteps');
-        const statusEl = qs('#readingPathStatus');
-        if (!box || !host) return;
-
-        const PATH_KEY = 'athos-reading-paths-v1';
-        let activePath = '7d';
-
-        const mons = window.ATHOS_PLACES?.places?.filter((p) => p.type === 'Μονή') || [];
-        const PATHS = {
-            '7d': [
-                { id: '7d-1', title: '1η Ημ.: Όσιος Αθανάσιος ο Αθωνίτης (Ιδρυτής Μ. Λαύρας)', url: 'mones/moni-01/index.html', desc: 'Η απαρχή του αγιορείτικου κοινοβίου (963).' },
-                { id: '7d-2', title: '2η Ημ.: Όσιος Πέτρος ο Αθωνίτης — Ασκητικός βίος', url: 'synaxari/index.html', desc: 'Πενήντα έτη προσευχής στη σπηλιά του Άθωνα.' },
-                { id: '7d-3', title: '3η Ημ.: Άγιος Γρηγόριος ο Παλαμάς & Ησυχασμός', url: 'pneumatikos-logos/index.html', desc: 'Η θεολογία του ακτίστου Φωτός και της νοεράς προσευχής.' },
-                { id: '7d-4', title: '4η Ημ.: Όσιος Νικόδημος ο Αγιορείτης & Φιλοκαλία', url: 'evangelio/index.html', desc: 'Πατερικά κείμενα και αγιορείτικη παράδοση.' },
-                { id: '7d-5', title: '5η Ημ.: Όσιος Σιλουανός ο Αθωνίτης', url: 'mones/moni-19/index.html', desc: 'Ταπεινοφροσύνη και αγάπη προς όλους.' },
-                { id: '7d-6', title: '6η Ημ.: Όσιος Παΐσιος ο Αγιορείτης — Κελλί Παναγούδας (Ι.Μ. Κουτλουμουσίου)', url: 'mones/moni-06/index.html', desc: 'Η παρηγορία της προσευχής στον σύγχρονο κόσμο.' },
-                { id: '7d-7', title: '7η Ημ.: Ψαλμός ρλε΄ & Ιστορικός Άτλας Άθωνα', url: 'agion-oros/index.html', desc: 'Χρονολόγιο της Αθωνικής Πολιτείας έως σήμερα.' }
-            ],
-            '15d': [
-                'Λουκ. 18:10', 'Λουκ. 15:11', 'Ματθ. 25:31', 'Ματθ. 6:14', 'Ιωάν. 1:43',
-                'Μάρκ. 2:1', 'Μάρκ. 8:34', 'Μάρκ. 9:17', 'Ιωάν. 12:1', 'Ιωάν. 1:1',
-                'Ιωάν. 20:19', 'Ιωάν. 4:5', 'Ιωάν. 7:37', 'Λουκ. 10:25', 'Ιωάν. 3:16'
-            ].map((q, i) => ({
-                id: `15d-${i + 1}`,
-                title: `Ημέρα ${i + 1}: Μελέτη Ευαγγελίου — ${q}`,
-                url: `evangelio/index.html?q=${encodeURIComponent(q)}`,
-                desc: 'Ανάγνωση και ανάλυση λέξεων στο Πατριαρχικό Κείμενο Κωνσταντινουπόλεως 1904.'
-            })),
-            '30d': [
-                ...mons.slice(0, 20).map((m, i) => ({
-                    id: `30d-${i + 1}`,
-                    title: `Ημέρα ${i + 1}: ${m.name}`,
-                    url: `mones/${m.id}/index.html`,
-                    desc: m.desc || 'Ιστορία, πανήγυρη και στοιχεία φιλοξενίας.'
-                })),
-                { id: '30d-21', title: 'Ημέρα 21: Σκήτη Αγίας Άννας', url: 'mones/skiti-01/index.html', desc: 'Η αρχαιότερη σκήτη του Αγίου Όρους.' },
-                { id: '30d-22', title: 'Ημέρα 22: Σκήτη Τιμίου Προδρόμου', url: 'mones/skiti-05/index.html', desc: 'Ασκητικό καθίδρυμα της περιοχής Μ. Λαύρας.' },
-                { id: '30d-23', title: 'Ημέρα 23: Καυσοκαλύβια', url: 'mones/skiti-03/index.html', desc: 'Άκρα ησυχία στα νοτιοανατολικά του Άθωνα.' },
-                { id: '30d-24', title: 'Ημέρα 24: Νέα Σκήτη', url: 'mones/skiti-02/index.html', desc: 'Κοντά στην Ι.Μ. Αγίου Παύλου.' },
-                { id: '30d-25', title: 'Ημέρα 25: Βυζαντινή Ώρα & Ιβήρων', url: 'ora-athonos/index.html', desc: 'Αστρονομικό ωρολόγιο Αγίου Όρους.' },
-                { id: '30d-26', title: 'Ημέρα 26: Βυζαντινή Υμνολογία', url: 'ymnologia/index.html', desc: 'Βυζαντινοί ύμνοι και μουσικές παραδόσεις.' },
-                { id: '30d-27', title: 'Ημέρα 27: Πατερικό Αρχείο Κειμένων', url: 'imerologio/anagnosmata/index.html', desc: 'Παραπομπές Πατέρων στα βιβλικά αναγνώσματα.' },
-                { id: '30d-28', title: 'Ημέρα 28: Νηστίσιμη Παράδοση & Νηστειολόγιο', url: 'imerologio/nisteies/index.html', desc: 'Τυπικό νηστείας και καταλύσεων Αγίου Όρους.' },
-                { id: '30d-29', title: 'Ημέρα 29: Χάρτες & Κιβωτός Φωτογραφιών', url: 'perihgiseis/index.html', desc: 'Ιστορικά κειμήλια και ψηφιακές περιηγήσεις.' },
-                { id: '30d-30', title: 'Ημέρα 30: Οδηγός Προσκυνητή & Προετοιμασία', url: 'odigos/index.html', desc: 'Ολοκλήρωση κύκλου μελέτης.' }
-            ]
-        };
-
-        function readDoneMap() {
-            const raw = readScopedJSON(PATH_KEY, {});
-            return raw && typeof raw === 'object' ? raw : {};
-        }
-
-        function toggleStepDone(id) {
-            if (!acc.requireAuth('save-reading-path')) {
-                if (statusEl) statusEl.textContent = 'Απαιτείται σύνδεση Google για αποθήκευση προόδου.';
-                return;
-            }
-            const map = readDoneMap();
-            if (map[id]) delete map[id];
-            else map[id] = new Date().toISOString().slice(0, 10);
-            const res = acc.writeKey(PATH_KEY, map, 'reading');
-            if (!res || !res.ok) {
-                if (statusEl) statusEl.textContent = res?.error || 'Αποτυχία αποθήκευσης προόδου.';
-                return;
-            }
-            render();
-        }
-
-        function render() {
-            const steps = PATHS[activePath] || [];
-            const doneMap = readDoneMap();
-            const doneCount = steps.filter((s) => Boolean(doneMap[s.id])).length;
-            const nextStep = steps.find((s) => !doneMap[s.id]);
-            if (statusEl) {
-                statusEl.replaceChildren(`Έχετε επισημάνει ${doneCount} από ${steps.length} ενότητες (αποθήκευση στον λογαριασμό σας — χωρίς βαθμολογία). `);
-                if (nextStep) {
-                    const nextA = createEl('a', 'hub-card-link', `Επόμενο βήμα: ${nextStep.title} →`);
-                    nextA.href = relToRoot(nextStep.url);
-                    statusEl.append(nextA);
-                }
-            }
-            host.replaceChildren();
-            steps.forEach((st) => {
-                const done = Boolean(doneMap[st.id]);
-                const card = createEl('article', 'hub-card');
-                card.append(createEl('span', 'hub-card-kicker', done ? `Ολοκληρώθηκε (${doneMap[st.id]})` : 'Προς ανάγνωση'));
-                const h3 = document.createElement('h3');
-                const a = createEl('a', '', st.title);
-                a.href = relToRoot(st.url);
-                h3.append(a);
-                card.append(h3);
-                card.append(createEl('p', 'muted-sub', st.desc));
-                const row = createEl('div', 'hero-cta-row');
-                row.style.justifyContent = 'flex-start';
-                row.style.marginTop = '0.5rem';
-                const btn = createEl('button', 'control-btn', done ? '✓ Διαβάστηκε' : 'Επισήμανση ως διαβασμένο');
-                btn.type = 'button';
-                btn.setAttribute('aria-pressed', String(done));
-                btn.addEventListener('click', () => toggleStepDone(st.id));
-                row.append(btn);
-                card.append(row);
-                host.append(card);
-            });
-        }
-
-        document.querySelectorAll('[data-study-path]').forEach((b) => {
-            b.addEventListener('click', () => {
-                activePath = b.dataset.studyPath;
-                document.querySelectorAll('[data-study-path]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-                render();
-            }, { signal });
-        });
-
-        wsUnsubs.push(acc.subscribe(render));
-        render();
-    }
-
     // ===== Personal Spiritual Study Planner (#studyPlannerApp) =====
     function initStudyPlanner(signal) {
         const host = qs('#studyPlannerApp');
@@ -3976,7 +3825,6 @@
         initDailyEdition(signal);
         initDayBuilder(signal);
         initDateFinder(signal);
-        initReadingPaths(signal);
         initStudyPlanner(signal);
     }
     mountWorkspace();
