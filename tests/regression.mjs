@@ -1212,6 +1212,8 @@ function loadSyncRuntime(opts = {}) {
     for (const pgHtml of [idxHtml, akoHtml, topoHtml]) {
         assert.ok(!/\b(OSM|OpenStreetMap|Overpass API|iCalendar|iCal|Naismith|IndexedDB)\b/.test(pgHtml), 'User-facing pages must avoid internal technical/vendor jargon');
     }
+    const hubJsTxt = fs.readFileSync(path.join(ROOT, 'js', 'athos_hub.js'), 'utf8');
+    assert.ok(hubJsTxt.includes("host.classList.contains('hub-grid')"), 'initHomeNewsPreview must reuse #homeNewsPreview .hub-grid without nesting grids');
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');

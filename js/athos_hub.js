@@ -2211,7 +2211,7 @@
                 host.append(createEl('p', 'live-note', 'Φόρτωση εκκλησιαστικών ειδήσεων…'));
                 return;
             }
-            const grid = createEl('div', 'hub-grid');
+            const grid = host.classList.contains('hub-grid') ? host : createEl('div', 'hub-grid');
             items.forEach((it) => {
                 const card = createEl('article', 'hub-card');
                 const dt = it.publishedAt ? new Date(it.publishedAt).toLocaleDateString('el-GR') : '';
@@ -2238,7 +2238,7 @@
                 }
                 grid.append(card);
             });
-            host.append(grid);
+            if (grid !== host) host.append(grid);
         };
         if (window.ATHOS_NEWS) {
             renderPreview(window.ATHOS_NEWS);

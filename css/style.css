@@ -5374,7 +5374,7 @@ body.home-page .home-editorial-card .reading-item {
 @media (min-width: 1121px) {
     .nav-inner {
         flex-wrap: wrap;
-        row-gap: 0.38rem;
+        row-gap: 0.36rem;
         min-height: 0;
         padding-top: 0.45rem;
         padding-bottom: 0.32rem;
@@ -5383,19 +5383,19 @@ body.home-page .home-editorial-card .reading-item {
     .nav-links {
         order: 4;
         flex-basis: 100%;
-        display: grid;
-        grid-template-columns: repeat(3, max-content);
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
         justify-content: center;
-        justify-items: center;
-        gap: 0.15rem 2.2rem;
+        gap: clamp(0.45rem, 1vw, 1.35rem);
         padding-top: 0.32rem;
         border-top: 1px solid rgba(185, 154, 88, 0.16);
     }
 
     .nav-cat-toggle {
-        font-size: 0.81rem;
-        letter-spacing: 0.015em;
-        padding: 0.34rem 0.2rem;
+        font-size: clamp(0.71rem, 0.88vw, 0.83rem);
+        letter-spacing: 0.005em;
+        padding: 0.34rem 0.1rem;
         transition: color 0.18s ease, text-shadow 0.2s ease;
     }
 
