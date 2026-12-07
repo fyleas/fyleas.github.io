@@ -1207,9 +1207,8 @@ function loadSyncRuntime(opts = {}) {
     assert.ok(!fs.readFileSync(path.join(ROOT, 'js', 'athos_live.js'), 'utf8').includes("relToRoot('proskynima/index.html')"), 'Rendezvous share URL must not point to removed proskynima route');
     assert.ok(!fs.readFileSync(path.join(ROOT, 'js', 'athos_growth.js'), 'utf8').includes('(/syntages/)'), 'Growth helper must not point visitors to removed syntages route');
     assert.ok(!idxHtml.includes('id="mobileSplash"'), 'Homepage must not inject duplicate mobileSplash overlay after OS/PWA launch splash');
-    const akoHtml = fs.readFileSync(path.join(ROOT, 'akolouthies', 'index.html'), 'utf8');
     const topoHtml = fs.readFileSync(path.join(ROOT, 'topothesia', 'index.html'), 'utf8');
-    for (const pgHtml of [idxHtml, akoHtml, topoHtml]) {
+    for (const pgHtml of [idxHtml, topoHtml]) {
         assert.ok(!/\b(OSM|OpenStreetMap|Overpass API|iCalendar|iCal|Naismith|IndexedDB)\b/.test(pgHtml), 'User-facing pages must avoid internal technical/vendor jargon');
     }
     const hubJsTxt = fs.readFileSync(path.join(ROOT, 'js', 'athos_hub.js'), 'utf8');
@@ -1242,10 +1241,23 @@ function loadSyncRuntime(opts = {}) {
         && !navHtml.includes('imerologio/')
         && !navHtml.includes('Διπλό Ημερολόγιο')
         && !navHtml.includes('ora-athonos/')
-        && !navHtml.includes('kairos/'),
-        'Top menu must remove imerologio/clocks/weather legacy pages and link to homepage sections instead'
+        && !navHtml.includes('kairos/')
+        && !navHtml.includes('analogio/')
+        && !navHtml.includes('akolouthies/')
+        && !navHtml.includes('Ψηφιακό Αναλόγιο')
+        && !navHtml.includes('Ακολουθίες Σήμερα'),
+        'Top menu must remove imerologio/clocks/weather/analogio/akolouthies and link to homepage sections instead'
     );
     assert.ok(idxHtml.includes('id="homeClocksSection"') && idxHtml.includes('id="homeWeatherForecastSection"') && idxHtml.includes('id="today-athos"'), 'Homepage must define target section IDs for calendar, clocks, and weather');
+    assert.ok(!fs.existsSync(path.join(ROOT, 'analogio', 'index.html')), 'analogio/index.html must be deleted');
+    assert.ok(!fs.existsSync(path.join(ROOT, 'akolouthies', 'index.html')), 'akolouthies/index.html must be deleted');
+    const synHtml = fs.readFileSync(path.join(ROOT, 'synaxari', 'index.html'), 'utf8');
+    assert.ok(
+        !synHtml.includes('Πνευματικός Άτλαντας')
+        && !synHtml.includes('id="atlasEntities"')
+        && !synHtml.includes('Διπλό Ημερολόγιο'),
+        'synaxari/index.html must omit Πνευματικός Άτλαντας and obsolete Διπλό Ημερολόγιο note'
+    );
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');

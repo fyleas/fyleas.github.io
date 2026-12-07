@@ -98,16 +98,16 @@
     }
 
     const CURATED_SHORTCUTS = [
-        { url: 'imerologio/index.html', label: 'Εορτολόγιο' },
-        { url: 'akolouthies/index.html', label: 'Εκκλ. Ακολουθίες' },
+        { url: 'index.html#today-athos', label: 'Εορτολόγιο' },
+        { url: 'synaxari/index.html', label: 'Συναξαριστής' },
         { url: 'mones/index.html', label: 'Ιερές Μονές' },
         { url: 'anagnostirio/index.html', label: 'Αναγνωστήριο' },
-        { url: 'imerologio/anagnosmata/index.html', label: 'Αναγνώσματα' },
-        { url: 'topothesia/index.html', label: 'Ναοί & Τοποθεσία' },
-        { url: 'imerologio/nisteies/index.html', label: 'Νηστειολόγιο' },
+        { url: 'evangelio/index.html', label: 'Ευαγγέλιο' },
+        { url: 'topothesia/index.html', label: 'Χάρτης Άθωνα' },
+        { url: 'ymnologia/index.html', label: 'Υμνολογία' },
         { url: 'index.html', label: 'Αρχική' }
     ];
-    const DEFAULT_SHORTCUTS = ['imerologio/index.html', 'akolouthies/index.html', 'mones/index.html', 'anagnostirio/index.html'];
+    const DEFAULT_SHORTCUTS = ['index.html#today-athos', 'synaxari/index.html', 'mones/index.html', 'evangelio/index.html'];
 
     function getDefaultPrefs() {
         return core?.getDefaultPrefs ? core.getDefaultPrefs() : {
@@ -181,7 +181,7 @@
         }
 
         const INTEREST_ROUTES = [
-            { keys: ['psalms', 'ψαλτική', 'ύμνοι', 'psalm'], title: 'Ψηφιακό Αναλόγιο (Ύμνοι & Τυπικό)', href: 'analogio/index.html', kicker: 'Βάσει ενδιαφέροντος · Ψαλτική' },
+            { keys: ['psalms', 'ψαλτική', 'ύμνοι', 'psalm'], title: 'Βυζαντινή Υμνολογία & Ψαλμοί', href: 'ymnologia/index.html', kicker: 'Βάσει ενδιαφέροντος · Ψαλτική' },
             { keys: ['patristics', 'πατερικά', 'ευαγγέλιο'], title: 'Ευαγγέλιο 1904 & Πατέρες', href: 'evangelio/index.html', kicker: 'Βάσει ενδιαφέροντος · Πατερικά' },
             { keys: ['fasting', 'νηστεία', 'συνταγές'], title: 'Νηστειολόγιο & Καταλύσεις', href: 'imerologio/nisteies/index.html', kicker: 'Βάσει ενδιαφέροντος · Νηστεία' },
             { keys: ['pilgrimage', 'προσκύνημα', 'monasteries'], title: 'Ιερές Μονές & Χάρτης', href: 'mones/index.html', kicker: 'Βάσει ενδιαφέροντος · Μονές' }
@@ -1760,10 +1760,10 @@
                 c.append(ul);
 
                 const links = createEl('div', 'icon-toolbar');
-                const readA = createEl('a', 'control-btn mini-save-btn', 'Αναγνώσματα →');
-                readA.href = relToRoot(`imerologio/anagnosmata/index.html?date=${dk}&calendar=${calPref}`);
-                const parA = createEl('a', 'control-btn mini-save-btn', 'Ακολουθίες →');
-                parA.href = relToRoot('akolouthies/index.html');
+                const readA = createEl('a', 'control-btn mini-save-btn', 'Ευαγγέλιο →');
+                readA.href = relToRoot('evangelio/index.html');
+                const parA = createEl('a', 'control-btn mini-save-btn', 'Συναξαριστής →');
+                parA.href = relToRoot(`synaxari/index.html?date=${dk}`);
                 links.append(readA, parA);
                 c.append(links);
                 grid.append(c);
@@ -2610,7 +2610,7 @@
             [
                 { title: 'Αναγνώσματα & Πατέρες Ημέρας', url: `imerologio/anagnosmata/index.html?date=${todayK}&calendar=${cal}` },
                 { title: 'Πατριαρχικό Ευαγγέλιο 1904', url: 'evangelio/index.html' },
-                { title: 'Ψηφιακό Αναλόγιο', url: 'analogio/index.html' }
+                { title: 'Συναξαριστής Αγίων Ημέρας', url: 'synaxari/index.html' }
             ].forEach((s) => {
                 const li = document.createElement('li');
                 const a = createEl('a', '', s.title);
@@ -2683,8 +2683,8 @@
                 comUl.append(createEl('li', '', 'Ακολουθήστε Ιερές Μονές ή φορτώστε πρόγραμμα ενορίας (.ics).'));
             }
             comCard.append(comUl);
-            const parishGo = createEl('a', 'hub-card-link', 'Ακολουθίες & Ενορίες →');
-            parishGo.href = relToRoot('akolouthies/index.html');
+            const parishGo = createEl('a', 'hub-card-link', 'Εκκλησιαστική Επικαιρότητα →');
+            parishGo.href = relToRoot('epikairotita/index.html');
             comCard.append(parishGo);
             grid.append(comCard);
 
@@ -2765,7 +2765,7 @@
                 { id: '30d-23', title: 'Ημέρα 23: Καυσοκαλύβια', url: 'mones/skiti-03/index.html', desc: 'Άκρα ησυχία στα νοτιοανατολικά του Άθωνα.' },
                 { id: '30d-24', title: 'Ημέρα 24: Νέα Σκήτη', url: 'mones/skiti-02/index.html', desc: 'Κοντά στην Ι.Μ. Αγίου Παύλου.' },
                 { id: '30d-25', title: 'Ημέρα 25: Βυζαντινή Ώρα & Ιβήρων', url: 'ora-athonos/index.html', desc: 'Αστρονομικό ωρολόγιο Αγίου Όρους.' },
-                { id: '30d-26', title: 'Ημέρα 26: Ψηφιακό Αναλόγιο', url: 'analogio/index.html', desc: 'Βυζαντινοί ύμνοι και μουσικές παραδόσεις.' },
+                { id: '30d-26', title: 'Ημέρα 26: Βυζαντινή Υμνολογία', url: 'ymnologia/index.html', desc: 'Βυζαντινοί ύμνοι και μουσικές παραδόσεις.' },
                 { id: '30d-27', title: 'Ημέρα 27: Πατερικό Αρχείο Κειμένων', url: 'imerologio/anagnosmata/index.html', desc: 'Παραπομπές Πατέρων στα βιβλικά αναγνώσματα.' },
                 { id: '30d-28', title: 'Ημέρα 28: Νηστίσιμη Παράδοση & Νηστειολόγιο', url: 'imerologio/nisteies/index.html', desc: 'Τυπικό νηστείας και καταλύσεων Αγίου Όρους.' },
                 { id: '30d-29', title: 'Ημέρα 29: Χάρτες & Κιβωτός Φωτογραφιών', url: 'perihgiseis/index.html', desc: 'Ιστορικά κειμήλια και ψηφιακές περιηγήσεις.' },

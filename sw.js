@@ -1,6 +1,6 @@
 /* Service Worker for Αγιορείτικο Προσκύνημα (GitHub Pages Root) */
 const SHELL_PREFIX = 'athos-shell-';
-const SHELL_CACHE = 'athos-shell-v35';
+const SHELL_CACHE = 'athos-shell-v36';
 const MEDIA_CACHE = 'athos-media-v1';
 const MAX_MEDIA_ENTRIES = 80;
 const PACK_PREFIX = 'athos-pilgrim-pack-';
@@ -83,8 +83,7 @@ const PRECACHE_URLS = [
     './mones/index.html',
     './proskynitari/index.html',
     './topothesia/index.html',
-    './akolouthies/index.html',
-    './analogio/index.html',
+    './synaxari/index.html',
     './odigos/index.html',
     './evangelio/index.html',
     './anagnostirio/index.html',

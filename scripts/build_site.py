@@ -98,12 +98,10 @@ NAV_CATEGORIES = [
         ('Εορτολόγιο / Νηστείες', 'index.html#today-athos'),
         ('Συναξαριστής Αγίων', 'synaxari/index.html'),
         ('Ιερά Κείμενα & Ευαγγέλιο', 'evangelio/index.html'),
-        ('Ψηφιακό Αναλόγιο', 'analogio/index.html'),
     ]),
     ('Χρόνος, Καιρός & Ζωή', [
         ('Βυζαντινή / Κοσμική Ώρα', 'index.html#homeClocksSection'),
         ('Πρόγνωση Καιρού & Θαλάσσια Πρόγνωση', 'index.html#homeWeatherForecastSection'),
-        ('Ακολουθίες Σήμερα & Μεταδόσεις', 'akolouthies/index.html'),
         ('Κάρτες Εορτών & Ευχών', 'kartes/index.html'),
     ]),
     ('Οδοιπορικό & Αρχείο', [
@@ -258,9 +256,7 @@ LAZY_SCRIPTS_FOR_PAGE = {
     'kartes/': ['js/athos_growth.js', 'js/athos_companion.js'],
     'en/calendar/': ['js/athos_hub.js', 'js/athos_growth.js', 'js/athos_companion.js'],
     'evangelio/': ['js/athos_parish_gospel.js', 'js/athos_companion.js'],
-    'akolouthies/': ['js/athos_parish_gospel.js', 'js/athos_qr.js', 'js/athos_calendar.js', 'js/athos_companion.js'],
     'kairos/': ['js/athos_calendar.js', 'js/athos_hub.js', 'js/athos_companion.js'],
-    'analogio/': ['js/athos_analogion.js', 'js/athos_hub.js', 'js/athos_companion.js'],
 }
 DEFAULT_LAZY_SCRIPTS = ['js/athos_hub.js', 'js/athos_companion.js']
 
@@ -474,9 +470,9 @@ def mobile_bottom_nav(route, group, lang='el'):
     for lbl, target, tid, icon in tabs:
         is_curr = (
             (tid == 'today' and route in ('index.html', 'en/index.html'))
-            or (tid == 'imerologio' and (route.startswith('imerologio/') or route.startswith('synaxari/') or route.startswith('akolouthies/') or route == 'en/calendar/index.html'))
+            or (tid == 'imerologio' and (route.startswith('imerologio/') or route.startswith('synaxari/') or route == 'en/calendar/index.html'))
             or (tid == 'mones' and (route.startswith('mones/') or route.startswith('topothesia/') or route.startswith('odigos/') or route == 'en/monasteries/index.html'))
-            or (tid == 'anagnostirio' and (route.startswith('anagnostirio/') or route.startswith('vivliothiki/') or route.startswith('analogio/') or route.startswith('ymnologia/') or route.startswith('evangelio/') or route == 'en/pilgrim-guide/index.html'))
+            or (tid == 'anagnostirio' and (route.startswith('anagnostirio/') or route.startswith('vivliothiki/') or route.startswith('ymnologia/') or route.startswith('evangelio/') or route == 'en/pilgrim-guide/index.html'))
             or (tid == 'proskynitari' and (route.startswith('proskynitari/') or group == 'proskynitari/index.html'))
         )
         curr_attr = ' aria-current="page"' if is_curr else ''
@@ -2497,7 +2493,7 @@ def build():
     syn_route = 'synaxari/index.html'
     syn_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Πνευματικό Αναγνωστήριο', 'Συναξάρι & Ελληνικό Αγιολόγιο Ημέρας', 'Επιλέξτε ημερομηνία για να δείτε το εορτολόγιο και τους Αγίους της ημέρας.')}
+        {page_intro('Πνευματικό Αναγνωστήριο', 'Συναξάρι & Ελληνικό Αγιολόγιο Ημέρας', 'Συναξαριστής και Άγιοι της ημέρας ταυτόχρονα και στα δύο ημερολόγια (Παλαιό Ιουλιανό & Νέο Εκκλησιαστικό).')}
         {shared_date_bar_html(syn_route)}
         <div class="cal-toolbar" style="justify-content:center">
             <label class="sr-only" for="synDateInput">Ημερομηνία Ελλάδος</label>
@@ -2505,21 +2501,15 @@ def build():
             <button type="button" class="control-btn" id="synTodayBtn">Σήμερα</button>
             <button type="button" class="btn-ecclesiastical" id="synShowBtn">Προβολή Αγιολογίου</button>
         </div>
-        <p class="live-note centered" id="synStatus" role="status">Πατήστε «Προβολή Αγιολογίου» για φόρτωση του Μεγάλου Συναξαριστή.</p>
+        <p class="live-note centered" id="synStatus" role="status">Φόρτωση Συναξαριστή ημέρας (Παλαιό &amp; Νέο Ημερολόγιο)…</p>
         <div id="synContainer"></div>
-        <p class="live-note centered">Για το Παλαιό (Ιουλιανό) εορτολόγιο μεταβείτε στο <a href="{esc(rel(syn_route, 'imerologio/index.html'))}">Διπλό Ημερολόγιο</a>.</p>
-
-        <div class="subsection-heading"><h2>Πνευματικός Άτλαντας Αγίου Όρους</h2></div>
-        <p class="live-note" style="margin-bottom:0.85rem">Αγιορείτες Άγιοι, Ιερές Μονές όπου ασκήτευσαν και απευθείας σύνδεση με το ημερολόγιο μνήμης τους.</p>
-        <div class="hub-grid" id="atlasEntities"></div>
     </div></section>'''
     write_page(
         syn_route,
         'Συναξάρι & Ελληνικό Αγιολόγιο',
-        'Συναξάρι ημέρας και βίοι Αγίων.',
+        'Συναξάρι ημέρας και βίοι Αγίων στο Παλαιό (Ιουλιανό) και Νέο ημερολόγιο.',
         syn_body,
-        group=cal_route,
-        parent=(cal_route, 'Εκκλησιαστικό Ημερολόγιο'),
+        group=syn_route,
         extra_scripts=live_scripts(syn_route),
     )
 
@@ -2615,64 +2605,6 @@ def build():
         group=cal_route,
         parent=(cal_route, 'Εκκλησιαστικό Ημερολόγιο'),
         extra_scripts=live_scripts(kyk_route),
-    )
-
-    ana_route = 'analogio/index.html'
-    ana_body = f'''
-    <section class="page-section"><div class="wrap">
-        {page_intro('Ψηφιακό Αναλόγιο', 'Ιερές Ακολουθίες & Λειτουργική Βιβλιοθήκη', 'Οργανωμένη πρόσβαση στις κύριες Ιερές Ακολουθίες, τα ημερήσια αναγνώσματα και την παραδοσιακή βυζαντινή υμνολογία.')}
-        {shared_date_bar_html(ana_route)}
-        <div class="planner-card" id="analogionDynamicApp" style="margin-bottom:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Ημερήσιο Ψηφιακό Αναλόγιο &amp; Τρόπος Ανάγνωσης</h2>
-            <p class="live-note">Φόρτωση εορτών, αναγνωσμάτων και ρυθμίσεων ανάγνωσης…</p>
-        </div>
-        <div class="hub-grid">
-            <article class="hub-card">
-                <span class="hub-card-kicker">Εσπερινός · Όρθρος · Θ. Λειτουργία</span>
-                <h2><a href="https://www.goarch.org/chapel/dcs" target="_blank" rel="noopener noreferrer">Ψηφιακό Αναλόγιο (Αρχιεπισκοπή Αμερικής)</a></h2>
-                <p>Λειτουργικά κείμενα, ακολουθίες ανά ημέρα, παρτιτούρες και ηχογραφήσεις. (Νέο ημερολόγιο.)</p>
-                <a class="hub-card-link" href="https://dcs.goarch.org/goa/dcs/blank.html" target="_blank" rel="noopener noreferrer">Άνοιγμα Ψηφιακού Αναλογίου →</a>
-            </article>
-            <article class="hub-card">
-                <span class="hub-card-kicker">Αθωνική Κιβωτός</span>
-                <h2><a href="https://www.mountathos.org/el-GR/Athonikos-Leimon.aspx" target="_blank" rel="noopener noreferrer">Υμνολογικά &amp; Παρακλήσεις</a></h2>
-                <p>Ευχές, παρακλητικοί κανόνες, Χαιρετισμοί, απολυτίκια και συναξάρια από το επίσημο έργο της Ιεράς Κοινότητας.</p>
-                <a class="hub-card-link" href="https://www.mountathos.org/el-GR/Athonikos-Leimon.aspx" target="_blank" rel="noopener noreferrer">Επίσκεψη →</a>
-            </article>
-            <article class="hub-card">
-                <span class="hub-card-kicker">Βυζαντινή Μουσική</span>
-                <h2><a href="https://analogion.com/site/html/Library.html" target="_blank" rel="noopener noreferrer">Βιβλιοθήκη Βυζαντινής Μουσικής (Analogion)</a></h2>
-                <p>Βιβλιογραφική συλλογή βυζαντινών μουσικών κειμένων και ηχογραφήσεων.</p>
-                <a class="hub-card-link" href="https://analogion.com/site/html/Library.html" target="_blank" rel="noopener noreferrer">Άνοιγμα →</a>
-            </article>
-            <article class="hub-card">
-                <span class="hub-card-kicker">Επιτόπια Ακρόαση</span>
-                <h2><a href="{esc(rel(ana_route, 'ymnologia/index.html'))}">Ἐξομολογεῖσθε τῷ Κυρίῳ</a></h2>
-                <p>Ψαλμὸς ρλε΄ (135ος) στον ιστότοπό μας, κατόπιν επιλογής ακροατή.</p>
-                <a class="hub-card-link" href="{esc(rel(ana_route, 'ymnologia/index.html'))}">Ακρόαση →</a>
-            </article>
-            <article class="hub-card">
-                <span class="hub-card-kicker">Περικοπές Ημέρας</span>
-                <h2><a href="{esc(rel(ana_route, 'imerologio/anagnosmata/index.html'))}">Απόστολος &amp; Ευαγγέλιο</a></h2>
-                <p>Ημερήσια αναγνώσματα σε Παλαιό και Νέο ημερολόγιο.</p>
-                <a class="hub-card-link" href="{esc(rel(ana_route, 'imerologio/anagnosmata/index.html'))}">Προβολή →</a>
-            </article>
-            <article class="hub-card">
-                <span class="hub-card-kicker">Καινή Διαθήκη 1904</span>
-                <h2><a href="https://www.ebible.org/find/details.php?id=grcbyz" target="_blank" rel="noopener noreferrer">Πατριαρχικό Κείμενο Καινής Διαθήκης</a></h2>
-                <p>Ψηφιακή έκδοση 1904 δημόσιου κτήματος (<a href="https://github.com/byztxt/greektext-antoniades" target="_blank" rel="noopener noreferrer">GitHub corpus</a>).</p>
-                <a class="hub-card-link" href="https://www.ebible.org/find/details.php?id=grcbyz" target="_blank" rel="noopener noreferrer">Ανάγνωση →</a>
-            </article>
-        </div>
-    </div></section>'''
-    write_page(
-        ana_route,
-        'Ψηφιακό Αναλόγιο',
-        'Ψηφιακό αναλόγιο για Εσπερινό, Όρθρο, Θεία Λειτουργία, Digital Chant Stand, Αθωνικό Λειμώνα και Πατριαρχική Καινή Διαθήκη.',
-        ana_body,
-        group=ana_route,
-        include_player=True,
-        extra_scripts=live_scripts(ana_route),
     )
 
     agn_route = 'anagnostirio/index.html'
@@ -3437,101 +3369,6 @@ def build():
     </div></section>'''
     write_page(top_route, 'Διαδραστικός Χάρτης & Στοιχεία Περιοχής', 'Διαδραστικός χάρτης Αγίου Όρους και πληροφορίες και ιστορικά στοιχεία περιοχής.', top_body, group=top_route, extra_scripts=live_scripts(top_route))
 
-    # 11H. ΠΟΥ ΕΧΕΙ ΑΚΟΛΟΥΘΙΑ ΣΗΜΕΡΑ, ΕΝΟΡΙΑΚΑ ΠΡΟΓΡΑΜΜΑΤΑ & ΖΩΝΤΑΝΕΣ ΜΕΤΑΔΟΣΕΙΣ (akolouthies/index.html)
-    par_route = 'akolouthies/index.html'
-    par_body = f'''
-    <section class="page-section"><div class="wrap" id="parishApp">
-        {page_intro('Καθημερινή Λειτουργική Ζωή', 'Πού έχει Θεία Λειτουργία & Ακολουθίες Σήμερα', 'Προγράμματα ενοριών, κοντινοί Ορθόδοξοι ναοί, εργαλείο ενορίας & επίσημος οδηγός ραδιοφωνικών/τηλεοπτικών μεταδόσεων.')}
-        {shared_date_bar_html(par_route)}
-        <div class="planner-card" style="margin-bottom:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Εκκλησιαστικές Ακολουθίες &amp; Πρόγραμμα Ενορίας</h2>
-            <p class="live-note" id="parishScheduleCount" role="status"></p>
-            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.65rem">
-                <label class="muted-sub">Περιοχή:
-                    <select id="parishAreaSel" class="cal-select">
-                        <option value="thessaloniki">Θεσσαλονίκη</option>
-                        <option value="athens">Αθήνα</option>
-                        <option value="volos">Νέα Ιωνία Βόλου</option>
-                        <option value="ouranoupoli">Ουρανούπολη</option>
-                    </select>
-                </label>
-                <button type="button" class="control-btn" data-parish-range="today" aria-pressed="true">Σήμερα</button>
-                <button type="button" class="control-btn" data-parish-range="tomorrow" aria-pressed="false">Αύριο</button>
-                <button type="button" class="control-btn" data-parish-range="week" aria-pressed="false">7 Ημέρες</button>
-                <button type="button" class="control-btn" data-parish-type="all" aria-pressed="true">Όλες</button>
-                <button type="button" class="control-btn" data-parish-type="liturgy" aria-pressed="false">Θεία Λειτουργία</button>
-                <button type="button" class="control-btn" data-parish-type="vespers" aria-pressed="false">Εσπερινός</button>
-                <button type="button" class="control-btn" data-parish-type="vigil" aria-pressed="false">Αγρυπνία</button>
-                <button type="button" class="control-btn" id="parishGpsBtn">{ico_svg('locate-fixed', 16)} Η θέση μου (GPS)</button>
-                <label class="muted-sub">Ώρες: <input type="time" id="parishTimeFrom" value="00:00"> – <input type="time" id="parishTimeTo" value="23:59"></label>
-                <label class="news-source-chk"><input type="checkbox" id="parishFeastMatchOnly"><span>Σχετικές με σημερινή / προσωπική εορτή</span></label>
-            </div>
-            <div class="bm-form-row" style="margin-top:0.75rem">
-                <input type="text" id="parishIcsName" placeholder="Όνομα ενορίας (προαιρετικό, π.χ. Ι.Ν. Ευαγγελιστρίας)">
-                <input type="file" id="parishIcsFile" accept=".ics,text/calendar">
-                <button type="button" class="control-btn" id="parishClearFeedsBtn">Καθαρισμός τοπικών προγραμμάτων</button>
-            </div>
-            <p class="live-note" id="parishIcsStatus" role="status" style="margin-top:0.4rem"></p>
-            <div class="hub-grid" id="parishScheduleList" style="margin-top:0.85rem"></div>
-        </div>
-
-        <div class="planner-card" style="margin-bottom:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Κοντινοί Ορθόδοξοι Ναοί &amp; Επαληθευμένες Πηγές Ενοριών</h2>
-            <p class="live-note">Εμφανίζει πραγματικούς ναούς κοντά σας (χωρίς συλλογή ιστορικού θέσης) και επίσημες ενοριακές πηγές που δημοσιεύουν προγράμματα ακολουθιών.</p>
-            <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.55rem">
-                <button type="button" class="btn-ecclesiastical" id="parishOsmSearchBtn">Αναζήτηση Ναών (10 χλμ)</button>
-            </div>
-            <p class="live-note" id="parishOsmStatus" role="status" style="margin-top:0.45rem"></p>
-            <div class="hub-grid" id="parishOsmResults" style="margin-top:0.75rem"></div>
-            <div class="hub-grid" style="margin-top:1rem">
-                <article class="hub-card"><span class="hub-card-kicker">Πραγματικό Πρόγραμμα Ενορίας</span><h3><a href="https://inev.gr/diaconia/programma-akolouthion/" target="_blank" rel="noopener noreferrer">Ι.Ν. Ευαγγελιστρίας Ν. Ιωνίας Βόλου ↗</a></h3><p>Εβδομαδιαίο δημοσιευμένο πρόγραμμα ιερών ακολουθιών.</p></article>
-                <article class="hub-card"><span class="hub-card-kicker">Ιερά Μητρόπολη</span><h3><a href="https://imkby.gr/" target="_blank" rel="noopener noreferrer">Ι.Μ. Καισαριανής, Βύρωνος &amp; Υμηττού ↗</a></h3><p>Εβδομαδιαίο μητροπολιτικό πρόγραμμα ακολουθιών και πανηγύρεων.</p></article>
-                <article class="hub-card"><span class="hub-card-kicker">Μηνιαίο Πρόγραμμα</span><h3><a href="https://www.inmm.gr/index.php/el/leitourgiki-zoi/ieres-akolouthies" target="_blank" rel="noopener noreferrer">Ι.Ν. Μεταμορφώσεως Μοσχάτου ↗</a></h3><p>Δημοσιευμένα μηνιαία προγράμματα ακολουθιών.</p></article>
-                <article class="hub-card"><span class="hub-card-kicker">Ενορίες Διασποράς</span><h3><a href="https://stjohngoc.org/schedule/" target="_blank" rel="noopener noreferrer">St. John Greek Orthodox Church ↗</a></h3><p>Ενορία εξωτερικού με δημοσιευμένο πρόγραμμα ακολουθιών.</p></article>
-                <article class="hub-card"><span class="hub-card-kicker">Ελληνική Πλατφόρμα</span><h3><a href="https://www.enoriadrasis.gr/" target="_blank" rel="noopener noreferrer">Ενορία Δράσης ↗</a></h3><p>Γεωγραφική αναζήτηση εκκλησιαστικών ακολουθιών &amp; δραστηριοτήτων.</p></article>
-                <article class="hub-card"><span class="hub-card-kicker">Αναζήτηση Ναών (Διεθνώς)</span><h3><a href="https://orthodoxatlas.org/" target="_blank" rel="noopener noreferrer">Orthodox Atlas ↗</a></h3><p>Γενικός κατάλογος ναών (ελέγχετε πάντα τη δικαιοδοσία: Οικουμενικό Πατριαρχείο / Εκκλησία της Ελλάδος).</p></article>
-            </div>
-        </div>
-
-        <div class="planner-card" style="margin-bottom:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Δωρεάν Υπηρεσίες για Ενορίες (Εκτυπώσιμο Πρόγραμμα &amp; Κωδικός QR)</h2>
-            <p class="live-note">Δημιουργήστε εκτυπώσιμο εβδομαδιαίο πρόγραμμα, αρχείο ημερολογίου και κωδικό QR για τον πίνακα ανακοινώσεων του ναού. Οι επίσημες συνεργαζόμενες ενορίες εγκρίνονται μόνο με διαχειριστική επιβεβαίωση.</p>
-            <form id="parishCreatorForm" class="bm-form-row" style="margin-top:0.65rem">
-                <input type="text" id="pfParishName" placeholder="Ονομασία Ιερού Ναού / Ενορίας *" required maxlength="80">
-                <input type="text" id="pfServiceTitle" placeholder="Ακολουθία (π.χ. Όρθρος &amp; Θεία Λειτουργία)" maxlength="80">
-                <select id="pfDayCode" class="cal-select">
-                    <option value="SU">Κάθε Κυριακή</option>
-                    <option value="SA">Κάθε Σάββατο</option>
-                    <option value="WE">Κάθε Τετάρτη</option>
-                    <option value="FR">Κάθε Παρασκευή</option>
-                </select>
-                <input type="time" id="pfStartTime" value="07:30" aria-label="Ώρα έναρξης">
-                <input type="time" id="pfEndTime" value="10:15" aria-label="Ώρα λήξης">
-                <button type="submit" class="btn-ecclesiastical">Δημιουργία Προγράμματος &amp; QR</button>
-                <button type="button" class="control-btn" onclick="window.print()">Εκτύπωση</button>
-            </form>
-            <p class="live-note" id="parishBuilderStatus" role="status" style="margin-top:0.45rem"></p>
-            <div id="parishQrOut" class="qr-card-inner" style="margin-top:0.65rem"></div>
-        </div>
-
-        <div class="planner-card" id="broadcastGuideHost">
-            <h2 class="section-title" style="font-size:1.3rem">Οδηγός Επίσημων Ορθόδοξων Μεταδόσεων (Ραδιόφωνο &amp; Τηλεόραση)</h2>
-            <p class="live-note">Άμεση μετάβαση στους επίσημους εκκλησιαστικούς σταθμούς.</p>
-            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.6rem">
-                <button type="button" class="control-btn" data-broadcast-cat="all" aria-pressed="true">Όλα</button>
-                <button type="button" class="control-btn" data-broadcast-cat="radio" aria-pressed="false">Ραδιόφωνο</button>
-                <button type="button" class="control-btn" data-broadcast-cat="tv" aria-pressed="false">Τηλεόραση / Διαδίκτυο</button>
-            </div>
-            <div class="hub-grid" style="margin-top:0.85rem">
-                <article class="hub-card" data-broadcast-item="radio"><span class="hub-card-kicker">Επίσημο Ραδιόφωνο</span><h3><a href="https://ecclesiaradio.gr/" target="_blank" rel="noopener noreferrer">Ραδιοφωνικός Σταθμός Εκκλησίας της Ελλάδος ↗</a></h3><p>Ζωντανή ακρόαση και <a href="https://ecclesiaradio.gr/?page_id=2759" target="_blank" rel="noopener noreferrer">εβδομαδιαίο πρόγραμμα ↗</a>.</p><div class="icon-toolbar"><button type="button" class="icon-btn icon-btn-labeled" data-broadcast-remind="Ραδιόφωνο Εκκλησίας (Θεία Λειτουργία)">{ico_svg('calendar-plus', 18)}<span>Υπενθύμιση στο Ημερολόγιο</span></button></div><p class="moni-action-status" data-action-status></p></article>
-                <article class="hub-card" data-broadcast-item="radio"><span class="hub-card-kicker">Ορθόδοξο Ραδιόφωνο</span><h3><a href="https://www.orp.gr/wordpress/?page_id=30838" target="_blank" rel="noopener noreferrer">Ορθόδοξη Πορεία (ORP) ↗</a></h3><p>Επίσημη μετάδοση και πρόγραμμα ορθόδοξων εκπομπών.</p><div class="icon-toolbar"><button type="button" class="icon-btn icon-btn-labeled" data-broadcast-remind="Ορθόδοξη Πορεία FM">{ico_svg('calendar-plus', 18)}<span>Υπενθύμιση στο Ημερολόγιο</span></button></div><p class="moni-action-status" data-action-status></p></article>
-                <article class="hub-card" data-broadcast-item="radio"><span class="hub-card-kicker">Αθωνικός Πολιτισμός</span><h3><a href="https://www.pemptousia.fm/" target="_blank" rel="noopener noreferrer">Πεμπτουσία FM ↗</a></h3><p>Μουσικές, πατερικές και λειτουργικές εκπομπές (ανοίγει στον επίσημο σταθμό).</p><div class="icon-toolbar"><button type="button" class="icon-btn icon-btn-labeled" data-broadcast-remind="Πεμπτουσία FM">{ico_svg('calendar-plus', 18)}<span>Υπενθύμιση στο Ημερολόγιο</span></button></div><p class="moni-action-status" data-action-status></p></article>
-                <article class="hub-card" data-broadcast-item="tv"><span class="hub-card-kicker">Διαδικτυακή Τηλεόραση</span><h3><a href="https://www.pemptousia.gr/" target="_blank" rel="noopener noreferrer">Pemptousia TV ↗</a></h3><p>Αγιορείτικες ομιλίες, ντοκιμαντέρ και μεταδόσεις στην επίσημη πλατφόρμα.</p><div class="icon-toolbar"><button type="button" class="icon-btn icon-btn-labeled" data-broadcast-remind="Pemptousia TV">{ico_svg('calendar-plus', 18)}<span>Υπενθύμιση στο Ημερολόγιο</span></button></div><p class="moni-action-status" data-action-status></p></article>
-            </div>
-        </div>
-    </div></section>'''
-    write_page(par_route, 'Ακολουθίες Σήμερα, Ενορίες & Ορθόδοξες Μεταδόσεις', 'Αναζήτηση εκκλησιαστικών ακολουθιών, κοντινοί Ορθόδοξοι ναοί, δωρεάν εργαλείο ενορίας με QR και επίσημος οδηγός ραδιοτηλεοπτικών μεταδόσεων.', par_body, group=par_route, extra_scripts=live_scripts(par_route, with_growth_next=True))
-
     # 11I. ΔΙΑΔΡΑΣΤΙΚΟ ΕΥΑΓΓΕΛΙΟ — ΚΛΙΚ ΣΕ ΚΑΘΕ ΛΕΞΗ (evangelio/index.html)
     evg_route = 'evangelio/index.html'
     evg_body = f'''
@@ -3665,7 +3502,7 @@ def build():
         'index.html', 'imerologio/index.html', 'imerologio/eortes/index.html',
         'imerologio/anagnosmata/index.html', 'imerologio/nisteies/index.html',
         'mones/index.html', 'odigos/index.html',
-        'topothesia/index.html', 'akolouthies/index.html', 'evangelio/index.html',
+        'topothesia/index.html', 'evangelio/index.html',
         'kairos/index.html', 'ora-athonos/index.html',
         'kartes/index.html', 'proskynitari/index.html', 'aporrito/index.html'
     ]
@@ -3824,7 +3661,7 @@ Sitemap: https://fyleas.github.io/sitemap.xml
 - [Αρχική](https://fyleas.github.io/) (με ζωντανό ρολόι βυζαντινής ώρας, διπλό ημερολόγιο Παλαιό/Νέο, αντίστροφη μέτρηση εορτών & καιρό Άθωνα)
 - [Εκκλησιαστικό Ημερολόγιο](https://fyleas.github.io/imerologio/) ([Κύκλος Έτους](https://fyleas.github.io/imerologio/kyklos/), [Νηστειολόγιο](https://fyleas.github.io/imerologio/nisteies/), [Αναγνώσματα](https://fyleas.github.io/imerologio/anagnosmata/), [Μεγάλες Εορτές](https://fyleas.github.io/imerologio/eortes/))
 - [Συναξάρι & Ελληνικό Αγιολόγιο](https://fyleas.github.io/synaxari/)
-- [Ψηφιακό Αναλόγιο](https://fyleas.github.io/analogio/) & [Προσωπικό Αναγνωστήριο](https://fyleas.github.io/anagnostirio/)
+- [Προσωπικό Αναγνωστήριο](https://fyleas.github.io/anagnostirio/) & [Ψηφιακή Βιβλιοθήκη](https://fyleas.github.io/vivliothiki/)
 - [Ψηφιακή Κιβωτός & Εικονικές Περιηγήσεις](https://fyleas.github.io/perihgiseis/) & [Ψηφιακή Βιβλιοθήκη](https://fyleas.github.io/vivliothiki/)
 - [Κέντρο Αξιοπιστίας Πηγών](https://fyleas.github.io/piges/)
 - [Βυζαντινή & Αγιορείτικη Ώρα](https://fyleas.github.io/ora-athonos/) (Ανατολή, Δύση, Σύστημα Ιβήρων)

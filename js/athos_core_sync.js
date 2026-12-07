@@ -157,7 +157,7 @@
         window.dispatchEvent(new CustomEvent('athos:sync-status', { detail: { text: syncStatusText, state: syncStateCode } }));
     }
 
-    const DEFAULT_SHORTCUTS = ['imerologio/index.html', 'akolouthies/index.html', 'mones/index.html', 'anagnostirio/index.html'];
+    const DEFAULT_SHORTCUTS = ['index.html#today-athos', 'synaxari/index.html', 'mones/index.html', 'evangelio/index.html'];
 
     function getDefaultPrefs() {
         const ctxCal = window.AthosContext?.getCal?.();

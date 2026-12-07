@@ -2697,7 +2697,7 @@
         });
     }
 
-    // ===== Isolated Synaxarion.gr Widget (Click-to-load in Sandboxed Iframe) =====
+    // ===== Isolated Synaxarion.gr Widget & Dual-Calendar Synaxarion (/synaxari/) =====
     function initSynaxariWidget() {
         const container = qs('#synContainer');
         const dateInput = qs('#synDateInput');
@@ -2708,20 +2708,12 @@
 
         dateInput.value = AthosContext.getDate();
 
-        function loadIsolatedSynaxari() {
-            const val = dateInput.value;
-            if (!dateInput.checkValidity() || !isValidDateKey(val)) {
-                setText(statusEl, 'Επιλέξτε έγκυρη ημερομηνία (1925–2099).');
-                return;
-            }
-            setSharedContext({ date: val, explicitDate: true }, { push: true });
-            const { y, m, d } = parseKey(val);
-            if (y < 1925 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31) return;
-
+        function buildSynaxariIframe(calDateKey, calTitle) {
+            const { y, m, d } = parseKey(calDateKey);
             const theme = document.documentElement.dataset.theme || 'byzantine-dark';
             const isLight = theme === 'parchment-light';
             const isHigh = theme === 'high-contrast';
-            const reqWidth = Math.min(420, Math.max(260, Math.floor((container.clientWidth || 380) - 24)));
+            const reqWidth = Math.min(420, Math.max(240, Math.floor(((container.clientWidth || 720) / 2) - 36)));
 
             const url = new URL('https://www.synaxarion.gr/sxtodaysaints.aspx');
             url.searchParams.set('ctlw', String(reqWidth));
@@ -2731,7 +2723,7 @@
             url.searchParams.set('nextday', '0');
 
             const frame = document.createElement('iframe');
-            frame.title = 'Αγιολόγιο Μεγάλου Συναξαριστή';
+            frame.title = calTitle;
             frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
             frame.referrerPolicy = 'no-referrer';
             frame.className = 'synaxari-frame';
@@ -2768,26 +2760,73 @@
                 + '<style>' + frameCss + '</style>'
                 + '</head><body>'
                 + '<script src="' + safeSrc + '"><' + '/script></body></html>';
-
-            container.replaceChildren(frame);
-            setText(statusEl, `Προβολή Μεγάλου Συναξαριστή (Νέο Ημερολόγιο) για ${formatGreekDate(val, false)}.`);
+            return frame;
         }
 
-        if (showBtn) showBtn.addEventListener('click', loadIsolatedSynaxari);
+        function loadIsolatedSynaxari() {
+            const val = dateInput.value;
+            if (!dateInput.checkValidity() || !isValidDateKey(val)) {
+                setText(statusEl, 'Επιλέξτε έγκυρη ημερομηνία (1925–2099).');
+                return;
+            }
+            const { y, m, d } = parseKey(val);
+            if (y < 1925 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31) return;
+
+            const oldVal = civilToJulianKey(val);
+            const paschaDist = diffCivilDays(orthodoxPaschaCivil(y), val);
+            const grid = createEl('div', 'dual-cal-grid');
+            grid.style.marginTop = '1rem';
+
+            [
+                { kind: 'old', cls: 'live-cal-card priority-old', id: 'synOldCard', kicker: 'Παλαιό · Ιουλιανό (Αγιορείτικο)', key: oldVal },
+                { kind: 'new', cls: 'live-cal-card', id: 'synNewCard', kicker: 'Νέο · Εκκλησιαστικό', key: val }
+            ].forEach((c) => {
+                const card = createEl('article', c.cls);
+                card.id = c.id;
+                card.append(createEl('p', 'hero-kicker', c.kicker));
+                card.append(createEl('h2', 'cal-col-title', formatGreekDate(c.key, true, val)));
+                const saints = getGreekEortologioEntries(val, c.kind, paschaDist);
+                const ul = createEl('ul', 'saints-list');
+                if (saints.length) {
+                    saints.forEach((s) => ul.append(createEl('li', '', s)));
+                } else {
+                    ul.append(createEl('li', '', 'Ημερήσια ακολουθία (Συναξάρι ημέρας).'));
+                }
+                card.append(ul);
+                card.append(buildSynaxariIframe(c.key, `Αγιολόγιο Μεγάλου Συναξαριστή — ${c.kicker}`));
+                grid.append(card);
+            });
+
+            container.replaceChildren(grid);
+            setText(statusEl, `Συναξαριστής ημέρας — Παλαιό (${formatGreekDate(oldVal, false)}) & Νέο (${formatGreekDate(val, false)}).`);
+        }
+
+        if (showBtn) {
+            showBtn.addEventListener('click', () => {
+                setSharedContext({ date: dateInput.value, explicitDate: true }, { push: true });
+                loadIsolatedSynaxari();
+            });
+        }
+        dateInput.addEventListener('change', () => {
+            setSharedContext({ date: dateInput.value, explicitDate: true }, { push: true });
+            loadIsolatedSynaxari();
+        });
         if (todayBtn) {
             todayBtn.addEventListener('click', () => {
                 dateInput.value = athensDateKey(new Date());
+                setSharedContext({ date: dateInput.value, explicitDate: true }, { push: true });
                 loadIsolatedSynaxari();
             });
         }
         const synSubFn = (st) => {
             if (dateInput && dateInput.value !== st.date) {
                 dateInput.value = st.date;
-                if (container.childElementCount) loadIsolatedSynaxari();
+                loadIsolatedSynaxari();
             }
         };
         contextSubscribers.add(synSubFn);
         liveUnsubs.push(() => contextSubscribers.delete(synSubFn));
+        loadIsolatedSynaxari();
     }
 
     // ===== Weekly Archive Spotlight (Deterministic Zero-Maintenance Rotation) =====
@@ -4175,70 +4214,6 @@
                     archBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
                     archInfo.textContent = ROOMS[btn.dataset.archRoom] || '';
                 });
-            });
-        }
-
-        const atlasList = qs('#atlasEntities');
-        if (atlasList) {
-            const ENTITIES = [
-                {
-                    id: 'athanasios',
-                    name: 'Άγιος Αθανάσιος ο Αθωνίτης (ίδρ. 963 μ.Χ.)',
-                    calDate: '5 Ιουλίου (Παλαιό · 18 Ιουλίου πολ.)',
-                    isoExample: '2026-07-18',
-                    rel: 'Ιδρυτής της Ιεράς Μονής Μεγίστης Λαύρας — πρωτοπόρος του οργανωμένου κοινοβιακού μοναχισμού στον Άθωνα.',
-                    moniHref: relToRoot('mones/moni-01/index.html'),
-                    moniLabel: 'Ι.Μ. Μεγίστης Λαύρας'
-                },
-                {
-                    id: 'paisios',
-                    name: 'Όσιος Παΐσιος ο Αγιορείτης',
-                    calDate: '29 Ιουνίου / 12 Ιουλίου (Νέο) · 29 Ιουνίου (Παλαιό)',
-                    isoExample: '2026-07-12',
-                    rel: 'Ασκήτευσε στην Ι.Μ. Εσφιγμένου, στην Ι.Μ. Φιλοθέου, στη Μονή Στομίου και στο Κελλί Παναγούδας (Ι.Μ. Κουτλουμουσίου).',
-                    moniHref: relToRoot('mones/moni-06/index.html'),
-                    moniLabel: 'Ι.Μ. Κουτλουμουσίου & Φιλοθέου'
-                },
-                {
-                    id: 'silouanos',
-                    name: 'Όσιος Σιλουανός ο Αθωνίτης',
-                    calDate: '11 Σεπτεμβρίου (Παλαιό · 24 Σεπτεμβρίου πολ.)',
-                    isoExample: '2026-09-24',
-                    rel: 'Μοναχός της Ιεράς Μονής Αγίου Παντελεήμονος (Ρωσικό), διδάσκαλος της προσευχής υπέρ παντός του κόσμου.',
-                    moniHref: relToRoot('mones/moni-19/index.html'),
-                    moniLabel: 'Ι.Μ. Αγίου Παντελεήμονος'
-                },
-                {
-                    id: 'palamas',
-                    name: 'Άγιος Γρηγόριος ο Παλαμάς',
-                    calDate: 'Β΄ Κυριακή Νηστειών & 14 Νοεμβρίου',
-                    isoExample: '2026-11-27',
-                    rel: 'Ασκήτευσε στη Μεγίστη Λαύρα, στη Σκήτη Γλωσσίας και διετέλεσε ηγούμενος στην Ι.Μ. Εσφιγμένου (ησυχαστική παράδοση).',
-                    moniHref: relToRoot('mones/moni-18/index.html'),
-                    moniLabel: 'Ι.Μ. Εσφιγμένου & Λαύρα'
-                }
-            ];
-            atlasList.replaceChildren();
-            ENTITIES.forEach((e) => {
-                const card = createEl('article', 'hub-card');
-                card.append(createEl('span', 'hub-card-kicker', e.calDate));
-                card.append(createEl('h3', '', e.name));
-                const srcBtn = createEl('button', 'choice-sources-btn', '(πληροφορίες)');
-                srcBtn.type = 'button';
-                srcBtn.setAttribute('aria-expanded', 'false');
-                const infoBody = createEl('div', 'choice-info-body');
-                infoBody.hidden = true;
-                infoBody.append(createEl('p', '', e.rel));
-                card.append(srcBtn, infoBody);
-                const row = createEl('div', 'hero-cta-row');
-                row.style.justifyContent = 'flex-start';
-                const aMon = createEl('a', 'hub-card-link', `${e.moniLabel} →`);
-                aMon.href = e.moniHref;
-                const aCal = createEl('a', 'hub-card-link', 'Ημερολόγιο →');
-                aCal.href = relToRoot(`imerologio/index.html?date=${e.isoExample}&calendar=old`);
-                row.append(aMon, aCal);
-                card.append(row);
-                atlasList.append(card);
             });
         }
     }

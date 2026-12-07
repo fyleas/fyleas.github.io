@@ -363,12 +363,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://fyleas.github.io/analogio/</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://fyleas.github.io/anagnostirio/</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
@@ -469,12 +463,6 @@
   </url>
   <url>
     <loc>https://fyleas.github.io/topothesia/</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://fyleas.github.io/akolouthies/</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
