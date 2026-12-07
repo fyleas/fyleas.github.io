@@ -1283,6 +1283,7 @@ function loadSyncRuntime(opts = {}) {
         && !nistHtml.includes('Κύριες Περίοδοι Νηστείας'),
         'imerologio/nisteies/index.html must omit fasting recipes, editorial note, and fasting periods box'
     );
+    assert.ok(!fs.readFileSync(path.join(ROOT, 'js', 'athos_growth.js'), 'utf8').includes('fastingRecipesBox'), 'athos_growth.js must remove fastingRecipesBox bridge');
     const synHtml = fs.readFileSync(path.join(ROOT, 'synaxari', 'index.html'), 'utf8');
     assert.ok(
         !synHtml.includes('Πνευματικός Άτλαντας')
