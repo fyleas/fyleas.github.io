@@ -90,7 +90,6 @@ NAV_CATEGORIES = [
         ('Οδηγός Προσκυνητή', 'index.html#homeSectionC'),
     ]),
     ('Ιερές Μονές & Χάρτης', [
-        ('Όλες οι Μονές & Σκήτες', 'mones/index.html'),
         ('Οι 20 Κυρίαρχες Ιερές Μονές', 'mones/kyriarches/index.html'),
         ('Ιερές Σκήτες', 'mones/skites/index.html'),
         ('Διαδραστικός Χάρτης & Πυξίδα', 'topothesia/index.html'),
