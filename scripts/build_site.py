@@ -710,7 +710,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
     {SPRITE}
     <nav class="main-nav" id="mainNav" aria-label="{nav_aria}">
         <div class="nav-inner">
-            <a href="{esc(brand_href)}" class="nav-logo nav-brand-wrap">
+            <a href="{esc(brand_href)}" class="nav-logo nav-brand-wrap" aria-label="Αγιορείτικο Προσκύνημα">
                 <img src="{esc(rel(route, 'photos/hero_icon_cross.jpg'))}" alt="" width="38" height="38" class="nav-logo-img">
                 <span>{site_name}</span>
             </a>
