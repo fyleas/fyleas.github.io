@@ -2146,9 +2146,8 @@ def build():
     nist_route = 'imerologio/nisteies/index.html'
     nist_body = f'''
     <section class="page-section"><div class="wrap">
-        {page_intro('Εκκλησιαστικό Ημερολόγιο', 'Νηστειολόγιο & Καταλύσεις', 'Οι έξι βαθμίδες νηστείας και η ένδειξη της επιλεγμένης ημέρας για Παλαιό και Νέο ημερολόγιο.')}
+        {page_intro('Εκκλησιαστικό Ημερολόγιο', 'Νηστειολόγιο & Καταλύσεις', 'Η ένδειξη νηστείας και καταλύσεων της επιλεγμένης ημέρας για Παλαιό και Νέο ημερολόγιο.')}
         {shared_date_bar_html(nist_route)}
-        {fast_legend_html()}
         <div class="dual-cal-grid">
             <article class="live-cal-card priority-old" id="oldDayCard">
                 <p class="hero-kicker">Σήμερα · Παλαιό Ιουλιανό</p>
