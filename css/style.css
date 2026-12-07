@@ -5396,7 +5396,7 @@ body.home-page .home-editorial-card .reading-item {
         flex-wrap: nowrap;
         align-items: center;
         justify-content: center;
-        gap: clamp(0.45rem, 1vw, 1.35rem);
+        gap: clamp(0.4rem, 0.92vw, 1.15rem);
         padding-top: 0.32rem;
         border-top: 1px solid rgba(185, 154, 88, 0.16);
     }

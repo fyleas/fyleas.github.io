@@ -1137,7 +1137,7 @@ function loadSyncRuntime(opts = {}) {
     }
     assert.ok(!moniHtml.includes('Ιερά Επιστασία'), 'moni-01 must not display source attribution outside piges/aporrito');
     const subLinks = [...idxHtml.matchAll(/class="nav-sublist"[\s\S]*?<\/ul>/g)].flatMap((m) => [...m[0].matchAll(/href="([^"]+)"/g)].map((x) => x[1]));
-    assert.ok(subLinks.length >= 24, 'Top menu must expose categorized subcategories');
+    assert.ok(subLinks.length >= 28, 'Top menu must expose categorized subcategories');
     assert.equal(new Set(subLinks).size, subLinks.length, 'Menu subcategories must not repeat across categories');
     assert.ok(!idxHtml.includes("{'name':") && idxHtml.includes('class="feast-cell-label"'), 'Feasts table must format feast dict entries cleanly with mobile labels');
     for (const [subName, subHtml] of [
@@ -1235,10 +1235,18 @@ function loadSyncRuntime(opts = {}) {
     assert.ok(navMatch, 'Top navigation links block must exist');
     const navHtml = navMatch[1];
     assert.ok(
-        navHtml.includes('href="index.html#today-athos">Εορτολόγιο / Νηστείες')
+        navHtml.includes('>Ημερολόγιο <')
+        && navHtml.includes('>Ευαγγέλιο <')
+        && navHtml.includes('href="index.html#today-athos">Εορτολόγιο</a>')
+        && navHtml.includes('href="imerologio/nisteies/index.html">Νηστειολόγιο</a>')
+        && navHtml.includes('href="synaxari/index.html">Συναξαριστής</a>')
+        && navHtml.includes('href="evangelio/index.html?cat=nt#sacredTextsSection">Καινή Διαθήκη</a>')
+        && navHtml.includes('href="evangelio/index.html?cat=ot#sacredTextsSection">Παλαιά Διαθήκη</a>')
+        && navHtml.includes('href="evangelio/index.html?cat=psalter#sacredTextsSection">Ψαλτήρι</a>')
+        && navHtml.includes('href="evangelio/index.html?cat=akathist#sacredTextsSection">Χαιρετισμοί της Θεοτόκου</a>')
         && navHtml.includes('href="ora-athonos/index.html">Βυζαντινή Ώρα &amp; Προσομοιωτής')
         && navHtml.includes('href="kairos/index.html">Καιρός &amp; Θάλασσα Άθωνα')
-        && !navHtml.includes('imerologio/')
+        && !navHtml.includes('Ημερολόγιο &amp; Ευαγγέλιο')
         && !navHtml.includes('Διπλό Ημερολόγιο')
         && !navHtml.includes('Βυζαντινή / Κοσμική Ώρα')
         && !navHtml.includes('Πρόγνωση Καιρού &amp; Θαλάσσια Πρόγνωση')
@@ -1252,7 +1260,7 @@ function loadSyncRuntime(opts = {}) {
         && !navHtml.includes('Βυζαντινή Υμνολογία')
         && !navHtml.includes('Ψηφιακή Βιβλιοθήκη')
         && !navHtml.includes('Ενιαία Αναζήτηση'),
-        'Top menu must keep restored clocks/weather items and remove ymnologia/vivliothiki/anazitisi menu entries'
+        'Top menu must separate Ημερολόγιο (3) and Ευαγγέλιο (4) categories cleanly'
     );
     assert.ok(idxHtml.includes('id="navSearchInput"') && fs.existsSync(path.join(ROOT, 'anazitisi', 'index.html')), 'Top search bar and search results page must remain intact');
     assert.ok(!fs.existsSync(path.join(ROOT, 'analogio', 'index.html')), 'analogio/index.html must be deleted');

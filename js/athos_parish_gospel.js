@@ -1340,7 +1340,8 @@
 
         const cache = new Map();
         let catalog = null;
-        let activeCat = 'nt';
+        const initCat = new URLSearchParams(window.location.search).get('cat');
+        let activeCat = (initCat && ['nt', 'ot', 'psalter', 'akathist'].includes(initCat)) ? initCat : 'nt';
         let viewMode = 'both'; // 'both' | 'orig' | 'trans'
 
         async function fetchJson(relPath) {

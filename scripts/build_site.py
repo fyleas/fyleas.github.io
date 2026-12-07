@@ -94,10 +94,16 @@ NAV_CATEGORIES = [
         ('Ιερές Σκήτες', 'mones/skites/index.html'),
         ('Διαδραστικός Χάρτης Αγίου Όρους', 'topothesia/index.html'),
     ]),
-    ('Ημερολόγιο & Ευαγγέλιο', [
-        ('Εορτολόγιο / Νηστείες', 'index.html#today-athos'),
-        ('Συναξαριστής Αγίων', 'synaxari/index.html'),
-        ('Ιερά Κείμενα & Ευαγγέλιο', 'evangelio/index.html'),
+    ('Ημερολόγιο', [
+        ('Εορτολόγιο', 'index.html#today-athos'),
+        ('Νηστειολόγιο', 'imerologio/nisteies/index.html'),
+        ('Συναξαριστής', 'synaxari/index.html'),
+    ]),
+    ('Ευαγγέλιο', [
+        ('Καινή Διαθήκη', 'evangelio/index.html?cat=nt#sacredTextsSection'),
+        ('Παλαιά Διαθήκη', 'evangelio/index.html?cat=ot#sacredTextsSection'),
+        ('Ψαλτήρι', 'evangelio/index.html?cat=psalter#sacredTextsSection'),
+        ('Χαιρετισμοί της Θεοτόκου', 'evangelio/index.html?cat=akathist#sacredTextsSection'),
     ]),
     ('Χρόνος, Καιρός & Ζωή', [
         ('Βυζαντινή Ώρα & Προσομοιωτής', 'ora-athonos/index.html'),
