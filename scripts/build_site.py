@@ -99,7 +99,7 @@ NAV_CATEGORIES = [
         ('Νηστειολόγιο', 'imerologio/nisteies/index.html'),
         ('Συναξαριστής', 'synaxari/index.html'),
     ]),
-    ('Ευαγγέλιο', [
+    ('Ιερά Αναγνώσματα', [
         ('Καινή Διαθήκη', 'evangelio/index.html?cat=nt#sacredTextsSection'),
         ('Παλαιά Διαθήκη', 'evangelio/index.html?cat=ot#sacredTextsSection'),
         ('Ψαλτήρι', 'evangelio/index.html?cat=psalter#sacredTextsSection'),

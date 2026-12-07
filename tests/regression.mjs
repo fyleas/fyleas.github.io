@@ -1236,7 +1236,8 @@ function loadSyncRuntime(opts = {}) {
     const navHtml = navMatch[1];
     assert.ok(
         navHtml.includes('>Ημερολόγιο <')
-        && navHtml.includes('>Ευαγγέλιο <')
+        && navHtml.includes('>Ιερά Αναγνώσματα <')
+        && !navHtml.includes('>Ευαγγέλιο <')
         && navHtml.includes('href="index.html#today-athos">Εορτολόγιο</a>')
         && navHtml.includes('href="imerologio/nisteies/index.html">Νηστειολόγιο</a>')
         && navHtml.includes('href="synaxari/index.html">Συναξαριστής</a>')
@@ -1260,7 +1261,7 @@ function loadSyncRuntime(opts = {}) {
         && !navHtml.includes('Βυζαντινή Υμνολογία')
         && !navHtml.includes('Ψηφιακή Βιβλιοθήκη')
         && !navHtml.includes('Ενιαία Αναζήτηση'),
-        'Top menu must separate Ημερολόγιο (3) and Ευαγγέλιο (4) categories cleanly'
+        'Top menu must separate Ημερολόγιο (3) and Ιερά Αναγνώσματα (4) categories cleanly'
     );
     assert.ok(idxHtml.includes('id="navSearchInput"') && fs.existsSync(path.join(ROOT, 'anazitisi', 'index.html')), 'Top search bar and search results page must remain intact');
     assert.ok(!fs.existsSync(path.join(ROOT, 'analogio', 'index.html')), 'analogio/index.html must be deleted');

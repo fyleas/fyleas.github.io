@@ -4929,7 +4929,7 @@
             footerDisclaimer: 'Ο παρών ιστόχωρος είναι ιδιωτικός, ενημερωτικός, μη κερδοσκοπικός και λειτουργεί αφιλοκερδώς. Οι επισκέπτες επωμίζονται την αποκλειστική ευθύνη για να επιβεβαιώσουν τις παρεχόμενες πληροφορίες. Ενημερώστε μας άμεσα στο ενδεχόμενο να θίγουμε άθελά μας πνευματικά δικαιώματα.',
             chantTitle: 'Ἐξομολογεῖσθε τῷ Κυρίῳ',
             chantSub: 'Ψαλμὸς ρλε΄',
-            navCats: ['Συντροφιά & Άγιον Όρος', 'Ιερές Μονές & Χάρτης', 'Ημερολόγιο', 'Ευαγγέλιο', 'Χρόνος, Καιρός & Ζωή', 'Οδοιπορικό & Αρχείο', 'Επικαιρότητα & Πληροφορίες']
+            navCats: ['Συντροφιά & Άγιον Όρος', 'Ιερές Μονές & Χάρτης', 'Ημερολόγιο', 'Ιερά Αναγνώσματα', 'Χρόνος, Καιρός & Ζωή', 'Οδοιπορικό & Αρχείο', 'Επικαιρότητα & Πληροφορίες']
         },
         en: {
             brandName: 'Agioritiko Proskynima',
@@ -5121,7 +5121,7 @@
             footerDisclaimer: 'This website is private, informational, non-profit, and operates free of any financial gain. Visitors bear sole responsibility for verifying the information provided. Please notify us immediately if we inadvertently infringe any copyright.',
             chantTitle: 'Exomologisthe to Kyrio',
             chantSub: 'Psalm 135',
-            navCats: ['Fellowship & Mt. Athos', 'Monasteries & Map', 'Calendar', 'Gospel', 'Time, Weather & Life', 'Journey & Archive', 'News & Information']
+            navCats: ['Fellowship & Mt. Athos', 'Monasteries & Map', 'Calendar', 'Sacred Readings', 'Time, Weather & Life', 'Journey & Archive', 'News & Information']
         },
         ro: {
             brandName: 'Pelerinaj Athonit',
@@ -5313,7 +5313,7 @@
             footerDisclaimer: 'Acest site este privat, informativ, non-profit și funcționează fără scop lucrativ. Vizitatorii poartă responsabilitatea exclusivă de a verifica informațiile furnizate. Vă rugăm să ne anunțați imediat în cazul în care încălcăm involuntar vreun drept de autor.',
             chantTitle: 'Exomologisthe to Kyrio',
             chantSub: 'Psalmul 135',
-            navCats: ['Frăția & Athos', 'Mănăstiri & Hartă', 'Calendar', 'Evanghelie', 'Timp, Vreme & Viață', 'Itinerar & Arhivă', 'Actualitate & Informații']
+            navCats: ['Frăția & Athos', 'Mănăstiri & Hartă', 'Calendar', 'Lecturi Sfinte', 'Timp, Vreme & Viață', 'Itinerar & Arhivă', 'Actualitate & Informații']
         }
     };
 
