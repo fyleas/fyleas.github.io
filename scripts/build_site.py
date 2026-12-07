@@ -95,18 +95,14 @@ NAV_CATEGORIES = [
         ('Διαδραστικός Χάρτης Αγίου Όρους', 'topothesia/index.html'),
     ]),
     ('Ημερολόγιο & Ευαγγέλιο', [
-        ('Διπλό Ημερολόγιο (Παλαιό & Νέο)', 'imerologio/index.html'),
-        ('Μεγάλες Εορτές & Πασχάλιο', 'imerologio/eortes/index.html'),
-        ('Νηστειολόγιο & Καταλύσεις', 'imerologio/nisteies/index.html'),
-        ('Ημερήσια Αναγνώσματα', 'imerologio/anagnosmata/index.html'),
-        ('Εκκλησιαστικός Κύκλος Έτους', 'imerologio/kyklos/index.html'),
+        ('Εορτολόγιο / Νηστείες', 'index.html#today-athos'),
         ('Συναξαριστής Αγίων', 'synaxari/index.html'),
         ('Ιερά Κείμενα & Ευαγγέλιο', 'evangelio/index.html'),
         ('Ψηφιακό Αναλόγιο', 'analogio/index.html'),
     ]),
     ('Χρόνος, Καιρός & Ζωή', [
-        ('Βυζαντινή Ώρα & Προσομοιωτής', 'ora-athonos/index.html'),
-        ('Καιρός & Θάλασσα Άθωνα', 'kairos/index.html'),
+        ('Βυζαντινή / Κοσμική Ώρα', 'index.html#homeClocksSection'),
+        ('Πρόγνωση Καιρού & Θαλάσσια Πρόγνωση', 'index.html#homeWeatherForecastSection'),
         ('Ακολουθίες Σήμερα & Μεταδόσεις', 'akolouthies/index.html'),
         ('Κάρτες Εορτών & Ευχών', 'kartes/index.html'),
     ]),
@@ -976,7 +972,7 @@ def build():
     </section>'''
 
     shared_clock_row_html = '''
-            <div class="home-cal-clocks home-concise-clocks">
+            <div class="home-cal-clocks home-concise-clocks" id="homeClocksSection">
                 <div class="home-clock-card">
                     <span class="clock-label" data-home-i18n="byzLabel">Βυζαντινή Ώρα</span>
                     <div class="clock-sub-date" id="byzDate" data-byz-date>—</div>

@@ -1232,6 +1232,20 @@ function loadSyncRuntime(opts = {}) {
         && !topoHtml.includes('id="geoGuide"'),
         'topothesia/index.html must keep only the interactive map and local historical info'
     );
+    const navMatch = idxHtml.match(/<ul class="nav-links" id="navLinks">([\s\S]*?)<\/ul>\s*<div class="nav-controls">/);
+    assert.ok(navMatch, 'Top navigation links block must exist');
+    const navHtml = navMatch[1];
+    assert.ok(
+        navHtml.includes('href="index.html#today-athos">Εορτολόγιο / Νηστείες')
+        && navHtml.includes('href="index.html#homeClocksSection">Βυζαντινή / Κοσμική Ώρα')
+        && navHtml.includes('href="index.html#homeWeatherForecastSection">Πρόγνωση Καιρού &amp; Θαλάσσια Πρόγνωση')
+        && !navHtml.includes('imerologio/')
+        && !navHtml.includes('Διπλό Ημερολόγιο')
+        && !navHtml.includes('ora-athonos/')
+        && !navHtml.includes('kairos/'),
+        'Top menu must remove imerologio/clocks/weather legacy pages and link to homepage sections instead'
+    );
+    assert.ok(idxHtml.includes('id="homeClocksSection"') && idxHtml.includes('id="homeWeatherForecastSection"') && idxHtml.includes('id="today-athos"'), 'Homepage must define target section IDs for calendar, clocks, and weather');
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');
