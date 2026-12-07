@@ -1277,13 +1277,16 @@ function loadSyncRuntime(opts = {}) {
     assert.ok(
         nistHtml.includes('id="oldDayCard"')
         && nistHtml.includes('id="newDayCard"')
+        && !nistHtml.includes('class="breadcrumb"')
+        && !nistHtml.includes('class="page-intro"')
+        && !nistHtml.includes('id="sharedDateBar"')
         && !nistHtml.includes('fast-legend')
         && !nistHtml.includes('fast-legend-item')
         && !nistHtml.includes('fastingRecipesBox')
         && !nistHtml.includes('Προτεινόμενες Αγιορείτικες Συνταγές')
         && !nistHtml.includes('dynamicFastingPeriods')
         && !nistHtml.includes('Κύριες Περίοδοι Νηστείας'),
-        'imerologio/nisteies/index.html must omit fast-legend, fasting recipes, editorial note, and fasting periods box'
+        'imerologio/nisteies/index.html must start directly at oldDayCard without breadcrumb, intro, sharedDateBar, fast-legend, recipes, or fasting periods'
     );
     assert.ok(!fs.readFileSync(path.join(ROOT, 'js', 'athos_growth.js'), 'utf8').includes('fastingRecipesBox'), 'athos_growth.js must remove fastingRecipesBox bridge');
     const synHtml = fs.readFileSync(path.join(ROOT, 'synaxari', 'index.html'), 'utf8');

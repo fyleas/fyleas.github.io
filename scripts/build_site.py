@@ -510,7 +510,7 @@ HREFLANG_PAIRS = {
 }
 
 
-def write_page(route, title, description, body_html, group='', parent=None, extra_ld=None, include_player=True, extra_scripts='', lang='el', body_class='', minimal_home=False, minimal_footer=False):
+def write_page(route, title, description, body_html, group='', parent=None, extra_ld=None, include_player=True, extra_scripts='', lang='el', body_class='', minimal_home=False, minimal_footer=False, show_breadcrumb=True):
     out_path = ROOT / route
     out_path.parent.mkdir(parents=True, exist_ok=True)
     canon = canonical_url(route)
@@ -563,7 +563,7 @@ def write_page(route, title, description, body_html, group='', parent=None, extr
             )
 
     crumb_html = ''
-    if route != 'index.html':
+    if route != 'index.html' and show_breadcrumb:
         home_lbl = 'Home' if lang == 'en' else 'Αρχική'
         crumb_aria = 'Breadcrumb' if lang == 'en' else 'Ιεραρχία σελίδας'
         parts = [f'<a href="{esc(rel(route, "index.html"))}">{home_lbl}</a>']
@@ -2144,10 +2144,9 @@ def build():
     )
 
     nist_route = 'imerologio/nisteies/index.html'
-    nist_body = f'''
+    nist_body = '''
     <section class="page-section"><div class="wrap">
-        {page_intro('Εκκλησιαστικό Ημερολόγιο', 'Νηστειολόγιο & Καταλύσεις', 'Η ένδειξη νηστείας και καταλύσεων της επιλεγμένης ημέρας για Παλαιό και Νέο ημερολόγιο.')}
-        {shared_date_bar_html(nist_route)}
+        <h1 class="sr-only">Νηστειολόγιο &amp; Καταλύσεις</h1>
         <div class="dual-cal-grid">
             <article class="live-cal-card priority-old" id="oldDayCard">
                 <p class="hero-kicker">Σήμερα · Παλαιό Ιουλιανό</p>
@@ -2173,6 +2172,7 @@ def build():
         group=cal_route,
         parent=(cal_route, 'Εκκλησιαστικό Ημερολόγιο'),
         extra_scripts=live_scripts(nist_route),
+        show_breadcrumb=False,
     )
 
     anagn_route = 'imerologio/anagnosmata/index.html'
