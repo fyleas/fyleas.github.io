@@ -724,7 +724,7 @@
                 ? new Date(newsPayload.generatedAt).toLocaleString('el-GR', { timeZone: 'Europe/Athens' })
                 : '—';
             if (statusEl) {
-                statusEl.textContent = `Συγκέντρωση ${filtered.length} άρθρων (${unreadCount} νέα / μη αναγνωσμένα · χωρίς διπλές εγγραφές) · Τελευταία ενημέρωση ευρετηρίου RSS: ${dtStr}.`;
+                statusEl.textContent = `Συγκέντρωση ${filtered.length} άρθρων (${unreadCount} νέα / μη αναγνωσμένα · χωρίς διπλές εγγραφές) · Τελευταία ενημέρωση ειδήσεων: ${dtStr}.`;
             }
 
             listEl.replaceChildren();
@@ -901,7 +901,7 @@
             // 5. News Articles
             const newsMatches = (window.ATHOS_NEWS?.items || []).filter((n) => matchGreekQuery(`${n.title} ${n.excerpt} ${n.sourceName}`, qRaw))
                 .map((n) => ({ id: `nw-${n.id}`, title: n.title, desc: `${n.sourceName} · ${n.topic}`, url: n.url, external: true, cat: 'Επικαιρότητα' }));
-            if (newsMatches.length) groups.push({ key: 'news', title: 'Εκκλησιαστικές Ειδήσεις (RSS)', items: newsMatches });
+            if (newsMatches.length) groups.push({ key: 'news', title: 'Εκκλησιαστικές Ειδήσεις', items: newsMatches });
 
             // 6. Pages & Routes
             const pageMatches = (idx?.pages || []).filter((pg) => matchGreekQuery(`${pg.title} ${pg.desc}`, qRaw));
@@ -1171,7 +1171,7 @@
                 intents.push({
                     id: 'int-parish',
                     title: `Ακολουθίες, Ναοί & Ωράρια${place && !/^(ακολουθι|ναο|εκκλησ)/i.test(normGr(place)) ? ` (${place})` : ''}`,
-                    desc: 'Χάρτης ενοριών OpenStreetMap, φόρτωση .ics ενορίας & επίσημες μεταδόσεις Ακολουθιών.',
+                    desc: 'Κοντινοί Ορθόδοξοι ναοί, πρόγραμμα ενορίας & επίσημες μεταδόσεις Ακολουθιών.',
                     url: 'akolouthies/index.html',
                     cat: 'Άμεση Ενέργεια · Ακολουθίες & Ναοί'
                 });
@@ -1912,7 +1912,7 @@
                 })
                 .catch((err) => {
                     swRegistered = false;
-                    if (packStatus) packStatus.textContent = `Το Service Worker δεν εγκαταστάθηκε (${err?.message || 'σφάλμα'}).`;
+                    if (packStatus) packStatus.textContent = `Η λειτουργία εκτός σύνδεσης δεν ενεργοποιήθηκε (${err?.message || 'σφάλμα'}).`;
                 });
 
             navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -1994,7 +1994,7 @@
                     if (meta && meta.count > 0) {
                         const total = meta.total || meta.count;
                         const partStr = meta.partial ? ` (μερική επιτυχία: ${meta.count}/${total})` : `${meta.count}/${total}`;
-                        packStatus.textContent = `Αποθηκευμένο πακέτο εκτός σύνδεσης: ${partStr} πόροι (${meta.at})${meta.idb ? ' · IndexedDB ✓' : ''}${quotaNote}. Ο καιρός και τα πλοία απαιτούν ζωντανή σύνδεση.`;
+                        packStatus.textContent = `Αποθηκευμένο πακέτο εκτός σύνδεσης: ${partStr} στοιχεία (${meta.at})${quotaNote}. Ο καιρός και τα πλοία απαιτούν σύνδεση στο διαδίκτυο.`;
                         updatePlanNote(meta.planMoniCount);
                         setProgress((meta.count / total) * 100, true);
                         return;
@@ -2005,7 +2005,7 @@
                 setProgress(0, planCount > 0);
                 packStatus.textContent = swSupported
                     ? `Επιλέξτε «Αποθήκευση για το προσκύνημά μου» για τοπική διατήρηση Μονών, επαφών, χαρτών & εορτολογίου${quotaNote}.`
-                    : 'Η εγκατάσταση εκτός σύνδεσης μέσω Service Worker απαιτεί φόρτωση μέσω HTTPS/HTTP (π.χ. fyleas.github.io).';
+                    : 'Η αποθήκευση εκτός σύνδεσης διατίθεται κατά την ηλεκτρονική πρόσβαση στην ιστοσελίδα (fyleas.github.io).';
             };
             renderMeta();
 

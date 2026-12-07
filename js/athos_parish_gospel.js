@@ -602,7 +602,7 @@
             navigator.geolocation.getCurrentPosition(
                 (pos) => {
                     userPos = { label: 'Θέση GPS συσκευής', lat: pos.coords.latitude, lon: pos.coords.longitude };
-                    if (churchStatus) churchStatus.textContent = `Ορίστηκε προσωρινό σημείο αναφοράς GPS (${userPos.lat.toFixed(3)}, ${userPos.lon.toFixed(3)}). Πατήστε «Αναζήτηση Ναών (OSM)».`;
+                    if (churchStatus) churchStatus.textContent = `Ορίστηκε προσωρινό σημείο αναφοράς GPS (${userPos.lat.toFixed(3)}, ${userPos.lon.toFixed(3)}). Πατήστε «Αναζήτηση Ναών».`;
                 },
                 () => { if (churchStatus) churchStatus.textContent = 'Δεν δόθηκε πρόσβαση GPS — χρησιμοποιείται η επιλεγμένη πόλη.'; },
                 { enableHighAccuracy: false, timeout: 9000 }
@@ -620,7 +620,7 @@
             const activePt = userPos.label === 'Θέση GPS συσκευής' ? userPos : p;
             if (parishOsmAbort) parishOsmAbort.abort();
             parishOsmAbort = new AbortController();
-            if (churchStatus) churchStatus.textContent = `Αναζήτηση κοντινών Ορθοδόξων ναών από OpenStreetMap (${activePt.label})…`;
+            if (churchStatus) churchStatus.textContent = `Αναζήτηση κοντινών Ορθοδόξων ναών (${activePt.label})…`;
             const q = `[out:json][timeout:18];nwr(around:10000,${activePt.lat.toFixed(4)},${activePt.lon.toFixed(4)})["amenity"="place_of_worship"]["religion"="christian"]["denomination"~"^(orthodox|greek_orthodox)$"];out center 25;`;
             try {
                 const res = await fetch('https://overpass-api.de/api/interpreter', {
@@ -645,14 +645,14 @@
                 churchList.replaceChildren();
                 if (churchStatus) {
                     churchStatus.textContent = rows.length
-                        ? `Βρέθηκαν ${rows.length} ναοί από OpenStreetMap (ODbL). Δεν διατίθενται αυτόματα ωράρια ακολουθιών χωρίς δημοσιευμένο .ics της ενορίας.`
+                        ? `Βρέθηκαν ${rows.length} ναοί. Τα ωράρια ακολουθιών προβάλλουν εφόσον έχει προστεθεί πρόγραμμα της ενορίας.`
                         : 'Δεν βρέθηκαν καταχωρισμένοι ναοί σε ακτίνα 10 χλμ.';
                 }
                 rows.forEach((r) => {
                     const card = createEl('article', 'hub-card');
-                    card.append(createEl('span', 'hub-card-kicker', `${r.dist.toFixed(1)} χλμ · OpenStreetMap`));
+                    card.append(createEl('span', 'hub-card-kicker', `${r.dist.toFixed(1)} χλμ`));
                     card.append(createEl('h3', '', r.name));
-                    card.append(createEl('p', 'muted-sub', 'Μη επιβεβαιωμένο ωράριο (απαιτείται επικοινωνία ή αρχείο .ics ενορίας).'));
+                    card.append(createEl('p', 'muted-sub', 'Μη επιβεβαιωμένο ωράριο (επικοινωνήστε με την ενορία ή φορτώστε το πρόγραμμά της).'));
                     const bar = createEl('div', 'icon-toolbar');
                     let navA;
                     if (Ico) {
@@ -681,7 +681,7 @@
                 });
             } catch (err) {
                 if (err?.name === 'AbortError') return;
-                if (churchStatus) churchStatus.textContent = 'Το Overpass API δεν είναι προσωρινά διαθέσιμο — χρησιμοποιήστε τους επίσημους συνδέσμους ενοριών.';
+                if (churchStatus) churchStatus.textContent = 'Η αναζήτηση ναών δεν είναι προσωρινά διαθέσιμη — χρησιμοποιήστε τους επίσημους συνδέσμους ενοριών.';
             }
         });
 

@@ -461,7 +461,7 @@
             localStorage.setItem(key, val);
             return { ok: true };
         } catch (e) {
-            return { ok: false, error: 'Η τοπική αποθήκευση (localStorage) είναι απενεργοποιημένη ή πλήρης σε αυτόν τον browser.' };
+            return { ok: false, error: 'Η τοπική αποθήκευση της συσκευής είναι απενεργοποιημένη ή πλήρης.' };
         }
     }
 
@@ -2518,10 +2518,10 @@
         if (seq !== getSeq() || !matches.length) return;
         const det = createEl('details', 'reading-detail pta-citations');
         const sum = document.createElement('summary');
-        sum.textContent = `Πατερικές / αρχαίες βιβλικές αναφορές στην περικοπή (${matches.length} από PTA)`;
+        sum.textContent = `Πατερικές / αρχαίες βιβλικές αναφορές στην περικοπή (${matches.length})`;
         det.append(sum);
 
-        const note = createEl('p', 'muted-sub', 'Πραγματικές βιβλικές παραπομπές από το Patristic Text Archive (CC BY 4.0) — δεν συνιστούν αυτόματα πλήρη ερμηνεία της περικοπής.');
+        const note = createEl('p', 'muted-sub', 'Βιβλικές παραπομπές από το Πατερικό Αρχείο Κειμένων — δεν συνιστούν αυτόματα πλήρη ερμηνεία της περικοπής.');
         note.style.marginTop = '0.45rem';
         det.append(note);
 
@@ -4699,30 +4699,30 @@
         const isStale = ageHours === null || ageHours > 72;
         if (sum) {
             sum.textContent = tsValid
-                ? `Τελευταίο snapshot ειδήσεων: ${ts.toLocaleString('el-GR', { timeZone: 'Europe/Athens' })} (${ageHours} ώρες πριν · ${isStale ? 'παλαιότερο snapshot >72 ώρες — ενημέρωση με το χέρι/Build' : 'πρόσφατο snapshot'}).`
-                : 'Δεν βρέθηκε τοπικό snapshot ειδήσεων στο τρέχον φόρτωμα.';
+                ? `Τελευταία ενημέρωση ειδήσεων: ${ts.toLocaleString('el-GR', { timeZone: 'Europe/Athens' })} (${ageHours} ώρες πριν).`
+                : 'Δεν βρέθηκαν πρόσφατες καταγραφές ειδήσεων.';
         }
 
         const cards = [
             {
-                k: 'Τοπικό Αρχείο Επικαιρότητας',
-                t: tsValid ? `${(news.items || []).length} άρθρα από ${(news.sources || []).filter((s) => s.ok).length}/${(news.sources || []).length} ροές` : 'Μη διαθέσιμο',
-                d: tsValid ? `Καταγράφηκε: ${news.generatedAt}. Σε περίπτωση παλαιού αρχείου, το περιβάλλον διατηρεί με σήμανση τις τελευταίες επιτυχείς εγγραφές.` : 'Εκτελέστε ανανέωση πηγών για ενημέρωση.'
+                k: 'Εκκλησιαστική Επικαιρότητα',
+                t: tsValid ? `${(news.items || []).length} άρθρα από ${(news.sources || []).filter((s) => s.ok).length}/${(news.sources || []).length} πηγές` : 'Μη διαθέσιμο',
+                d: tsValid ? `Καταγράφηκε: ${news.generatedAt}. Διατηρούνται οι τελευταίες επιτυχείς δημοσιεύσεις.` : 'Αναμένεται ενημέρωση πηγών.'
             },
             {
                 k: 'Εορτολόγιο & Νηστεία',
-                t: 'Τοπικό ODbL + OCMA + Orthocal (Read-Only)',
-                d: 'Άμεσο cache browser με αυτόματο fallback χωρίς αλλοίωση παραδόσεων (1925–2099).'
+                t: 'Εκκλησιαστικό Ημερολόγιο (Παλαιό & Νέο)',
+                d: 'Άμεση προβολή εορτών και νηστειών χωρίς αλλοίωση παραδόσεων (1925–2099).'
             },
             {
                 k: 'Καιρός Άθωνα & Θάλασσα',
-                t: 'Open-Meteo Forecast & Marine (CC BY 4.0)',
-                d: 'Ανάκτηση ζωντανά από τον browser με έλεγχο παλαιότητας (TTL 3 ώρες). Δεν καταγράφει χρήστες.'
+                t: 'Ζωντανή Μετεωρολογική & Θαλάσσια Πρόγνωση',
+                d: 'Ανάκτηση ζωντανών προγνώσεων χωρίς καταγραφή χρηστών.'
             },
             {
                 k: 'Χάρτες & Ενορίες',
-                t: 'OpenStreetMap Overpass API + .ics ενοριών',
-                d: 'Μόνο έπειτα από ρητή επιλογή πόλης/GPS. Οι ώρες ακολουθιών εξαρτώνται από επίσημο .ics ενορίας.'
+                t: 'Αναζήτηση Ναών & Προγράμματα Ενοριών',
+                d: 'Εμφάνιση κοντινών ναών μόνο έπειτα από δική σας επιλογή πόλης ή θέσης.'
             }
         ];
         grid.replaceChildren();

@@ -1235,7 +1235,7 @@
                 }
             }
             if (wxState?.ok) {
-                envCard.append(createEl('p', 'fast-main', `Τώρα: ${Math.round(wxState.temp)}°C · Άνεμος ${Math.round(wxState.wind)} km/h (Open-Meteo ${wxState.at})`));
+                envCard.append(createEl('p', 'fast-main', `Τώρα: ${Math.round(wxState.temp)}°C · Άνεμος ${Math.round(wxState.wind)} km/h (${wxState.at})`));
             } else if (wxState?.note) {
                 envCard.append(createEl('p', 'muted-sub', wxState.note));
             }
@@ -1250,7 +1250,7 @@
             // 4. Footpath Access & Nearby Monasteries
             if (window.AthosTrails) {
                 const trailCard = createEl('article', 'hub-card');
-                trailCard.append(createEl('span', 'hub-card-kicker', 'Πεζοπορική Πρόσβαση (Μοντέλο Naismith)'));
+                trailCard.append(createEl('span', 'hub-card-kicker', 'Πεζοπορική Πρόσβαση (Ενδεικτικός Χρόνος)'));
                 const fromDafni = window.AthosTrails.estimateSegment('dafni', placeId, { pace: 'normal' });
                 if (fromDafni.ok && placeId !== 'dafni') {
                     trailCard.append(createEl('p', 'muted-sub',

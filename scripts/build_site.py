@@ -2871,7 +2871,7 @@ def build():
             <ul class="chronicle-list">
                 <li><span>Διοικητικά &amp; Ιστορικά Στοιχεία Μονών</span><span class="chronicle-value">Ιερά Κοινότης &amp; Ιερά Επιστασία Αγίου Όρους</span></li>
                 <li><span>Αγιορείτικα Τεκμήρια &amp; Προσκυνητάρια</span><span class="chronicle-value">Αθωνική Ψηφιακή Κιβωτός &amp; Αθωνικός Λειμών</span></li>
-                <li><span>Αγία Γραφή (Καινή Διαθήκη)</span><span class="chronicle-value">Πατριαρχική Έκδοση Κωνσταντινουπόλεως 1904 (Οικουμενικό Πατριαρχείο / GOARCH)</span></li>
+                <li><span>Αγία Γραφή (Καινή Διαθήκη)</span><span class="chronicle-value">Πατριαρχική Έκδοση Κωνσταντινουπόλεως 1904 (Οικουμενικό Πατριαρχείο / Αρχιεπισκοπή Αμερικής)</span></li>
                 <li><span>Εορτολόγιο, Συναξάρι &amp; Αναγνώσματα</span><span class="chronicle-value">Αποστολική Διακονία της Εκκλησίας της Ελλάδος &amp; Μέγας Συναξαριστής</span></li>
                 <li><span>Εκκλησιαστική Επικαιρότητα</span><span class="chronicle-value">Οικουμενικό Πατριαρχείο, Ι.Μ. Βατοπαιδίου, Πεμπτουσία, Πρακτορείο Ορθοδοξία, Διακόνημα</span></li>
                 <li><span>Καιρός, Θάλασσα &amp; Χρόνος</span><span class="chronicle-value">Ενδεικτικοί μετεωρολογικοί και αστρονομικοί υπολογισμοί για την εξυπηρέτηση των προσκυνητών</span></li>
@@ -3331,7 +3331,7 @@ def build():
                     </select>
                 </div>
                 <div class="bm-form-row" style="margin-top:0.5rem">
-                    <input type="text" id="wsEvLocalNote" placeholder="Προσωπική σημείωση (μένει ΜΟΝΟ τοπικά στον browser σας — δεν ανεβαίνει στο cloud)" maxlength="500">
+                    <input type="text" id="wsEvLocalNote" placeholder="Προσωπική σημείωση (μένει ΜΟΝΟ τοπικά στη συσκευή σας)" maxlength="500">
                     <div id="wsEvEditScopeRow" hidden>
                         <select id="wsEvEditScope" class="cal-select">
                             <option value="series">Ενημέρωση ολόκληρης της σειράς</option>
@@ -3413,7 +3413,7 @@ def build():
                 </div>
                 <div><label for="wsPrefTz" class="muted-sub">Ζώνη Ώρας:</label><br>
                     <select id="wsPrefTz" class="cal-select">
-                        <option value="Europe/Athens">Άθωνας / Ελλάδος (Europe/Athens)</option>
+                        <option value="Europe/Athens">Άθωνος / Ελλάδος</option>
                         <option value="local">Τοπική συσκευής</option>
                     </select>
                 </div>
@@ -3695,10 +3695,10 @@ def build():
         </div>
 
         <div class="planner-card" style="margin-bottom:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Κοντινοί Ορθόδοξοι Ναοί (OpenStreetMap) &amp; Επαληθευμένες Πηγές Ενοριών</h2>
+            <h2 class="section-title" style="font-size:1.3rem">Κοντινοί Ορθόδοξοι Ναοί &amp; Επαληθευμένες Πηγές Ενοριών</h2>
             <p class="live-note">Εμφανίζει πραγματικούς ναούς κοντά σας (χωρίς συλλογή ιστορικού θέσης) και επίσημες ενοριακές πηγές που δημοσιεύουν προγράμματα ακολουθιών.</p>
             <div class="hero-cta-row" style="justify-content:flex-start;margin-top:0.55rem">
-                <button type="button" class="btn-ecclesiastical" id="parishOsmSearchBtn">Αναζήτηση Ναών (OSM · 10 χλμ)</button>
+                <button type="button" class="btn-ecclesiastical" id="parishOsmSearchBtn">Αναζήτηση Ναών (10 χλμ)</button>
             </div>
             <p class="live-note" id="parishOsmStatus" role="status" style="margin-top:0.45rem"></p>
             <div class="hub-grid" id="parishOsmResults" style="margin-top:0.75rem"></div>
@@ -3706,7 +3706,7 @@ def build():
                 <article class="hub-card"><span class="hub-card-kicker">Πραγματικό Πρόγραμμα Ενορίας</span><h3><a href="https://inev.gr/diaconia/programma-akolouthion/" target="_blank" rel="noopener noreferrer">Ι.Ν. Ευαγγελιστρίας Ν. Ιωνίας Βόλου ↗</a></h3><p>Εβδομαδιαίο δημοσιευμένο πρόγραμμα ιερών ακολουθιών.</p></article>
                 <article class="hub-card"><span class="hub-card-kicker">Ιερά Μητρόπολη</span><h3><a href="https://imkby.gr/" target="_blank" rel="noopener noreferrer">Ι.Μ. Καισαριανής, Βύρωνος &amp; Υμηττού ↗</a></h3><p>Εβδομαδιαίο μητροπολιτικό πρόγραμμα ακολουθιών και πανηγύρεων.</p></article>
                 <article class="hub-card"><span class="hub-card-kicker">Μηνιαίο Πρόγραμμα</span><h3><a href="https://www.inmm.gr/index.php/el/leitourgiki-zoi/ieres-akolouthies" target="_blank" rel="noopener noreferrer">Ι.Ν. Μεταμορφώσεως Μοσχάτου ↗</a></h3><p>Δημοσιευμένα μηνιαία προγράμματα ακολουθιών.</p></article>
-                <article class="hub-card"><span class="hub-card-kicker">iCalendar Διασποράς</span><h3><a href="https://stjohngoc.org/schedule/" target="_blank" rel="noopener noreferrer">St. John Greek Orthodox Church (iCal) ↗</a></h3><p>Ενορία εξωτερικού με δημόσια συνδρομή ημερολογίου iCalendar.</p></article>
+                <article class="hub-card"><span class="hub-card-kicker">Ενορίες Διασποράς</span><h3><a href="https://stjohngoc.org/schedule/" target="_blank" rel="noopener noreferrer">St. John Greek Orthodox Church ↗</a></h3><p>Ενορία εξωτερικού με δημοσιευμένο πρόγραμμα ακολουθιών.</p></article>
                 <article class="hub-card"><span class="hub-card-kicker">Ελληνική Πλατφόρμα</span><h3><a href="https://www.enoriadrasis.gr/" target="_blank" rel="noopener noreferrer">Ενορία Δράσης ↗</a></h3><p>Γεωγραφική αναζήτηση εκκλησιαστικών ακολουθιών &amp; δραστηριοτήτων.</p></article>
                 <article class="hub-card"><span class="hub-card-kicker">Αναζήτηση Ναών (Διεθνώς)</span><h3><a href="https://orthodoxatlas.org/" target="_blank" rel="noopener noreferrer">Orthodox Atlas ↗</a></h3><p>Γενικός κατάλογος ναών (ελέγχετε πάντα τη δικαιοδοσία: Οικουμενικό Πατριαρχείο / Εκκλησία της Ελλάδος).</p></article>
             </div>

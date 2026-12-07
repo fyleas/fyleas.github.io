@@ -128,8 +128,8 @@
             linkEl.style.wordBreak = 'break-all';
             const Ico = window.AthosIcons;
             const dl = Ico
-                ? Ico.makeControl({ icon: 'download', label: `Λήψη κωδικού QR (SVG) για ${targetTitle}`, tooltip: 'Λήψη QR (SVG)', labeled: true, shortLabel: 'QR (SVG)' })
-                : createEl('button', 'control-btn mini-save-btn', 'Λήψη QR (SVG)');
+                ? Ico.makeControl({ icon: 'download', label: `Λήψη κωδικού QR για ${targetTitle}`, tooltip: 'Λήψη QR', labeled: true, shortLabel: 'Λήψη QR' })
+                : createEl('button', 'control-btn mini-save-btn', 'Λήψη QR');
             dl.type = 'button';
             dl.addEventListener('click', () => {
                 const xml = new XMLSerializer().serializeToString(svg);
@@ -350,7 +350,7 @@
             if (dDafni <= 3) return { id: 'port-dafni', title: 'Περιοχή Λιμένα Δάφνης (ενδεικτικά)', note: 'Κύριος λιμένας Άθωνα: ελέγξτε δρομολόγια Αγιορείτικων Γραμμών και θαλάσσια πρόγνωση.' };
             if (dOur <= 5) return { id: 'port-ouranoupoli', title: 'Περιοχή Ουρανούπολης (ενδεικτικά)', note: 'Πύλη αναχώρησης: Γραφείο Προσκυνητών για Διαμονητήριο, δρομολόγια πλοίων και θαλάσσιος καιρός.' };
             if (dAthos <= 24) return { id: 'athos', title: 'Αθωνική Χερσόνησος (προσεγγιστικά)', note: 'Η γεωγραφική ένδειξη δεν αποτελεί άδεια εισόδου. Δείτε πλησιέστερες Μονές (ευθεία απόσταση), τηλέφωνα φιλοξενίας και πυξίδα.' };
-            if (lat >= 34.5 && lat <= 42.0 && lon >= 19.0 && lon <= 29.8) return { id: 'greece', title: 'Ελλάδα (εκτός Άθωνα)', note: 'Αναζητήστε κοντινούς Ορθοδόξους ναούς (OSM), τοπικές συνθήκες και προετοιμασία προσκυνήματος.' };
+            if (lat >= 34.5 && lat <= 42.0 && lon >= 19.0 && lon <= 29.8) return { id: 'greece', title: 'Ελλάδα (εκτός Άθωνα)', note: 'Αναζητήστε κοντινούς Ορθοδόξους ναούς, τοπικές συνθήκες και προετοιμασία προσκυνήματος.' };
             return { id: 'abroad', title: 'Διεθνής τοποθεσία (Εκτός Ελλάδος)', note: 'Εμφανίζεται η τοπική ώρα, η διαφορά ώρας με τον Άθωνα και τοπική ανατολή/δύση ηλίου — ανεξάρτητα από το εκκλησιαστικό ημερολόγιο.' };
         }
 
@@ -481,7 +481,7 @@
             const wrap = createEl('div');
             const st = document.createElement('strong');
             st.textContent = r.name;
-            wrap.append(st, document.createElement('br'), document.createTextNode(`${r.dist.toFixed(1)} χλμ (OpenStreetMap)`));
+            wrap.append(st, document.createElement('br'), document.createTextNode(`${r.dist.toFixed(1)} χλμ`));
             return wrap;
         }
 
@@ -525,7 +525,7 @@
             const ok = await ensureLeaflet();
             if (locAbort.signal.aborted || !qs('#athosLeafletMap')) return;
             if (!ok || !window.L) {
-                mapDiv.textContent = 'Ο διαδραστικός χάρτης Leaflet δεν φορτώθηκε (εκτός σύνδεσης) — χρησιμοποιήστε τον προσβάσιμο κατάλογο σημείων παρακάτω.';
+                mapDiv.textContent = 'Ο διαδραστικός χάρτης δεν φορτώθηκε (εκτός σύνδεσης) — χρησιμοποιήστε τον κατάλογο σημείων παρακάτω.';
                 return;
             }
             if (!mapObj) {
@@ -1418,7 +1418,7 @@
 
         gpsBtn?.addEventListener('click', () => {
             if (!('geolocation' in navigator)) {
-                if (statusEl) statusEl.textContent = 'Το GPS (Geolocation API) δεν υποστηρίζεται από αυτόν τον browser.';
+                if (statusEl) statusEl.textContent = 'Ο εντοπισμός τοποθεσίας (GPS) δεν υποστηρίζεται από αυτήν τη συσκευή.';
                 return;
             }
             if (statusEl) statusEl.textContent = 'Ανάγνωση θέσης GPS (μόνο τοπικά στη συσκευή)…';
@@ -1963,7 +1963,7 @@
             const interests = [
                 ['feasts', 'Εορτές'],
                 ['monasteries', 'Μονές & Σκήτες'],
-                ['osmChurches', 'Ορθόδοξοι Ναοί (OSM)'],
+                ['osmChurches', 'Ορθόδοξοι Ναοί'],
                 ['mySaint', 'Σχετικά με τον Άγιό μου']
             ];
             const checkedInterests = new Set(['feasts', 'monasteries', 'osmChurches', 'mySaint']);

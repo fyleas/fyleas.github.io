@@ -1206,6 +1206,11 @@ function loadSyncRuntime(opts = {}) {
     assert.ok(!fs.readFileSync(path.join(ROOT, 'js', 'athos_live.js'), 'utf8').includes("relToRoot('proskynima/index.html')"), 'Rendezvous share URL must not point to removed proskynima route');
     assert.ok(!fs.readFileSync(path.join(ROOT, 'js', 'athos_growth.js'), 'utf8').includes('(/syntages/)'), 'Growth helper must not point visitors to removed syntages route');
     assert.ok(!idxHtml.includes('id="mobileSplash"'), 'Homepage must not inject duplicate mobileSplash overlay after OS/PWA launch splash');
+    const akoHtml = fs.readFileSync(path.join(ROOT, 'akolouthies', 'index.html'), 'utf8');
+    const topoHtml = fs.readFileSync(path.join(ROOT, 'topothesia', 'index.html'), 'utf8');
+    for (const pgHtml of [idxHtml, akoHtml, topoHtml]) {
+        assert.ok(!/\b(OSM|OpenStreetMap|Overpass API|iCalendar|iCal|Naismith|IndexedDB)\b/.test(pgHtml), 'User-facing pages must avoid internal technical/vendor jargon');
+    }
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');
