@@ -1221,6 +1221,17 @@ function loadSyncRuntime(opts = {}) {
     assert.ok(odigosHtml.includes('Για την πραγματοποίηση ενός προσκυνήματος') && !odigosHtml.includes('Τηλέφωνα &amp; Email Μονών') && !odigosHtml.includes('erotiseis'), 'odigos/index.html must replace old intro & bottom buttons with new guide text');
     const agOrHtml = fs.readFileSync(path.join(ROOT, 'agion-oros', 'index.html'), 'utf8');
     assert.ok(agOrHtml.includes('άρθρο 105') && !agOrHtml.includes('335,6 km²'), 'agion-oros/index.html must display the new institutional text instead of old summary');
+    assert.ok(
+        topoHtml.includes('id="athosLeafletMap"')
+        && topoHtml.includes('Πληροφορίες &amp; Ιστορικά Στοιχεία Περιοχής')
+        && !topoHtml.includes('id="compassPanelCard"')
+        && !topoHtml.includes('id="mapCompassHud"')
+        && !topoHtml.includes('id="locRegionSelect"')
+        && !topoHtml.includes('id="churchSearchBtn"')
+        && !topoHtml.includes('id="opportunityFinder"')
+        && !topoHtml.includes('id="geoGuide"'),
+        'topothesia/index.html must keep only the interactive map and local historical info'
+    );
 }
 
 console.log('ALL REGRESSION CHECKS PASSED');

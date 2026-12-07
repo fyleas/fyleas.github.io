@@ -375,17 +375,20 @@
             aMaps.href = mapsDirUrl(pl.lat, pl.lon);
             aMaps.target = '_blank';
             aMaps.rel = 'noopener noreferrer';
-            const sep2 = document.createTextNode(' · ');
-            const btnCompass = createEl('button', 'control-btn mini-save-btn', 'Πυξίδα προς εδώ');
-            btnCompass.type = 'button';
-            btnCompass.style.marginTop = '0.35rem';
-            btnCompass.addEventListener('click', () => {
-                customTarget = null;
-                focusedPlaceId = pl.id;
-                if (compassSel) compassSel.value = pl.id;
-                updateCompass();
-            });
-            links.append(aPage, sep, aMaps, sep2, btnCompass);
+            links.append(aPage, sep, aMaps);
+            if (compassSel || compassOut) {
+                const sep2 = document.createTextNode(' · ');
+                const btnCompass = createEl('button', 'control-btn mini-save-btn', 'Πυξίδα προς εδώ');
+                btnCompass.type = 'button';
+                btnCompass.style.marginTop = '0.35rem';
+                btnCompass.addEventListener('click', () => {
+                    customTarget = null;
+                    focusedPlaceId = pl.id;
+                    if (compassSel) compassSel.value = pl.id;
+                    updateCompass();
+                });
+                links.append(sep2, btnCompass);
+            }
             wrap.append(links);
             return wrap;
         }
@@ -1254,6 +1257,7 @@
         }
 
         function updateCompass(deviceHeadingDeg, sensorRefMode) {
+            if (!compassSel && !compassOut && !compassDialRing && !hudCompassHeading) return;
             if (typeof deviceHeadingDeg === 'number' && Number.isFinite(deviceHeadingDeg)) {
                 rawHeading = ((deviceHeadingDeg % 360) + 360) % 360;
                 currentHeading = ((Math.round(rawHeading) % 360) + 360) % 360;
@@ -2555,7 +2559,7 @@
         });
 
         updateLocationView(true);
-        startCompassSensors({ auto: true });
+        if (compassDialRing || compassSel || compassSensorBtn) startCompassSensors({ auto: true });
     }
 
     const ATHOS_CHRONO_ERAS = [

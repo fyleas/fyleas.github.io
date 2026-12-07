@@ -92,7 +92,7 @@ NAV_CATEGORIES = [
     ('Ιερές Μονές & Χάρτης', [
         ('Οι 20 Κυρίαρχες Ιερές Μονές', 'mones/kyriarches/index.html'),
         ('Ιερές Σκήτες', 'mones/skites/index.html'),
-        ('Διαδραστικός Χάρτης & Πυξίδα', 'topothesia/index.html'),
+        ('Διαδραστικός Χάρτης Αγίου Όρους', 'topothesia/index.html'),
     ]),
     ('Ημερολόγιο & Ευαγγέλιο', [
         ('Διπλό Ημερολόγιο (Παλαιό & Νέο)', 'imerologio/index.html'),
@@ -3421,180 +3421,16 @@ def build():
     </div></section>'''
     write_page(wsp_route, 'Το Προσκυνητάρι μου (Προσωπικός Χώρος)', 'Προσωπικό ψηφιακό προσκυνητάρι: Βυζαντινό Σημειωματάριο, αγαπημένες εορτές, συλλογές, παρακολούθηση Μονών και προαιρετικός συγχρονισμός λογαριασμού.', wsp_body, group=wsp_route, extra_scripts=live_scripts(wsp_route, with_news=True, with_search=True))
 
-    # 11G. ΤΟΠΟΘΕΣΙΑ, ΧΑΡΤΗΣ, ΝΑΟΙ ΚΟΝΤΑ ΜΟΥ, ΠΥΞΙΔΑ & ΔΙΑΔΡΟΜΕΣ (topothesia/index.html)
+    # 11G. ΔΙΑΔΡΑΣΤΙΚΟΣ ΧΑΡΤΗΣ & ΣΤΟΙΧΕΙΑ ΠΕΡΙΟΧΗΣ (topothesia/index.html)
     top_route = 'topothesia/index.html'
     top_body = f'''
     <section class="page-section"><div class="wrap" id="locationApp">
-        {page_intro('Γεωγραφία & Περιήγηση', 'Τοποθεσία, Διαδραστικός Χάρτης & Ναοί Κοντά μου', 'Προαιρετική αναγνώριση περιοχής, διαδραστικός χάρτης Άθωνα, αναζήτηση Ορθοδόξων Ναών κοντά σας, ψηφιακή πυξίδα & διαδρομές πεζοπορίας.')}
+        {page_intro('Γεωγραφία & Περιήγηση', 'Διαδραστικός Χάρτης & Στοιχεία Περιοχής', 'Διαδραστικός χάρτης Αγίου Όρους και πληροφορίες και ιστορικά στοιχεία περιοχής.')}
 
         <div class="planner-card">
-            <h2 class="section-title" style="font-size:1.3rem">Επιλογή Περιοχής ή Προαιρετικό GPS Συσκευής</h2>
-            <p class="live-note" id="locStatus" role="status"></p>
-            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.65rem">
-                <label for="locRegionSelect" class="sr-only">Περιοχή αναφοράς</label>
-                <select id="locRegionSelect" class="cal-select">
-                    <option value="karyes">Καρυές (Άγιον Όρος)</option>
-                    <option value="dafni">Λιμένας Δάφνης</option>
-                    <option value="ouranoupoli">Ουρανούπολη</option>
-                    <option value="thessaloniki">Θεσσαλονίκη</option>
-                    <option value="athens">Αθήνα</option>
-                </select>
-                <button type="button" class="btn-ecclesiastical" id="locGpsBtn">Χρήση της τοποθεσίας μου (GPS)</button>
-                <button type="button" class="control-btn" id="locWeatherBtn">Τοπικός Καιρός</button>
-                <button type="button" class="control-btn" id="wakeLockBtn">Διατήρηση οθόνης ενεργής</button>
-            </div>
-            <p class="live-note" id="locWeatherOut" role="status" style="margin-top:0.45rem"></p>
-            <div class="hub-card" id="locContextBox" style="margin-top:0.75rem"></div>
-            <div class="hub-card" id="locPlanBox" style="margin-top:0.75rem"></div>
-        </div>
-
-        <div class="planner-card" style="margin-top:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Διαδραστικός Χάρτης Αγίου Όρους &amp; Προσωπικές Σημάνσεις</h2>
+            <h2 class="section-title" style="font-size:1.3rem">Διαδραστικός Χάρτης Αγίου Όρους</h2>
             <p class="live-note">Μονές Άθωνα (Πορφυρό), Θέλω να επισκεφθώ (Χρυσό), Έχω επισκεφθεί (Πράσινο) — απαιτείται σύνδεση· μένουν τοπικά στη συσκευή σας (και οι ιδιωτικές σημειώσεις χάρτη παραμένουν αυστηρά τοπικές).</p>
-            <div class="map-compass-stage" id="mapCompassStage" style="margin-top:0.75rem">
-                <div class="map-rotator" id="mapRotator">
-                    <div id="athosLeafletMap" class="leaflet-map-box" role="region" aria-label="Διαδραστικός χάρτης Αγίου Όρους"></div>
-                </div>
-                <div class="map-hud-corner" id="mapCompassHud">
-                    <div class="map-hud-buttons">
-                        <button type="button" class="control-btn map-hud-btn" id="mapCompassToggleBtn" aria-expanded="false" aria-controls="mapCompassMiniCard">Πυξίδα</button>
-                        <button type="button" class="control-btn map-hud-btn" id="compassResetNorthBtn" title="Επαναφορά χάρτη στον Βορρά (0°)" aria-label="Επαναφορά χάρτη στον Βορρά">Β ↑ 0°</button>
-                    </div>
-                    <div class="map-compass-mini" id="mapCompassMiniCard" hidden>
-                        <svg viewBox="0 0 100 100" width="76" height="76" aria-hidden="true">
-                            <circle cx="50" cy="50" r="44" fill="#17130f" stroke="#d4b36c" stroke-width="2"/>
-                            <g id="hudCompassRing">
-                                <text x="50" y="15" text-anchor="middle" fill="#e56b6f" font-size="11" font-weight="700">Β</text>
-                                <text x="86" y="54" text-anchor="middle" fill="#c6b79c" font-size="9">Α</text>
-                                <text x="50" y="91" text-anchor="middle" fill="#c6b79c" font-size="9">Ν</text>
-                                <text x="14" y="54" text-anchor="middle" fill="#c6b79c" font-size="9">Δ</text>
-                                <polygon points="50,20 54,48 50,43 46,48" fill="#b93842"/>
-                                <polygon points="50,80 54,52 50,57 46,52" fill="#8b7d65"/>
-                            </g>
-                            <g id="hudCompassDestArrow">
-                                <polygon points="50,22 55,46 50,41 45,46" fill="#d4b36c"/>
-                            </g>
-                            <circle cx="50" cy="50" r="3.5" fill="#f2e8d4"/>
-                        </svg>
-                        <div class="map-compass-mini-meta">
-                            <strong id="hudCompassHeading">0° Βόρεια</strong>
-                            <span id="hudCompassDest">Επιλέξτε προορισμό</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="content-grid" style="margin-top:1.5rem">
-            <div class="planner-card" id="compassPanelCard">
-                <h2 class="section-title" style="font-size:1.25rem">Ψηφιακή Πυξίδα, GPS &amp; Προσανατολισμός Χάρτη</h2>
-                <div class="bm-form-row" style="margin-top:0.5rem">
-                    <label for="compassTargetSel" class="sr-only">Προορισμός πυξίδας</label>
-                    <select id="compassTargetSel" class="cal-select"></select>
-                    <button type="button" class="control-btn" id="compassSensorBtn">Ενεργοποίηση Αισθητήρων</button>
-                </div>
-                <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.45rem">
-                    <button type="button" class="control-btn mini-save-btn" id="compassPickMapBtn" aria-pressed="false">Επιλογή σημείου στον χάρτη</button>
-                    <button type="button" class="control-btn mini-save-btn" id="compassRotateMapBtn" aria-pressed="false">Περιστροφή χάρτη: Ανενεργή</button>
-                    <button type="button" class="control-btn mini-save-btn" id="compassResetNorthMainBtn">Επαναφορά στον Βορρά</button>
-                </div>
-                <div class="compass-panel-layout">
-                    <div class="compass-rose" aria-hidden="true">
-                        <svg id="compassRoseSvg" viewBox="0 0 120 120" width="136" height="136">
-                            <circle cx="60" cy="60" r="54" fill="#17130f" stroke="#d4b36c" stroke-width="2"/>
-                            <circle cx="60" cy="60" r="42" fill="none" stroke="rgba(212,179,108,0.22)" stroke-width="1"/>
-                            <polygon points="60,3 64,11 56,11" fill="#e0ca92"/>
-                            <g id="compassDialRing">
-                                <text x="60" y="21" text-anchor="middle" fill="#e56b6f" font-size="11" font-weight="700">Β</text>
-                                <text x="87" y="32" text-anchor="middle" fill="#c6b79c" font-size="7.5">ΒΑ</text>
-                                <text x="102" y="63" text-anchor="middle" fill="#e0ca92" font-size="10">Α</text>
-                                <text x="87" y="92" text-anchor="middle" fill="#c6b79c" font-size="7.5">ΝΑ</text>
-                                <text x="60" y="105" text-anchor="middle" fill="#e0ca92" font-size="10">Ν</text>
-                                <text x="33" y="92" text-anchor="middle" fill="#c6b79c" font-size="7.5">ΝΔ</text>
-                                <text x="18" y="63" text-anchor="middle" fill="#e0ca92" font-size="10">Δ</text>
-                                <text x="33" y="32" text-anchor="middle" fill="#c6b79c" font-size="7.5">ΒΔ</text>
-                                <polygon points="60,26 64,58 60,52 56,58" fill="#b93842"/>
-                                <polygon points="60,94 64,62 60,68 56,62" fill="#8b7d65"/>
-                            </g>
-                            <g id="compassMoveArrow" hidden>
-                                <line x1="60" y1="60" x2="60" y2="27" stroke="#60a5fa" stroke-width="2" stroke-dasharray="3,2"/>
-                                <polygon points="60,22 63.5,30 56.5,30" fill="#60a5fa"/>
-                            </g>
-                            <g id="compassNeedle">
-                                <polygon points="60,24 65,60 60,53 55,60" fill="#d4b36c"/>
-                            </g>
-                            <circle cx="60" cy="60" r="4.5" fill="#f2e8d4" stroke="#17130f" stroke-width="1"/>
-                        </svg>
-                    </div>
-                    <div class="compass-readout-col">
-                        <div class="compass-degree-badge" id="compassDegreeBadge" aria-live="polite">0° Βόρεια</div>
-                        <p class="live-note" id="compassOutput" role="status"></p>
-                        <div class="compass-meta-grid">
-                            <div class="compass-meta-item"><span class="compass-meta-k">Αναφορά Βορρά</span><strong id="compassNorthType">Χειροκίνητη / Προεπιλογή</strong></div>
-                            <div class="compass-meta-item"><span class="compass-meta-k">Ακρίβεια &amp; Βαθμονόμηση</span><strong id="compassAccuracyNote">Αναμονή αισθητήρα</strong></div>
-                            <div class="compass-meta-item"><span class="compass-meta-k">Κατεύθυνση Κίνησης (GPS)</span><strong id="compassMovementNote">Αναμονή κίνησης GPS</strong></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="compass-slider-row">
-                    <label for="compassManualRange" class="muted-sub">Χειροκίνητη προσομοίωση προσανατολισμού (Υπολογιστής · 0°–359°):</label>
-                    <input type="range" id="compassManualRange" min="0" max="359" value="0" aria-label="Χειροκίνητος προσανατολισμός σε μοίρες">
-                </div>
-            </div>
-
-            <div class="planner-card">
-                <h2 class="section-title" style="font-size:1.25rem">Επιτόπια Πεζοπορία &amp; Διαδρομές</h2>
-                <p class="live-note">Ανοίξτε αρχείο διαδρομής πεζοπορίας (π.χ. από τους Φίλους του Αγίου Όρους) τοπικά στη συσκευή σας.</p>
-                <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.5rem">
-                    <button type="button" class="control-btn" id="walkStartBtn">Έναρξη Περιήγησης GPS</button>
-                    <button type="button" class="control-btn" id="walkStopBtn" disabled>Διακοπή Περιήγησης</button>
-                    <input type="file" id="gpxFileIn" accept=".gpx,application/gpx+xml" aria-label="Επιλογή αρχείου GPX">
-                </div>
-                <p class="live-note" id="gpxStats" role="status" style="margin-top:0.45rem"></p>
-                <svg id="gpxElevationSvg" viewBox="0 0 300 80" width="100%" height="80" hidden style="background:#17130f;border:1px solid #4c3c27;border-radius:4px;margin-top:0.45rem"></svg>
-                <p class="muted-sub" style="margin-top:0.5rem">Επιβεβαιωμένα μονοπάτια: <a href="https://www.athosfriends.org/following_the_footpaths/" target="_blank" rel="noopener noreferrer">FoMA ↗</a> · <a href="https://filathonites.org/path-information/" target="_blank" rel="noopener noreferrer">Filathonites ↗</a></p>
-            </div>
-        </div>
-
-        <div class="planner-card" id="opportunityFinder" style="margin-top:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Ανιχνευτής Προσκυνηματικών Ευκαιριών</h2>
-            <p class="live-note">Τι μπορώ να επισκεφθώ σήμερα, κοντά μου; Συνδυασμός τοποθεσίας, εορτολογίου και διαθέσιμου χρόνου (ευθείες αποστάσεις, ενδεικτικά).</p>
-            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.55rem" id="oppToolbar"></div>
-            <p class="live-note" id="oppStatus" role="status" style="margin-top:0.45rem"></p>
-            <div class="hub-grid" id="oppResults" style="margin-top:0.75rem"></div>
-        </div>
-
-        <div class="planner-card" style="margin-top:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">«Ορθόδοξοι Ναοί Κοντά μου»</h2>
-            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.55rem">
-                <label for="churchRadius" class="muted-sub">Ακτίνα:</label>
-                <select id="churchRadius" class="cal-select">
-                    <option value="5000">5 χλμ</option>
-                    <option value="10000" selected>10 χλμ</option>
-                    <option value="20000">20 χλμ</option>
-                </select>
-                <button type="button" class="btn-ecclesiastical" id="churchSearchBtn">Αναζήτηση Ορθοδόξων Ναών</button>
-            </div>
-            <p class="live-note" id="churchStatus" role="status" style="margin-top:0.45rem"></p>
-            <div class="hub-grid" id="churchResults" style="margin-top:0.75rem"></div>
-            <p class="muted-sub" style="margin-top:0.75rem">Επίσημοι &amp; διεθνείς κατάλογοι: <a href="https://www.assemblyofbishops.org/directories/parishes" target="_blank" rel="noopener noreferrer">Assembly of Orthodox Bishops (USA) ↗</a> · <a href="https://orthodox-world.org/en" target="_blank" rel="noopener noreferrer">Orthodox World ↗</a> · <a href="https://orthodoxdirectory.com/" target="_blank" rel="noopener noreferrer">Orthodox Directory ↗</a></p>
-        </div>
-
-        <div class="planner-card" style="margin-top:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Κοντινές Ιερές Μονές, Σκήτες &amp; Προσωπικός Χάρτης</h2>
-            <p class="live-note">Οι αποστάσεις υπολογίζονται σε ευθεία γραμμή — πατήστε «Θέλω» ή «Επισκέφθηκα» για να χρωματίσετε τον προσωπικό σας χάρτη.</p>
-            <div class="hub-grid" id="locNearbyGrid" style="margin-top:0.75rem"></div>
-        </div>
-
-        <div class="planner-card" id="geoGuide" style="margin-top:1.5rem">
-            <h2 class="section-title" style="font-size:1.3rem">Γεωγραφικός Ξεναγός — Τι Βρίσκεται Γύρω μου</h2>
-            <p class="live-note">Αυτόματη ξενάγηση βάσει θέσης: ιστορία, Άγιοι, εορτές και φως ημέρας. Οι αποστάσεις και χρόνοι είναι ενδεικτικοί (ευθεία γραμμή).</p>
-            <div class="cal-toolbar" style="justify-content:flex-start;margin-top:0.55rem">
-                <button type="button" class="btn-ecclesiastical" id="geoGuideBtn">Ανακαλύψτε Γύρω μου</button>
-                <button type="button" class="control-btn" id="geoGuideTtsBtn" hidden>Ανάγνωση Ξενάγησης 🔊</button>
-                <button type="button" class="control-btn" id="geoGuideNextBtn" hidden>Επόμενο Σημείο →</button>
-            </div>
-            <div class="hub-grid" id="geoGuideContent" style="margin-top:0.75rem"></div>
+            <div id="athosLeafletMap" class="leaflet-map-box" role="region" aria-label="Διαδραστικός χάρτης Αγίου Όρους" style="margin-top:0.75rem"></div>
         </div>
 
         <div class="planner-card" style="margin-top:1.5rem">
@@ -3602,12 +3438,8 @@ def build():
             <button type="button" class="control-btn" id="wikiGeoBtn" style="margin-top:0.5rem">Αναζήτηση Στοιχείων Περιοχής (10 χλμ)</button>
             <div class="hub-grid" id="wikiGeoResults" style="margin-top:0.75rem"></div>
         </div>
-
-        <div class="planner-card qr-box" style="margin-top:1.5rem" data-qr-host data-qr-url="https://fyleas.github.io/topothesia/" data-qr-slug="topothesia">
-            <h2 class="section-title" style="font-size:1.25rem">Εκτυπώσιμος Κωδικός QR Σελίδας</h2>
-        </div>
     </div></section>'''
-    write_page(top_route, 'Τοποθεσία, Χάρτης & Ορθόδοξοι Ναοί', 'Προαιρετική τοποθεσία GPS, διαδραστικός χάρτης Άθωνα, αναζήτηση Ορθοδόξων Ναών κοντά σας, ψηφιακή πυξίδα και διαδρομές πεζοπορίας.', top_body, group=top_route, extra_scripts=live_scripts(top_route))
+    write_page(top_route, 'Διαδραστικός Χάρτης & Στοιχεία Περιοχής', 'Διαδραστικός χάρτης Αγίου Όρους και πληροφορίες και ιστορικά στοιχεία περιοχής.', top_body, group=top_route, extra_scripts=live_scripts(top_route))
 
     # 11H. ΠΟΥ ΕΧΕΙ ΑΚΟΛΟΥΘΙΑ ΣΗΜΕΡΑ, ΕΝΟΡΙΑΚΑ ΠΡΟΓΡΑΜΜΑΤΑ & ΖΩΝΤΑΝΕΣ ΜΕΤΑΔΟΣΕΙΣ (akolouthies/index.html)
     par_route = 'akolouthies/index.html'
