@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T15:23:39Z",
+  "generatedAt": "2026-12-17T10:57:50Z",
   "note": "Αυτόματη συγκέντρωση τίτλων και συνδέσμων από επίσημες ροές RSS (χωρίς αναδημοσίευση πλήρων άρθρων).",
   "sources": [
     {
@@ -47,16 +47,232 @@
   ],
   "items": [
     {
-      "id": "orthodoxia:i-eksodios-akolouthia-tis-makroviote",
-      "title": "Η Εξόδιος Ακολουθία της μακροβιότερης μοναχής της Μεσσηνίας",
-      "url": "https://www.orthodoxianewsagency.gr/ieres-mones/i-eksodios-akolouthia-tis-makrovioteris-monaxis-tis-messinias/",
+      "id": "orthodoxia:doksologia-gia-tous-prostates-tou-py",
+      "title": "Δοξολογία για τους Προστάτες του Πυροσβεστικού Σώματος στην Αλεξανδρούπολη",
+      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%b1%ce%bb%ce%b5%ce%be%ce%b1%ce%bd%ce%b4%cf%81%ce%bf%cf%85%cf%80%cf%8c%ce%bb%ce%b5%cf%89%cf%82/doksologia-gia-tous-prostates-tou-pyrosvestikou-somatos-stin-aleksandroupoli/",
       "sourceId": "orthodoxia",
       "sourceName": "Πρακτορείο Ορθοδοξία",
       "needsReview": false,
-      "publishedAt": "2026-12-16T15:12:29Z",
+      "publishedAt": "2026-12-17T10:33:26Z",
       "topic": "Επικαιρότητα",
       "monasteryId": "",
-      "excerpt": "Σε κλίμα συγκίνησης τελέσθηκε το πρωί της Τετάρτης 16 Δεκεμβρίου 2026, στην Ιερά Μονή Προφήτου Ιωήλ Καλαμάτας, η Εξόδιος Ακολουθία της μακαριστής μοναχής Μαρίας (κατά κόσμον…"
+      "excerpt": "Την Πέμπτη 17 Δεκεμβρίου 2026, η Εκκλησία μας τιμά τη μνήμη του Προφήτου Δανιήλ και των Αγίων Τριών Παίδων εν Καμίνω, Ανανίου, Αζαρίου και Μισαήλ, προστατών του Πυροσβεστικού…"
+    },
+    {
+      "id": "orthodoxia:o-theos-egine-anthropos-ki-emeis-arn",
+      "title": "Ο Θεός έγινε άνθρωπος κι εμείς αρνούμαστε την ανθρωπινότητα μας",
+      "url": "https://www.orthodoxianewsagency.gr/gnomes/o-theos-egine-anthropos-ki-emeis-arnoumaste-tin-anthropinotita-mas/",
+      "sourceId": "orthodoxia",
+      "sourceName": "Πρακτορείο Ορθοδοξία",
+      "needsReview": false,
+      "publishedAt": "2026-12-17T10:17:17Z",
+      "topic": "Επικαιρότητα",
+      "monasteryId": "",
+      "excerpt": "Πολλές φορές, στα χρόνια που είμαι ιερέας, συνάντησα ανθρώπους που προσπαθούσαν να πλησιάσουν τον Θεό χάνοντας την ανθρωπιά τους. Νήστευαν, προσεύχονταν, μιλούσαν για αγιότητα, μα…"
+    },
+    {
+      "id": "orthodoxia:lampros-eortasmos-gia-tous-prostates",
+      "title": "Λαμπρός εορτασμός για τους προστάτες της Πυροσβεστικής στο Ναύπλιο",
+      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%b1%cf%81%ce%b3%ce%bf%ce%bb%ce%af%ce%b4%ce%bf%cf%82/lampros-eortasmos-gia-tous-prostates-tis-pyrosvestikis-sto-nayplio/",
+      "sourceId": "orthodoxia",
+      "sourceName": "Πρακτορείο Ορθοδοξία",
+      "needsReview": false,
+      "publishedAt": "2026-12-17T10:01:10Z",
+      "topic": "Εκδηλώσεις",
+      "monasteryId": "",
+      "excerpt": "Με την πρέπουσα εκκλησιαστική τάξη και λαμπρότητα τιμήθηκε στο Ναύπλιο η μνήμη των Αγίων Τριών εν Καμίνω Παίδων, προστατών του Πυροσβεστικού Σώματος, την Πέμπτη 17 Δεκεμβρίου…"
+    },
+    {
+      "id": "orthodoxia:i-theologia-ton-ieron-eikonon-kai-i-",
+      "title": "Η θεολογία των ιερών Εικόνων και η καλλιτεχνική και ιστορική τους αξία",
+      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%ba%ce%b1%cf%83%cf%84%ce%bf%cf%81%ce%af%ce%b1%cf%82/i-theologia-ton-ieron-eikonon-kai-i-kallitexniki-kai-istoriki-tous-aksia/",
+      "sourceId": "orthodoxia",
+      "sourceName": "Πρακτορείο Ορθοδοξία",
+      "needsReview": false,
+      "publishedAt": "2026-12-17T09:45:31Z",
+      "topic": "Επικαιρότητα",
+      "monasteryId": "",
+      "excerpt": "Τοῦ Μητροπολίτου Καστορίας Καλλινίκου Οἱ ἱερές Εἰκόνες τῆς Ὀρθόδοξης Ἐκκλησίας εἶναι ἱερά ἀντικείμενα πού δημιουργοῦνται ἀποκλειστικά γιά νά χρησιμοποιηθοῦν στήν θεία Λατρεία καί…"
+    },
+    {
+      "id": "orthodoxia:katathesi-themeliou-lithou-apo-ton-p",
+      "title": "Κατάθεση θεμέλιου λίθου από τον Πατριάρχη Αλεξανδρείας στην Γουινέα",
+      "url": "https://www.orthodoxianewsagency.gr/patriarxeia/patriarxio_aleksandrias/katathesi-themeliou-lithou-apo-ton-patriarxi-aleksandreias-stin-gouinea/",
+      "sourceId": "orthodoxia",
+      "sourceName": "Πρακτορείο Ορθοδοξία",
+      "needsReview": false,
+      "publishedAt": "2026-12-17T09:29:41Z",
+      "topic": "Επικαιρότητα",
+      "monasteryId": "",
+      "excerpt": "Το πρωί της Τετάρτης 16 Δεκεμβρίου 2026 η Α.Θ.Μ. ο Πάπας και Πατριάρχης Αλεξανδρείας και πάσης Αφρικής κ.κ. Θεόδωρος Β’ κατάθεσε τον θεμέλιο λίγο για την ανέγερση του Ιερού Ναού…"
+    },
+    {
+      "id": "orthodoxia:voulgarias-daniil-apanthropi-praksi-",
+      "title": "Βουλγαρίας Δανιήλ: “Απάνθρωπη πράξη η άμβλωση”",
+      "url": "https://www.orthodoxianewsagency.gr/patriarxeia/patriarxio_boulgarias/voulgarias-daniil-apanthropi-praksi-i-amvlosi/",
+      "sourceId": "orthodoxia",
+      "sourceName": "Πρακτορείο Ορθοδοξία",
+      "needsReview": false,
+      "publishedAt": "2026-12-17T09:19:57Z",
+      "topic": "Επικαιρότητα",
+      "monasteryId": "",
+      "excerpt": "Στη σημασία και την προστασία της ανθρώπινης ζωής η οποία ξεκινά από τη σύλληψη του ανθρώπου αναφέρθηκε ο Πατριάρχης Βουλγαρίας κ.κ. Δανιήλ από το Πανεπιστημιακό Ειδικό Νοσοκομείο…"
+    },
+    {
+      "id": "orthodoxia:to-pyrosvestiko-soma-tima-tous-prost",
+      "title": "Το Πυροσβεστικό Σώμα τιμά τους Προστάτες του, Αγίους Τρεις Παίδες εν Καμίνω",
+      "url": "https://www.orthodoxianewsagency.gr/epikairotita/to-pyrosvestiko-soma-tima-tous-prostates-tou-agious-treis-paides-en-kamino/",
+      "sourceId": "orthodoxia",
+      "sourceName": "Πρακτορείο Ορθοδοξία",
+      "needsReview": false,
+      "publishedAt": "2026-12-17T09:03:10Z",
+      "topic": "Επικαιρότητα",
+      "monasteryId": "",
+      "excerpt": "Ως ημέρα ιδιαίτερης τιμής και υπερηφάνειας για όλους που υπηρετούν στο Πυροσβεστικό Σώμα χαρακτηρίζει τη σημερινή ημέρα μνήμης των Προστατών του Σώματος Αγίους Τρεις Παίδες εν…"
+    },
+    {
+      "id": "orthodoxia:ekpaideytiki-episkepsi-ierospoudasto",
+      "title": "Εκπαιδευτική επίσκεψη Ιεροσπουδαστών της Σ.Μ.Υ.Κ. της Ριζαρείου στο Λαϊκό Πανεπιστήμιο",
+      "url": "https://www.orthodoxianewsagency.gr/aytokefales_ekklisies/ekklisia_ellados/ekpaideytiki-episkepsi-ierospoudaston-tis-s-m-y-k-tis-rizareiou-sto-laiko-panepistimio/",
+      "sourceId": "orthodoxia",
+      "sourceName": "Πρακτορείο Ορθοδοξία",
+      "needsReview": false,
+      "publishedAt": "2026-12-17T08:47:19Z",
+      "topic": "Επικαιρότητα",
+      "monasteryId": "",
+      "excerpt": "Μια ιδιαίτερα εποικοδομητική εκπαιδευτική και πνευματική επίσκεψη πραγματοποίησαν οι Ιεροσπουδαστές της Σχολής Μαθητείας Υποψηφίων Κληρικών (Σ.Μ.Υ.Κ.) της Ριζαρείου Εκκλησιαστικής…"
+    },
+    {
+      "id": "orthodoxia:kalanta-ton-xristougennon-stous-vref",
+      "title": "Κάλαντα των Χριστουγέννων στους Βρεφονηπιακούς Σταθμούς από την Αστυνομική Διεύθυνση Ροδόπης",
+      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%bc%ce%b1%cf%81%cf%89%ce%bd%ce%b5%ce%af%ce%b1%cf%82-%ce%ba%ce%b1%ce%b9-%ce%ba%ce%bf%ce%bc%ce%bf%cf%84%ce%b7%ce%bd%ce%ae%cf%82/kalanta-ton-xristougennon-stous-vrefonipiakous-stathmous-apo-tin-astynomiki-dieythynsi-rodopis/",
+      "sourceId": "orthodoxia",
+      "sourceName": "Πρακτορείο Ορθοδοξία",
+      "needsReview": false,
+      "publishedAt": "2026-12-17T08:30:49Z",
+      "topic": "Επικαιρότητα",
+      "monasteryId": "",
+      "excerpt": "Εχθές Τετάρτη 16 Δεκεμβρίου 2026, η χορωδία της Αστυνομικής Διευθύνσεως Ν. Ροδόπης επισκέφθηκαν και ψάλανε τα κάλαντα των Χριστουγέννων στους βρεφονηπιακούς σταθμούς της Ιεράς…"
+    },
+    {
+      "id": "orthodoxia:protopresvyteros-p-antonios-xristou-",
+      "title": "Πρωτοπρεσβύτερος π. Αντώνιος Χρήστου: Η δύναμη της συγχώρεσης και η γέννηση του Χριστού στην καρδιά μας",
+      "url": "https://www.orthodoxianewsagency.gr/enories/protopresvyteros-p-antonios-xristou-i-dynami-tis-sygxoresis-kai-i-gennisi-tou-xristou-stin-kardia-mas/",
+      "sourceId": "orthodoxia",
+      "sourceName": "Πρακτορείο Ορθοδοξία",
+      "needsReview": false,
+      "publishedAt": "2026-12-17T08:15:02Z",
+      "topic": "Επικαιρότητα",
+      "monasteryId": "",
+      "excerpt": "Όταν αγαπώ δεν υπάρχει κάποιο εμπόδιο ανάμεσά μας. Ακόμα και αν γίνομαι αγκαλιά και εκείνη την ώρα δέχομαι μαχαιριά από αυτούς που αγκαλιάζω. Γιατί έτσι έκανε ο Χριστός μας, έτσι…"
+    },
+    {
+      "id": "pemptousia:to-vlemma-tou-allou-apo-ton-chainteg",
+      "title": "Το Βλέμμα του Άλλου: από τον Χάιντεγκερ στον άγιο Δημήτριο Στανιλοάε",
+      "url": "https://www.pemptousia.gr/2026/12/to-vlemma-tou-allou-apo-ton-chaintegker-ston-agio-dimitrio-staniloae/",
+      "sourceId": "pemptousia",
+      "sourceName": "Πεμπτουσία",
+      "needsReview": false,
+      "publishedAt": "2026-12-17T04:43:25Z",
+      "topic": "Πνευματικά",
+      "monasteryId": "",
+      "excerpt": "Δεν υπάρχει ωραιότερο πράγμα από το Βλέμμα του Άλλου. Πόσο τυχεροί ήταν αυτοί που κοίταξαν τον ίδιο τον Χριστό. Πόσο πιο τυχεροί αυτοί που τους κοίταξε ο Χριστός. Το βλέμμα του…"
+    },
+    {
+      "id": "pemptousia:evgnomon-mnimi-ston-protopresvytero-",
+      "title": "Εὐγνώμων Μνήμη στόν Πρωτοπρεσβύτερο π. Ἰωάννη Μαρκάκη: Ὁ Ἄνθρωπος πού Ἔδωσε τήν Ζωή του στόν Ἀδελφό καί Ἔκανε τήν Ἐλεημοσύνη Λειτουργία.",
+      "url": "https://www.pemptousia.gr/2026/12/evgnomon-mnimi-ston-protopresvytero-p-ioanni-markaki-o-anthropos-pou-edose-tin-zoi-tou-ston-adelfo-kai-ekane-tin-eleimosyni-leitourgia/",
+      "sourceId": "pemptousia",
+      "sourceName": "Πεμπτουσία",
+      "needsReview": false,
+      "publishedAt": "2026-12-17T04:39:02Z",
+      "topic": "Πνευματικά",
+      "monasteryId": "",
+      "excerpt": "«Μακάριοι οἱ ἐλεήμονες, ὅτι αὐτοί ἐλεηθήσονται» (Ματθ. 5, 7). Ὅταν ἀνατρέχω μέ συγκίνηση στά χρόνια τῆς νεότητός μου, στήν ἀγαπημένη μου γενέτειρα, τήν εὐλογημένη Καβάλα, ἐκεῖ…"
+    },
+    {
+      "id": "diakonima:peri-tou-viou-tou-agiou-dionisiou-ep",
+      "title": "Περί του βίου του Αγίου Διονυσίου Επισκόπου Αιγίνης· «Αγιάζει ο δούλος του Θεού την ώρα που αμαρτάνει»!",
+      "url": "https://www.diakonima.gr/2026/12/17/peri-tou-viou-tou-agiou-dionisiou-episkopou-eginis%ce%87-agiazi-o-doulos-tou-theou-tin-ora-pou-amartani/",
+      "sourceId": "diakonima",
+      "sourceName": "Διακόνημα",
+      "needsReview": false,
+      "publishedAt": "2026-12-17T00:01:00Z",
+      "topic": "Αγιορείτικα",
+      "monasteryId": "moni-05",
+      "excerpt": "Ένας νέος από αρχοντική οικογένεια αφήνει τα εγκόσμια και πηγαίνει στο μοναστήρι. Αυτό βέβαια δεν είναι συνηθισμένο και φυσικό, όχι..."
+    },
+    {
+      "id": "diakonima:agios-dionisios-o-neos-o-zakinthinos",
+      "title": "Άγιος Διονύσιος ο Νέος, ο Ζακυνθινός Αρχιεπίσκοπος Αιγίνης",
+      "url": "https://www.diakonima.gr/2026/12/17/agios-dionisios-o-neos-o-zakinthinos-ar/",
+      "sourceId": "diakonima",
+      "sourceName": "Διακόνημα",
+      "needsReview": false,
+      "publishedAt": "2026-12-17T00:01:00Z",
+      "topic": "Αγιορείτικα",
+      "monasteryId": "",
+      "excerpt": "Εορτάζει στις 17 Δεκεμβρίου εκάστου έτους. Λιπών τα της γης, νυν κατοικεί εν πόλῳ, κλέος Ζακύνθου Διονύσιος νέος. Έχει..."
+    },
+    {
+      "id": "diakonima:o-afthoros-agios-dionisios-o-agios-t",
+      "title": "Ο άφθορος Άγιος Διονύσιος, ο άγιος της συγγνώμης",
+      "url": "https://www.diakonima.gr/2026/12/17/o-afthoros-agios-dionisios-o-agios-tis-2/",
+      "sourceId": "diakonima",
+      "sourceName": "Διακόνημα",
+      "needsReview": false,
+      "publishedAt": "2026-12-17T00:01:00Z",
+      "topic": "Αγιορείτικα",
+      "monasteryId": "",
+      "excerpt": "Τα βήματα συνεχίστηκαν βίαια. Ενώ ταυτόχρονα, κάποιος ξεφώνιζε απεγνωσμένα: -Άνοιξε καλόγερε, βοήθεια! Παρατώντας το μάνταλο και ξανακατεβαίνοντας κατατρομαγμένος τα πέτρινα..."
+    },
+    {
+      "id": "diakonima:%cf%84%cf%81%ce%b5%ce%b9%cf%82-%cf%8",
+      "title": "Τρεις Παίδες εν Καμίνω: Οι προστάτες του Πυροσβεστικού Σώματος",
+      "url": "https://www.diakonima.gr/2026/12/17/%cf%84%cf%81%ce%b5%ce%b9%cf%82-%cf%80%ce%b1%ce%af%ce%b4%ce%b5%cf%82-%ce%b5%ce%bd-%ce%ba%ce%b1%ce%bc%ce%af%ce%bd%cf%89-%ce%bf%ce%b9-%cf%80%cf%81%ce%bf%cf%83%cf%84%ce%ac%cf%84%ce%b5%cf%82-%cf%84%ce%bf/",
+      "sourceId": "diakonima",
+      "sourceName": "Διακόνημα",
+      "needsReview": false,
+      "publishedAt": "2026-12-17T00:01:00Z",
+      "topic": "Αγιορείτικα",
+      "monasteryId": "",
+      "excerpt": "« Προστάται θερμοί, πυροσβεστών υπάρχοντες, ω Παίδες Θεού και θείοι αντιλήπτορες, πυροσβεστών επαρήγεις αεί τω σώματι, και δύναμιν και θάρρος..."
+    },
+    {
+      "id": "diakonima:i-osii-ktitores-athanasios-nikolaos",
+      "title": "Οι Όσιοι Κτίτορες Αθανάσιος, Νικόλαος και Αντώνιος",
+      "url": "https://www.diakonima.gr/2026/12/17/i-osii-ktitores-athanasios-nikolaos/",
+      "sourceId": "diakonima",
+      "sourceName": "Διακόνημα",
+      "needsReview": false,
+      "publishedAt": "2026-12-17T00:01:00Z",
+      "topic": "Πνευματικά",
+      "monasteryId": "",
+      "excerpt": "Κατά ιερά παράδοση κτίτορες της ιεράς μονής Βατοπαιδίου θεωρούνται οι από την Αδριανούπολη ευγενείς άρχοντες Αθανάσιος, Νικόλαος και Αντώνιος. Αυτοί..."
+    },
+    {
+      "id": "pemptousia:agios-dionysios-archiepiskopos-aigin",
+      "title": "ΑΓΙΟΣ ΔΙΟΝΥΣΙΟΣ ΑΡΧΙΕΠΙΣΚΟΠΟΣ ΑΙΓΙΝΗΣ (1547-1622) Ο θαυματουργός πολιούχος και προστάτης άγιος της Ζακύνθου και της Αιγίνης",
+      "url": "https://www.pemptousia.gr/2026/12/agios-dionysios-archiepiskopos-aiginis-1547-1622-o-thavmatourgos-poliouchos-kai-prostatis-agios-tis-zakynthou-kai-tis-aiginis/",
+      "sourceId": "pemptousia",
+      "sourceName": "Πεμπτουσία",
+      "needsReview": false,
+      "publishedAt": "2026-12-16T22:32:20Z",
+      "topic": "Πνευματικά",
+      "monasteryId": "",
+      "excerpt": "Ανάμεσα στις φωτισμένες και αγιασμένες μορφές, οι οποίες στο­λίζουν την Ορθόδοξη Εκκλη­σία και αποτελούν τους πνευματι­κούς οδοδείκτες στην υλιστική κοινωνία του 21ου αιώνα,…"
+    },
+    {
+      "id": "pemptousia:oi-psaltikes-paradoseis-tis-roumania",
+      "title": "Oι ψαλτικές παραδόσεις της Ρουμανίας, του Λιβάνου, της Βουλγαρίας και της Αλβανίας",
+      "url": "https://www.pemptousia.gr/2026/12/oi-psaltikes-paradoseis-tis-roumanias-tou-livanou-tis-voulgarias-kai-tis-alvanias/",
+      "sourceId": "pemptousia",
+      "sourceName": "Πεμπτουσία",
+      "needsReview": false,
+      "publishedAt": "2026-12-16T15:28:52Z",
+      "topic": "Πνευματικά",
+      "monasteryId": "",
+      "excerpt": "Με ιδιαίτερο ενδιαφέρον και τη συμμετοχή εκκλησιαστικών μουσικών και εκπροσώπων διαφορετικών ορθόδοξων παραδόσεων πραγματοποιήιηκαν, στις εγκαταστάσεις της Ορθοδόξου Ακαδημίας…"
     },
     {
       "id": "pemptousia:%e2%80%a0-mitropolitis-diokleias-kal",
@@ -71,30 +287,6 @@
       "excerpt": "(Επιμέλεια Στέλιος Κούκος) Μου ήρθε στο μυαλό το έργο του Τολστόι, οι «Τρεις Ερημίτες. Το γνωρίζετε; Υπήρχε κάποτε ένας επίσκοπος ο οποίος ταξίδευε από το Archangelsk προς τα…"
     },
     {
-      "id": "orthodoxia:ieratiki-synaksi-mitropoleos-naypakt",
-      "title": "Ιερατική Σύναξη Μητροπόλεως Ναυπάκτου για τον μήνα Δεκέμβριο",
-      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%bd%ce%b1%cf%85%cf%80%ce%ac%ce%ba%cf%84%ce%bf%cf%85-%ce%ba%ce%b1%ce%b9-%ce%b1%ce%b3%ce%af%ce%bf%cf%85-%ce%b2%ce%bb%ce%b1%cf%83%ce%af%ce%bf%cf%85/ieratiki-synaksi-mitropoleos-naypaktou-gia-ton-mina-dekemvrio/",
-      "sourceId": "orthodoxia",
-      "sourceName": "Πρακτορείο Ορθοδοξία",
-      "needsReview": false,
-      "publishedAt": "2026-12-16T14:56:09Z",
-      "topic": "Επικαιρότητα",
-      "monasteryId": "",
-      "excerpt": "Την Τετάρτη, 16 Δεκεμβρίου 2026, πραγματοποιήθηκε η μηνιαία Ιερατική Σύναξη των Κληρικών της Ιεράς Μητροπόλεως Ναυπάκτου και Αγίου Βλασίου, στο Πνευματικό Κέντρο της Ιεράς…"
-    },
-    {
-      "id": "orthodoxia:oi-agioi-topoi-den-einai-ksenoi-eina",
-      "title": "“Οι Άγιοι Τόποι δεν είναι ξένοι, είναι δικοί μας” – Το συγκινητικό μήνυμα για τα Χριστούγεννα",
-      "url": "https://www.orthodoxianewsagency.gr/epikairotita-stin-pemptousia/oi-agioi-topoi-den-einai-ksenoi-einai-dikoi-mas-to-sygkinitiko-minyma-gia-ta-xristougenna/",
-      "sourceId": "orthodoxia",
-      "sourceName": "Πρακτορείο Ορθοδοξία",
-      "needsReview": false,
-      "publishedAt": "2026-12-16T14:40:17Z",
-      "topic": "Επικαιρότητα",
-      "monasteryId": "",
-      "excerpt": "Για την κατάσταση που κυριαρχεί αυτή την περίοδο στα Ιεροσόλυμα και στα Πανάγια Προσκυνήματα, τις προετοιμασίες για την μεγάλη Δεσποτική εορτή του Σωτήρος Χριστού στη Βασιλική της…"
-    },
-    {
       "id": "pemptousia:agios-nikolaos-kavasilas-adynato-na-",
       "title": "Άγιος Νικόλαος Καβάσιλας: Αδύνατο να ζήσουμε, αν δεν είμαστε ενωμένοι με την καρδιά του Χριστού!",
       "url": "https://www.pemptousia.gr/2026/12/agios-nikolaos-kavasilas-adynato-na-zisoume-an-den-eimaste-enomenoi-me-tin-kardia-tou-christou/",
@@ -107,30 +299,6 @@
       "excerpt": "(Επιμέλεια Στέλιος Κούκος) Οι εντολές του Σωτήρος, ως κοινό χρέος όλων των πιστών, είναι και κατορθωτές απ’ όσους θέλουν να τις τηρήσουν και απολύτως αναγκαίες. Χωρίς αυτές είναι…"
     },
     {
-      "id": "orthodoxia:dokimoi-astyfylakes-sti-mitropoli-di",
-      "title": "Δόκιμοι αστυφύλακες στη Μητρόπολη Διδυμοτείχου",
-      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/i-m-didymoteixou-kai-orestiados/dokimoi-astyfylakes-sti-mitropoli-didymoteixou/",
-      "sourceId": "orthodoxia",
-      "sourceName": "Πρακτορείο Ορθοδοξία",
-      "needsReview": false,
-      "publishedAt": "2026-12-16T14:24:28Z",
-      "topic": "Επικαιρότητα",
-      "monasteryId": "",
-      "excerpt": "Eν όψει των εορτών των Χριστουγέννων και του Αγίου Δωδεκαημέρου τον Σεβασμιώτατο Μητροπολίτη Διδυμοτείχου, Ορεστιάδος και Σουφλίου κ. Δαμασκηνό επισκέφθηκε όμιλος σπουδαστών της…"
-    },
-    {
-      "id": "orthodoxia:i-timia-deksia-tou-agiou-nektariou-s",
-      "title": "Η Τιμία Δεξιά του Αγίου Νεκταρίου στην πανήγυρη του Ιερού Ναού Αγίου Ελευθερίου της Επισκοπής Ναούσης",
-      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%b5%ce%b4%ce%ad%cf%83%cf%83%ce%b7%cf%82-%cf%80%ce%ad%ce%bb%ce%bb%ce%b7%cf%82-%ce%ba%ce%b1%ce%b9-%ce%b1%ce%bb%ce%bc%cf%89%cf%80%ce%af%ce%b1%cf%82/i-timia-deksia-tou-agiou-nektariou-stin-panigyri-tou-ierou-naou-agiou-eleytheriou-tis-episkopis-naousis/",
-      "sourceId": "orthodoxia",
-      "sourceName": "Πρακτορείο Ορθοδοξία",
-      "needsReview": false,
-      "publishedAt": "2026-12-16T14:08:28Z",
-      "topic": "Μονές",
-      "monasteryId": "",
-      "excerpt": "Με πάνδημη συμμετοχή και ιεροπρέπεια εορτάσθηκε η μνήμη του Αγίου Ιερομάρτυρος Ελευθερίου στον φερώνυμο Ιερό Ναό της Επισκοπής Ναούσης, ενώ κατά την διάρκεια του εορτασμού τέθηκε…"
-    },
-    {
       "id": "pemptousia:agios-dionysios-tis-zakynthou-pos-ly",
       "title": "Άγιος Διονύσιος της Ζακύνθου, Πώς λύθηκε η απορία του Ηγουμένου για την αγιότητά του",
       "url": "https://www.pemptousia.gr/2026/12/agios-dionysios-tis-zakynthou-pos-lythike-i-aporia-tou-igoumenou-gia-tin-agiotita-tou/",
@@ -141,30 +309,6 @@
       "topic": "Πνευματικά",
       "monasteryId": "",
       "excerpt": "(Επιμέλεια Στέλιος Κούκος) Κάποτε στη Μονή Στροφάδων και Αγίου Διονυσίου της Ζακύνθου ήταν Ηγούμενος ο Δανιήλ από τη Μαΐνη, άνθρωπος σεμνοπρεπής, που αργότερα έγινε Αρχιερέας στην…"
-    },
-    {
-      "id": "orthodoxia:ston-arxiepiskopo-ieronymo-40-metapt",
-      "title": "Στον Αρχιεπίσκοπο Ιερώνυμο 40 μεταπτυχιακοί σπουδαστές της Σχολής Εθνικής Ασφάλειας της ΕΛ.ΑΣ.",
-      "url": "https://www.orthodoxianewsagency.gr/aytokefales_ekklisies/ekklisia_ellados/ston-arxiepiskopo-ieronymo-40-metaptyxiakoi-spoudastes-tis-sxolis-ethnikis-asfaleias-tis-el-as/",
-      "sourceId": "orthodoxia",
-      "sourceName": "Πρακτορείο Ορθοδοξία",
-      "needsReview": false,
-      "publishedAt": "2026-12-16T13:52:10Z",
-      "topic": "Επικαιρότητα",
-      "monasteryId": "",
-      "excerpt": "Την ανάγκη οι νέοι άνθρωποι που εισέρχονται στα Σώματα Ασφαλείας να βρίσκουν καθοδήγηση, αγάπη και ουσιαστικό ενδιαφέρον από τους προϊσταμένους τους, ώστε να μπορούν να…"
-    },
-    {
-      "id": "orthodoxia:mia-thalassa-mousikis-gia-ti-galilai",
-      "title": "Μια «Θάλασσα Μουσικής» για τη «ΓΑΛΙΛΑΙΑ» στην Pemptousia TV",
-      "url": "https://www.orthodoxianewsagency.gr/pemptousia-tv/mia-thalassa-mousikis-gia-ti-galilaia-stin-pemptousia-tv/",
-      "sourceId": "orthodoxia",
-      "sourceName": "Πρακτορείο Ορθοδοξία",
-      "needsReview": false,
-      "publishedAt": "2026-12-16T13:36:21Z",
-      "topic": "Επικαιρότητα",
-      "monasteryId": "",
-      "excerpt": "Με μεγάλη επιτυχία πραγματοποιήθηκε το βράδυ της Παρασκευής 11 Δεκεμβρίου 2026, στο Μαρούσι η συναυλία «Θάλασσα Μουσικής» του συνθέτη George P. Lemos. Η ξεχωριστή μουσική βραδιά…"
     },
     {
       "id": "diakonima:tasteatlas-i-elliniki-kouzina-sti-de",
@@ -203,18 +347,6 @@
       "excerpt": "Ιδανικά, θα έπρεπε να νιώθετε κουρασμένοι μόνο όταν έρχεται η ώρα να πέσετε για ύπνο. Για πολλούς ανθρώπους, όμως, συμβαίνει..."
     },
     {
-      "id": "orthodoxia:aleksandroupoleos-anthimos-i-pisti-s",
-      "title": "Αλεξανδρουπόλεως Άνθιμος: Η πίστη στον Χριστό φέρνει πνευματική ελευθερία και βαθιά ειρήνη",
-      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%b5%ce%bb%ce%b5%cf%85%ce%b8%ce%b5%cf%81%ce%bf%cf%85%cf%80%cf%8c%ce%bb%ce%b5%cf%89%cf%82/aleksandroupoleos-anthimos-i-pisti-ston-xristo-fernei-pneymatiki-eleytheria-kai-vathia-eirini/",
-      "sourceId": "orthodoxia",
-      "sourceName": "Πρακτορείο Ορθοδοξία",
-      "needsReview": false,
-      "publishedAt": "2026-12-16T13:20:54Z",
-      "topic": "Επικαιρότητα",
-      "monasteryId": "",
-      "excerpt": "Με λαμπρότητα και θρησκευτική κατάνυξη εορτάστησε στην Μητρόπολή μας η μνήμη του Αγίου Ελευθερίου και της μητρός αυτού Ανθίας, με το επίκεντρο του εορτασμού να είναι στον…"
-    },
-    {
       "id": "diakonima:giortes-gia-olous-stochos-ine-i-list",
       "title": "«Γιορτές για όλους»: Στόχος είναι η λίστα να διευρυνθεί και οι μειώσεις τιμών να καλύψουν συνολικά 600 κωδικούς προϊόντων",
       "url": "https://www.diakonima.gr/2026/12/16/giortes-gia-olous-stochos-ine-i-lista-na-dievrinthi-ke-i-miosis-timon-na-kalipsoun-sinolika-600-kodikous-proionton/",
@@ -225,102 +357,6 @@
       "topic": "Αγιορείτικα",
       "monasteryId": "",
       "excerpt": "Από την Παρασκευή 18 Δεκεμβρίου 2026 μπαίνει σε εφαρμογή η πρωτοβουλία «Γιορτές για όλους», με 501 κωδικούς προϊόντων να συμμετέχουν..."
-    },
-    {
-      "id": "diakonima:tin-pempti-17-dekemvriou-kiklofori-t",
-      "title": "Την Πέμπτη, 17 Δεκεμβρίου, κυκλοφορεί το νέο φύλλο της Εφημερίδας «Κιβωτός της Ορθοδοξίας»",
-      "url": "https://www.diakonima.gr/2026/12/16/tin-pempti-17-dekemvriou-kiklofori-to-neo-fillo-tis-efimeridas-kivotos-tis-orthodoxias/",
-      "sourceId": "diakonima",
-      "sourceName": "Διακόνημα",
-      "needsReview": false,
-      "publishedAt": "2026-12-16T13:15:12Z",
-      "topic": "Αγιορείτικα",
-      "monasteryId": "",
-      "excerpt": "Την Πέμπτη, 17 Δεκεμβρίου, κυκλοφορεί το νέο φύλλο της Εφημερίδας «Κιβωτός της Ορθοδοξίας» Διαβάστε: -Ο Μητροπολίτης Γερμανίας Αυγουστίνος στην «Κ.τ.Ο.»..."
-    },
-    {
-      "id": "diakonima:filozoia-ke-ekklisia-otan-i-evesthis",
-      "title": "«Φιλοζωία και Εκκλησία: Όταν η ευαισθησία γίνεται αφορμή πολεμικής»",
-      "url": "https://www.diakonima.gr/2026/12/16/filozoia-ke-ekklisia-otan-i-evesthisia-ginete-aformi-polemikis/",
-      "sourceId": "diakonima",
-      "sourceName": "Διακόνημα",
-      "needsReview": false,
-      "publishedAt": "2026-12-16T13:13:32Z",
-      "topic": "Αγιορείτικα",
-      "monasteryId": "",
-      "excerpt": "Γράφει ο Ιερομόναχος Γεννάδιος Μανώλης, Θεολόγος· Αρχισυντάκτης Ενότητας Ορθοδοξία – Πεμπτουσία Αφορμή για τις σκέψεις που ακολουθούν στάθηκε ένα βίντεο..."
-    },
-    {
-      "id": "diakonima:minima-irinis-ke-katallagis-apo-tous",
-      "title": "Μήνυμα ειρήνης και καταλλαγής από τους Αγίους Τόπους για τα Χριστούγεννα στον ταραγμένο κόσμο",
-      "url": "https://www.diakonima.gr/2026/12/16/minima-irinis-ke-katallagis-apo-tous-agious-topous-gia-ta-christougenna-ston-taragmeno-kosmo/",
-      "sourceId": "diakonima",
-      "sourceName": "Διακόνημα",
-      "needsReview": false,
-      "publishedAt": "2026-12-16T13:08:50Z",
-      "topic": "Αγιορείτικα",
-      "monasteryId": "",
-      "excerpt": "Γραφείο ρεπορτάζ ope.gr Μήνυμα ειρήνης, συμφιλίωσης, καταλλαγής και τερματισμού των πολέμων που δοκιμάζουν την ανθρωπότητα στέλνουν με αφορμή τα εφετινά..."
-    },
-    {
-      "id": "diakonima:psifiako-archontariki-me-ton-geronta",
-      "title": "Ψηφιακό Αρχονταρίκι με τον Γέροντα Εφραίμ και Αγγλόφωνους πιστούς στις 19 Δεκεμβρίου",
-      "url": "https://www.diakonima.gr/2026/12/16/psifiako-archontariki-me-ton-geronta-efrem-ke-anglofonous-pistous-stis-19-dekemvriou/",
-      "sourceId": "diakonima",
-      "sourceName": "Διακόνημα",
-      "needsReview": false,
-      "publishedAt": "2026-12-16T13:06:43Z",
-      "topic": "Μονές",
-      "monasteryId": "",
-      "excerpt": "Η Πεμπτουσία σας προσκαλεί σε ένα Ψηφιακό Αρχονταρίκι το οποίο θα πραγματοποιηθεί το Σάββατο19 Δεκεμβρίου 2026 στις 19:30 Ελληνική Ώρα...."
-    },
-    {
-      "id": "orthodoxia:o-mitropolitis-aleksandroupoleos-sto",
-      "title": "Ο Μητροπολίτης Αλεξανδρουπόλεως στο Φανάρι",
-      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%b1%ce%bb%ce%b5%ce%be%ce%b1%ce%bd%ce%b4%cf%81%ce%bf%cf%85%cf%80%cf%8c%ce%bb%ce%b5%cf%89%cf%82/o-mitropolitis-aleksandroupoleos-sto-fanari/",
-      "sourceId": "orthodoxia",
-      "sourceName": "Πρακτορείο Ορθοδοξία",
-      "needsReview": false,
-      "publishedAt": "2026-12-16T13:04:21Z",
-      "topic": "Επικαιρότητα",
-      "monasteryId": "",
-      "excerpt": "Το πρωί της Τετάρτης 16 Δεκεμβρίου 2026, ημέρα μνήμης της Αγίας Θεοφανούς της Βασιλίσσης, στον πάνσεπτο Πατριαρχικό Ναό του Αγίου Γεωργίου του Τροπαιοφόρου στο Φανάρι, τελέστηκε…"
-    },
-    {
-      "id": "diakonima:mathitikos-diagonismos-me-to-pinelo-",
-      "title": "Μαθητικός Διαγωνισμός: «Με το πινέλο του λόγου: Εκφραστική Ανάγνωση & Δημιουργική Γραφή στο Έργο του Φώτη Κόντογλου»",
-      "url": "https://www.diakonima.gr/2026/12/16/mathitikos-diagonismos-me-to-pinelo-tou-logou-ekfrastiki-anagnosi-dimiourgiki-grafi-sto-ergo-tou-foti-kontoglou/",
-      "sourceId": "diakonima",
-      "sourceName": "Διακόνημα",
-      "needsReview": false,
-      "publishedAt": "2026-12-16T13:03:53Z",
-      "topic": "Αγιορείτικα",
-      "monasteryId": "",
-      "excerpt": "Το Ινστιτούτο «Άγιος Μάξιμος ο Γραικός» προκηρύσσει τον 1ο Διεθνή Μαθητικό Διαγωνισμό Εκφραστικής Ανάγνωσης και Δημιουργικής Γραφής με τίτλο «Με..."
-    },
-    {
-      "id": "diakonima:christougenna-prosforas-sti-galilea-",
-      "title": "Χριστούγεννα προσφοράς στη «ΓΑΛΙΛΑΙΑ» – Στις 19 και 20 Δεκεμβρίου η Δωροαγορά",
-      "url": "https://www.diakonima.gr/2026/12/16/christougenna-prosforas-sti-galilea-stis-19-ke-20-dekemvriou-i-doroagora-2/",
-      "sourceId": "diakonima",
-      "sourceName": "Διακόνημα",
-      "needsReview": false,
-      "publishedAt": "2026-12-16T13:02:18Z",
-      "topic": "Αγιορείτικα",
-      "monasteryId": "",
-      "excerpt": "Η Πρότυπη Μονάδα Ανακουφιστικής Φροντίδας «ΓΑΛΙΛΑΙΑ» διοργανώνει για 15η συνεχή χρονιά τη Χριστουγεννιάτικη Δωροαγορά της, το Σάββατο 19 και την..."
-    },
-    {
-      "id": "orthodoxia:ypodeigmatiki-katixitiki-theia-leito",
-      "title": "Yποδειγματική – Κατηχητική Θεία Λειτουργία στον Ιερό Ναό Αγίας Κυριακής Ζαγοράς",
-      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%b4%ce%b7%ce%bc%ce%b7%cf%84%cf%81%ce%b9%ce%ac%ce%b4%ce%bf%cf%82-%ce%ba%ce%b1%ce%b9-%ce%b1%ce%bb%ce%bc%cf%85%cf%81%ce%bf%cf%8d/ypodeigmatiki-katixitiki-theia-leitourgia-ston-iero-nao-agias-kyriakis-zagoras/",
-      "sourceId": "orthodoxia",
-      "sourceName": "Πρακτορείο Ορθοδοξία",
-      "needsReview": false,
-      "publishedAt": "2026-12-16T12:48:16Z",
-      "topic": "Επικαιρότητα",
-      "monasteryId": "",
-      "excerpt": "Για τους μαθητές και τις μαθήτριες του Γυμνασίου, του Γενικού Λυκείου και του ΕΠΑΛ Ζαγοράς λειτούργησε σήμερα ο Σεβ. Μητροπολίτης Δημητριάδος κ. Ιγνάτιος, στον Ιερό Ναό Αγίας…"
     },
     {
       "id": "pemptousia:peri-ermineias-kai-ekteleseos-tis-ps",
@@ -371,6 +407,18 @@
       "excerpt": "Η Παναγία με ευλόγησε να επισκεφθώ μερικές φορές το Περιβόλι της, το Άγιον Όρος, τα πρώτα φοιτητικά χρόνια μου, την δεκαετία του ΄80. Θα μιλήσω για τη δεύτερη επίσκεψή μου στο…"
     },
     {
+      "id": "pemptousia:filozoia-kai-ekklisia-otan-i-evaisth",
+      "title": "«Φιλοζωία και Εκκλησία: Όταν η ευαισθησία γίνεται αφορμή πολεμικής»",
+      "url": "https://www.pemptousia.gr/2026/12/filozoia-kai-ekklisia-otan-i-evaisthisia-ginetai-aformi-polemikis/",
+      "sourceId": "pemptousia",
+      "sourceName": "Πεμπτουσία",
+      "needsReview": false,
+      "publishedAt": "2026-12-15T23:35:54Z",
+      "topic": "Πνευματικά",
+      "monasteryId": "",
+      "excerpt": "Αφορμή για τις σκέψεις που ακολουθούν στάθηκε ένα βίντεο που κυκλοφόρησε πρόσφατα στο διαδίκτυο. Σε αυτό εμφανίζεται μία νεαρή κοπέλα, η οποία, κρατώντας στην αγκαλιά της ένα…"
+    },
+    {
       "id": "pemptousia:ena-onoma-eleftherias",
       "title": "Ένα όνομα ελευθερίας",
       "url": "https://www.pemptousia.gr/2026/12/ena-onoma-eleftherias/",
@@ -381,54 +429,6 @@
       "topic": "Πνευματικά",
       "monasteryId": "",
       "excerpt": "Διαβάζοντας τον βίο του αγίου ιερομάρτυρος Ελευθερίου, την μνήμη του οποίου η Εκκλησία εορτάζει στις 15 Δεκεμβρίου, στεκόμαστε με θαυμασμό και απορία στο ότι έλαβε τους τρεις…"
-    },
-    {
-      "id": "pemptousia:afieroma-stin-iera-moni-profitou-ioi",
-      "title": "Αφιέρωμα στην Ιερά Μονή Προφήτου Ιωήλ και Αγίας Ειρήνης Καλαμάτας",
-      "url": "https://www.pemptousia.gr/2026/12/afieroma-stin-iera-moni-profitou-ioil-kai-agias-eirinis-kalamatas/",
-      "sourceId": "pemptousia",
-      "sourceName": "Πεμπτουσία",
-      "needsReview": false,
-      "publishedAt": "2026-12-15T22:21:09Z",
-      "topic": "Μονές",
-      "monasteryId": "",
-      "excerpt": "Η Ιερά Μονή Προφήτη Ιωήλ στη Μεσσηνία αποτελεί έναν ξεχωριστό τόπο πίστης, προσευχής και πνευματικής γαλήνης. Είναι άρρηκτα συνδεδεμένη με τη μορφή του μακαριστού Αρχιμανδρίτη…"
-    },
-    {
-      "id": "pemptousia:agia-theofano-i-eleimon-ke-prodomeni",
-      "title": "Αγία Θεοφανώ: Η ελεήμων και προδομένη Βυζαντινή Βασίλισσα",
-      "url": "https://www.pemptousia.gr/2026/12/agia-theofano-i-eleimon-ke-prodomeni-vizantini-vasilissa/",
-      "sourceId": "pemptousia",
-      "sourceName": "Πεμπτουσία",
-      "needsReview": false,
-      "publishedAt": "2026-12-15T22:12:57Z",
-      "topic": "Πνευματικά",
-      "monasteryId": "",
-      "excerpt": "Πολλοί βυζαντινοί αυτοκράτορες έζησαν αγία ζωή και συγκαταλέγονται στους αγίους της Εκκλησίας μας, καθ’ ότι δεν αλλοτριώθηκαν από την εγκόσμια δόξα και εξουσία, γενόμενοι διάκονοι…"
-    },
-    {
-      "id": "pemptousia:eikastikes-anichnefseis-i-zografos-a",
-      "title": "Εικαστικές Ανιχνεύσεις – Η ζωγράφος Άννα Φαραντάτου (1885-1979) και η εποχή της",
-      "url": "https://www.pemptousia.gr/2026/12/eikastikes-anichnefseis-i-zografos-anna-farantatou-1885-1979-kai-i-epochi-tis/",
-      "sourceId": "pemptousia",
-      "sourceName": "Πεμπτουσία",
-      "needsReview": false,
-      "publishedAt": "2026-12-15T22:12:19Z",
-      "topic": "Πνευματικά",
-      "monasteryId": "",
-      "excerpt": "Ποια ήταν η ζωγράφος Άννα Φαραντάτου. Η οικογένειά της και τα σημαντικά πρόσωπα του περιβάλλοντός της που συνδέονται τόσο με τη μουσική όσο και με την πολιτική στη νεότερη Ελλάδα.…"
-    },
-    {
-      "id": "pemptousia:agios-ieromartis-modestos-o-prostati",
-      "title": "Άγιος Ιερομάρτυς Μόδεστος, ο προστάτης των ζώων",
-      "url": "https://www.pemptousia.gr/2026/12/agios-ieromartis-modestos-o-prostatis-ton-zoon/",
-      "sourceId": "pemptousia",
-      "sourceName": "Πεμπτουσία",
-      "needsReview": false,
-      "publishedAt": "2026-12-15T22:11:40Z",
-      "topic": "Πνευματικά",
-      "monasteryId": "",
-      "excerpt": "Οι άγιοι της Εκκλησίας μας, ως φορείς των ακτίστων ενεργειών του Θεού, κατέστησαν προστάτες της ζωής μας και της θείας δημιουργίας. Τα ζώα είναι και αυτά εκλεκτά και αξιοθαύμαστα…"
     },
     {
       "id": "romfea:80611-o-egoumenos-tes-i-m-barlaam-be",
