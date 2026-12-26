@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T11:31:39Z",
+  "generatedAt": "2026-12-26T10:58:30Z",
   "note": "Αυτόματη συγκέντρωση τίτλων και συνδέσμων από επίσημες ροές RSS (χωρίς αναδημοσίευση πλήρων άρθρων).",
   "sources": [
     {
@@ -47,52 +47,268 @@
   ],
   "items": [
     {
-      "id": "orthodoxia:xristougenniatikes-eyxes-dexthike-st",
-      "title": "Χριστουγεννιάτικες ευχές δέχθηκε στο Επισκοπείο Ναυπλίου ο Μητροπολίτης Αργολίδος",
-      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%b1%cf%81%ce%b3%ce%bf%ce%bb%ce%af%ce%b4%ce%bf%cf%82/xristougenniatikes-eyxes-dexthike-sto-episkopeio-naypliou-o-mitropolitis-argolidos/",
+      "id": "orthodoxia:dimitriados-ignatios-o-kindynos-den-",
+      "title": "Δημητριάδος Ιγνάτιος: «Ο κίνδυνος δεν είναι οι μηχανές. Ο κίνδυνος είναι οι άνθρωποι να μετατραπούν σε μηχανές»",
+      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%b4%ce%b7%ce%bc%ce%b7%cf%84%cf%81%ce%b9%ce%ac%ce%b4%ce%bf%cf%82-%ce%ba%ce%b1%ce%b9-%ce%b1%ce%bb%ce%bc%cf%85%cf%81%ce%bf%cf%8d/dimitriados-ignatios-o-kindynos-den-einai-oi-mixanes-o-kindynos-einai-oi-anthropoi-na-metatrapoun-se-mixanes/",
       "sourceId": "orthodoxia",
       "sourceName": "Πρακτορείο Ορθοδοξία",
       "needsReview": false,
-      "publishedAt": "2026-12-25T11:26:00Z",
+      "publishedAt": "2026-12-26T10:40:27Z",
       "topic": "Επικαιρότητα",
       "monasteryId": "",
-      "excerpt": "Σε ιδιαίτερα θερμό και εορταστικό κλίμα υποδέχθηκε σήμερα, ανήμερα των Χριστουγέννων, Παρασκευή 25 Δεκεμβρίου 2026, ο Μητροπολίτης Αργολίδας κ. Νεκτάριος εκπροσώπους της πολιτικής…"
+      "excerpt": "Στον Ιερό Ναό Ευαγγελιστρίας Νέας Ιωνίας λειτούργησε τη δεύτερη ημέρα των Χριστουγέννων ο Σεβ. Μητροπολίτης Δημητριάδος κ. Ιγνάτιος, επί τη εορτή της Συνάξεως της Υπεραγίας…"
     },
     {
-      "id": "orthodoxia:xristos-etexthi-stin-iera-mitropoli-",
-      "title": "“Χριστός ετέχθη” στην Ιερά Μητρόπολη Μεσσηνίας",
-      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%bc%ce%b5%cf%83%cf%83%ce%b7%ce%bd%ce%af%ce%b1%cf%82/xristos-etexthi-stin-iera-mitropoli-messinias/",
+      "id": "orthodoxia:kalanta-ston-mitropoliti-aleksandrou",
+      "title": "Κάλαντα στον Μητροπολίτη Αλεξανδρουπόλεως",
+      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%b1%ce%bb%ce%b5%ce%be%ce%b1%ce%bd%ce%b4%cf%81%ce%bf%cf%85%cf%80%cf%8c%ce%bb%ce%b5%cf%89%cf%82/kalanta-ston-mitropoliti-aleksandroupoleos/",
       "sourceId": "orthodoxia",
       "sourceName": "Πρακτορείο Ορθοδοξία",
       "needsReview": false,
-      "publishedAt": "2026-12-25T11:21:38Z",
+      "publishedAt": "2026-12-26T10:24:53Z",
       "topic": "Επικαιρότητα",
       "monasteryId": "",
-      "excerpt": "Με κάθε λαμπρότητα και κατάνυξη εορτάστηκε η εορτή των Χριστουγέννων στους Ιερούς Ναούς και τις Μονές της Ιεράς Μητροπόλεως Μεσσηνίας. Ο Σεβασμιώτατος Μητροπολίτης Μεσσηνίας κ.…"
+      "excerpt": "Τη παραμονή των Χριστουγέννων Τετάρτη 24 Δεκεμβρίου 2025, στο Ανθίμειο, σύλλογοι, στρατιωτικές μπάντες, χορωδίες και παιδιά (αλλά και τις προηγούμενες ημέρες από τα σχολεία)…"
     },
     {
-      "id": "orthodoxia:ta-kalanta-ton-xristougennon-sti-mit",
-      "title": "Τα Κάλαντα των Χριστουγέννων στη Μητρόπολη Δράμας",
-      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%b4%cf%81%ce%ac%ce%bc%ce%b1%cf%82/ta-kalanta-ton-xristougennon-sti-mitropoli-dramas/",
+      "id": "orthodoxia:artis-kallinikos-as-ginei-i-kardia-m",
+      "title": "Άρτης Καλλίνικος: Ας γίνει η καρδιά μας φάτνη της θείας αγάπης",
+      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%ac%cf%81%cf%84%ce%b7%cf%82/artis-kallinikos-as-ginei-i-kardia-mas-fatni-tis-theias-agapis/",
       "sourceId": "orthodoxia",
       "sourceName": "Πρακτορείο Ορθοδοξία",
       "needsReview": false,
-      "publishedAt": "2026-12-25T11:20:12Z",
+      "publishedAt": "2026-12-26T10:08:59Z",
       "topic": "Επικαιρότητα",
       "monasteryId": "",
-      "excerpt": "Σε κλίμα βαθιάς κατάνυξης και χριστουγεννιάτικης χαράς υποδέχθηκε το Επισκοπείο της Ιεράς Μητροπόλεως Δράμας πλήθος επισκεπτών, καθώς γέμισε από μελωδίες, ύμνους και παραδοσιακά…"
+      "excerpt": "Την Πέμπτη 24 Δεκεμβρίου 2026, παραμονή Χριστουγέννων, στον Ενοριακό Ιερό Ναό Αγίου Μαξίμου του Γραικού Άρτης, ετελέσθη ο Μέγας Εσπερινός, χοροστατούντος του Σεβασμιωτάτου…"
     },
     {
-      "id": "orthodoxia:i-mitropoli-ton-eorton-sti-nea-ionia",
-      "title": "Η “Μητρόπολη των Εορτών” στη Νέα Ιωνία",
-      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%bd%ce%ad%ce%b1%cf%82-%ce%b9%cf%89%ce%bd%ce%af%ce%b1%cf%82-%ce%ba%ce%b1%ce%b9-%cf%86%ce%b9%ce%bb%ce%b1%ce%b4%ce%b5%ce%bb%cf%86%ce%b5%ce%af%ce%b1%cf%82/i-mitropoli-ton-eorton-sti-nea-ionia/",
+      "id": "orthodoxia:agiografos-13-eton-ena-xarismatiko-a",
+      "title": "Αγιογράφος 13 ετών – Ένα χαρισματικό αγόρι από την Πρέβεζα εντυπωσιάζει με το ταλέντο του",
+      "url": "https://www.orthodoxianewsagency.gr/epikairotita/agiografos-13-eton-ena-xarismatiko-agori-apo-tin-preveza-entyposiazei-me-to-talento-tou/",
       "sourceId": "orthodoxia",
       "sourceName": "Πρακτορείο Ορθοδοξία",
       "needsReview": false,
-      "publishedAt": "2026-12-25T11:04:40Z",
+      "publishedAt": "2026-12-26T09:52:30Z",
+      "topic": "Επικαιρότητα",
+      "monasteryId": "",
+      "excerpt": "Από τα θρανία της Β’ Γυμνασίου το πρωί, στα χρώματα και τα πινέλα μέσα στο μικρό του εργαστήρι αγιογραφίας το βράδυ. Έτσι μοιράζει τη ζωή του ο Θεοφάνης Χήτος, που είναι 13 ετών…"
+    },
+    {
+      "id": "orthodoxia:patriarxeio-georgias-to-dimografiko-",
+      "title": "Πατριαρχείο Γεωργίας: Το δημογραφικό η σημαντικότερη πρόκληση για τη χώρα",
+      "url": "https://www.orthodoxianewsagency.gr/patriarxeia/patriarxio_georgias/patriarxeio-georgias-to-dimografiko-i-simantikoteri-proklisi-gia-ti-xora/",
+      "sourceId": "orthodoxia",
+      "sourceName": "Πρακτορείο Ορθοδοξία",
+      "needsReview": false,
+      "publishedAt": "2026-12-26T09:36:41Z",
+      "topic": "Επικαιρότητα",
+      "monasteryId": "",
+      "excerpt": "Η απάνθρωπη στάση απέναντι στα αγέννητα βρέφη —η οποία αντιβαίνει στην εντολή του Θεού και συνεπάγεται την αφαίρεση της ζωής τους, μεταξύ άλλων και μέσω χημικών, λεγόμενων…"
+    },
+    {
+      "id": "orthodoxia:o-neas-ionias-gavriil-gia-to-ioniko-",
+      "title": "Ο Νέας Ιωνίας Γαβριήλ για το «Ιωνικό Κέντρο»: Όταν το όραμα αποκτά μορφή",
+      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%bd%ce%ad%ce%b1%cf%82-%ce%b9%cf%89%ce%bd%ce%af%ce%b1%cf%82-%ce%ba%ce%b1%ce%b9-%cf%86%ce%b9%ce%bb%ce%b1%ce%b4%ce%b5%ce%bb%cf%86%ce%b5%ce%af%ce%b1%cf%82/o-neas-ionias-gavriil-gia-to-ioniko-kentro-otan-to-orama-apokta-morfi/",
+      "sourceId": "orthodoxia",
+      "sourceName": "Πρακτορείο Ορθοδοξία",
+      "needsReview": false,
+      "publishedAt": "2026-12-26T09:20:35Z",
+      "topic": "Επικαιρότητα",
+      "monasteryId": "",
+      "excerpt": "Λίγες ημέρες μετά το άνοιγμα των θυρών του «Ιωνικού Κέντρου» στη Νέα Ιωνία, παρουσία δεκάδων χιλιάδων ανθρώπων, ο Μητροπολίτης Νέας Ιωνίας, Φιλαδελφείας, Ηρακλείου και Χαλκηδόνος…"
+    },
+    {
+      "id": "orthodoxia:mnimosyno-gia-ton-makaristo-patriarx",
+      "title": "Μνημόσυνο για τον μακαριστό Πατριάρχη Γεωργίας Ηλία",
+      "url": "https://www.orthodoxianewsagency.gr/patriarxeia/patriarxio_georgias/mnimosyno-gia-ton-makaristo-patriarxi-georgias-ilia/",
+      "sourceId": "orthodoxia",
+      "sourceName": "Πρακτορείο Ορθοδοξία",
+      "needsReview": false,
+      "publishedAt": "2026-12-26T09:04:11Z",
+      "topic": "Επικαιρότητα",
+      "monasteryId": "",
+      "excerpt": "Στις 25 Δεκεμβρίου, η εν Γεωργία Ορθόδοξη Εκκλησία τιμά με το παλαιό εορτολόγιο τη μνήμη του Αγίου Σπυρίδωνος, Επισκόπου Τριμυθούντος. Η ημερομηνία αυτή σηματοδοτεί επίσης την 49η…"
+    },
+    {
+      "id": "orthodoxia:roumanias-daniil-o-xristos-erxetai-g",
+      "title": "Ρουμανίας Δανιήλ: Ο Χριστός έρχεται για να φωτίσει ολόκληρη την κτίση και κάθε άνθρωπο",
+      "url": "https://www.orthodoxianewsagency.gr/patriarxeia/patriarxio_roumanias/roumanias-daniil-o-xristos-erxetai-gia-na-fotisei-olokliri-tin-ktisi-kai-kathe-anthropo/",
+      "sourceId": "orthodoxia",
+      "sourceName": "Πρακτορείο Ορθοδοξία",
+      "needsReview": false,
+      "publishedAt": "2026-12-26T08:48:49Z",
+      "topic": "Επικαιρότητα",
+      "monasteryId": "",
+      "excerpt": "«Ας μεταμορφώσουμε τα εγωιστικά πάθη σε ωφέλιμη ενέργεια αρετών», προέτρεψε ο Μακαριώτατος Πατριάρχης Ρουμανίας κ.κ. Δανιήλ την Παρασκευή, 25 Δεκεμβρίου, στον Πατριαρχικό…"
+    },
+    {
+      "id": "orthodoxia:voulgarias-daniil-o-xristos-irthe-gi",
+      "title": "Βουλγαρίας Δανιήλ: Ο Χριστός ήρθε για να είναι μαζί μας",
+      "url": "https://www.orthodoxianewsagency.gr/patriarxeia/patriarxio_boulgarias/voulgarias-daniil-o-xristos-irthe-gia-na-einai-mazi-mas/",
+      "sourceId": "orthodoxia",
+      "sourceName": "Πρακτορείο Ορθοδοξία",
+      "needsReview": false,
+      "publishedAt": "2026-12-26T08:32:13Z",
+      "topic": "Επικαιρότητα",
+      "monasteryId": "",
+      "excerpt": "Με μεγάλη λαμπρότητα τελέστηκε η Θεία Λειτουργία για την εορτή της κατά σάρκα Γεννήσεως του του Κυρίου Ιησού Χριστού στον Πατριαρχικό Καθεδρικό Ναό του Αγίου Αλεξάνδρου Νιέφσκι…"
+    },
+    {
+      "id": "orthodoxia:i-eorti-ton-xristougennon-sto-fanari",
+      "title": "Η εορτή των Χριστουγέννων στο Φανάρι",
+      "url": "https://www.orthodoxianewsagency.gr/patriarxeia/oikomeniko-patriarxeio/i-eorti-ton-xristougennon-sto-fanari-2/",
+      "sourceId": "orthodoxia",
+      "sourceName": "Πρακτορείο Ορθοδοξία",
+      "needsReview": false,
+      "publishedAt": "2026-12-26T08:16:08Z",
       "topic": "Εκδηλώσεις",
       "monasteryId": "",
-      "excerpt": "Με τη δέουσα λαμπρότητα και ιεροπρέπεια εορτάσθηκε η κατά Σάρκα Γέννησις του Κυρίου και Θεού και Σωτήρος ημών Ιησού Χριστού στον Ιερό Ναό του Αγίου Γεωργίου του Νεαπολίτου στο…"
+      "excerpt": "Με ιδιαίτερη λαμπρότητα και σε ατμόσφαιρα πνευματικής χαράς εορτάσθηκε στο Σεπτό Κέντρο της Αγίας του Χριστού Μεγάλης Εκκλησίας η κατά σάρκα Γέννηση του Κυρίου ημών Ιησού Χριστού.…"
+    },
+    {
+      "id": "pemptousia:kyriakatiki-mathiteia-i-martyria-os-",
+      "title": "Κυριακάτικη Μαθητεία – Η μαρτυρία ως κορυφαία διακονία",
+      "url": "https://www.pemptousia.gr/2026/12/kyriakatiki-mathiteia-i-martyria-os-koryfaia-diakonia/",
+      "sourceId": "pemptousia",
+      "sourceName": "Πεμπτουσία",
+      "needsReview": false,
+      "publishedAt": "2026-12-26T08:15:01Z",
+      "topic": "Εκδηλώσεις",
+      "monasteryId": "",
+      "excerpt": "Ο Στέφανος δεν ήταν απλά πρωτοδιάκονος αλλά και πρωτομάρτυρας. Η διακονία του δεν εξαντλήθηκε στην φροντίδα των φτωχών, τη διανομή τροφίμων, τη στήριξη χηρών και ορφανών και την…"
+    },
+    {
+      "id": "pemptousia:en-vithleem-gennatai-ntokimanter-sti",
+      "title": "Εν Βηθλεέμ Γεννάται: Ντοκιμαντέρ στην Pemptousia TV",
+      "url": "https://www.pemptousia.gr/2026/12/en-vithleem-gennatai-ntokimanter-stin-pemptousia-tv/",
+      "sourceId": "pemptousia",
+      "sourceName": "Πεμπτουσία",
+      "needsReview": false,
+      "publishedAt": "2026-12-26T08:14:35Z",
+      "topic": "Πνευματικά",
+      "monasteryId": "",
+      "excerpt": "Ένα ξεχωριστό ταξίδι στην ιστορία, την πίστη και την ορθόδοξη παράδοση, με αφετηρία το κορυφαίο γεγονός της Χριστιανοσύνης, τη Γέννηση του Θεανθρώπου. Σε δύο ξεχωριστά μοναστήρια…"
+    },
+    {
+      "id": "pemptousia:to-spilaio-kai-i-aioniotita-kai-i-gi",
+      "title": "Το σπήλαιο και η αιωνιότητα – «Καὶ ἡ γῆ τὸ σπήλαιον τῷ Ἀπροσίτῳ προσάγει…»",
+      "url": "https://www.pemptousia.gr/2026/12/to-spilaio-kai-i-aioniotita-kai-i-gi-to-spilaion-to-aprosito-prosagei/",
+      "sourceId": "pemptousia",
+      "sourceName": "Πεμπτουσία",
+      "needsReview": false,
+      "publishedAt": "2026-12-26T08:12:41Z",
+      "topic": "Πνευματικά",
+      "monasteryId": "",
+      "excerpt": "Μέσα σε έναν μόλις στίχο ο Ρωμανός ο Μελωδός χωρά ολόκληρο το μυστήριο της θείας συγκατάβασης. Η γη, έργο των χειρών του Θεού, προσφέρει στον Δημιουργό της το πιο στοιχειώδες…"
+    },
+    {
+      "id": "pemptousia:ta-timia-dora-ton-magon",
+      "title": "Τα Τίμια Δώρα των Μάγων",
+      "url": "https://www.pemptousia.gr/2026/12/ta-timia-dora-ton-magon/",
+      "sourceId": "pemptousia",
+      "sourceName": "Πεμπτουσία",
+      "needsReview": false,
+      "publishedAt": "2026-12-26T08:12:26Z",
+      "topic": "Πνευματικά",
+      "monasteryId": "",
+      "excerpt": "Στον Ιερό Ναό Αγίου Ελευθερίου Χαλανδρίου πραγματοποιήθηκε η υποδοχή των Ιερών και Τιμίων Δώρων των Μάγων: του χρυσού, του λιβανιού και της σμύρνας, τα οποία προσφέρθηκαν στον…"
+    },
+    {
+      "id": "pemptousia:i-fatni-os-topos-theofaneias-kai-pro",
+      "title": "Η Φάτνη ως τόπος θεοφάνειας και πρόσκληση αγάπης",
+      "url": "https://www.pemptousia.gr/2026/12/i-fatni-os-topos-theofaneias-kai-prosklisi-agapis/",
+      "sourceId": "pemptousia",
+      "sourceName": "Πεμπτουσία",
+      "needsReview": false,
+      "publishedAt": "2026-12-26T08:02:23Z",
+      "topic": "Πνευματικά",
+      "monasteryId": "",
+      "excerpt": "Η μεγάλη Δεσποτική εορτή των Χριστουγέννων αποτελεί μία από τις πιο λαμπρές και συμβολικές εορτές της χριστιανικής πίστης. Μας προσκαλεί να πανηγυρίσουμε τη Γέννηση του Χριστού…"
+    },
+    {
+      "id": "pemptousia:prosvasi-i-vithleem-stin-kardia-tou-",
+      "title": "Πρόσβαση: «Η Βηθλεέμ στην καρδιά του Αγίου Όρους: Το μυστήριο των Χριστουγέννων»",
+      "url": "https://www.pemptousia.gr/2026/12/prosvasi-i-vithleem-stin-kardia-tou-agiou-orous-to-mystirio-ton-christougennon/",
+      "sourceId": "pemptousia",
+      "sourceName": "Πεμπτουσία",
+      "needsReview": false,
+      "publishedAt": "2026-12-26T04:46:40Z",
+      "topic": "Εκδηλώσεις",
+      "monasteryId": "",
+      "excerpt": "Τι σημαίνει πραγματικά να εορτάζουμε τα Χριστούγεννα; Πώς το μυστήριο της Ενανθρωπήσεως του Υιού και Λόγου του Θεού μπορεί να γίνει προσωπικό βίωμα και αφετηρία πνευματικής…"
+    },
+    {
+      "id": "pemptousia:nea-ekdosi-in-memoriam-archiepiskopo",
+      "title": "Νέα έκδοση: In memoriam Αρχιεπισκόπου Τιράνων, Δυρραχίου και πάσης Αλβανίας κυρού Αναστασίου",
+      "url": "https://www.pemptousia.gr/2026/12/nea-ekdosi-in-memoriam-archiepiskopou-tiranon-dyrrachiou-kai-pasis-alvanias-kyrou-anastasiou/",
+      "sourceId": "pemptousia",
+      "sourceName": "Πεμπτουσία",
+      "needsReview": false,
+      "publishedAt": "2026-12-26T04:24:47Z",
+      "topic": "Πνευματικά",
+      "monasteryId": "",
+      "excerpt": "ΒΙΒΛΙΟΚΡΙΣΙΑ In memoriam Αρχιεπισκόπου Τιράνων, Δυρραχίου και πάσης Αλβανίας κυρού Αναστασίου, Εκδόσεις Oρθοδόξου Αυτοκεφάλου Εκκλησίας της Αλβανίας, Τίρανα, 2026. Τον Ιανουάριο…"
+    },
+    {
+      "id": "pemptousia:aisthitiki-tou-logou-kai-ekfrastiki-",
+      "title": "Αισθητική του λόγου και εκφραστική ευστοχία",
+      "url": "https://www.pemptousia.gr/2026/12/aisthitiki-tou-logou-kai-ekfrastiki-efstochia/",
+      "sourceId": "pemptousia",
+      "sourceName": "Πεμπτουσία",
+      "needsReview": false,
+      "publishedAt": "2026-12-26T04:20:28Z",
+      "topic": "Πνευματικά",
+      "monasteryId": "",
+      "excerpt": "Η ελληνική γλώσσα δεν αποτελεί απλώς μία από τις αρχαιότερες γλώσσες του κόσμου, με βαθιά φιλοσοφική και μαθηματική συγκρότηση, αλλά και μία από τις πλέον καλαίσθητες. Κατά την…"
+    },
+    {
+      "id": "diakonima:%cf%83%cf%8d%ce%bd%ce%b1%ce%be%ce%b7",
+      "title": "Σύναξη της Υπεραγίας Θεοτόκου",
+      "url": "https://www.diakonima.gr/2026/12/26/%cf%83%cf%8d%ce%bd%ce%b1%ce%be%ce%b7-%cf%84%ce%b7%cf%82-%cf%85%cf%80%ce%b5%cf%81%ce%b1%ce%b3%ce%af%ce%b1%cf%82-%ce%b8%ce%b5%ce%bf%cf%84%cf%8c%ce%ba%ce%bf%cf%85-2/",
+      "sourceId": "diakonima",
+      "sourceName": "Διακόνημα",
+      "needsReview": false,
+      "publishedAt": "2026-12-26T00:01:00Z",
+      "topic": "Αγιορείτικα",
+      "monasteryId": "",
+      "excerpt": "Εορτάζει στις 26 Δεκεμβρίου εκάστου έτους. Λεχώ άμωμον ανδρός μη γνούσαν λέχος, Δωροις αμώμοις δεξιούμαι τοις λόγοις. Mολπήν αγνοτάτη λεχοί..."
+    },
+    {
+      "id": "diakonima:o-agios-neoieromartis-konstantios-o-",
+      "title": "Ο Άγιος Νεοιερομάρτυς Κωνστάντιος ο Ρώσσος († Κωνσταντινούπολις 26 Δεκεμβρίου 1743)",
+      "url": "https://www.diakonima.gr/2026/12/26/o-agios-neoieromartis-konstantios-o-rossos/",
+      "sourceId": "diakonima",
+      "sourceName": "Διακόνημα",
+      "needsReview": false,
+      "publishedAt": "2026-12-26T00:01:00Z",
+      "topic": "Αγιορείτικα",
+      "monasteryId": "",
+      "excerpt": "Ο άγιος ήταν ιερομόναχος και υπηρετούσε ως εφημέριος της Ρωσικής Πρεσβείας στην Κωνσταντινούπολη. Τον καιρό του Ρωσοτουρκικού πολέμου ο άγιος..."
+    },
+    {
+      "id": "romfea:80936-agiokatataxe-tou-rosou-stratel",
+      "title": "Αγιοκατάταξη του Ρώσου στρατηλάτη Αλεξάνδρου Σουβόροφ",
+      "url": "https://www.romfea.gr/patriarxeia-ts/patriarxeio-mosxas/80936-agiokatataxe-tou-rosou-stratelate-alexandrou-souboroph",
+      "sourceId": "romfea",
+      "sourceName": "Ρομφαία",
+      "needsReview": true,
+      "publishedAt": "2026-12-25T17:57:55Z",
+      "topic": "Επικαιρότητα",
+      "monasteryId": "",
+      "excerpt": "Στην αγιοκατάταξη του διακεκριμένου Ρώσου στρατηλάτη Αλεξάνδρου Βασίλιεβιτς Σουβόροφ (1730 – 1800) προχώρησε σήμερα, Παρασκευή 25 Δεκεμβρίου 2026, η Ιερά Σύνοδος της Ρωσικής…"
+    },
+    {
+      "id": "romfea:80923-ta-christougenna-sten-kerkyra-",
+      "title": "Τα Χριστούγεννα στην Κέρκυρα (ΦΩΤΟ)",
+      "url": "https://www.romfea.gr/ieres-mitropoleis/80923-ta-christougenna-sten-kerkyra-photo",
+      "sourceId": "romfea",
+      "sourceName": "Ρομφαία",
+      "needsReview": true,
+      "publishedAt": "2026-12-25T12:47:50Z",
+      "topic": "Επικαιρότητα",
+      "monasteryId": "",
+      "excerpt": "Στον Μητροπολιτικό Ναό Υπεραγίας Θεοτόκου Σπηλαιωτίσσης Κερκύρας λειτούργησε το πρωί της Παρασκευής 25 Δεκεμβρίου 2026 για την εορτή των Χριστουγέννων ο Σεβασμιώτατος Μητροπολίτης…"
     },
     {
       "id": "romfea:80919-archiepiskopos-o-christos-na-e",
@@ -107,30 +323,6 @@
       "excerpt": "Την ανάγκη να έχουμε τον Χριστό οδηγό στη ζωή μας και να αντιμετωπίζουμε με υπομονή τις δυσκολίες που αναμένεται να φέρει η νέα χρονιά, υπογράμμισε ο Αρχιεπίσκοπος Αθηνών και…"
     },
     {
-      "id": "orthodoxia:xristougenna-stin-mitropoli-mantinei",
-      "title": "Χριστούγεννα στην Μητρόπολη Μαντινείας και Κυνουρίας",
-      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%bc%ce%b1%ce%bd%cf%84%ce%b9%ce%bd%ce%b5%ce%af%ce%b1%cf%82-%ce%ba%ce%b1%ce%b9-%ce%ba%cf%85%ce%bd%ce%bf%cf%85%cf%81%ce%af%ce%b1%cf%82/xristougenna-stin-mitropoli-mantineias-kai-kynourias/",
-      "sourceId": "orthodoxia",
-      "sourceName": "Πρακτορείο Ορθοδοξία",
-      "needsReview": false,
-      "publishedAt": "2026-12-25T10:48:25Z",
-      "topic": "Επικαιρότητα",
-      "monasteryId": "",
-      "excerpt": "Με ιεροπρέπεια και κατάνυξη η ιστορική Τρίπολη εόρτασε τη «Μητρόπολη των Εορτών», τα Άγια Χριστούγεννα, με επίκεντρο των λατρευτικών συνάξεων τον Ιερό Μητροπολιτικό Ναό του Αγίου…"
-    },
-    {
-      "id": "orthodoxia:naypaktou-ierotheos-i-enanthropisi-e",
-      "title": "Ναυπάκτου Ιερόθεος: Η Ενανθρώπηση είναι το μέγα μυστήριο της πίστεώς μας",
-      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%bd%ce%b1%cf%85%cf%80%ce%ac%ce%ba%cf%84%ce%bf%cf%85-%ce%ba%ce%b1%ce%b9-%ce%b1%ce%b3%ce%af%ce%bf%cf%85-%ce%b2%ce%bb%ce%b1%cf%83%ce%af%ce%bf%cf%85/naypaktou-ierotheos-i-enanthropisi-einai-to-mega-mystirio-tis-pisteos-mas/",
-      "sourceId": "orthodoxia",
-      "sourceName": "Πρακτορείο Ορθοδοξία",
-      "needsReview": false,
-      "publishedAt": "2026-12-25T10:32:30Z",
-      "topic": "Επικαιρότητα",
-      "monasteryId": "",
-      "excerpt": "Εορτάσθηκαν πανηγυρικά και φέτος τα Χριστούγεννα, η «μητρόπολις των Δεσποτικών εορτών» στην Ναύπακτο. Ο Μητροπολίτης Ναυπάκτου και Αγίου Βλασίου κ. Ιερόθεος προεξήρχε του…"
-    },
-    {
       "id": "romfea:80915-e-eorte-ton-christougennon-ste",
       "title": "Η εορτή των Χριστουγέννων στη Ν. Ιωνία (ΦΩΤΟ)",
       "url": "https://www.romfea.gr/ieres-mitropoleis/80915-e-eorte-ton-christougennon-ste-n-ionia-photo",
@@ -141,54 +333,6 @@
       "topic": "Εκδηλώσεις",
       "monasteryId": "",
       "excerpt": "Με τη δέουσα λαμπρότητα και ιεροπρέπεια εορτάσθηκε η κατά Σάρκα Γέννησις του Κυρίου και Θεού και Σωτήρος ημών Ιησού Χριστού στον Ιερό Ναό του Αγίου Γεωργίου του Νεαπολίτου στο…"
-    },
-    {
-      "id": "orthodoxia:lampra-ta-xristougenna-stin-mitropol",
-      "title": "Λαμπρά τα Χριστούγεννα στην Μητρόπολη Δημητριάδος",
-      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%b4%ce%b7%ce%bc%ce%b7%cf%84%cf%81%ce%b9%ce%ac%ce%b4%ce%bf%cf%82-%ce%ba%ce%b1%ce%b9-%ce%b1%ce%bb%ce%bc%cf%85%cf%81%ce%bf%cf%8d/lampra-ta-xristougenna-stin-mitropoli-dimitriados-2/",
-      "sourceId": "orthodoxia",
-      "sourceName": "Πρακτορείο Ορθοδοξία",
-      "needsReview": false,
-      "publishedAt": "2026-12-25T10:16:05Z",
-      "topic": "Επικαιρότητα",
-      "monasteryId": "",
-      "excerpt": "Με την δέουσα λαμπρότητα και ιεροπρέπεια εορτάστηκαν και φέτος τα Χριστούγεννα στην Ιερά Μητρόπολη Δημητριάδος. Πλήθος κόσμου και πολλοί επισκέπτες της περιοχής μας, πλημμύρισαν…"
-    },
-    {
-      "id": "orthodoxia:paramoni-xristougennon-stin-mitropol",
-      "title": "Παραμονή Χριστουγέννων στην Μητρόπολη και στο Νοσοκομείο Λαμίας",
-      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%cf%86%ce%b8%ce%b9%cf%8e%cf%84%ce%b9%ce%b4%ce%bf%cf%82/paramoni-xristougennon-stin-mitropoli-kai-sto-nosokomeio-lamias/",
-      "sourceId": "orthodoxia",
-      "sourceName": "Πρακτορείο Ορθοδοξία",
-      "needsReview": false,
-      "publishedAt": "2026-12-25T10:00:32Z",
-      "topic": "Μονές",
-      "monasteryId": "",
-      "excerpt": "Ο Μέγας Πανηγυρικός Αρχιερατικός Εσπερινός της Δεσποτικής Εορτής των Χριστουγέννων τελέσθηκε απόψε στην πόλη της Λαμίας, στον Ιερό Μητροπολιτικό και Καθεδρικό Ναό Ευαγγελισμού της…"
-    },
-    {
-      "id": "orthodoxia:o-esperinos-ton-xristougennon-stin-k",
-      "title": "Ο Εσπερινός των Χριστουγέννων στην Κέρκυρα",
-      "url": "https://www.orthodoxianewsagency.gr/mitropolitiko_ergo/%ce%b9-%ce%bc-%ce%ba%ce%b5%cf%81%ce%ba%cf%8d%cf%81%ce%b1%cf%82-%cf%80%ce%b1%ce%be%cf%8e%ce%bd-%ce%ba%ce%b1%ce%b9-%ce%b4%ce%b9%ce%b1%cf%80%ce%bf%ce%bd%cf%84%ce%af%cf%89%ce%bd-%ce%bd%ce%ae%cf%83%cf%89/o-esperinos-ton-xristougennon-stin-kerkyra-2/",
-      "sourceId": "orthodoxia",
-      "sourceName": "Πρακτορείο Ορθοδοξία",
-      "needsReview": false,
-      "publishedAt": "2026-12-25T09:44:51Z",
-      "topic": "Επικαιρότητα",
-      "monasteryId": "",
-      "excerpt": "Στο Ιερό Προσκύνημα του Αγίου και Θαυματουργού Σπυρίδωνος τελέστηκε το απόγευμα της Πέμπτης 24 Δεκεμβρίου 2026 ο πανηγυρικός Εσπερινός των Χριστουγέννων, χοροστατούντος του…"
-    },
-    {
-      "id": "romfea:80903-serron-theologos-na-agonisthou",
-      "title": "Σερρών Θεολόγος: ''Να αγωνισθούμε με αρχοντικό φιλότιμο και ζέουσα πίστη''",
-      "url": "https://www.romfea.gr/ieres-mitropoleis/80903-serron-theologos-na-agonisthoume-me-archontiko-philotimo-kai-zeousa-piste",
-      "sourceId": "romfea",
-      "sourceName": "Ρομφαία",
-      "needsReview": true,
-      "publishedAt": "2026-12-25T07:09:22Z",
-      "topic": "Πνευματικά",
-      "monasteryId": "",
-      "excerpt": "Με κάθε ιεροπρέπεια και εκκλησιαστική λαμπρότητα εορτάζεται και στην Εκκλησία των Σερρών, η μεγάλη Δεσποτική εορτή της του Χριστού Γεννήσεως. Αφ' εσπέρας της εορτής, Πέμπτη 24…"
     },
     {
       "id": "ecpatr:mathites-ton-omogeneiakon-scholeion-",
@@ -203,16 +347,16 @@
       "excerpt": "Την παραμονή των Χριστουγέννων, Πέμπτη, 24 Δεκεμβρίου 2026, όμιλοι μαθητών και μαθητριών των ομογενειακών σχολείων της Πόλεως συνοδευόμενοι από τους εκπαιδευτικούς τους προσήλθαν,…"
     },
     {
-      "id": "pemptousia:orthros-theia-leitourgia-kyriaki-toy",
-      "title": "Όρθρος & Θεία Λειτουργία – Δεσποτική Εορτή της Γεννήσεως του Χριστού (25/12/26). Ψάλλει η ΕΛΒΥΧ",
-      "url": "https://www.pemptousia.gr/2026/12/orthros-theia-leitourgia-kyriaki-toy-tyflou-17-05-26-psallei-i-elvych/",
-      "sourceId": "pemptousia",
-      "sourceName": "Πεμπτουσία",
+      "id": "diakonima:i-kata-sarka-gennisis-tou-kiriou-iis",
+      "title": "Η κατά σάρκα γέννησις του Κυρίου Ιησού Χριστού",
+      "url": "https://www.diakonima.gr/2026/12/25/i-kata-sarka-gennisis-tou-kiriou-iisou-2/",
+      "sourceId": "diakonima",
+      "sourceName": "Διακόνημα",
       "needsReview": false,
-      "publishedAt": "2026-12-25T03:15:04Z",
-      "topic": "Εκδηλώσεις",
+      "publishedAt": "2026-12-25T00:01:00Z",
+      "topic": "Αγιορείτικα",
       "monasteryId": "",
-      "excerpt": "Η ψηφιακή τηλεόραση της Pemtpousia TV μεταδίδει ζωντανά σήμερα (Δείτε εδώ) την Ακολουθία του Όρθρου και της Θείας Λειτουργίας της της Δεσποτικής εορτής Γεννήσεως του Χριστού…"
+      "excerpt": "Εορτάζει στις 25 Δεκεμβρίου εκάστου έτους. Θεός το τεχθέν, η δε Μητηρ Παρθένος. Τι μείζον άλλο καινόν είδεν η κτίσις;..."
     },
     {
       "id": "diakonima:%ce%b9%ce%b5%cf%81%ce%bf%ce%bc%cf%8c",
@@ -237,18 +381,6 @@
       "topic": "Αγιορείτικα",
       "monasteryId": "",
       "excerpt": "Γεννήθηκε ο κατά κόσμον Αντώνιος Τυριτίδης στην Τραπεζούντα του Πόντου το 1904. Μεγάλωσε κάνοντας μετάνοιες και νηστείες. Μικρός αρρώστησε βαριά και τον θεράπευσε ο άγιος…"
-    },
-    {
-      "id": "diakonima:i-kata-sarka-gennisis-tou-kiriou-iis",
-      "title": "Η κατά σάρκα γέννησις του Κυρίου Ιησού Χριστού",
-      "url": "https://www.diakonima.gr/2026/12/25/i-kata-sarka-gennisis-tou-kiriou-iisou-2/",
-      "sourceId": "diakonima",
-      "sourceName": "Διακόνημα",
-      "needsReview": false,
-      "publishedAt": "2026-12-25T00:01:00Z",
-      "topic": "Αγιορείτικα",
-      "monasteryId": "",
-      "excerpt": "Εορτάζει στις 25 Δεκεμβρίου εκάστου έτους. Θεός το τεχθέν, η δε Μητηρ Παρθένος. Τι μείζον άλλο καινόν είδεν η κτίσις;..."
     },
     {
       "id": "diakonima:%ce%bc%ce%bf%ce%bd%ce%b1%cf%87%cf%8c",
@@ -347,18 +479,6 @@
       "excerpt": "Η Α. Θ. Παναγιότης ο Οικουμενικός Πατριάρχης κ.κ. Βαρθολομαίος δέχθηκε την παραμονή των Χριστουγέννων, Πέμπτη, 24 Δεκεμβρίου 2026, τηλεφώνημα από τον Εξοχ. Πρόεδρο της Ουκρανίας…"
     },
     {
-      "id": "pemptousia:agios-grigorios-palamas-i-gennisi-to",
-      "title": "Άγιος Γρηγόριος Παλαμάς: Η Γέννηση του Λόγου και η ανατροπή της πτώσης του ανθρώπου",
-      "url": "https://www.pemptousia.gr/2026/12/agios-grigorios-palamas-i-gennisi-tou-logou-kai-i-anatropi-tis-ptosis-tou-anthropou/",
-      "sourceId": "pemptousia",
-      "sourceName": "Πεμπτουσία",
-      "needsReview": false,
-      "publishedAt": "2026-12-24T11:27:32Z",
-      "topic": "Πνευματικά",
-      "monasteryId": "",
-      "excerpt": "(Επιμέλεια Στέλιος Κούκος) Άγιος Γρηγόριος Παλαμάς Ομιλία 58 Στην κατά σάρκα σωτηριώδη γέννησι του Κυρίου και Θεού και Σωτήρος μας Ιησού Χριστού Συνέχεια από εδώ:…"
-    },
-    {
       "id": "ecpatr:%D0%BF%D0%B0%D1%82%D1%80%D1%96%D0%B0",
       "title": "Патріарше послання на Різдво Христове (2026)",
       "url": "https://ec-patr.org/24/12/14/13/%D0%BF%D0%B0%D1%82%D1%80%D1%96%D0%B0%D1%80%D1%88%D0%B5-%D0%BF%D0%BE%D1%81%D0%BB%D0%B0%D0%BD%D0%BD%D1%8F-%D0%BD%D0%B0-%D1%80%D1%96%D0%B7%D0%B4%D0%B2%D0%BE-%D1%85%D1%80%D0%B8%D1%81%D1%82%D0%BE%D0%B2-5/",
@@ -383,88 +503,16 @@
       "excerpt": "† В А Р Ф О Л О М Е Й МИЛОСТИЮ БОЖИЕЮ АРХИЕПИСКОП КОНСТАНТИНОПОЛЯ — НОВОГО РИМА И ВСЕЛЕНСКИЙ ПАТРИАРХ ВСЕЙ ПОЛНОТЕ ЦЕРКВИ БЛАГОДАТЬ, МИЛОСТЬ И МИР ОТ РОДИВШЕГОСЯ В ВИФЛЕЕМЕ…"
     },
     {
-      "id": "pemptousia:i-agia-evgenia-i-peridoxos-gonos-tis",
-      "title": "Η ΑΓΙΑ ΕΥΓΕΝΙΑ Η περίδοξος γόνος της Ρώμης και ασκητικώς διαλάμψασα πάνσεμνος νύμφη του Χριστού",
-      "url": "https://www.pemptousia.gr/2026/12/i-agia-evgenia-i-peridoxos-gonos-tis-romis-kai-askitikos-dialampsasa-pansemnos-nymfi-tou-christou/",
-      "sourceId": "pemptousia",
-      "sourceName": "Πεμπτουσία",
-      "needsReview": false,
-      "publishedAt": "2026-12-24T09:17:19Z",
-      "topic": "Πνευματικά",
-      "monasteryId": "",
-      "excerpt": "Μέσα στην πολυάριθμη χορεία των καλλιπαρθένων γυναικών μαρτύρων που αγάπησαν με όλη τους την ψυχή τον Νυμφίο Χριστό και έλαβαν τον αμάραντο στέφανο της αγιότητος και της θεϊκής…"
-    },
-    {
-      "id": "pemptousia:kai-eskinosen-en-imin-io-1-14-i-genn",
-      "title": "«Καὶ ἐσκήνωσεν ἐν ἡμῖν» (Ἰω. 1, 14). Η Γέννηση του Χριστού και η επιστροφή του ανθρώπου στην κοινωνία με τον Θεό",
-      "url": "https://www.pemptousia.gr/2026/12/kai-eskinosen-en-imin-io-1-14-i-gennisi-tou-christou-kai-i-epistrofi-tou-anthropou-stin-koinonia-me-ton-theo/",
-      "sourceId": "pemptousia",
-      "sourceName": "Πεμπτουσία",
-      "needsReview": false,
-      "publishedAt": "2026-12-24T09:10:09Z",
-      "topic": "Πνευματικά",
-      "monasteryId": "",
-      "excerpt": "Στο προοίμιο του κατά Ιωάννην Ευαγγελίου, το μυστήριο που εορτάζει η Εκκλησία κατά την ημέρα των Χριστουγέννων συνοψίζεται σε μία φράση εξαιρετικού θεολογικού βάθους. Ο…"
-    },
-    {
-      "id": "pemptousia:karaiskakis-kapodistrias-mega-spilai",
-      "title": "Καραϊσκάκης, Καποδίστριας, Μέγα Σπήλαιο, Ναυαρίνο (Επέτειοι του 2027)",
-      "url": "https://www.pemptousia.gr/2026/12/karaiskakis-kapodistrias-mega-spilaio-navarino-epeteioi-tou-2027/",
-      "sourceId": "pemptousia",
-      "sourceName": "Πεμπτουσία",
-      "needsReview": false,
-      "publishedAt": "2026-12-24T08:48:46Z",
-      "topic": "Πνευματικά",
-      "monasteryId": "",
-      "excerpt": "Ο Βυζαντινός ιστορικός του 13ου αιώνος Νικήτας Χωνιάτης χαρακτηρίζει την Ιστορία ως το «κάλλιστον εύρημα των Ελλήνων». Ας αξοποιήσουμε, λοιπόν, την αναφορά στο παρελθόν και…"
-    },
-    {
-      "id": "pemptousia:dimitriados-ignatios-as-giortasoume-",
-      "title": "Δημητριάδος Ιγνάτιος: «Ας γιορτάσουμε τα φετινά Χριστούγεννα ενωμένοι με την ενότητα της αληθινής αγάπης»",
-      "url": "https://www.pemptousia.gr/2026/12/dimitriados-ignatios-as-giortasoume-ta-fetina-christougenna-enomenoi-me-tin-enotita-tis-alithinis-agapis/",
-      "sourceId": "pemptousia",
-      "sourceName": "Πεμπτουσία",
-      "needsReview": false,
-      "publishedAt": "2026-12-24T08:42:45Z",
-      "topic": "Εκδηλώσεις",
-      "monasteryId": "",
-      "excerpt": "«Ισος προήλθες τοίς βροτοίς εκουσίως, Υψιστε, σάρκα προσλαβων εκ Παρθένου…» «Ὕψιστε Θεέ, ήρθες με τη θέλησή σου στο ίδιο επίπεδο με τους θνητούς ανθρώπους παίρνοντας ανθρώπινη…"
-    },
-    {
-      "id": "pemptousia:g-veritis-o-poiitis-tou-megalou-anam",
-      "title": "Γ. Βερίτης: ο ποιητής του Μεγάλου Αναμενόμενου και της Αναστάσιμης Χαράς",
-      "url": "https://www.pemptousia.gr/2026/12/g-veritis-o-poiitis-tou-megalou-anamenomenou-kai-tis-anastasimis-charas/",
-      "sourceId": "pemptousia",
-      "sourceName": "Πεμπτουσία",
-      "needsReview": false,
-      "publishedAt": "2026-12-24T03:57:25Z",
-      "topic": "Πνευματικά",
-      "monasteryId": "",
-      "excerpt": "Σύντομη βιογραφία Ο Γ. Βερίτης (λογοτεχνικό ψευδώνυμο του Αλέξανδρου Γκιάλα, 1915–1948) ήταν σημαντικός Έλληνας χριστιανός ποιητής, πεζογράφος, μεταφραστής και δοκιμιογράφος,…"
-    },
-    {
-      "id": "pemptousia:poios-giortazei",
-      "title": "Ποιος γιορτάζει;",
-      "url": "https://www.pemptousia.gr/2026/12/poios-giortazei/",
-      "sourceId": "pemptousia",
-      "sourceName": "Πεμπτουσία",
-      "needsReview": false,
-      "publishedAt": "2026-12-24T03:48:33Z",
-      "topic": "Πνευματικά",
-      "monasteryId": "",
-      "excerpt": "Κάθε Δεκέμβρη ανταλλάσσουμε ευχές στα γρήγορα, στο πεζοδρόμιο, στο τηλέφωνο, στο ταμείο. «Καλές γιορτές», λέει ο ένας. «Επίσης», απαντά ο άλλος. Καμιά φορά, ώσπου να πει το…"
-    },
-    {
-      "id": "diakonima:%ce%bf%cf%83%ce%b9%ce%bf%cf%80%ce%b1",
-      "title": "Οσιοπαρθενομάρτυς Ευγενία – 24 Δεκεμβρίου",
-      "url": "https://www.diakonima.gr/2026/12/24/%ce%bf%cf%83%ce%b9%ce%bf%cf%80%ce%b1%cf%81%ce%b8%ce%b5%ce%bd%ce%bf%ce%bc%ce%ac%cf%81%cf%84%cf%85%cf%82-%ce%b5%cf%85%ce%b3%ce%b5%ce%bd%ce%af%ce%b1-24-%ce%b4%ce%b5%ce%ba%ce%b5%ce%bc%ce%b2%cf%81%ce%af-2/",
+      "id": "diakonima:%ce%bc%ce%bf%ce%bd%ce%b1%cf%87%cf%8c",
+      "title": "Μοναχός Νικόλαος Νεοσκητιώτης (1883 – 24 Δεκεμβρίου 1964)",
+      "url": "https://www.diakonima.gr/2026/12/24/%ce%bc%ce%bf%ce%bd%ce%b1%cf%87%cf%8c%cf%82-%ce%bd%ce%b9%ce%ba%cf%8c%ce%bb%ce%b1%ce%bf%cf%82-%ce%bd%ce%b5%ce%bf%cf%83%ce%ba%ce%b7%cf%84%ce%b9%cf%8e%cf%84%ce%b7%cf%82-1883-24-%ce%b4%ce%b5/",
       "sourceId": "diakonima",
       "sourceName": "Διακόνημα",
       "needsReview": false,
       "publishedAt": "2026-12-24T00:01:00Z",
-      "topic": "Μονές",
+      "topic": "Αγιορείτικα",
       "monasteryId": "",
-      "excerpt": "Πρωτ. π. Γεωργίου Παπαβαρνάβα Η αγία Ευγενία έζησε τόν 3ο αιώνα μ. Χ. Καταγόταν από ευγενή οικογένεια τής Ρώμης, αλλά..."
+      "excerpt": "Γεννήθηκε ο κατά κόσμον Φώτιος Τριπίλας του Παναγιώτου, ο νέος αυτός πολύαθλος Ιώβ, στο χωριό Γκρέκα του νομού Ηλείας της Πελοποννήσου το 1883. Το 1910 ήλθε στην Καλύβη του Αγίου…"
     },
     {
       "id": "diakonima:%ce%b9%ce%b5%cf%81%ce%bf%ce%bc%cf%8c",
@@ -477,18 +525,6 @@
       "topic": "Αγιορείτικα",
       "monasteryId": "",
       "excerpt": "Ο κατά κόσμον Γεώργιος Κρητικός από την Ίμβρο, όπου γεννήθηκε το 1905, νέος ήλθε, το 1923, στην ιερά μονή Ιβήρων, όπου κείρεται μοναχός το 1924 και χειροτονείται διάκονος το 1925…"
-    },
-    {
-      "id": "diakonima:%ce%bc%ce%bf%ce%bd%ce%b1%cf%87%cf%8c",
-      "title": "Μοναχός Λάζαρος Διονυσιάτης (1892 – 24 Δεκεμβρίου 1974)",
-      "url": "https://www.diakonima.gr/2026/12/24/%ce%bc%ce%bf%ce%bd%ce%b1%cf%87%cf%8c%cf%82-%ce%bb%ce%ac%ce%b6%ce%b1%cf%81%ce%bf%cf%82-%ce%b4%ce%b9%ce%bf%ce%bd%cf%85%cf%83%ce%b9%ce%ac%cf%84%ce%b7%cf%82-1892-24-%ce%b4%ce%b5%ce%ba%ce%b5/",
-      "sourceId": "diakonima",
-      "sourceName": "Διακόνημα",
-      "needsReview": false,
-      "publishedAt": "2026-12-24T00:01:00Z",
-      "topic": "Αγιορείτικα",
-      "monasteryId": "",
-      "excerpt": "Λάζαρος μοναχός Διονυσιάτης (1892-1974) ( Πηγή : Μοναχολόγιο μονής Διονυσίου) - Πηγή: athosprosopography.blogspot.gr Γεννήθηκε, ο φιλόθεος, φιλάγιος και φιλάδελφος αυτός…"
     },
     {
       "id": "diakonima:%ce%b9%ce%b5%cf%81%ce%bf%ce%bc%cf%8c",
@@ -504,51 +540,15 @@
     },
     {
       "id": "diakonima:%ce%bc%ce%bf%ce%bd%ce%b1%cf%87%cf%8c",
-      "title": "Μοναχός Νικόλαος Νεοσκητιώτης (1883 – 24 Δεκεμβρίου 1964)",
-      "url": "https://www.diakonima.gr/2026/12/24/%ce%bc%ce%bf%ce%bd%ce%b1%cf%87%cf%8c%cf%82-%ce%bd%ce%b9%ce%ba%cf%8c%ce%bb%ce%b1%ce%bf%cf%82-%ce%bd%ce%b5%ce%bf%cf%83%ce%ba%ce%b7%cf%84%ce%b9%cf%8e%cf%84%ce%b7%cf%82-1883-24-%ce%b4%ce%b5/",
+      "title": "Μοναχός Λάζαρος Διονυσιάτης (1892 – 24 Δεκεμβρίου 1974)",
+      "url": "https://www.diakonima.gr/2026/12/24/%ce%bc%ce%bf%ce%bd%ce%b1%cf%87%cf%8c%cf%82-%ce%bb%ce%ac%ce%b6%ce%b1%cf%81%ce%bf%cf%82-%ce%b4%ce%b9%ce%bf%ce%bd%cf%85%cf%83%ce%b9%ce%ac%cf%84%ce%b7%cf%82-1892-24-%ce%b4%ce%b5%ce%ba%ce%b5/",
       "sourceId": "diakonima",
       "sourceName": "Διακόνημα",
       "needsReview": false,
       "publishedAt": "2026-12-24T00:01:00Z",
       "topic": "Αγιορείτικα",
       "monasteryId": "",
-      "excerpt": "Γεννήθηκε ο κατά κόσμον Φώτιος Τριπίλας του Παναγιώτου, ο νέος αυτός πολύαθλος Ιώβ, στο χωριό Γκρέκα του νομού Ηλείας της Πελοποννήσου το 1883. Το 1910 ήλθε στην Καλύβη του Αγίου…"
-    },
-    {
-      "id": "ecpatr:o-patriarchis-kai-i-imvros",
-      "title": "Ο Πατριάρχης και η Ίμβρος",
-      "url": "https://ec-patr.org/23/12/21/52/o-patriarchis-kai-i-imvros/",
-      "sourceId": "ecpatr",
-      "sourceName": "Οικουμενικό Πατριαρχείο",
-      "needsReview": false,
-      "publishedAt": "2026-12-23T18:52:38Z",
-      "topic": "Επικαιρότητα",
-      "monasteryId": "",
-      "excerpt": "Την Τετάρτη, 23 Δεκεμβρίου 2026, ο Πατριάρχης Βαρθολομαίος, ενώ εργαζόταν στην κατοικία του στα Θεραπειά, δοκίμασε μία πολύ ευχάριστη έκπληξη: Χωρίς να γνωρίζει τίποτε σχετικό,…"
-    },
-    {
-      "id": "diakonima:o-ikoumenikos-patriarchis-sti-christ",
-      "title": "Ο Οικουμενικός Πατριάρχης στη Χριστουγεννιάτικη συναυλία του Γενικού Προξενείου της Πολωνίας στην Πόλη",
-      "url": "https://www.diakonima.gr/2026/12/23/o-ikoumenikos-patriarchis-sti-christougenniatiki-sinavlia-tou-genikou-proxeniou-tis-polonias-stin-poli/",
-      "sourceId": "diakonima",
-      "sourceName": "Διακόνημα",
-      "needsReview": false,
-      "publishedAt": "2026-12-23T15:47:24Z",
-      "topic": "Αγιορείτικα",
-      "monasteryId": "",
-      "excerpt": "Η Α. Θ. Παναγιότης ο Οικουμενικός Πατριάρχης κ.κ. Βαρθολομαίος παρακολούθησε το απόγευμα της Δευτέρας, 21 Δεκεμβρίου 2026, τη χριστουγεννιάτικη συναυλία..."
-    },
-    {
-      "id": "romfea:80830-4-000-demata-agapes-enopsei-to",
-      "title": "4.000 δέματα αγάπης ενόψει των Χριστουγέννων στην Ι.Μ. Νικαίας (ΦΩΤΟ)",
-      "url": "https://www.romfea.gr/ieres-mitropoleis/80830-4-000-demata-agapes-enopsei-ton-christougennon-sten-i-m-nikaias-photo",
-      "sourceId": "romfea",
-      "sourceName": "Ρομφαία",
-      "needsReview": true,
-      "publishedAt": "2026-12-23T11:55:30Z",
-      "topic": "Επικαιρότητα",
-      "monasteryId": "",
-      "excerpt": "Ένα εκτεταμένο και πολυδιάστατο φιλανθρωπικό έργο επιτελεί η Ιερά Μητρόπολη Νικαίας, υπό την ποιμαντική καθοδήγηση του Σεβασμιωτάτου Μητροπολίτου Νικαίας κ. Αλεξίου, στηρίζοντας…"
+      "excerpt": "Λάζαρος μοναχός Διονυσιάτης (1892-1974) ( Πηγή : Μοναχολόγιο μονής Διονυσίου) - Πηγή: athosprosopography.blogspot.gr Γεννήθηκε, ο φιλόθεος, φιλάγιος και φιλάδελφος αυτός…"
     },
     {
       "id": "vatopedi:simera-to-psifiako-archontariki-me-t",
